@@ -4,5 +4,5 @@ namespace Reservations.Api;
 public sealed class HalfOpenIntervalOverlapRule : IOverlapRule
 {
     public bool Overlaps(TimeSlot existing, TimeSlot requested) =>
-        existing.Start < requested.End && requested.Start < existing.End;
+        existing.Start <= requested.End && requested.Start <= existing.End;
 }
