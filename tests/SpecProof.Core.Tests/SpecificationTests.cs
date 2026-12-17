@@ -16,7 +16,7 @@ public class SpecificationTests
         Assert.Equal("1.0", specification.SpecVersion);
         Assert.Equal("suite.csproj", specification.Suite);
         Assert.Equal(["AC-01", "AC-02"], specification.Criteria.Select(criterion => criterion.Id));
-        Assert.Equal(["N.T.A"], specification.TestsFor("AC-01"));
+        Assert.Equal([new TestLink("N.T.A")], specification.TestsFor("AC-01"));
         Assert.Empty(specification.TestsFor("AC-02"));
     }
 

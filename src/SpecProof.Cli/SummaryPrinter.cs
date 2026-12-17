@@ -14,6 +14,11 @@ internal static class SummaryPrinter
                 output.WriteLine("         no linked test");
             }
 
+            foreach (var name in result.UnlistedCases)
+            {
+                output.WriteLine($"         {Clean(name)}: not listed in the links");
+            }
+
             foreach (var test in result.Tests.Where(test => test.Outcome != TestOutcome.Passed))
             {
                 output.WriteLine($"         {Clean(test.TestId)}: {ToText(test.Outcome)}");

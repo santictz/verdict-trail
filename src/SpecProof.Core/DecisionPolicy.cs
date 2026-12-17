@@ -38,6 +38,11 @@ public static class DecisionPolicy
                     reasons.Add($"criterion-unverified:{criterion.CriterionId}");
                     break;
             }
+
+            if (criterion.UnlistedCases.Count > 0)
+            {
+                reasons.Add($"criterion-ambiguous:{criterion.CriterionId}");
+            }
         }
 
         if (testCount == 0)

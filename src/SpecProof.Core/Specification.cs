@@ -1,8 +1,14 @@
 using System.Text.Json;
+using System.Text.Json.Serialization;
 
 namespace SpecProof.Core;
 
 public sealed record Criterion(string Id, string Title, string Given, string When, string Then);
+
+/// <summary>A test that backs a criterion, written in the links file as its name or as an object with cases.</summary>
+/// <param name="Cases">The exact theory cases that must run, or null for a test without cases.</param>
+[JsonConverter(typeof(TestLinkConverter))]
+public sealed record TestLink(string Name, IReadOnlyList<string>? Cases = null);
 
 /// <summary>A validated set of acceptance criteria and the tests linked to each of them.</summary>
 public sealed class Specification
@@ -14,7 +20,7 @@ public sealed class Specification
         PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
     };
 
-    private readonly Dictionary<string, IReadOnlyList<string>> _testsByCriterion;
+    private readonly Dictionary<string, IReadOnlyList<TestLink>> _testsByCriterion;
 
     private Specification(CriteriaFile criteria, LinksFile links)
     {
@@ -31,7 +37,7 @@ public sealed class Specification
 
     public IReadOnlyList<Criterion> Criteria { get; }
 
-    public IReadOnlyList<string> TestsFor(string criterionId) =>
+    public IReadOnlyList<TestLink> TestsFor(string criterionId) =>
         _testsByCriterion.GetValueOrDefault(criterionId, []);
 
     /// <exception cref="InvalidInputException">The files are malformed or contradict each other.</exception>
@@ -57,8 +63,14 @@ public sealed class Specification
         {
             Require(knownIds.Contains(link.CriterionId), $"links: unknown criterion '{link.CriterionId}'.");
             Require(link.Tests.Count > 0, $"links: '{link.CriterionId}' has no tests.");
-            Require(link.Tests.All(test => !string.IsNullOrWhiteSpace(test)), $"links: '{link.CriterionId}' has a blank test.");
-            RequireUnique(link.Tests, $"links: '{link.CriterionId}' repeats test");
+            Require(link.Tests.All(test => !string.IsNullOrWhiteSpace(test?.Name)), $"links: '{link.CriterionId}' has a blank test.");
+            RequireUnique(link.Tests.Select(test => test.Name), $"links: '{link.CriterionId}' repeats test");
+            foreach (var test in link.Tests.Where(test => test.Cases is not null))
+            {
+                Require(test.Cases!.Count > 0, $"links: '{test.Name}' has no cases.");
+                Require(test.Cases.All(name => !string.IsNullOrWhiteSpace(name)), $"links: '{test.Name}' has a blank case.");
+                RequireUnique(test.Cases, $"links: '{test.Name}' repeats case");
+            }
         }
 
         return new Specification(criteria, links);
@@ -98,5 +110,24 @@ public sealed class Specification
 
     private sealed record LinksFile(int SchemaVersion, string SpecVersion, string Suite, IReadOnlyList<CriterionLink> Links);
 
-    private sealed record CriterionLink(string CriterionId, IReadOnlyList<string> Tests);
+    private sealed record CriterionLink(string CriterionId, IReadOnlyList<TestLink> Tests);
+}
+
+internal sealed class TestLinkConverter : JsonConverter<TestLink>
+{
+    public override TestLink Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
+    {
+        if (reader.TokenType == JsonTokenType.String)
+        {
+            return new TestLink(reader.GetString()!);
+        }
+
+        var theory = JsonSerializer.Deserialize<TheoryLink>(ref reader, options)!;
+        return new TestLink(theory.Name, theory.Cases);
+    }
+
+    public override void Write(Utf8JsonWriter writer, TestLink value, JsonSerializerOptions options) =>
+        throw new NotSupportedException("Links are only read.");
+
+    private sealed record TheoryLink(string Name, IReadOnlyList<string> Cases);
 }

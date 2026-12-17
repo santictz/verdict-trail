@@ -24,7 +24,10 @@ public static class TrxReader
                 throw new InvalidInputException("trx: the root element is not a TestRun.");
             }
 
-            return [.. root.Elements(Trx + "Results").Elements(Trx + "UnitTestResult").Select(ToResult)];
+            var methods = root.Elements(Trx + "TestDefinitions").Elements(Trx + "UnitTest")
+                .ToLookup(test => test.Attribute("id")?.Value, ToMethod);
+            return [.. root.Elements(Trx + "Results").Elements(Trx + "UnitTestResult")
+                .Select(result => ToResult(result, methods[result.Attribute("testId")?.Value].FirstOrDefault()))];
         }
         catch (XmlException exception)
         {
@@ -32,13 +35,19 @@ public static class TrxReader
         }
     }
 
-    private static TestResult ToResult(XElement element)
+    private static string? ToMethod(XElement test) =>
+        test.Element(Trx + "TestMethod") is { } method
+            ? $"{method.Attribute("className")?.Value}.{method.Attribute("name")?.Value}"
+            : null;
+
+    private static TestResult ToResult(XElement element, string? method)
     {
         var message = element.Element(Trx + "Output")?.Element(Trx + "ErrorInfo")?.Element(Trx + "Message")?.Value;
         return new TestResult(
             RequiredAttribute(element, "testName"),
             ToOutcome(RequiredAttribute(element, "outcome")),
-            message is null ? null : ToExcerpt(message));
+            message is null ? null : ToExcerpt(message),
+            method);
     }
 
     private static string RequiredAttribute(XElement element, string name) =>
