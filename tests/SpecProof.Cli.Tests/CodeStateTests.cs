@@ -1,3 +1,5 @@
+using SpecProof.Workspace;
+
 namespace SpecProof.Cli.Tests;
 
 public sealed class CodeStateTests : IDisposable

@@ -1,7 +1,7 @@
 using System.ComponentModel;
 using System.Diagnostics;
 
-namespace SpecProof.Cli;
+namespace SpecProof.Workspace;
 
 /// <param name="ExitCode">Null when the process was stopped because it ran out of time.</param>
 internal sealed record ProcessResult(int? ExitCode, byte[] Output, byte[] Error)

@@ -1,6 +1,6 @@
 using SpecProof.Core;
 
-namespace SpecProof.Cli;
+namespace SpecProof.Workspace;
 
 internal sealed record SpecificationFiles(Specification Specification, SourceFile Criteria, SourceFile Links)
 {

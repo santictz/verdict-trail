@@ -1,7 +1,7 @@
 using System.Security.Cryptography;
 using System.Text;
 
-namespace SpecProof.Cli;
+namespace SpecProof.Workspace;
 
 /// <summary>Identifies the code in the working tree, committed or not.</summary>
 /// <param name="TreeSha256">

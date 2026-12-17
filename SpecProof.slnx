@@ -6,6 +6,7 @@
   <Folder Name="/src/">
     <Project Path="src/SpecProof.Cli/SpecProof.Cli.csproj" />
     <Project Path="src/SpecProof.Core/SpecProof.Core.csproj" />
+    <Project Path="src/SpecProof.Workspace/SpecProof.Workspace.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/SpecProof.Cli.Tests/SpecProof.Cli.Tests.csproj" />

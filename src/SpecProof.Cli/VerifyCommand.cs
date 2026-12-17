@@ -1,3 +1,5 @@
+using SpecProof.Workspace;
+
 namespace SpecProof.Cli;
 
 internal static class VerifyCommand
