@@ -46,6 +46,61 @@ public sealed class ReservationAcceptanceTests : IDisposable
         Assert.Equal(before, _factory.ReadAllReservations());
     }
 
+    [Fact]
+    public async Task OtherEquipmentIsIndependent()
+    {
+        var response = await Reserve("B", "2030-05-10T10:30:00Z", "2030-05-10T11:30:00Z");
+
+        AssertStatus(HttpStatusCode.Created, response);
+        var created = await response.Content.ReadFromJsonAsync<Reservation>(TestContext.Current.CancellationToken);
+        var stored = _factory.ReadAllReservations();
+        Assert.Equal(2, stored.Count);
+        Assert.Contains(Existing, stored);
+        Assert.Equal(
+            new Reservation(created!.Id, "B", "2030-05-10T10:30:00Z", "2030-05-10T11:30:00Z"),
+            Assert.Single(stored, reservation => reservation.EquipmentId == "B"));
+    }
+
+    [Theory]
+    [InlineData("2030-05-10T11:00:00Z", "2030-05-10T11:00:00Z", Label = "end equals start")]
+    [InlineData("2030-05-10T12:00:00Z", "2030-05-10T11:00:00Z", Label = "end before start")]
+    public async Task InvalidIntervalIsRejected(string start, string end)
+    {
+        var response = await Reserve("A", start, end);
+
+        AssertStatus(HttpStatusCode.BadRequest, response);
+        Assert.Equal("application/problem+json", response.Content.Headers.ContentType?.MediaType);
+        Assert.Equal([Existing], _factory.ReadAllReservations());
+    }
+
+    [Fact]
+    public async Task ConcurrentBookingIsAtomic()
+    {
+        // Continuations run asynchronously so that releasing the gate starts both requests at once
+        // instead of running one after the other on this thread.
+        var gate = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var requests = Enumerable.Range(0, 2).Select(_ => ReserveWhenReleased()).ToArray();
+        gate.SetResult();
+        var responses = await Task.WhenAll(requests);
+
+        var statuses = responses.Select(response => (int)response.StatusCode).Order().ToArray();
+        ObservationRecorder.Record("201, 409", string.Join(", ", statuses));
+        Assert.Equal([201, 409], statuses);
+        var created = await responses.Single(response => response.StatusCode == HttpStatusCode.Created)
+            .Content.ReadFromJsonAsync<Reservation>(TestContext.Current.CancellationToken);
+        var stored = _factory.ReadAllReservations();
+        Assert.Equal(2, stored.Count);
+        Assert.Contains(Existing, stored);
+        Assert.Contains(
+            new Reservation(created!.Id, "A", "2030-05-10T13:00:00Z", "2030-05-10T14:00:00Z"), stored);
+
+        async Task<HttpResponseMessage> ReserveWhenReleased()
+        {
+            await gate.Task;
+            return await Reserve("A", "2030-05-10T13:00:00Z", "2030-05-10T14:00:00Z");
+        }
+    }
+
     private Task<HttpResponseMessage> Reserve(string equipmentId, string start, string end) =>
         _client.PostAsJsonAsync("/reservations", new { equipmentId, start, end }, TestContext.Current.CancellationToken);
 
