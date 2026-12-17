@@ -22,12 +22,16 @@ jobs:
         run: dotnet restore
 
       - name: Build
+        id: build
         run: dotnet build --no-restore
 
       - name: Test
         run: dotnet test --no-build
 
+      # Runs even when tests fail: that is when the verdict for each criterion matters most.
+      # The failed test step still turns the job red.
       - name: Verify acceptance criteria
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         run: >-
           dotnet run --no-build --project src/SpecProof.Cli -- verify
           --criteria specs/reservations/criteria.json
