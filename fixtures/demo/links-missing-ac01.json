@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "specVersion": "1.0",
+  "suite": "samples/Reservations.Api.Tests/Reservations.Api.Tests.csproj",
+  "links": [
+    {
+      "criterionId": "AC-02",
+      "tests": ["Reservations.Api.Tests.ReservationAcceptanceTests.OverlapIsRejected"]
+    }
+  ]
+}

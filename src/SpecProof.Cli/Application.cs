@@ -23,6 +23,7 @@ internal static class Application
         Usage (paths are relative to the repository root):
           specproof evaluate --criteria <path> --links <path> --trx <path> [--observations <path>] [--exit-code <n>]
           specproof verify --criteria <path> --links <path>
+          specproof demo
         """;
 
     public static async Task<int> RunAsync(
@@ -37,6 +38,8 @@ internal static class Application
                     return await EvaluateCommand.RunAsync(args[1..], repository, output);
                 case "verify":
                     return await VerifyCommand.RunAsync(args[1..], repository, output);
+                case "demo":
+                    return await DemoCommand.RunAsync(args[1..], repository, output);
                 default:
                     throw new InvalidInputException(Usage);
             }
