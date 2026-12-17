@@ -1,0 +1,9 @@
+<TestRun id="00000000-0000-0000-0000-000000000001" name="synthetic" xmlns="http://microsoft.com/schemas/VisualStudio/TeamTest/2010">
+  <Results>
+    <UnitTestResult testName="Reservations.Api.Tests.ReservationAcceptanceTests.AdjacentBookingIsAccepted" outcome="Passed" testId="00000000-0000-0000-0000-000000002488" duration="00:00:00.0050000" />
+    <UnitTestResult testName="Reservations.Api.Tests.ReservationAcceptanceTests.OverlapIsRejected" outcome="Passed" testId="00000000-0000-0000-0000-000000001723" duration="00:00:00.0050000" />
+  </Results>
+  <ResultSummary outcome="Completed">
+    <Counters total="2" executed="2" passed="2" failed="0" notExecuted="0" />
+  </ResultSummary>
+</TestRun>
