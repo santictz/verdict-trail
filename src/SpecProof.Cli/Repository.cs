@@ -1,0 +1,46 @@
+using SpecProof.Core;
+
+namespace SpecProof.Cli;
+
+internal sealed class Repository(string root)
+{
+    public string Root { get; } = root;
+
+    public static Repository Find(string startDirectory)
+    {
+        for (var directory = new DirectoryInfo(startDirectory); directory is not null; directory = directory.Parent)
+        {
+            // In a Git worktree, .git is a file instead of a directory.
+            if (Path.Exists(Path.Combine(directory.FullName, ".git")))
+            {
+                return new Repository(directory.FullName);
+            }
+        }
+
+        throw new ToolException($"'{startDirectory}' is not inside a Git repository.");
+    }
+
+    /// <summary>Turns a repository-relative path into a full one, refusing paths that could leave the repository.</summary>
+    public string Resolve(string relativePath)
+    {
+        if (string.IsNullOrWhiteSpace(relativePath)
+            || Path.IsPathRooted(relativePath)
+            || relativePath.Split('/', '\\').Contains(".."))
+        {
+            throw new InvalidInputException(
+                $"'{relativePath}' must be relative to the repository root and must not contain '..'.");
+        }
+
+        return Path.Combine(Root, relativePath);
+    }
+
+    public string ToRelative(string fullPath) => Path.GetRelativePath(Root, fullPath).Replace('\\', '/');
+
+    public SourceFile Read(string relativePath)
+    {
+        var fullPath = Resolve(relativePath);
+        return File.Exists(fullPath)
+            ? new SourceFile(relativePath, File.ReadAllBytes(fullPath))
+            : throw new InvalidInputException($"File '{relativePath}' does not exist.");
+    }
+}

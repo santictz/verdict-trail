@@ -4,9 +4,11 @@
     <Project Path="samples/Reservations.Api.Tests/Reservations.Api.Tests.csproj" />
   </Folder>
   <Folder Name="/src/">
+    <Project Path="src/SpecProof.Cli/SpecProof.Cli.csproj" />
     <Project Path="src/SpecProof.Core/SpecProof.Core.csproj" />
   </Folder>
   <Folder Name="/tests/">
+    <Project Path="tests/SpecProof.Cli.Tests/SpecProof.Cli.Tests.csproj" />
     <Project Path="tests/SpecProof.Core.Tests/SpecProof.Core.Tests.csproj" />
   </Folder>
 </Solution>

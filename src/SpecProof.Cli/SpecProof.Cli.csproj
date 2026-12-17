@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <AssemblyName>specproof</AssemblyName>
+    <RootNamespace>SpecProof.Cli</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../SpecProof.Core/SpecProof.Core.csproj" />
+    <InternalsVisibleTo Include="SpecProof.Cli.Tests" />
+  </ItemGroup>
+</Project>
