@@ -1,6 +1,6 @@
 # Architecture decision records
 
-These records describe decisions implemented in M2. Each example points to the code and
+These records describe decisions implemented since M2. Each example points to the code and
 tests that define the behavior.
 
 ## ADR-001 · Keep verdicts independent of the test runner
@@ -11,9 +11,9 @@ tests that define the behavior.
 for AC-01 must be enough to explain why the decision changes. Running the suite again would
 introduce another variable.
 
-**Decision.** The CLI owns processes, Git, files, the clock and console output. It supplies
-the inputs to Core, which evaluates criteria and applies the review policy. Core uses the
-base class library and has no dependency on the reservations API.
+**Decision.** The CLI runs the suite and captures its results, with file and Git access from
+Workspace (ADR-004). It supplies the inputs to Core, which evaluates criteria and applies the
+review policy. Core uses the base class library and has no dependency on the reservations API.
 
 **Trade-off.** Keeping evaluation inside the command handler would require less plumbing.
 The split lets tests exercise the policy without starting a process. It also means the CLI
@@ -79,6 +79,24 @@ can still affect execution. The evidence is unsigned, so these checks cannot est
 produced it or rule out deliberate forgery.
 
 [Tree hash rules](../README.md#how-a-run-is-tied-to-the-code) ·
-[Snapshot](../src/SpecProof.Cli/CodeState.cs) ·
+[Snapshot](../src/SpecProof.Workspace/CodeState.cs) ·
 [Evidence checks](../src/SpecProof.Core/EvidenceCheck.cs) ·
 [Replay tests](../tests/SpecProof.Cli.Tests/CheckCommandTests.cs)
+
+## ADR-004 · Share repository access without sharing process control
+
+**Status** — Accepted
+
+**Context.** The M3 dashboard must tell whether evidence is still current. That needs the same
+file access, tree hash and recomputation as `check`, which lived inside the CLI. The dashboard
+must not run suites or accept commands.
+
+**Decision.** Move that code to `SpecProof.Workspace`, used by both hosts. Code that starts
+processes is internal and visible only to the CLI and its tests. Other hosts can ask for a check,
+which runs three fixed, read-only Git queries.
+
+**Trade-off.** One more project. Copying the code would let `check` and the dashboard disagree
+about the same evidence. Referencing the CLI would put suite execution within the dashboard's reach.
+
+[Evidence checker](../src/SpecProof.Workspace/EvidenceChecker.cs) ·
+[Boundary tests](../tests/SpecProof.Cli.Tests/ArchitectureTests.cs)

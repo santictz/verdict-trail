@@ -7,7 +7,9 @@ purpose and commands.
 
 - `SpecProof.Core` is pure and deterministic. It references only the base class library: no
   ASP.NET Core, SQLite, Dapper, HTTP concepts, sample code or AI providers.
-- `SpecProof.Cli` owns side effects: files, Git, processes, clock and console.
+- `SpecProof.Workspace` reads the repository for every host: files inside it, the tree hash and the
+  check of saved evidence. Starting processes is internal to it and visible only to the CLI.
+- `SpecProof.Cli` runs suites and owns the clock, the console and the files a run writes.
 - `samples/` is the system under verification. `src/` never references it.
 - `expected` and `observed` are opaque strings to Core. Never parse assertion messages to get them.
 - The demo fault lives only in `samples/Reservations.Api.Tests`. The API must not know it exists.
