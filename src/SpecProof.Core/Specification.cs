@@ -15,11 +15,6 @@ public sealed class Specification
 {
     private const int SupportedSchemaVersion = 1;
 
-    private static readonly JsonSerializerOptions Json = new(JsonSerializerOptions.Strict)
-    {
-        PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
-    };
-
     private readonly Dictionary<string, IReadOnlyList<TestLink>> _testsByCriterion;
 
     private Specification(CriteriaFile criteria, LinksFile links)
@@ -43,11 +38,9 @@ public sealed class Specification
     /// <exception cref="InvalidInputException">The files are malformed or contradict each other.</exception>
     public static Specification Parse(string criteriaJson, string linksJson)
     {
-        var criteria = Deserialize<CriteriaFile>(criteriaJson, "criteria");
-        var links = Deserialize<LinksFile>(linksJson, "links");
+        var criteria = StrictJson.DeserializeVersioned<CriteriaFile>(criteriaJson, "criteria", SupportedSchemaVersion);
+        var links = StrictJson.DeserializeVersioned<LinksFile>(linksJson, "links", SupportedSchemaVersion);
 
-        Require(criteria.SchemaVersion == SupportedSchemaVersion, "criteria: unsupported schemaVersion.");
-        Require(links.SchemaVersion == SupportedSchemaVersion, "links: unsupported schemaVersion.");
         Require(criteria.Criteria.Count > 0, "criteria: at least one criterion is required.");
         Require(criteria.Criteria.All(criterion => criterion is not null), "criteria: null entry.");
         Require(links.Links.All(link => link is not null), "links: null entry.");
@@ -74,19 +67,6 @@ public sealed class Specification
         }
 
         return new Specification(criteria, links);
-    }
-
-    private static T Deserialize<T>(string json, string source)
-    {
-        try
-        {
-            return JsonSerializer.Deserialize<T>(json, Json)
-                ?? throw new InvalidInputException($"{source}: the document is null.");
-        }
-        catch (JsonException exception)
-        {
-            throw new InvalidInputException($"{source}: {exception.Message}", exception);
-        }
     }
 
     private static void RequireUnique(IEnumerable<string> values, string message)

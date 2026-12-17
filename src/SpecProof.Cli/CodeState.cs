@@ -3,42 +3,61 @@ using System.Text;
 
 namespace SpecProof.Cli;
 
-/// <summary>Identifies the code in the working tree, including changes that are not committed.</summary>
-/// <param name="DiffSha256">Covers tracked changes and the content of untracked files. Null when the tree is clean.</param>
-internal sealed record CodeState(string Commit, string? DiffSha256)
+/// <summary>Identifies the code in the working tree, committed or not.</summary>
+/// <param name="TreeSha256">
+/// SHA-256 over one line per file, in ordinal path order: the path, a NUL, the SHA-256 of its content and a
+/// line feed. It covers tracked files and untracked files that are not ignored. It leaves out the root
+/// <c>artifacts</c> folder and any <c>bin</c> or <c>obj</c> folder.
+/// </param>
+internal sealed record CodeState(string Commit, bool WorkingTreeDirty, string TreeSha256)
 {
     private static readonly TimeSpan GitTimeout = TimeSpan.FromSeconds(30);
 
     public static async Task<CodeState> ReadAsync(Repository repository)
     {
-        var commit = Encoding.UTF8.GetString(await GitAsync(repository, "rev-parse", "HEAD")).Trim();
-        var diff = await GitAsync(repository, "diff", "HEAD", "--binary", "--no-color", "--no-ext-diff");
-        var untracked = Encoding.UTF8
-            .GetString(await GitAsync(repository, "ls-files", "--others", "--exclude-standard", "-z"))
-            .Split('\0', StringSplitOptions.RemoveEmptyEntries);
-
-        if (diff.Length == 0 && untracked.Length == 0)
-        {
-            return new CodeState(commit, DiffSha256: null);
-        }
-
-        using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
-        hash.AppendData(diff);
-        foreach (var path in untracked.Order(StringComparer.Ordinal))
-        {
-            var content = await File.ReadAllBytesAsync(Path.Combine(repository.Root, path));
-            hash.AppendData(Encoding.UTF8.GetBytes($"\0{path}\0"));
-            hash.AppendData(SHA256.HashData(content));
-        }
-
-        return new CodeState(commit, Convert.ToHexStringLower(hash.GetHashAndReset()));
+        var commit = (await GitAsync(repository, "rev-parse", "HEAD")).Trim();
+        var status = await GitAsync(repository, "--no-optional-locks", "status", "--porcelain");
+        var files = await GitAsync(repository, "ls-files", "--cached", "--others", "--exclude-standard", "-z");
+        return new CodeState(commit, status.Length > 0, HashTree(repository, files.Split('\0')));
     }
 
-    private static async Task<byte[]> GitAsync(Repository repository, params string[] arguments)
+    private static string HashTree(Repository repository, string[] paths)
+    {
+        using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
+        foreach (var path in paths.Distinct().Where(IsCode).Order(StringComparer.Ordinal))
+        {
+            var file = new FileInfo(Path.Combine(repository.Root, path));
+            if (file.LinkTarget is null && !file.Exists)
+            {
+                if (Directory.Exists(file.FullName))
+                {
+                    throw new ToolException($"'{path}' is a submodule, and submodules are not supported.");
+                }
+
+                continue; // Deleted but still tracked: its absence already changes the hash.
+            }
+
+            var content = file.LinkTarget is { } link ? Encoding.UTF8.GetBytes(link) : File.ReadAllBytes(file.FullName);
+            hash.AppendData(Encoding.UTF8.GetBytes($"{path}\0{Convert.ToHexStringLower(SHA256.HashData(content))}\n"));
+        }
+
+        return Convert.ToHexStringLower(hash.GetHashAndReset());
+    }
+
+    private static bool IsCode(string path)
+    {
+        var segments = path.Split('/');
+        return path.Length > 0
+            && segments[0] != "artifacts"
+            && !segments[..^1].Any(folder => folder is "bin" or "obj");
+    }
+
+    private static async Task<string> GitAsync(Repository repository, params string[] arguments)
     {
         var result = await ChildProcess.RunAsync("git", arguments, repository.Root, GitTimeout);
         return result.ExitCode == 0
-            ? result.Output
-            : throw new ToolException($"'git {arguments[0]}' failed: {Encoding.UTF8.GetString(result.Error).Trim()}");
+            ? Encoding.UTF8.GetString(result.Output)
+            : throw new ToolException(
+                $"'git {string.Join(' ', arguments)}' failed: {Encoding.UTF8.GetString(result.Error).Trim()}");
     }
 }

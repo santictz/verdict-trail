@@ -16,7 +16,7 @@ internal static class EvaluateCommand
             options.Optional("--exit-code") is { } exitCode ? ParseExitCode(exitCode) : null);
 
         var run = RunDirectory.Create(repository);
-        var evidence = EvidenceComposer.Compose(run.RunId, run.CreatedAtUtc, subject: null, files, report);
+        var evidence = EvidenceComposer.Compose(run.RunId, run.CreatedAtUtc, subject: null, execution: null, files, report);
         await File.WriteAllTextAsync(run.File("evidence.json"), evidence.ToJson());
 
         SummaryPrinter.Print(evidence, files.Specification, output);

@@ -36,11 +36,12 @@ internal sealed class Repository(string root)
 
     public string ToRelative(string fullPath) => Path.GetRelativePath(Root, fullPath).Replace('\\', '/');
 
-    public SourceFile Read(string relativePath)
+    public SourceFile Read(string relativePath) =>
+        ReadIfExists(relativePath) ?? throw new InvalidInputException($"File '{relativePath}' does not exist.");
+
+    public SourceFile? ReadIfExists(string relativePath)
     {
         var fullPath = Resolve(relativePath);
-        return File.Exists(fullPath)
-            ? new SourceFile(relativePath, File.ReadAllBytes(fullPath))
-            : throw new InvalidInputException($"File '{relativePath}' does not exist.");
+        return File.Exists(fullPath) ? new SourceFile(relativePath, File.ReadAllBytes(fullPath)) : null;
     }
 }

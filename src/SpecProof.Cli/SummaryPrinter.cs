@@ -30,8 +30,13 @@ internal static class SummaryPrinter
         }
 
         output.WriteLine($"  Evidence:  {evidence.Source.ToString().ToUpperInvariant()}");
-        output.WriteLine($"  Decision:  {ToText(evidence.Decision.Status)}");
-        foreach (var reason in evidence.Decision.Reasons)
+        PrintDecision(evidence.Decision, output);
+    }
+
+    public static void PrintDecision(Decision decision, TextWriter output)
+    {
+        output.WriteLine($"  Decision:  {ToText(decision.Status)}");
+        foreach (var reason in decision.Reasons)
         {
             output.WriteLine($"    - {Clean(reason)}");
         }

@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 namespace SpecProof.Core;
 
 public enum CriterionStatus
@@ -13,6 +15,7 @@ public sealed record LinkedTest(
 public sealed record CriterionResult(string CriterionId, CriterionStatus Status, IReadOnlyList<LinkedTest> Tests)
 {
     /// <summary>Cases of a linked theory that ran but are not in the links file, so nobody reviewed them.</summary>
+    [JsonRequired]
     public IReadOnlyList<string> UnlistedCases { get; init; } = [];
 }
 

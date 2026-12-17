@@ -43,7 +43,8 @@ public sealed class DemoScenarioTests : IDisposable
         return EvidenceComposer.Compose(
             "run-1",
             DateTimeOffset.UnixEpoch,
-            new EvidenceSubject("commit", WorkingTreeDirty: false, DiffSha256: null, "production"),
+            new EvidenceSubject("commit", WorkingTreeDirty: false, "tree", "production"),
+            new EvidenceExecution(DateTimeOffset.UnixEpoch, DateTimeOffset.UnixEpoch, "sdk", "tool", "suite", null),
             SpecificationFiles.Read(repository, "specs/reservations/criteria.json", links),
             new TestReport(repository.Read($"fixtures/trx/{trx}"), Observations: null, exitCode));
     }

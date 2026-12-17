@@ -1,13 +1,16 @@
+using System.Security.Cryptography;
+using System.Text;
 using SpecProof.Core;
 
 namespace SpecProof.Cli;
 
-internal sealed record VerifiedRun(RunDirectory Directory, EvidenceSubject Subject, TestReport Report, Evidence Evidence);
+internal sealed record VerifiedRun(RunDirectory Directory, TestReport Report, Evidence Evidence);
 
 /// <summary>Runs the linked suite and turns what it left behind into evidence about the current code.</summary>
 internal static class Verifier
 {
     private static readonly TimeSpan SuiteTimeout = TimeSpan.FromMinutes(5);
+    private static readonly TimeSpan QueryTimeout = TimeSpan.FromMinutes(1);
 
     /// <param name="demoFault">Fault to activate in the test process only, or null to run the real code.</param>
     public static async Task<VerifiedRun> RunAsync(
@@ -20,8 +23,11 @@ internal static class Verifier
         }
 
         var code = await CodeState.ReadAsync(repository);
+        var sdkVersion = await DotnetAsync(repository, "--version");
+        var assemblyPath = await DotnetAsync(repository, "msbuild", suite, "-getProperty:TargetPath");
         var run = RunDirectory.Create(repository);
 
+        var startedAt = DateTimeOffset.UtcNow;
         var process = await ChildProcess.RunAsync(
             "dotnet",
             [
@@ -43,6 +49,7 @@ internal static class Verifier
                 ["DOTNET_CLI_USE_MSBUILD_SERVER"] = "0",
                 ["UseSharedCompilation"] = "false",
             });
+        var finishedAt = DateTimeOffset.UtcNow;
         await File.WriteAllBytesAsync(run.File("test-output.log"), [.. process.Output, .. process.Error]);
 
         var report = new TestReport(
@@ -63,14 +70,29 @@ internal static class Verifier
 
         var subject = new EvidenceSubject(
             code.Commit,
-            WorkingTreeDirty: code.DiffSha256 is not null,
-            code.DiffSha256,
+            code.WorkingTreeDirty,
+            code.TreeSha256,
             demoFault is null ? "production" : $"demo-fault:{demoFault}");
-        var evidence = EvidenceComposer.Compose(run.RunId, run.CreatedAtUtc, subject, files, report);
+        var execution = new EvidenceExecution(
+            startedAt,
+            finishedAt,
+            sdkVersion,
+            typeof(Verifier).Assembly.GetName().Version!.ToString(),
+            files.Specification.Suite,
+            File.Exists(assemblyPath) ? Convert.ToHexStringLower(SHA256.HashData(File.ReadAllBytes(assemblyPath))) : null);
+        var evidence = EvidenceComposer.Compose(run.RunId, run.CreatedAtUtc, subject, execution, files, report);
         await File.WriteAllTextAsync(run.File("evidence.json"), evidence.ToJson());
-        return new VerifiedRun(run, subject, report, evidence);
+        return new VerifiedRun(run, report, evidence);
+    }
+
+    private static async Task<string> DotnetAsync(Repository repository, params string[] arguments)
+    {
+        var result = await ChildProcess.RunAsync("dotnet", arguments, repository.Root, QueryTimeout);
+        return result.ExitCode == 0
+            ? Encoding.UTF8.GetString(result.Output).Trim()
+            : throw new ToolException($"'dotnet {arguments[0]}' failed: {Encoding.UTF8.GetString(result.Output).Trim()}");
     }
 
     private static SourceFile? ReadIfExists(Repository repository, string fullPath) =>
-        File.Exists(fullPath) ? repository.Read(repository.ToRelative(fullPath)) : null;
+        repository.ReadIfExists(repository.ToRelative(fullPath));
 }

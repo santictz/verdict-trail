@@ -61,7 +61,7 @@ public static class DecisionPolicy
 
         if (source == EvidenceSource.Imported)
         {
-            reasons.Add("evidence-not-bound-to-code");
+            reasons.Add(Reasons.NotBoundToCode);
         }
 
         if (timedOut)

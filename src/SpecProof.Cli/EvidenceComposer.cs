@@ -18,10 +18,12 @@ internal sealed record TestReport(SourceFile? Trx, SourceFile? Observations, int
 internal static class EvidenceComposer
 {
     /// <param name="subject">The code that was tested, or null when the report was imported.</param>
+    /// <param name="execution">How it was tested, or null when the report was imported.</param>
     public static Evidence Compose(
         string runId,
         DateTimeOffset createdAtUtc,
         EvidenceSubject? subject,
+        EvidenceExecution? execution,
         SpecificationFiles files,
         TestReport report)
     {
@@ -37,9 +39,12 @@ internal static class EvidenceComposer
             createdAtUtc,
             source,
             subject,
+            execution,
             new EvidenceInputs(
                 files.Specification.SpecVersion,
+                files.Criteria.RelativePath,
                 files.Criteria.Sha256,
+                files.Links.RelativePath,
                 files.Links.Sha256,
                 report.Trx?.RelativePath,
                 report.Trx?.Sha256,

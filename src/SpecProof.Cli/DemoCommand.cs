@@ -21,7 +21,12 @@ internal static class DemoCommand
 
         // Same run and same report as the correct scenario: only the links change.
         var missingLink = EvidenceComposer.Compose(
-            correct.Directory.RunId, correct.Directory.CreatedAtUtc, correct.Subject, incompleteFiles, correct.Report);
+            correct.Evidence.RunId,
+            correct.Evidence.CreatedAtUtc,
+            correct.Evidence.Subject,
+            correct.Evidence.Execution,
+            incompleteFiles,
+            correct.Report);
         await File.WriteAllTextAsync(correct.Directory.File("evidence-missing-link.json"), missingLink.ToJson());
 
         (DemoScenario Scenario, Evidence Evidence)[] results =

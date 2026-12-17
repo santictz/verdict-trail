@@ -24,9 +24,10 @@ public sealed class CodeStateTests : IDisposable
         Write("new.txt", "two");
         var untrackedEdited = await Read();
 
-        Assert.Null(clean.DiffSha256);
+        Assert.False(clean.WorkingTreeDirty);
+        Assert.True(edited.WorkingTreeDirty);
         Assert.Equal(40, clean.Commit.Length);
-        Assert.Equal(4, new[] { clean, edited, untracked, untrackedEdited }.Distinct().Count());
+        Assert.Equal(4, new[] { clean, edited, untracked, untrackedEdited }.DistinctBy(state => state.TreeSha256).Count());
         Assert.Equal(untrackedEdited, await Read());
     }
 
