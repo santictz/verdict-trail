@@ -12,6 +12,9 @@ purpose and commands.
 - `expected` and `observed` are opaque strings to Core. Never parse assertion messages to get them.
 - The demo fault lives only in `samples/Reservations.Api.Tests`. The API must not know it exists.
 - Imported evidence is never `ReadyForReview`.
+- The tool's JSON files are strict and versioned. A change that makes existing files unreadable
+  means a new `schemaVersion`.
+- Reason codes are a public contract: add new ones, do not rename them.
 
 ## Constraints
 
@@ -24,7 +27,9 @@ purpose and commands.
 ## Method
 
 - Spec first: change `specs/` before changing behavior, then link tests to criteria.
-- TDD where it applies: see the test fail for the right reason before fixing it.
+- TDD where it applies: see the test fail for the right reason before fixing it. Commit the failing
+  test first, with `(red)` in the subject. Every other commit keeps the suite green.
+- If a new test passes from the start, break the code on purpose to prove that it can fail.
 - Atomic commits with conventional messages, such as `feat(core): ...`.
 - Significant architectural decisions are discussed with the owner before implementation.
 - Code, tests and public documentation are written in English.
