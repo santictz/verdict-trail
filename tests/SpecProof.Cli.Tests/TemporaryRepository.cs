@@ -25,5 +25,21 @@ public sealed class TemporaryRepository : IDisposable
         File.WriteAllText(path, content);
     }
 
+    /// <summary>Turns the folder into a real Git repository with everything committed.</summary>
+    public async Task CommitAllAsync()
+    {
+        await GitAsync("init", "--quiet");
+        await GitAsync("add", "--all");
+        await GitAsync(
+            "-c", "user.name=Test", "-c", "user.email=test@example.invalid", "-c", "commit.gpgsign=false",
+            "commit", "--quiet", "--allow-empty", "-m", "test");
+    }
+
+    private async Task GitAsync(params string[] arguments)
+    {
+        var result = await ChildProcess.RunAsync("git", arguments, Root, TimeSpan.FromSeconds(30));
+        Assert.Equal(0, result.ExitCode);
+    }
+
     public void Dispose() => Directory.Delete(Root, recursive: true);
 }

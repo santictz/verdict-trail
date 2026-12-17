@@ -1,0 +1,216 @@
+using System.Security.Cryptography;
+using System.Text;
+using System.Text.Json.Nodes;
+
+namespace SpecProof.Cli.Tests;
+
+public sealed class CheckCommandTests : IDisposable
+{
+    private const string EvidencePath = "artifacts/evidence.json";
+    private const string TrxPath = "artifacts/results.trx";
+
+    private readonly TemporaryRepository _repository = new();
+
+    public void Dispose() => _repository.Dispose();
+
+    [Fact]
+    public async Task AcceptsEvidenceThatStillDescribesTheCode()
+    {
+        await WriteEvidenceAsync();
+
+        await AssertCheckAsync(0);
+    }
+
+    [Fact]
+    public async Task StillAcceptsItAfterCommittingTheSameContent()
+    {
+        await WriteEvidenceAsync();
+        await _repository.CommitAllAsync();
+
+        await AssertCheckAsync(0);
+    }
+
+    [Theory]
+    [InlineData("bin/output.txt")]
+    [InlineData("src/project/obj/cache.txt")]
+    [InlineData("artifacts/other.txt")]
+    public async Task IgnoresBuildOutput(string path)
+    {
+        await WriteEvidenceAsync();
+        _repository.Write(path, "changed");
+
+        await AssertCheckAsync(0);
+    }
+
+    [Theory]
+    [InlineData("code.txt")]
+    [InlineData("untracked.txt")]
+    [InlineData("src/artifacts/nested.txt")]
+    [InlineData("specs/reservations/links.json")]
+    public async Task ReportsStaleEvidenceWhenAFileChanges(string path)
+    {
+        await WriteEvidenceAsync();
+        _repository.Write(path, "changed");
+
+        await AssertCheckAsync(1, "evidence-stale");
+    }
+
+    [Fact]
+    public async Task ReportsStaleEvidenceWhenAFileIsDeleted()
+    {
+        await WriteEvidenceAsync();
+        File.Delete(Path.Combine(_repository.Root, "code.txt"));
+
+        await AssertCheckAsync(1, "evidence-stale");
+    }
+
+    [Fact]
+    public async Task ReportsATrxThatChanged()
+    {
+        await WriteEvidenceAsync();
+        _repository.Write(TrxPath, "changed");
+
+        await AssertCheckAsync(1, "evidence-tampered-or-corrupt");
+    }
+
+    [Fact]
+    public async Task ReportsATrxThatIsGone()
+    {
+        await WriteEvidenceAsync();
+        File.Delete(Path.Combine(_repository.Root, TrxPath));
+
+        await AssertCheckAsync(1, "evidence-tampered-or-corrupt");
+    }
+
+    [Fact]
+    public async Task ReportsADecisionThatItsInputsDoNotSupport()
+    {
+        await WriteEvidenceAsync(evidence => evidence["inputs"]!["testExitCode"] = 2);
+
+        await AssertCheckAsync(1, "evidence-tampered-or-corrupt");
+    }
+
+    [Fact]
+    public async Task KeepsTheReasonsOfABlockedRun()
+    {
+        await WriteEvidenceAsync(evidence =>
+        {
+            evidence["inputs"]!["testExitCode"] = 2;
+            evidence["decision"] = JsonNode.Parse("""{"status":"blocked","reasons":["test-process-exit-code:2"]}""");
+        });
+
+        await AssertCheckAsync(1, "test-process-exit-code:2");
+    }
+
+    [Fact]
+    public async Task NeverAcceptsImportedEvidence()
+    {
+        await WriteEvidenceAsync(evidence =>
+        {
+            evidence["source"] = "imported";
+            evidence["subject"] = null;
+            evidence["execution"] = null;
+        });
+
+        await AssertCheckAsync(1, "evidence-not-bound-to-code");
+    }
+
+    [Theory]
+    [InlineData("schemaVersion")]
+    [InlineData("subject")]
+    [InlineData("decision")]
+    [InlineData("criteria")]
+    public async Task RejectsEvidenceWithAMissingMember(string member)
+    {
+        await WriteEvidenceAsync(evidence => evidence.Remove(member));
+
+        await AssertCheckAsync(2);
+    }
+
+    [Fact]
+    public async Task RejectsUnknownMembersAndVersions()
+    {
+        await WriteEvidenceAsync(evidence => evidence["extra"] = 1);
+        await AssertCheckAsync(2);
+
+        await WriteEvidenceAsync(evidence => evidence["schemaVersion"] = 1);
+        await AssertCheckAsync(2);
+    }
+
+    [Fact]
+    public async Task RejectsGeneratedEvidenceWithoutASubject()
+    {
+        await WriteEvidenceAsync(evidence => evidence["subject"] = null);
+
+        await AssertCheckAsync(2);
+    }
+
+    /// <summary>Evidence of a passing run on the current content, with an optional change on top.</summary>
+    private async Task WriteEvidenceAsync(Action<JsonObject>? change = null)
+    {
+        _repository.Write("code.txt", "original");
+        _repository.Write(TrxPath, File.ReadAllText(Path.Combine(_repository.Root, "fixtures/trx/correct.trx")));
+        await _repository.CommitAllAsync();
+
+        var (_, output, error) = await RunAsync(
+            "evaluate",
+            "--criteria", "specs/reservations/criteria.json",
+            "--links", "specs/reservations/links.json",
+            "--trx", TrxPath,
+            "--exit-code", "0");
+        Assert.Empty(error);
+        var saved = output.Split('\n').Single(line => line.Contains("Saved to:")).Split(':', 2)[1].Trim();
+        var evidence = JsonNode.Parse(File.ReadAllText(Path.Combine(_repository.Root, saved)))!.AsObject();
+
+        evidence["source"] = "generated";
+        evidence["subject"] = new JsonObject
+        {
+            ["commit"] = "0000000000000000000000000000000000000000",
+            ["workingTreeDirty"] = false,
+            ["treeSha256"] = ComputeTreeSha256(),
+            ["variant"] = "production",
+        };
+        evidence["execution"] = new JsonObject
+        {
+            ["startedAtUtc"] = "2030-01-01T00:00:00+00:00",
+            ["finishedAtUtc"] = "2030-01-01T00:00:01+00:00",
+            ["sdkVersion"] = "10.0.404",
+            ["toolVersion"] = "0.2.0.0",
+            ["suitePath"] = "samples/Reservations.Api.Tests/Reservations.Api.Tests.csproj",
+            ["suiteAssemblySha256"] = null,
+        };
+        evidence["decision"] = JsonNode.Parse("""{"status":"readyForReview","reasons":[]}""");
+        change?.Invoke(evidence);
+        _repository.Write(EvidencePath, evidence.ToJsonString());
+    }
+
+    /// <summary>The rule documented in the README, written again here so the test does not trust the code it checks.</summary>
+    private string ComputeTreeSha256()
+    {
+        var lines = Directory.EnumerateFiles(_repository.Root, "*", SearchOption.AllDirectories)
+            .Select(file => Path.GetRelativePath(_repository.Root, file))
+            .Where(path => !path.StartsWith(".git/", StringComparison.Ordinal)
+                && !path.StartsWith("artifacts/", StringComparison.Ordinal))
+            .Order(StringComparer.Ordinal)
+            .Select(path => $"{path}\0{Hash(File.ReadAllBytes(Path.Combine(_repository.Root, path)))}\n");
+        return Hash(Encoding.UTF8.GetBytes(string.Concat(lines)));
+    }
+
+    private static string Hash(byte[] content) => Convert.ToHexStringLower(SHA256.HashData(content));
+
+    private async Task AssertCheckAsync(int exitCode, params string[] reasons)
+    {
+        var (actual, output, error) = await RunAsync("check", "--evidence", EvidencePath);
+
+        Assert.True(exitCode == actual, $"Exit code {actual}. {output}{error}");
+        Assert.Equal(reasons, output.Split('\n').Where(line => line.StartsWith("    - ")).Select(line => line[6..].Trim()));
+    }
+
+    private async Task<(int ExitCode, string Output, string Error)> RunAsync(params string[] args)
+    {
+        using var output = new StringWriter();
+        using var error = new StringWriter();
+        var exitCode = await Application.RunAsync(args, _repository.Root, output, error);
+        return (exitCode, output.ToString(), error.ToString());
+    }
+}
