@@ -1,5 +1,6 @@
 <TestRun id="00000000-0000-0000-0000-000000000001" name="synthetic" xmlns="http://microsoft.com/schemas/VisualStudio/TeamTest/2010">
   <Results />
+  <TestDefinitions />
   <ResultSummary outcome="Completed">
     <Counters total="0" executed="0" passed="0" failed="0" notExecuted="0" />
   </ResultSummary>

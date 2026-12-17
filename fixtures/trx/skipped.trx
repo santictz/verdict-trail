@@ -1,11 +1,35 @@
 <TestRun id="00000000-0000-0000-0000-000000000001" name="synthetic" xmlns="http://microsoft.com/schemas/VisualStudio/TeamTest/2010">
   <Results>
-    <UnitTestResult testName="Reservations.Api.Tests.ReservationAcceptanceTests.AdjacentBookingIsAccepted" outcome="NotExecuted" testId="00000000-0000-0000-0000-000000002488" duration="00:00:00.0050000">
+    <UnitTestResult testName="Reservations.Api.Tests.ReservationAcceptanceTests.AdjacentBookingIsAccepted" outcome="NotExecuted" testId="00000000-0000-0000-0000-000000000001" duration="00:00:00.0050000">
       <Output><StdOut>later</StdOut></Output>
     </UnitTestResult>
-    <UnitTestResult testName="Reservations.Api.Tests.ReservationAcceptanceTests.OverlapIsRejected" outcome="Passed" testId="00000000-0000-0000-0000-000000001723" duration="00:00:00.0050000" />
+    <UnitTestResult testName="Reservations.Api.Tests.ReservationAcceptanceTests.OverlapIsRejected" outcome="Passed" testId="00000000-0000-0000-0000-000000000002" duration="00:00:00.0050000" />
+    <UnitTestResult testName="Reservations.Api.Tests.ReservationAcceptanceTests.OtherEquipmentIsIndependent" outcome="Passed" testId="00000000-0000-0000-0000-000000000003" duration="00:00:00.0050000" />
+    <UnitTestResult testName="Reservations.Api.Tests.ReservationAcceptanceTests.InvalidIntervalIsRejected [end equals start]" outcome="Passed" testId="00000000-0000-0000-0000-000000000004" duration="00:00:00.0050000" />
+    <UnitTestResult testName="Reservations.Api.Tests.ReservationAcceptanceTests.InvalidIntervalIsRejected [end before start]" outcome="Passed" testId="00000000-0000-0000-0000-000000000005" duration="00:00:00.0050000" />
+    <UnitTestResult testName="Reservations.Api.Tests.ReservationAcceptanceTests.ConcurrentBookingIsAtomic" outcome="Passed" testId="00000000-0000-0000-0000-000000000006" duration="00:00:00.0050000" />
   </Results>
+  <TestDefinitions>
+    <UnitTest name="Reservations.Api.Tests.ReservationAcceptanceTests.AdjacentBookingIsAccepted" id="00000000-0000-0000-0000-000000000001">
+      <TestMethod className="Reservations.Api.Tests.ReservationAcceptanceTests" name="AdjacentBookingIsAccepted" />
+    </UnitTest>
+    <UnitTest name="Reservations.Api.Tests.ReservationAcceptanceTests.OverlapIsRejected" id="00000000-0000-0000-0000-000000000002">
+      <TestMethod className="Reservations.Api.Tests.ReservationAcceptanceTests" name="OverlapIsRejected" />
+    </UnitTest>
+    <UnitTest name="Reservations.Api.Tests.ReservationAcceptanceTests.OtherEquipmentIsIndependent" id="00000000-0000-0000-0000-000000000003">
+      <TestMethod className="Reservations.Api.Tests.ReservationAcceptanceTests" name="OtherEquipmentIsIndependent" />
+    </UnitTest>
+    <UnitTest name="Reservations.Api.Tests.ReservationAcceptanceTests.InvalidIntervalIsRejected [end equals start]" id="00000000-0000-0000-0000-000000000004">
+      <TestMethod className="Reservations.Api.Tests.ReservationAcceptanceTests" name="InvalidIntervalIsRejected" />
+    </UnitTest>
+    <UnitTest name="Reservations.Api.Tests.ReservationAcceptanceTests.InvalidIntervalIsRejected [end before start]" id="00000000-0000-0000-0000-000000000005">
+      <TestMethod className="Reservations.Api.Tests.ReservationAcceptanceTests" name="InvalidIntervalIsRejected" />
+    </UnitTest>
+    <UnitTest name="Reservations.Api.Tests.ReservationAcceptanceTests.ConcurrentBookingIsAtomic" id="00000000-0000-0000-0000-000000000006">
+      <TestMethod className="Reservations.Api.Tests.ReservationAcceptanceTests" name="ConcurrentBookingIsAtomic" />
+    </UnitTest>
+  </TestDefinitions>
   <ResultSummary outcome="Completed">
-    <Counters total="2" executed="1" passed="1" failed="0" notExecuted="1" />
+    <Counters total="6" executed="5" passed="5" failed="0" notExecuted="1" />
   </ResultSummary>
 </TestRun>
