@@ -1,7 +1,9 @@
 using Dapper;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
 using Microsoft.Data.Sqlite;
+using Reservations.Api.Tests.Faults;
 
 namespace Reservations.Api.Tests;
 
@@ -33,8 +35,11 @@ public sealed class ReservationsApiFactory : WebApplicationFactory<Program>
             reservation);
     }
 
-    protected override void ConfigureWebHost(IWebHostBuilder builder) =>
+    protected override void ConfigureWebHost(IWebHostBuilder builder)
+    {
         builder.UseSetting("ConnectionStrings:Reservations", ConnectionString);
+        builder.ConfigureTestServices(DemoFault.Apply);
+    }
 
     protected override void Dispose(bool disposing)
     {
