@@ -1,44 +1,78 @@
 # SpecProof
 
-Passing tests do not prove that every requirement was implemented. SpecProof links acceptance
-criteria to automated tests, runs the suite, and produces evidence with a deterministic verdict
-for each criterion: `Passed`, `Failed` or `Unverified`.
+[![CI](https://github.com/santictz/SpecProof/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/santictz/SpecProof/actions/workflows/ci.yml)
 
-A run is `ReadyForReview` only when every criterion passed on freshly generated evidence.
-Anything else is `Blocked`, with explicit reasons. The final approval always belongs to a person.
+**Which acceptance criteria can you verify from a passing test run?**
 
-> Status: second milestone (M2). Five criteria on a sample reservations API, checked locally and
-> by a GitHub Actions workflow.
+SpecProof is a .NET CLI that links acceptance criteria to tests. It runs the suite, reads the
+TRX report and gives each criterion a verdict: `Passed`, `Failed` or `Unverified`.
+Reviewers get a Markdown report and a JSON evidence file.
 
-## Requirements
+## One booking, three verdicts
 
-- .NET SDK 10.0.404 or a later 10.0.4xx patch (pinned in `global.json`)
-- Git
+A reservation ends at 11:00. Can the next customer book the same equipment starting at 11:00?
+[AC-01](specs/reservations/criteria.json) says yes.
+
+| Scenario | Test suite | AC-01 | Decision |
+| --- | --- | --- | --- |
+| The API rejects the adjacent booking | Fails | Failed | Blocked |
+| The API accepts the booking and the test is linked | Passes | Passed | Ready for review |
+| Remove the link to AC-01 and reuse the same passing report | Passes | Unverified | Blocked |
+
+The last two rows use **identical test results**. Only the [test mapping](specs/reservations/links.json)
+changes. In the third scenario the reviewer sees exactly where the evidence is missing:
+
+```text
+  AC-01  UNVERIFIED  Adjacent booking is accepted
+         no linked test
+```
+
+## Run the demo
+
+You'll need Git and .NET SDK 10.0.404 or a later 10.0.4xx patch (see [global.json](global.json)).
+
+```bash
+git clone https://github.com/santictz/SpecProof.git
+cd SpecProof
+dotnet run --project src/SpecProof.Cli -- demo
+```
+
+Look for `3/3 scenarios match their contract.` The two blocked decisions are intentional.
+The demo runs the sample suite twice, then evaluates the second report again using
+[the incomplete mapping](fixtures/demo/links-missing-ac01.json). Compare `evidence.json`
+and `evidence-missing-link.json` in the second run directory.
+
+**Current scope (M2).** The example covers five criteria in a reservations API. SpecProof can
+check whether a linked test ran and passed. A reviewer still decides whether the assertions
+capture the requirement and whether to approve the change.
+
+## How verification works
+
+```mermaid
+flowchart TD
+    A[Criteria and test links] --> B[CLI runs the suite]
+    B --> C[TRX report and exit code]
+    C --> D[Core evaluates each criterion]
+    A --> D
+    D --> E[Review decision and reasons]
+    E --> F[CLI writes JSON and Markdown]
+```
+
+- [CLI](src/SpecProof.Cli/Verifier.cs) records the working tree, runs the suite and checks
+  whether the files changed during execution.
+- [Core](src/SpecProof.Core/CriterionEvaluator.cs) matches results to criteria.
+  The [decision policy](src/SpecProof.Core/DecisionPolicy.cs) collects all blocking reasons.
+- [GitHub Actions](.github/workflows/ci.yml) runs verification even if the test step fails
+  after a successful build. Open the run summary for the verdicts or download
+  `specproof-runs` for the underlying evidence.
 
 ## Build and test
 
 ```bash
 dotnet restore
 dotnet build --no-restore
-dotnet test
+dotnet test --no-build
 ```
-
-## Demo
-
-```bash
-dotnet run --project src/SpecProof.Cli -- demo
-```
-
-It runs the sample suite twice and prints three verdicts:
-
-| Scenario | AC-01 | AC-02 to AC-05 | Decision |
-|---|---|---|---|
-| The API rejects an adjacent booking by mistake | Failed | Passed | Blocked |
-| The API is correct | Passed | Passed | Ready for review |
-| Every test passes, but no test is linked to AC-01 | Unverified | Passed | Blocked |
-
-The third one is the point of the project: a green suite that still leaves a requirement unproven.
-The command exits with 0 only when the three verdicts match exactly.
 
 ## Commands
 
@@ -71,6 +105,7 @@ dotnet run --project src/SpecProof.Cli -- evaluate --criteria specs/reservations
 | 3 | Tool error: the suite could not start, timed out or left no report, or the code changed during the run |
 
 `demo` exits with 0 when the three verdicts match and with 1 when any does not.
+For `check`, replace `<run-id>` with the directory name printed by `verify`.
 
 Each run writes `evidence.json` and `report.md` to its own folder under `artifacts/runs/`.
 `verify` and `evaluate` accept `--summary-file <path>` to append the report to another file, such
@@ -96,8 +131,8 @@ does. A theory lists every case it must run:
 }
 ```
 
-A listed case that did not run leaves the criterion `Unverified`. So does a case that ran but is
-not listed, because nobody decided that it belongs to the criterion.
+A listed case that did not run leaves the criterion `Unverified`. A case that ran but is
+absent from the mapping also blocks review with `criterion-ambiguous:<id>`.
 
 ## Reasons
 
