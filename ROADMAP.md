@@ -1,17 +1,20 @@
 # SpecProof roadmap
 
 The CLI can already show why a passing suite leaves a requirement unverified.
-The next milestone lets a reviewer investigate that decision in Blazor.
+The Blazor milestone lets a reviewer investigate that decision in Blazor.
 
 | Milestone | Status | What you can verify |
 | --- | --- | --- |
 | M1 · Reservations demo | Complete | [Run the demo](README.md#run-the-demo) to reproduce the boundary defect, the fix and the missing link. |
 | M2 · Evidence checks | Complete | [Inspect the CI workflow](.github/workflows/ci.yml) and [review the blocking reasons](README.md#reasons) for incomplete, stale or inconsistent evidence. |
-| [M3 · Blazor review](#m3-blazor-review) | Next | Compare runs and check whether an approval still applies. |
+| [M3 · Blazor review](#m3-blazor-review) | In progress | Compare runs and check whether an approval still applies. |
 | [M4 · Agent workflow](#m4-agent-workflow) | Planned | Replay a recorded session locally without an AI subscription. |
 | [M5 · Public release](#m5-public-release) | Preparation started | Reproduce the demo from a clean checkout and review the release contents. |
 
 ## M3 Blazor review
+
+The CLI and dashboard can now share [evidence verification](src/SpecProof.Workspace/EvidenceChecker.cs).
+See the [M3 handoff](docs/m3-handoff.md) for the next implementation steps.
 
 A reviewer should be able to complete this walkthrough using only the keyboard.
 
