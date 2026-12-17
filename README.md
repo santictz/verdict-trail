@@ -8,6 +8,8 @@ SpecProof is a .NET CLI that links acceptance criteria to tests. It runs the sui
 TRX report and gives each criterion a verdict: `Passed`, `Failed` or `Unverified`.
 Reviewers get a Markdown report and a JSON evidence file.
 
+[Roadmap](ROADMAP.md) · Next milestone — compare verification runs in Blazor.
+
 ## One booking, three verdicts
 
 ![AC-01 fails with a boundary defect, passes after the fix, then becomes unverified when its test link is removed.](docs/specproof-demo.gif)
