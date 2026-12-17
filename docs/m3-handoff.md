@@ -3,14 +3,12 @@
 [Ownership](../AGENTS.md) · [Acceptance walkthrough](../ROADMAP.md#m3-blazor-review) · [Architecture](decisions.md)
 
 **Baseline.** PR #8 extracted [Workspace](../src/SpecProof.Workspace/EvidenceChecker.cs).
-The shared checker is available. The dashboard and its contracts are still pending.
+The shared checker is available. The dashboard is still pending.
 
 ## Resume here
 
-1. **Opus** — Draft the first slice in the specification. Define the read model and events
-   for selecting a failed run and inspecting AC-01. Identify the source of each displayed
-   value, including the test count and sanitized failure excerpt. Confirm open decisions
-   with Santiago before implementing them.
+1. **Opus** — Done. The [run review contract](../specs/dashboard/run-review.md) defines the read
+   model, events, value sources, states and acceptance checks of the first slice.
 2. **Sonnet** — Supply the agreed contracts and synthetic examples in a small PR. Include
    loading, empty, error and populated states. Share the commit and paths with Codex.
 3. **Parallel work** — Codex prototypes the run list and criterion detail using those examples
@@ -18,8 +16,8 @@ The shared checker is available. The dashboard and its contracts are still pendi
    from Workspace distinct from any later human approval.
 4. **Integration** — Sonnet connects the real state and callbacks. Codex checks keyboard use,
    focus, narrow screens, contrast and long failure messages. Both report results to Santiago.
-5. **Following slices** — Compare runs, demonstrate a missing link, then add independent
-   review and approval history. Repeat the same handoff for each slice.
+5. **Following slices** — Compare runs, demonstrate a missing link, then add approval
+   history. Repeat the same handoff for each slice.
 
 ## Cases to preserve
 
@@ -30,10 +28,16 @@ The shared checker is available. The dashboard and its contracts are still pendi
 | Same passing report without the AC-01 link | AC-01 unverified, review blocked |
 | Imported or stale evidence | Explain the blocking reason and disable approval |
 
-Before approval work, decide how to identify the exact evidence being approved. The
-[demo](../src/SpecProof.Cli/DemoCommand.cs) reuses a run ID for two mappings with different
-verdicts. A run ID alone cannot distinguish them. Recheck current evidence before accepting
-an approval and retain prior decisions as history.
+## Decisions approved by Santiago
+
+- Identify evidence by the SHA-256 of its file. The [demo](../src/SpecProof.Cli/DemoCommand.cs)
+  reuses a run ID for two mappings with different verdicts.
+- The dashboard may run the fixed, read-only Git queries behind `check`, and no other process.
+- Until M4 adds a reviewer, show "Independent review: none recorded". Never simulate one.
+- Store decisions in an insert-only SQLite table through Dapper, in `artifacts/decisions.db`.
+  Evidence stays in its files.
+- A person can approve or reject, always with a reason. Recheck the evidence before accepting
+  an approval and keep earlier decisions as history.
 
 ## Handoff checklist
 
