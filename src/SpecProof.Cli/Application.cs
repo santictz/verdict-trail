@@ -1,4 +1,5 @@
 using SpecProof.Core;
+using SpecProof.Workspace;
 
 namespace SpecProof.Cli;
 
@@ -12,10 +13,6 @@ internal static class ExitCodes
     public static int For(Decision decision) =>
         decision.Status == DecisionStatus.ReadyForReview ? ReadyForReview : Blocked;
 }
-
-/// <summary>The tool itself could not do its job, so there is no verdict about the code.</summary>
-internal sealed class ToolException(string message, Exception? innerException = null)
-    : Exception(message, innerException);
 
 internal static class Application
 {

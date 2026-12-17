@@ -1,5 +1,6 @@
 using System.Globalization;
 using SpecProof.Core;
+using SpecProof.Workspace;
 
 namespace SpecProof.Cli;
 

@@ -1,8 +1,8 @@
 using SpecProof.Core;
 
-namespace SpecProof.Cli;
+namespace SpecProof.Workspace;
 
-internal sealed class Repository(string root)
+public sealed class Repository(string root)
 {
     private const int MaxFileMebibytes = 20;
 

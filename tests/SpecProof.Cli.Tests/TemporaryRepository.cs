@@ -1,3 +1,5 @@
+using SpecProof.Workspace;
+
 namespace SpecProof.Cli.Tests;
 
 /// <summary>A throwaway folder that looks like a repository and holds the specs and fixtures.</summary>

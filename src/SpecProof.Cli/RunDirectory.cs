@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Security.Cryptography;
 using SpecProof.Core;
+using SpecProof.Workspace;
 
 namespace SpecProof.Cli;
 

@@ -7,6 +7,7 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="../SpecProof.Core/SpecProof.Core.csproj" />
+    <ProjectReference Include="../SpecProof.Workspace/SpecProof.Workspace.csproj" />
     <InternalsVisibleTo Include="SpecProof.Cli.Tests" />
   </ItemGroup>
 </Project>

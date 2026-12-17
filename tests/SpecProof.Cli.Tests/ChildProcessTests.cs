@@ -1,4 +1,5 @@
 using System.Text;
+using SpecProof.Workspace;
 
 namespace SpecProof.Cli.Tests;
 

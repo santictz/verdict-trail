@@ -1,9 +1,9 @@
 using System.Security.Cryptography;
 
-namespace SpecProof.Cli;
+namespace SpecProof.Workspace;
 
 /// <summary>A file read once, so the hash always describes the content that was evaluated.</summary>
-internal sealed record SourceFile(string RelativePath, byte[] Content)
+public sealed record SourceFile(string RelativePath, byte[] Content)
 {
     public string Sha256 { get; } = Convert.ToHexStringLower(SHA256.HashData(Content));
 
