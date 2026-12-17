@@ -1,0 +1,8 @@
+bin/
+obj/
+artifacts/
+TestResults/
+*.db
+*.db-shm
+*.db-wal
+.DS_Store
