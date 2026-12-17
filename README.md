@@ -70,6 +70,9 @@ flowchart TD
   after a successful build. Open the run summary for the verdicts or download
   `specproof-runs` for the underlying evidence.
 
+[Architecture decision records](docs/decisions.md) explain the Core/CLI boundary, explicit
+test mappings and evidence freshness.
+
 ## Build and test
 
 ```bash
