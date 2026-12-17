@@ -1,0 +1,7 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <ItemGroup>
+    <PackageReference Include="Dapper" />
+    <PackageReference Include="Microsoft.Data.Sqlite" />
+    <EmbeddedResource Include="schema.sql" LogicalName="schema.sql" />
+  </ItemGroup>
+</Project>

@@ -1,4 +1,8 @@
 <Solution>
+  <Folder Name="/samples/">
+    <Project Path="samples/Reservations.Api/Reservations.Api.csproj" />
+    <Project Path="samples/Reservations.Api.Tests/Reservations.Api.Tests.csproj" />
+  </Folder>
   <Folder Name="/src/">
     <Project Path="src/SpecProof.Core/SpecProof.Core.csproj" />
   </Folder>
