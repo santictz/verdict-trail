@@ -22,6 +22,7 @@ internal static class Application
     private const string Usage = """
         Usage (paths are relative to the repository root):
           specproof evaluate --criteria <path> --links <path> --trx <path> [--observations <path>] [--exit-code <n>]
+          specproof verify --criteria <path> --links <path>
         """;
 
     public static async Task<int> RunAsync(
@@ -34,6 +35,8 @@ internal static class Application
             {
                 case "evaluate":
                     return await EvaluateCommand.RunAsync(args[1..], repository, output);
+                case "verify":
+                    return await VerifyCommand.RunAsync(args[1..], repository, output);
                 default:
                     throw new InvalidInputException(Usage);
             }
