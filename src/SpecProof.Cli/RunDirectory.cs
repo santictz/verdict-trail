@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Security.Cryptography;
+using SpecProof.Core;
 
 namespace SpecProof.Cli;
 
@@ -23,6 +24,30 @@ internal sealed record RunDirectory(string RunId, DateTimeOffset CreatedAtUtc, s
 
         Directory.CreateDirectory(path);
         return new RunDirectory(runId, createdAtUtc, path);
+    }
+
+    public async Task SaveAsync(Evidence evidence, Specification specification)
+    {
+        await System.IO.File.WriteAllTextAsync(File("evidence.json"), evidence.ToJson());
+        await System.IO.File.WriteAllTextAsync(File("report.md"), MarkdownReport.Render(evidence, specification));
+    }
+
+    /// <param name="summaryFile">Any path the caller chose, such as the GitHub step summary, or null to do nothing.</param>
+    public async Task AppendReportAsync(string? summaryFile)
+    {
+        if (summaryFile is null)
+        {
+            return;
+        }
+
+        try
+        {
+            await System.IO.File.AppendAllTextAsync(summaryFile, await System.IO.File.ReadAllTextAsync(File("report.md")));
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            throw new ToolException($"Could not write the summary file: {exception.Message}", exception);
+        }
     }
 
     public string File(string name) => Path.Combine(FullPath, name);

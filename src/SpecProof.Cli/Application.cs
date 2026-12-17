@@ -21,8 +21,8 @@ internal static class Application
 {
     private const string Usage = """
         Usage (paths are relative to the repository root):
-          specproof evaluate --criteria <path> --links <path> --trx <path> [--observations <path>] [--exit-code <n>]
-          specproof verify --criteria <path> --links <path>
+          specproof evaluate --criteria <path> --links <path> --trx <path> [--observations <path>] [--exit-code <n>] [--summary-file <any path>]
+          specproof verify --criteria <path> --links <path> [--summary-file <any path>]
           specproof check --evidence <path>
           specproof demo
         """;

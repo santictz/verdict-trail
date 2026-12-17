@@ -8,7 +8,7 @@ internal static class EvaluateCommand
 {
     public static async Task<int> RunAsync(string[] args, Repository repository, TextWriter output)
     {
-        var options = new Options(args, "--criteria", "--links", "--trx", "--observations", "--exit-code");
+        var options = new Options(args, "--criteria", "--links", "--trx", "--observations", "--exit-code", "--summary-file");
         var files = SpecificationFiles.Read(repository, options.Required("--criteria"), options.Required("--links"));
         var report = new TestReport(
             repository.Read(options.Required("--trx")),
@@ -17,10 +17,11 @@ internal static class EvaluateCommand
 
         var run = RunDirectory.Create(repository);
         var evidence = EvidenceComposer.Compose(run.RunId, run.CreatedAtUtc, subject: null, execution: null, files, report);
-        await File.WriteAllTextAsync(run.File("evidence.json"), evidence.ToJson());
+        await run.SaveAsync(evidence, files.Specification);
 
         SummaryPrinter.Print(evidence, files.Specification, output);
         await output.WriteLineAsync($"  Saved to:  {repository.ToRelative(run.File("evidence.json"))}");
+        await run.AppendReportAsync(options.Optional("--summary-file"));
         return ExitCodes.For(evidence.Decision);
     }
 

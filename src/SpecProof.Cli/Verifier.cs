@@ -81,7 +81,7 @@ internal static class Verifier
             files.Specification.Suite,
             File.Exists(assemblyPath) ? Convert.ToHexStringLower(SHA256.HashData(File.ReadAllBytes(assemblyPath))) : null);
         var evidence = EvidenceComposer.Compose(run.RunId, run.CreatedAtUtc, subject, execution, files, report);
-        await File.WriteAllTextAsync(run.File("evidence.json"), evidence.ToJson());
+        await run.SaveAsync(evidence, files.Specification);
         return new VerifiedRun(run, report, evidence);
     }
 
