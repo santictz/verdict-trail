@@ -7,6 +7,9 @@ public sealed record Reservation(string Id, string EquipmentId, string Start, st
 
 public sealed class ReservationStore(string connectionString, IOverlapRule overlapRule)
 {
+    // How long a request waits for the write lock. The provider retries on SQLITE_BUSY until then.
+    private const int LockTimeoutSeconds = 5;
+
     public void EnsureSchema()
     {
         using var schema = typeof(ReservationStore).Assembly.GetManifestResourceStream("schema.sql")!;
@@ -18,7 +21,7 @@ public sealed class ReservationStore(string connectionString, IOverlapRule overl
     /// <summary>Stores the reservation, or returns null when it overlaps an existing one.</summary>
     public Reservation? TryReserve(string equipmentId, TimeSlot requested)
     {
-        using var connection = new SqliteConnection(connectionString);
+        using var connection = new SqliteConnection(connectionString) { DefaultTimeout = LockTimeoutSeconds };
         connection.Open();
 
         // BEGIN IMMEDIATE takes the write lock before reading, so two concurrent requests
