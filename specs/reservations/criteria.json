@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "specVersion": "1.0",
+  "criteria": [
+    {
+      "id": "AC-01",
+      "title": "Adjacent booking is accepted",
+      "given": "equipment A is reserved from 10:00 to 11:00 UTC",
+      "when": "a reservation for equipment A from 11:00 to 12:00 UTC is requested",
+      "then": "the API responds 201 and exactly that reservation is stored"
+    },
+    {
+      "id": "AC-02",
+      "title": "Overlapping booking is rejected",
+      "given": "equipment A is reserved from 10:00 to 11:00 UTC",
+      "when": "a reservation for equipment A from 10:30 to 11:30 UTC is requested",
+      "then": "the API responds 409 and the stored reservations remain unchanged"
+    }
+  ]
+}
