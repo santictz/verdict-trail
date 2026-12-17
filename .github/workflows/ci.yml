@@ -1,0 +1,46 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+
+      - name: Restore
+        run: dotnet restore
+
+      - name: Build
+        run: dotnet build --no-restore
+
+      - name: Test
+        run: dotnet test --no-build
+
+      - name: Verify acceptance criteria
+        run: >-
+          dotnet run --no-build --project src/SpecProof.Cli -- verify
+          --criteria specs/reservations/criteria.json
+          --links specs/reservations/links.json
+          --summary-file "$GITHUB_STEP_SUMMARY"
+
+      - name: Check the demo contract
+        run: dotnet run --no-build --project src/SpecProof.Cli -- demo
+
+      - name: Upload evidence
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: specproof-runs
+          path: artifacts/runs/
+          if-no-files-found: ignore
