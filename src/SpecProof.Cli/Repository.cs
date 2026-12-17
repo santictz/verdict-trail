@@ -4,6 +4,8 @@ namespace SpecProof.Cli;
 
 internal sealed class Repository(string root)
 {
+    private const int MaxFileMebibytes = 20;
+
     public string Root { get; } = root;
 
     public static Repository Find(string startDirectory)
@@ -41,7 +43,14 @@ internal sealed class Repository(string root)
 
     public SourceFile? ReadIfExists(string relativePath)
     {
-        var fullPath = Resolve(relativePath);
-        return File.Exists(fullPath) ? new SourceFile(relativePath, File.ReadAllBytes(fullPath)) : null;
+        var file = new FileInfo(Resolve(relativePath));
+        if (!file.Exists)
+        {
+            return null;
+        }
+
+        return file.Length <= MaxFileMebibytes * 1024 * 1024
+            ? new SourceFile(relativePath, File.ReadAllBytes(file.FullName))
+            : throw new InvalidInputException($"File '{relativePath}' is larger than {MaxFileMebibytes} MiB.");
     }
 }
