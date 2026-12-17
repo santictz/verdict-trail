@@ -2,7 +2,7 @@ using Reservations.Api;
 
 var builder = WebApplication.CreateBuilder(args);
 
-builder.Services.AddSingleton<IOverlapRule, InclusiveEndOverlapRule>();
+builder.Services.AddSingleton<IOverlapRule, HalfOpenIntervalOverlapRule>();
 builder.Services.AddSingleton(services => new ReservationStore(
     services.GetRequiredService<IConfiguration>().GetConnectionString("Reservations")
         ?? throw new InvalidOperationException("Connection string 'Reservations' is missing."),
