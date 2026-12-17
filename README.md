@@ -10,6 +10,10 @@ Reviewers get a Markdown report and a JSON evidence file.
 
 ## One booking, three verdicts
 
+![AC-01 fails with a boundary defect, passes after the fix, then becomes unverified when its test link is removed.](docs/specproof-demo.gif)
+
+[Run the demo](#run-the-demo) · [View the animation separately](docs/specproof-demo.gif)
+
 A reservation ends at 11:00. Can the next customer book the same equipment starting at 11:00?
 [AC-01](specs/reservations/criteria.json) says yes.
 
