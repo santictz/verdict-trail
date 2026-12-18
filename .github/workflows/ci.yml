@@ -34,18 +34,18 @@ jobs:
       - name: Verify acceptance criteria
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         run: >-
-          dotnet run --no-build --project src/VerdictTrail.Cli -- verify
+          dotnet run --no-build --project src/verdict-trail-cli -- verify
           --criteria specs/reservations/criteria.json
           --links specs/reservations/links.json
           --summary-file "$GITHUB_STEP_SUMMARY"
 
       - name: Check the demo contract
-        run: dotnet run --no-build --project src/VerdictTrail.Cli -- demo
+        run: dotnet run --no-build --project src/verdict-trail-cli -- demo
 
       - name: Upload evidence
         if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: verdicttrail-runs
+          name: verdict-trail-runs
           path: artifacts/runs/
           if-no-files-found: ignore

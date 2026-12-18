@@ -12,7 +12,7 @@ public class ArchitectureTests
 
         // Win32Exception, thrown when a program cannot start, lives in Microsoft.Win32.Primitives on every platform.
         Assert.All(references, reference => Assert.True(
-            reference.Name is "VerdictTrail.Core" or "Microsoft.Win32.Primitives"
+            reference.Name is "verdict-trail-core" or "Microsoft.Win32.Primitives"
                 || reference.Name!.StartsWith("System.", StringComparison.Ordinal),
             reference.Name));
     }
@@ -26,6 +26,6 @@ public class ArchitectureTests
             .Select(attribute => attribute.AssemblyName);
 
         Assert.False(typeof(ChildProcess).IsPublic);
-        Assert.Equal(["VerdictTrail.Cli.Tests", "verdicttrail"], friends.Order(StringComparer.Ordinal));
+        Assert.Equal(["verdict-trail", "verdict-trail-cli-tests"], friends.Order(StringComparer.Ordinal));
     }
 }

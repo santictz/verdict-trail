@@ -1,0 +1,15 @@
+<Solution>
+  <Folder Name="/samples/">
+    <Project Path="samples/Reservations.Api/Reservations.Api.csproj" />
+    <Project Path="samples/Reservations.Api.Tests/Reservations.Api.Tests.csproj" />
+  </Folder>
+  <Folder Name="/src/">
+    <Project Path="src/verdict-trail-cli/verdict-trail-cli.csproj" />
+    <Project Path="src/verdict-trail-core/verdict-trail-core.csproj" />
+    <Project Path="src/verdict-trail-workspace/verdict-trail-workspace.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/verdict-trail-cli-tests/verdict-trail-cli-tests.csproj" />
+    <Project Path="tests/verdict-trail-core-tests/verdict-trail-core-tests.csproj" />
+  </Folder>
+</Solution>

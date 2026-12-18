@@ -9,7 +9,7 @@ internal static class ObservationRecorder
 
     public static void Record(string expected, string observed)
     {
-        var directory = Environment.GetEnvironmentVariable("VERDICTTRAIL_OBSERVATIONS_DIR");
+        var directory = Environment.GetEnvironmentVariable("VERDICT_TRAIL_OBSERVATIONS_DIR");
         if (string.IsNullOrEmpty(directory))
         {
             return;

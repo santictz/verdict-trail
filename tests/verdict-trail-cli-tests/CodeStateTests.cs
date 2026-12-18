@@ -4,7 +4,7 @@ namespace VerdictTrail.Cli.Tests;
 
 public sealed class CodeStateTests : IDisposable
 {
-    private readonly string _root = Directory.CreateTempSubdirectory("verdicttrail-git-").FullName;
+    private readonly string _root = Directory.CreateTempSubdirectory("verdict-trail-git-").FullName;
 
     public void Dispose() => Directory.Delete(_root, recursive: true);
 

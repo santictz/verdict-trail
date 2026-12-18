@@ -10,7 +10,7 @@ namespace Reservations.Api.Tests;
 /// <summary>Hosts the API on its own SQLite file, which is deleted afterwards.</summary>
 public sealed class ReservationsApiFactory : WebApplicationFactory<Program>
 {
-    private readonly string _databasePath = Path.Combine(Path.GetTempPath(), $"verdicttrail-{Guid.NewGuid():N}.db");
+    private readonly string _databasePath = Path.Combine(Path.GetTempPath(), $"verdict-trail-{Guid.NewGuid():N}.db");
 
     // Without pooling the file is released as soon as each connection closes.
     private string ConnectionString => $"Data Source={_databasePath};Pooling=False";

@@ -18,10 +18,10 @@ internal static class Application
 {
     private const string Usage = """
         Usage (paths are relative to the repository root):
-          verdicttrail evaluate --criteria <path> --links <path> --trx <path> [--observations <path>] [--exit-code <n>] [--summary-file <any path>]
-          verdicttrail verify --criteria <path> --links <path> [--summary-file <any path>]
-          verdicttrail check --evidence <path>
-          verdicttrail demo
+          verdict-trail evaluate --criteria <path> --links <path> --trx <path> [--observations <path>] [--exit-code <n>] [--summary-file <any path>]
+          verdict-trail verify --criteria <path> --links <path> [--summary-file <any path>]
+          verdict-trail check --evidence <path>
+          verdict-trail demo
         """;
 
     public static async Task<int> RunAsync(
