@@ -43,6 +43,6 @@ The shared checker is available. The dashboard is still pending.
 
 - Record the contract commit, example paths, changed components and outstanding questions.
 - Verify repository boundaries, including symbolic links, before exposing file selection.
-- Run relevant tests and the [demo](../README.md#run-the-demo) for functional changes.
+- Run `bash scripts/check.sh` for functional changes. Confirm all three demo outcomes.
   Record skipped checks and reasons. Keep screenshots free of personal paths and data.
 - Defer agent tooling to M4 and publication to M5.
