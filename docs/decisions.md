@@ -20,10 +20,10 @@ The split lets tests exercise the policy without starting a process. It also mea
 must capture inputs explicitly, including the test process exit code. A passing report
 alone cannot tell Core whether the process exited successfully.
 
-[Demo replay](../src/SpecProof.Cli/DemoCommand.cs) ·
-[Decision policy](../src/SpecProof.Core/DecisionPolicy.cs) ·
-[Dependency test](../tests/SpecProof.Core.Tests/ArchitectureTests.cs) ·
-[Policy tests](../tests/SpecProof.Core.Tests/DecisionPolicyTests.cs)
+[Demo replay](../src/VerdictTrail.Cli/DemoCommand.cs) ·
+[Decision policy](../src/VerdictTrail.Core/DecisionPolicy.cs) ·
+[Dependency test](../tests/VerdictTrail.Core.Tests/ArchitectureTests.cs) ·
+[Policy tests](../tests/VerdictTrail.Core.Tests/DecisionPolicyTests.cs)
 
 ## ADR-002 · Require explicit links for every expected test case
 
@@ -51,8 +51,8 @@ names expose changes in coverage, at the cost of maintaining the mapping when di
 names change. A human still has to decide whether the tests cover the intended behavior.
 
 [AC-04 mapping](../specs/reservations/links.json) ·
-[Evaluator](../src/SpecProof.Core/CriterionEvaluator.cs) ·
-[Case matching tests](../tests/SpecProof.Core.Tests/ParameterizedLinkTests.cs)
+[Evaluator](../src/VerdictTrail.Core/CriterionEvaluator.cs) ·
+[Case matching tests](../tests/VerdictTrail.Core.Tests/ParameterizedLinkTests.cs)
 
 ## ADR-003 · Bind review evidence to working tree content
 
@@ -79,9 +79,9 @@ can still affect execution. The evidence is unsigned, so these checks cannot est
 produced it or rule out deliberate forgery.
 
 [Tree hash rules](../README.md#how-a-run-is-tied-to-the-code) ·
-[Snapshot](../src/SpecProof.Workspace/CodeState.cs) ·
-[Evidence checks](../src/SpecProof.Core/EvidenceCheck.cs) ·
-[Replay tests](../tests/SpecProof.Cli.Tests/CheckCommandTests.cs)
+[Snapshot](../src/VerdictTrail.Workspace/CodeState.cs) ·
+[Evidence checks](../src/VerdictTrail.Core/EvidenceCheck.cs) ·
+[Replay tests](../tests/VerdictTrail.Cli.Tests/CheckCommandTests.cs)
 
 ## ADR-004 · Share repository access without sharing process control
 
@@ -91,12 +91,12 @@ produced it or rule out deliberate forgery.
 file access, tree hash and recomputation as `check`, which lived inside the CLI. The dashboard
 must not run suites or accept commands.
 
-**Decision.** Move that code to `SpecProof.Workspace`, used by both hosts. Code that starts
+**Decision.** Move that code to `VerdictTrail.Workspace`, used by both hosts. Code that starts
 processes is internal and visible only to the CLI and its tests. Other hosts can ask for a check,
 which runs three fixed, read-only Git queries.
 
 **Trade-off.** One more project. Copying the code would let `check` and the dashboard disagree
 about the same evidence. Referencing the CLI would put suite execution within the dashboard's reach.
 
-[Evidence checker](../src/SpecProof.Workspace/EvidenceChecker.cs) ·
-[Boundary tests](../tests/SpecProof.Cli.Tests/ArchitectureTests.cs)
+[Evidence checker](../src/VerdictTrail.Workspace/EvidenceChecker.cs) ·
+[Boundary tests](../tests/VerdictTrail.Cli.Tests/ArchitectureTests.cs)

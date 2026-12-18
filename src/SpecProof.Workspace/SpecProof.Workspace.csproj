@@ -1,7 +1,0 @@
-<Project Sdk="Microsoft.NET.Sdk">
-  <ItemGroup>
-    <ProjectReference Include="../SpecProof.Core/SpecProof.Core.csproj" />
-    <InternalsVisibleTo Include="specproof" />
-    <InternalsVisibleTo Include="SpecProof.Cli.Tests" />
-  </ItemGroup>
-</Project>
