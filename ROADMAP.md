@@ -28,7 +28,7 @@ A reviewer should be able to complete this walkthrough using only the keyboard.
 
 ## M4 Agent workflow
 
-Define narrowly scoped tasks for implementation and independent review. Limit correction attempts and preserve the evidence behind each decision. The [decision policy](src/verdict-trail-core/DecisionPolicy.cs) remains deterministic. A person makes the final approval.
+Follow the [M4 verification plan](docs/m4-verification.md). Define narrowly scoped tasks for implementation and independent review. Limit correction attempts and preserve the evidence behind each decision. The [decision policy](src/verdict-trail-core/DecisionPolicy.cs) remains deterministic. A person makes the final approval.
 
 **Exit criteria.** Capture a real session that produces a reviewable report. Replay the recording locally without Claude Code or a model connection. Clearly label recorded output during playback.
 
