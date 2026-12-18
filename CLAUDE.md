@@ -1,9 +1,12 @@
-# Claude Code
+# Claude Code · VerdictTrail
 
 @AGENTS.md
 
 The shared instructions above define repository constraints and ownership. Read
-[the M3 handoff](docs/m3-handoff.md) before starting dashboard work.
+[the M3 handoff](docs/m3-handoff.md) and [the approved contract](specs/dashboard/run-review.md)
+before starting dashboard work. Follow its delivery table. Sonnet creates minimal markup in
+PR A and hands the Razor files to Codex after merge. Use the current main branch as the
+source of truth and check for existing work before starting a slice.
 
 - **Opus** starts with the smallest technical contract needed for the next screen.
   Resolve architectural questions with Santiago and give Sonnet concrete acceptance checks.

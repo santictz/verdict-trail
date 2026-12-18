@@ -2,14 +2,14 @@ using System.Text.Json;
 
 namespace Reservations.Api.Tests;
 
-/// <summary>Hands expected and observed values to SpecProof when it asks for them.</summary>
+/// <summary>Hands expected and observed values to VerdictTrail when it asks for them.</summary>
 internal static class ObservationRecorder
 {
     private static readonly Lock Gate = new();
 
     public static void Record(string expected, string observed)
     {
-        var directory = Environment.GetEnvironmentVariable("SPECPROOF_OBSERVATIONS_DIR");
+        var directory = Environment.GetEnvironmentVariable("VERDICTTRAIL_OBSERVATIONS_DIR");
         if (string.IsNullOrEmpty(directory))
         {
             return;

@@ -1,20 +1,21 @@
-# SpecProof
+# VerdictTrail
 
-[![CI](https://github.com/santictz/SpecProof/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/santictz/SpecProof/actions/workflows/ci.yml)
+[![CI](https://github.com/santictz/VerdictTrail/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/santictz/VerdictTrail/actions/workflows/ci.yml)
 
-**Which acceptance criteria can you verify from a passing test run?**
+**Trace each acceptance criterion to a test result and the code that produced it.**
 
-SpecProof is a .NET CLI that links acceptance criteria to tests. It runs the suite, reads the
+VerdictTrail is a .NET CLI that links acceptance criteria to tests. It runs the suite, reads the
 TRX report and gives each criterion a verdict: `Passed`, `Failed` or `Unverified`.
-Reviewers get a Markdown report and a JSON evidence file.
+Reviewers get a Markdown report and a JSON evidence file. Run `check` to see whether
+the evidence still matches the working tree before you review a change.
 
 [Roadmap](ROADMAP.md) · Next milestone — compare verification runs in Blazor.
 
 ## One booking, three verdicts
 
-![AC-01 fails with a boundary defect, passes after the fix, then becomes unverified when its test link is removed.](docs/specproof-demo.gif)
+![AC-01 fails with a boundary defect, passes after the fix, then becomes unverified when its test link is removed.](docs/verdicttrail-demo.gif)
 
-[Run the demo](#run-the-demo) · [View the animation separately](docs/specproof-demo.gif)
+[Run the demo](#run-the-demo) · [View the animation separately](docs/verdicttrail-demo.gif)
 
 A reservation ends at 11:00. Can the next customer book the same equipment starting at 11:00?
 [AC-01](specs/reservations/criteria.json) says yes.
@@ -38,9 +39,9 @@ changes. In the third scenario the reviewer sees exactly where the evidence is m
 You'll need Git and .NET SDK 10.0.404 or a later 10.0.4xx patch (see [global.json](global.json)).
 
 ```bash
-git clone https://github.com/santictz/SpecProof.git
-cd SpecProof
-dotnet run --project src/SpecProof.Cli -- demo
+git clone https://github.com/santictz/VerdictTrail.git
+cd VerdictTrail
+dotnet run --project src/VerdictTrail.Cli -- demo
 ```
 
 Look for `3/3 scenarios match their contract.` The two blocked decisions are intentional.
@@ -48,7 +49,7 @@ The demo runs the sample suite twice, then evaluates the second report again usi
 [the incomplete mapping](fixtures/demo/links-missing-ac01.json). Compare `evidence.json`
 and `evidence-missing-link.json` in the second run directory.
 
-**Current scope (M2).** The example covers five criteria in a reservations API. SpecProof can
+**Current scope (M2).** The example covers five criteria in a reservations API. VerdictTrail can
 check whether a linked test ran and passed. A reviewer still decides whether the assertions
 capture the requirement and whether to approve the change.
 
@@ -64,13 +65,13 @@ flowchart TD
     E --> F[CLI writes JSON and Markdown]
 ```
 
-- [CLI](src/SpecProof.Cli/Verifier.cs) records the working tree, runs the suite and checks
+- [CLI](src/VerdictTrail.Cli/Verifier.cs) records the working tree, runs the suite and checks
   whether the files changed during execution.
-- [Core](src/SpecProof.Core/CriterionEvaluator.cs) matches results to criteria.
-  The [decision policy](src/SpecProof.Core/DecisionPolicy.cs) collects all blocking reasons.
+- [Core](src/VerdictTrail.Core/CriterionEvaluator.cs) matches results to criteria.
+  The [decision policy](src/VerdictTrail.Core/DecisionPolicy.cs) collects all blocking reasons.
 - [GitHub Actions](.github/workflows/ci.yml) runs verification even if the test step fails
   after a successful build. Open the run summary for the verdicts or download
-  `specproof-runs` for the underlying evidence.
+  `verdicttrail-runs` for the underlying evidence.
 
 [Architecture decision records](docs/decisions.md) explain the Core/CLI boundary, explicit
 test mappings and evidence freshness.
@@ -90,20 +91,20 @@ Paths are relative to the repository root.
 Run the linked suite against the current code and produce new evidence:
 
 ```bash
-dotnet run --project src/SpecProof.Cli -- verify --criteria specs/reservations/criteria.json --links specs/reservations/links.json
+dotnet run --project src/VerdictTrail.Cli -- verify --criteria specs/reservations/criteria.json --links specs/reservations/links.json
 ```
 
 Check whether saved evidence still describes the files on disk:
 
 ```bash
-dotnet run --project src/SpecProof.Cli -- check --evidence artifacts/runs/<run-id>/evidence.json
+dotnet run --project src/VerdictTrail.Cli -- check --evidence artifacts/runs/<run-id>/evidence.json
 ```
 
 Evaluate a report produced elsewhere. Nothing ties it to the current code, so the result is always
 `Blocked`. Without `--exit-code`, the missing exit code is reported as one more reason:
 
 ```bash
-dotnet run --project src/SpecProof.Cli -- evaluate --criteria specs/reservations/criteria.json --links specs/reservations/links.json --trx fixtures/trx/correct.trx
+dotnet run --project src/VerdictTrail.Cli -- evaluate --criteria specs/reservations/criteria.json --links specs/reservations/links.json --trx fixtures/trx/correct.trx
 ```
 
 | Exit code | Meaning |
@@ -175,7 +176,7 @@ The commit is informative: committing the same content does not make the evidenc
 
 ## Limits of the evidence
 
-SpecProof proves that the linked tests ran and passed. It does not prove that a test is a good
+VerdictTrail proves that the linked tests ran and passed. It does not prove that a test is a good
 check of its criterion: that judgment stays with the reviewer. Evidence files are not signed, so
 `check` detects stale, damaged or inconsistent evidence, not a careful forgery. Ignored files, the
 operating system and installed tools can affect a run and are not part of the tree hash.

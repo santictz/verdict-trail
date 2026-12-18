@@ -35,7 +35,7 @@ without it the same code would seem to give two results.
 
 ## Read model
 
-`SpecProof.Web.Runs`. Immutable and already decided: markup never computes a verdict.
+`VerdictTrail.Web.Runs`. Immutable and already decided: markup never computes a verdict.
 
 ```csharp
 public abstract record ViewState<T>
@@ -123,14 +123,14 @@ Every status has text and an icon. Color only reinforces it.
 7. A changed TRX gives an unknown test count and `evidence-tampered-or-corrupt`.
 8. A changed criteria file never shows its new text next to old evidence.
 9. An excerpt that contains the repository root or the home folder shows neither.
-10. `SpecProof.Web` references neither the CLI nor the sample, and cannot reach `ChildProcess`.
+10. `VerdictTrail.Web` references neither the CLI nor the sample, and cannot reach `ChildProcess`.
 11. bUnit covers every row in the states table.
 
 ## Delivery
 
 | PR | Owner | Contents |
 | --- | --- | --- |
-| A | Sonnet | Symbolic link fix, `SpecProof.Web` and `SpecProof.Web.Tests` scaffolding, the types above, synthetic examples for every state and minimal unstyled markup |
+| A | Sonnet | Symbolic link fix, `VerdictTrail.Web` and `VerdictTrail.Web.Tests` scaffolding, the types above, synthetic examples for every state and minimal unstyled markup |
 | B | Codex | Markup, styles and focus behavior of both views, from the commit of PR A |
 | C | Sonnet | Run reader, pages and tests against real files, in parallel with B |
 | D | Sonnet, then Codex | Integration, then visual and keyboard check in a browser |

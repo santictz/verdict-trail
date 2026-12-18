@@ -1,0 +1,7 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="../VerdictTrail.Core/VerdictTrail.Core.csproj" />
+    <InternalsVisibleTo Include="verdicttrail" />
+    <InternalsVisibleTo Include="VerdictTrail.Cli.Tests" />
+  </ItemGroup>
+</Project>

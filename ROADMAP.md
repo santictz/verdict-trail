@@ -1,4 +1,4 @@
-# SpecProof roadmap
+# VerdictTrail roadmap
 
 The CLI can already show why a passing suite leaves a requirement unverified.
 The Blazor milestone lets a reviewer investigate that decision in Blazor.
@@ -13,7 +13,7 @@ The Blazor milestone lets a reviewer investigate that decision in Blazor.
 
 ## M3 Blazor review
 
-The CLI and dashboard can now share [evidence verification](src/SpecProof.Workspace/EvidenceChecker.cs).
+The CLI and dashboard can now share [evidence verification](src/VerdictTrail.Workspace/EvidenceChecker.cs).
 See the [M3 handoff](docs/m3-handoff.md) for the next implementation steps.
 
 A reviewer should be able to complete this walkthrough using only the keyboard.
@@ -28,12 +28,12 @@ A reviewer should be able to complete this walkthrough using only the keyboard.
 
 ## M4 Agent workflow
 
-Define narrowly scoped tasks for implementation and independent review. Limit correction attempts and preserve the evidence behind each decision. The [decision policy](src/SpecProof.Core/DecisionPolicy.cs) remains deterministic. A person makes the final approval.
+Define narrowly scoped tasks for implementation and independent review. Limit correction attempts and preserve the evidence behind each decision. The [decision policy](src/VerdictTrail.Core/DecisionPolicy.cs) remains deterministic. A person makes the final approval.
 
 **Exit criteria.** Capture a real session that produces a reviewable report. Replay the recording locally without Claude Code or a model connection. Clearly label recorded output during playback.
 
 ## M5 Public release
 
-The [quick start](README.md#run-the-demo), [animated walkthrough](docs/specproof-demo.gif), [architecture diagram](README.md#how-verification-works), [decision records](docs/decisions.md) and [evidence limits](README.md#limits-of-the-evidence) are already available.
+The [quick start](README.md#run-the-demo), [animated walkthrough](docs/verdicttrail-demo.gif), [architecture diagram](README.md#how-verification-works), [decision records](docs/decisions.md) and [evidence limits](README.md#limits-of-the-evidence) are already available.
 
 **Exit criteria.** Reproduce all three scenarios from a clean checkout, confirm CI passes on the release candidate, and review the repository history, sample data, public documentation and license before changing visibility.

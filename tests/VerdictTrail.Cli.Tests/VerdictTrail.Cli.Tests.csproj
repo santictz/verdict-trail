@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="xunit.v3" />
+    <Using Include="Xunit" />
+    <ProjectReference Include="../../src/VerdictTrail.Cli/VerdictTrail.Cli.csproj" />
+    <Content Include="../../fixtures/**/*" LinkBase="fixtures" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="../../specs/**/*" LinkBase="specs" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

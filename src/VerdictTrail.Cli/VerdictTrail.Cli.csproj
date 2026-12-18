@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <AssemblyName>verdicttrail</AssemblyName>
+    <Version>0.2.0</Version>
+    <RootNamespace>VerdictTrail.Cli</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../VerdictTrail.Core/VerdictTrail.Core.csproj" />
+    <ProjectReference Include="../VerdictTrail.Workspace/VerdictTrail.Workspace.csproj" />
+    <InternalsVisibleTo Include="VerdictTrail.Cli.Tests" />
+  </ItemGroup>
+</Project>

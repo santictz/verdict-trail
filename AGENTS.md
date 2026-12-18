@@ -1,4 +1,4 @@
-# SpecProof collaboration
+# VerdictTrail collaboration
 
 Read this file first. For the current slice and handoff, see [M3 handoff](docs/m3-handoff.md).
 Use [the roadmap](ROADMAP.md) for product scope and [the ADRs](docs/decisions.md) for design rationale.
@@ -32,11 +32,11 @@ Use Opus for decisions and difficult reviews. Use Sonnet for routine delivery. A
 
 ## Architecture boundaries
 
-- `SpecProof.Core` is pure and deterministic. It references only the base class library: no
+- `VerdictTrail.Core` is pure and deterministic. It references only the base class library: no
   ASP.NET Core, SQLite, Dapper, HTTP concepts, sample code or AI providers.
-- `SpecProof.Workspace` reads the repository for every host: files inside it, the tree hash and the
+- `VerdictTrail.Workspace` reads the repository for every host: files inside it, the tree hash and the
   check of saved evidence. Starting processes is internal to it and visible only to the CLI.
-- `SpecProof.Cli` runs suites and owns the clock, the console and the files a run writes.
+- `VerdictTrail.Cli` runs suites and owns the clock, the console and the files a run writes.
 - `samples/` is the system under verification. `src/` never references it.
 - `expected` and `observed` are opaque strings to Core. Never parse assertion messages to get them.
 - The demo fault lives only in `samples/Reservations.Api.Tests`. The API must not know it exists.

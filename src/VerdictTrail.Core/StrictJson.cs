@@ -1,0 +1,57 @@
+using System.Text.Json;
+using System.Text.Json.Serialization;
+
+namespace VerdictTrail.Core;
+
+/// <summary>Reads the tool's own JSON files without guessing: anything unexpected is invalid input.</summary>
+internal static class StrictJson
+{
+    // Strict rejects unknown, repeated and missing members, nulls where the type does not allow them,
+    // comments and trailing commas.
+    private static readonly JsonSerializerOptions Options = new(JsonSerializerOptions.Strict)
+    {
+        PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
+        Converters = { new JsonStringEnumConverter(JsonNamingPolicy.CamelCase, allowIntegerValues: false) },
+    };
+
+    /// <summary>Checks the version before the shape, so a newer file is reported as such.</summary>
+    public static T DeserializeVersioned<T>(string json, string source, int supportedVersion)
+    {
+        try
+        {
+            using var document = JsonDocument.Parse(json);
+            if (document.RootElement.ValueKind != JsonValueKind.Object
+                || !document.RootElement.TryGetProperty("schemaVersion", out var version)
+                || version.ValueKind != JsonValueKind.Number
+                || !version.TryGetInt32(out var number))
+            {
+                throw new InvalidInputException($"{source}: a numeric schemaVersion is required.");
+            }
+
+            if (number != supportedVersion)
+            {
+                throw new InvalidInputException(
+                    $"{source}: unsupported schemaVersion {number}; this version reads {supportedVersion}.");
+            }
+        }
+        catch (JsonException exception)
+        {
+            throw new InvalidInputException($"{source}: {exception.Message}", exception);
+        }
+
+        return Deserialize<T>(json, source);
+    }
+
+    public static T Deserialize<T>(string json, string source)
+    {
+        try
+        {
+            return JsonSerializer.Deserialize<T>(json, Options)
+                ?? throw new InvalidInputException($"{source}: the value is null.");
+        }
+        catch (JsonException exception)
+        {
+            throw new InvalidInputException($"{source}: {exception.Message}", exception);
+        }
+    }
+}
