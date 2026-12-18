@@ -42,8 +42,8 @@ internal static class Verifier
             SuiteTimeout,
             new Dictionary<string, string?>
             {
-                ["VERDICTTRAIL_OBSERVATIONS_DIR"] = run.FullPath,
-                ["VERDICTTRAIL_DEMO_FAULT"] = demoFault,
+                ["VERDICT_TRAIL_OBSERVATIONS_DIR"] = run.FullPath,
+                ["VERDICT_TRAIL_DEMO_FAULT"] = demoFault,
 
                 // Build servers would outlive the run and keep its output streams open.
                 ["MSBUILDDISABLENODEREUSE"] = "1",

@@ -130,7 +130,7 @@ Every status has text and an icon. Color only reinforces it.
 
 | PR | Owner | Contents |
 | --- | --- | --- |
-| A | Sonnet | Symbolic link fix, `VerdictTrail.Web` and `VerdictTrail.Web.Tests` scaffolding, the types above, synthetic examples for every state and minimal unstyled markup |
+| A | Sonnet | Symbolic link fix, `src/verdict-trail-web` and `tests/verdict-trail-web-tests` scaffolding, the types above, synthetic examples for every state and minimal unstyled markup |
 | B | Codex | Markup, styles and focus behavior of both views, from the commit of PR A |
 | C | Sonnet | Run reader, pages and tests against real files, in parallel with B |
 | D | Sonnet, then Codex | Integration, then visual and keyboard check in a browser |

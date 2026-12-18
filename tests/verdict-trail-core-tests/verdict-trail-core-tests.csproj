@@ -1,11 +1,14 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
+    <RootNamespace>VerdictTrail.Core.Tests</RootNamespace>
+  </PropertyGroup>
+  <PropertyGroup>
     <OutputType>Exe</OutputType>
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="xunit.v3" />
     <Using Include="Xunit" />
-    <ProjectReference Include="../../src/VerdictTrail.Core/VerdictTrail.Core.csproj" />
+    <ProjectReference Include="../../src/verdict-trail-core/verdict-trail-core.csproj" />
     <Content Include="../../fixtures/trx/*.trx" LinkBase="fixtures" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

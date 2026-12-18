@@ -18,7 +18,7 @@ public sealed class TemporaryRepository : IDisposable
         }
     }
 
-    public string Root { get; } = Path.Combine(Path.GetTempPath(), $"verdicttrail-cli-{Guid.NewGuid():N}");
+    public string Root { get; } = Path.Combine(Path.GetTempPath(), $"verdict-trail-cli-{Guid.NewGuid():N}");
 
     public void Write(string relativePath, string content)
     {

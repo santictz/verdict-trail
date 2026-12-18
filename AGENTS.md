@@ -3,6 +3,10 @@
 Read this file first. For the current slice and handoff, see [M3 handoff](docs/m3-handoff.md).
 Use [the roadmap](ROADMAP.md) for product scope and [the ADRs](docs/decisions.md) for design rationale.
 
+## Naming
+
+Use **VerdictTrail** in prose and PascalCase in C# namespaces and types. Use `verdict-trail` for the repository, checkout, CLI and file prefixes. Name future projects `src/verdict-trail-web/verdict-trail-web.csproj` and `tests/verdict-trail-web-tests/verdict-trail-web-tests.csproj`, with explicit C# root namespaces. Use `VERDICT_TRAIL_` for environment variables.
+
 ## Ownership
 
 | Owner | Responsibility |

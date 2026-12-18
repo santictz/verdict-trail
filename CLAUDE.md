@@ -2,6 +2,8 @@
 
 @AGENTS.md
 
+Follow the naming section in AGENTS.md. The demo command is `dotnet run --project src/verdict-trail-cli -- demo`.
+
 The shared instructions above define repository constraints and ownership. Read
 [the M3 handoff](docs/m3-handoff.md) and [the approved contract](specs/dashboard/run-review.md)
 before starting dashboard work. Follow its delivery table. Sonnet creates minimal markup in

@@ -2,7 +2,7 @@
 
 [Ownership](../AGENTS.md) · [Acceptance walkthrough](../ROADMAP.md#m3-blazor-review) · [Architecture](decisions.md)
 
-**Baseline.** PR #8 extracted [Workspace](../src/VerdictTrail.Workspace/EvidenceChecker.cs).
+**Baseline.** PR #8 extracted [Workspace](../src/verdict-trail-workspace/EvidenceChecker.cs).
 The shared checker is available. The dashboard is still pending.
 
 ## Resume here
@@ -30,7 +30,7 @@ The shared checker is available. The dashboard is still pending.
 
 ## Decisions approved by Santiago
 
-- Identify evidence by the SHA-256 of its file. The [demo](../src/VerdictTrail.Cli/DemoCommand.cs)
+- Identify evidence by the SHA-256 of its file. The [demo](../src/verdict-trail-cli/DemoCommand.cs)
   reuses a run ID for two mappings with different verdicts.
 - The dashboard may run the fixed, read-only Git queries behind `check`, and no other process.
 - Until M4 adds a reviewer, show "Independent review: none recorded". Never simulate one.

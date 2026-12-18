@@ -35,16 +35,16 @@ public class ChildProcessTests
 
         var result = await ChildProcess.RunAsync(
             "/usr/bin/env", [], Path.GetTempPath(), Enough,
-            new Dictionary<string, string?> { ["PATH"] = null, ["VERDICTTRAIL_TEST"] = "on" });
+            new Dictionary<string, string?> { ["PATH"] = null, ["VERDICT_TRAIL_TEST"] = "on" });
 
         var lines = Encoding.UTF8.GetString(result.Output).Split('\n');
-        Assert.Contains("VERDICTTRAIL_TEST=on", lines);
+        Assert.Contains("VERDICT_TRAIL_TEST=on", lines);
         Assert.DoesNotContain(lines, line => line.StartsWith("PATH=", StringComparison.Ordinal));
-        Assert.Null(Environment.GetEnvironmentVariable("VERDICTTRAIL_TEST"));
+        Assert.Null(Environment.GetEnvironmentVariable("VERDICT_TRAIL_TEST"));
     }
 
     [Fact]
     public async Task ReportsAProgramThatCannotStart() =>
         await Assert.ThrowsAsync<ToolException>(
-            () => ChildProcess.RunAsync("verdicttrail-does-not-exist", [], Path.GetTempPath(), Enough));
+            () => ChildProcess.RunAsync("verdict-trail-does-not-exist", [], Path.GetTempPath(), Enough));
 }
