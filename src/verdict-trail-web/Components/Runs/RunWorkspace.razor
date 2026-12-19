@@ -11,7 +11,7 @@
       {
         <a class="history" href="@($"/runs/{run.Key}")" aria-current="@(run.Key == CurrentKey ? "page" : null)">
           <RunStatus Decision="run.Current" Compact="true" />
-          <strong>@run.CreatedAtUtc.UtcDateTime.ToString("MMM dd · HH:mm:ss")</strong>
+          <strong>@run.CreatedAtUtc.UtcDateTime.ToString("MMM dd · HH:mm:ss", System.Globalization.CultureInfo.InvariantCulture)</strong>
           <small>@(run.Variant ?? "Unknown") variant · @run.Source</small>
           <small>@System.IO.Path.GetFileName(run.LinksPath)</small>
         </a>

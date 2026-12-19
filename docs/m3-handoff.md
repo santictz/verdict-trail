@@ -2,25 +2,30 @@
 
 [Ownership](../AGENTS.md) · [Acceptance walkthrough](../ROADMAP.md#m3-blazor-review) · [Architecture](decisions.md)
 
-**Baseline.** PR #8 extracted [Workspace](../src/verdict-trail-workspace/EvidenceChecker.cs).
-The shared checker is available. The dashboard is still pending.
+## First slice ready for independent review
 
-**Visual direction.** Santiago approved the [second-round dashboard and Switchback mark](../DESIGN.md).
-Use the linked captures for PR B. Visual acceptance of the integrated UI remains open.
+Santiago assigned A, B and C to Codex for this pass. Claude Code owns the next
+in-depth review. Santiago retains visual acceptance and merge. Review the complete
+local branch `codex/m3-preview` against `4b3a2f3` (design PR #14, based on `32161ac`).
+The common contract is `f4c8005`. B and C branched from it. Review the combined
+candidate, including the final integration fixes, before considering delivery.
 
-## Resume here
+- [Contract and checks](../specs/dashboard/run-review.md) · [Visual baseline](../DESIGN.md)
+- [Components](../src/verdict-trail-web/Components/Runs) · [Reader](../src/verdict-trail-web/Runs/RunReader.cs)
+- [Synthetic examples](../tests/verdict-trail-web-tests/Examples.cs) · [Tests](../tests/verdict-trail-web-tests)
 
-1. **Opus** — Done. The [run review contract](../specs/dashboard/run-review.md) defines the read
-   model, events, value sources, states and acceptance checks of the first slice.
-2. **Sonnet** — Start with PR A in the approved contract. Address symbolic links, scaffold the web and test projects, then add contracts, minimal markup and synthetic examples. Include
-   loading, empty, error and populated states. Share the commit and paths with Codex.
-3. **Parallel work** — Codex applies the approved design to the run list and criterion detail
-   using the synthetic examples from PR A. Sonnet implements the read path and bUnit coverage. Keep verdicts
-   from Workspace distinct from any later human approval.
-4. **Integration** — Sonnet connects the real state and callbacks. Codex checks keyboard use,
-   focus, narrow screens, contrast and long failure messages. Both report results to Santiago.
-5. **Following slices** — Compare runs, demonstrate a missing link, then add approval
-   history. Repeat the same handoff for each slice.
+Run `bash scripts/check.sh` from a clean worktree. Start
+`dotnet run --project src/verdict-trail-web`, open http://127.0.0.1:5188/
+and run `bash scripts/check-dashboard.sh` in a second terminal. Inspect the two
+mappings with the same run ID, the AC-01 failure, keyboard focus and Back.
+Edit a tracked file in a disposable checkout and refresh to verify the recorded
+decision remains visible. Check the CLI and host boundaries, malformed evidence,
+per-load tree capture, path redaction and link traversal. The path checks assume
+a local working tree without concurrent adversarial filesystem mutations.
+
+The shipped scope is read-only. Comparison, missing-link simulation and decision
+history remain separate synthetic prototypes. Do not port their fixtures or
+session state into the viewer. Agree on their contracts before the next slice.
 
 ## Cases to preserve
 

@@ -1,5 +1,5 @@
 .reason {
-  display: flex;
+  display: grid;
   flex-wrap: wrap;
   gap: 4px 12px;
   align-items: baseline;

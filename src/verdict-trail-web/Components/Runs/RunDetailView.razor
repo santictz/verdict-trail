@@ -44,11 +44,14 @@
     {
       <div class="ok reason">✓ Human approval pending</div>
     }
-    @foreach (var reason in run.Current.Reasons)
+    @if (run.Current.Reasons.Count > 0)
     {
-      <div class="reason @(reason.StartsWith("criterion-failed:", StringComparison.Ordinal) ? "bad" : "warn")">
+      <div class="reason @(run.Current.Reasons.Any(r => r.StartsWith("criterion-failed:", StringComparison.Ordinal)) ? "bad" : "warn")">
         <strong>⚠ Review blocked</strong>
-        <code>@reason</code>
+        @foreach (var reason in run.Current.Reasons)
+        {
+          <div class="space wrap"><span>@Describe(reason)</span><code>@reason</code></div>
+        }
       </div>
     }
     <div class="review">
@@ -127,6 +130,18 @@
     break;
 }
 @code {
+    private static string Describe(string reason) => reason.Split(':')[0] switch
+    {
+        "criterion-failed" => "A linked test failed.",
+        "criterion-unverified" => "The linked tests do not verify this criterion.",
+        "criterion-ambiguous" => "Review the unlisted test cases.",
+        "test-process-exit-code" => "The test process returned an error.",
+        Reasons.Stale => "Code or specification inputs changed after the run.",
+        Reasons.NotBoundToCode => "The imported report is not bound to this code.",
+        Reasons.TamperedOrCorrupt => "The evidence does not match its inputs.",
+        _ => "Review the reported reason."
+    };
+
     private ElementReference heading;
     private string? previousSelection;
     private bool focusHeading;
