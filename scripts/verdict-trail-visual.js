@@ -25,7 +25,8 @@ async (page) => {
   await rows.filter({ hasText: "demo-fault:inclusive-end" }).first().press("Enter");
   await page.locator(".criterion").first().press("Enter");
   await page.locator(".compare").first().waitFor();
-  const heading = page.locator(".detail h2");
+  const heading = page.locator(".detail h2:focus");
+  await heading.waitFor();
   check(await heading.evaluate(el => el.matches(":focus") &&
     getComputedStyle(el).outlineStyle === "none" &&
     getComputedStyle(el).boxShadow !== "none"), "Heading focus cue");
