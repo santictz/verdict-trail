@@ -29,3 +29,5 @@ Opening it must not start a suite, read a workspace or replace the dashboard at 
 - For Link removed, show 02 as passed. Stop the highlight at the amber marker
   between 02 (suite) and 03 (evidence) in both orientations. Do not break
   the line between 01 and 02. Preserve the stop with reduced motion.
+- Node 03 uses the evidence label's color for its number and border in every
+  layout, even when the highlight stops earlier. Keep the symbol and label.
