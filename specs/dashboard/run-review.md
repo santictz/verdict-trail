@@ -136,3 +136,13 @@ Every status has text and an icon. Color only reinforces it.
 | D | Sonnet, then Codex | Integration, then visual and keyboard check in a browser |
 
 PR A creates the `.razor` files. From its merge on they belong to Codex.
+
+### Verification notes for checks 1–11
+
+- Check 1 includes chained links, links in parent directories and loops. Reject an
+  escaping hop before following it, including during discovery and tree hashing.
+- Checks 2–8 use the same captured tree for the list and the selected detail.
+  The history rail may use the same list. Keep distinct mappings identifiable.
+- Checks 9–11 cover encoded excerpts, component states, retry and local host
+  filtering. Preserve the selected criterion across refresh. The dashboard never
+  reads a file path from a route or executes a verification suite.
