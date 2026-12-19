@@ -4,22 +4,29 @@
 
 ## First slice ready for independent review
 
-Santiago assigned A, B and C to Codex for this pass. Claude Code owns the next
-in-depth review. Santiago retains visual acceptance and merge. Review the complete
-branch `codex/m3-preview` against `4b3a2f3` (design PR #14, based on `32161ac`).
-The common contract is `f4c8005`. B and C branched from it. Review the combined
-candidate, including the final integration fixes, before considering delivery.
+Santiago assigned the first read-only slice to Codex. PRs #14–18 are merged.
+Claude Code (Opus) should perform one in-depth review on updated `main` and
+report findings to Santiago with severity, reproduction steps and file locations.
+Santiago retains visual acceptance. Start with review before making changes.
 
 ### Review order
 
-1. #14 establishes the approved design. #15 adds path checks, host and contract coverage.
-2. #16 adds the views. #17 combines them with the reader. #18 is the integrated tip.
-   Review the full diff with `git diff 4b3a2f3...origin/codex/m3-preview`. Preserve
-   merge ancestry and retarget dependent PRs as their bases land.
+1. Review `git diff 32161ac..f722f76` for the complete design and viewer changes,
+   or `git diff 4b3a2f3..f722f76` for implementation only. The shared contract
+   commit is `f4c8005`. No implementation branch checkout is required.
+2. Prioritize the repository boundary and tree snapshot, loopback and Host
+   filtering, isolation of damaged files, excerpt sanitization, refresh races
+   and evidence identity across two mappings of the same run.
 3. Verify Open run, View criterion, All runs, the mobile criteria jump and the
    history rail with keyboard and touch. Status badges must remain informational.
-4. The standalone landing page is a separate design review. It does not replace
-   the local run list, expose evidence, or change the M5 publication decision.
+4. Review the [standalone introduction](../landing/index.html) separately against
+   its [criteria](../specs/landing/page.md). It does not replace the local run
+   list, expose evidence, or change the M5 publication decision.
+
+Codex checked the integrated viewer with `bash scripts/check.sh` (175 tests,
+three matching demo scenarios), `bash scripts/check-dashboard.sh` and Chrome
+at 360, 1024 and 1440 px. Repeat them on current main. The landing page uses
+illustrative sample states. Its clipboard action was checked with a test double.
 
 - [Contract and checks](../specs/dashboard/run-review.md) · [Visual baseline](../DESIGN.md)
 - [Components](../src/verdict-trail-web/Components/Runs) · [Reader](../src/verdict-trail-web/Runs/RunReader.cs)

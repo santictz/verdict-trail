@@ -34,6 +34,8 @@ Follow the [M4 verification plan](docs/m4-verification.md). Define narrowly scop
 
 ## M5 Public release
 
+The [standalone product page](landing/index.html) is prepared for local review. Publication remains part of M5. See [page criteria](specs/landing/page.md).
+
 The [quick start](README.md#run-the-demo), [animated walkthrough](docs/verdict-trail-demo.gif), [architecture diagram](README.md#how-verification-works), [decision records](docs/decisions.md) and [evidence limits](README.md#limits-of-the-evidence) are already available.
 
 **Exit criteria.** Reproduce all three scenarios from a clean checkout, confirm CI passes on the release candidate, and review the repository history, sample data, public documentation and license before changing visibility.
