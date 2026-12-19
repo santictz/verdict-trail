@@ -1,0 +1,45 @@
+// specs/dashboard/run-review.md, visual checks. Open the local viewer after demo.
+// playwright-cli run-code "$(cat scripts/verdict-trail-visual.js)"
+async (page) => {
+  const errors = [];
+  const check = (ok, label) => { if (!ok) errors.push(label); };
+  const rows = page.locator("a.run");
+  await rows.first().waitFor();
+  const widths = [360, 1024, 1440];
+  for (const width of widths) {
+    await page.setViewportSize({ width, height: 900 });
+    check(await rows.evaluateAll(links => links.every(link =>
+      /\d+\/\d+ passed/.test(link.innerText))), "Criteria count at " + width);
+    if (width === 360) {
+      check(await rows.first().evaluate(link =>
+        link.querySelector("strong").getBoundingClientRect().bottom <
+        link.querySelector(".badge").getBoundingClientRect().top), "Mobile run layout");
+    }
+  }
+  await rows.filter({ hasText: "demo-fault:inclusive-end" }).first().press("Enter");
+  await page.locator(".criterion").first().press("Enter");
+  await page.locator(".compare").first().waitFor();
+  const heading = page.locator(".detail h2");
+  check(await heading.evaluate(el => el.matches(":focus") &&
+    getComputedStyle(el).outlineStyle === "none" &&
+    getComputedStyle(el).boxShadow !== "none"), "Heading focus cue");
+  for (const width of widths) {
+    await page.setViewportSize({ width, height: 900 });
+    const result = await page.locator(".compare").first().evaluate(panel => {
+      const [left, right] = panel.children;
+      const stacked = () => right.offsetTop >= left.offsetTop + left.offsetHeight;
+      const shortPair = !stacked();
+      // Stress the rendered layout only. Never modify saved evidence.
+      const value = right.querySelector("code");
+      const saved = value.textContent;
+      try {
+        value.textContent = "x".repeat(120);
+        return shortPair && stacked() && panel.scrollWidth <= panel.clientWidth;
+      } finally {
+        value.textContent = saved;
+      }
+    });
+    check(result, "Comparison layout at " + width);
+  }
+  if (errors.length) throw Error(errors.join(", "));
+}
