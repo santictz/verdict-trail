@@ -178,7 +178,7 @@ aside [aria-current] {
   display: block;
   position: relative;
   border-radius: 8px;
-  padding: 12px 8px 12px 39px;
+  padding: 12px 24px 12px 39px;
   margin: 2px 0;
   font-size: 14px;
 }
@@ -408,57 +408,16 @@ h1:focus {
   color: var(--mut);
   font-size: 14px;
 }
-.timeline {
-  margin: 22px 0 6px;
-}
-.times {
-  font-size: 12px;
-  color: var(--mut);
-  font-variant-numeric: tabular-nums;
-}
-.bars {
-  display: flex;
-  gap: 2px;
-  position: relative;
-  margin: 8px 0;
-}
-.bars div {
-  width: 50%;
-  text-align: center;
-  font-size: 13px;
-  font-weight: 550;
-  padding: 9px 0;
-  background: var(--soft);
-  border-radius: 6px 0 0 6px;
-}
-.bars div + div {
-  background: var(--wash);
-  color: var(--teal);
-  border-radius: 0 6px 6px 0;
-}
-.bars:after {
-  content: "";
-  height: calc(100% + 10px);
-  position: absolute;
-  left: 50%;
-  top: -5px;
-  border-left: 2px solid currentColor;
-}
 .source {
   display: block;
   margin: 8px 0;
   color: var(--mut);
 }
-summary {
-  cursor: pointer;
-  font-weight: 550;
-  font-size: 14px;
-}
 .run {
   display: grid;
   align-items: center;
   gap: 14px;
-  grid-template-columns: 1.6fr 1fr 0.8fr 1.1fr;
+  grid-template-columns: minmax(0, 1.65fr) 1fr .85fr minmax(145px, 1fr) auto;
   padding: 19px 12px;
   border-bottom: 1px solid var(--line);
 }
@@ -492,7 +451,7 @@ summary {
     grid-template-columns: minmax(0, 1fr) 265px;
   }
   .run {
-    grid-template-columns: 1.5fr 1fr 1fr;
+    grid-template-columns: minmax(0, 1.5fr) 1fr 150px auto;
   }
   .run > :nth-child(3) {
     display: none;
@@ -584,7 +543,7 @@ summary {
   display: none;
 }
 @media (min-width: 741px) {
-  .compact {
+  .run small.compact {
     display: none;
   }
 }
@@ -656,7 +615,66 @@ body {
 .history .status { display: inline; }
 .history[aria-current] { background: var(--soft); }
 .brand img { flex: none; }
+
+/* Keep controls distinct from informational verdict badges at rest. */
+.btn, .open-run {
+  min-height: 42px;
+  border: 1px solid var(--mut);
+  font-weight: 600;
+  justify-content: center;
+}
+.btn:hover, .btn:focus-visible {
+  border-color: var(--teal);
+  background: var(--soft);
+}
+.theme { min-width: 44px; font-size: 20px; line-height: 1; }
+.open-run, .back, .jump {
+  color: var(--teal);
+  border-color: var(--teal);
+}
+.open-run {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  border-radius: 7px;
+  padding: 8px 12px;
+  white-space: nowrap;
+  font-size: 14px;
+}
+a.run:is(:hover, :focus-visible) {
+  background: var(--soft);
+  color: var(--ink);
+}
+.run:is(:hover, :focus-visible) .open-run,
+.back:is(:hover, :focus-visible), .jump:is(:hover, :focus-visible) {
+  background: var(--teal);
+  color: var(--paper);
+}
+.history .chevron {
+  position: absolute;
+  right: 9px;
+  top: 8px;
+  font-size: 21px;
+  color: var(--teal);
+}
+.history strong, .view-link {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.history:is(:hover, :focus-visible), .history[aria-current] strong { color: var(--teal); }
+.view-link {
+  display: inline-block;
+  color: var(--teal);
+  margin-top: 6px;
+  font-size: 13px;
+  font-weight: 600;
+}
+.criterion:is(:hover, :focus-visible) .view-link { text-decoration-thickness: 2px; }
+.criterion[aria-current] { border: 1px solid currentColor; }
+.jump { width: fit-content; margin-bottom: 14px; }
 @media (max-width: 740px) {
-  .run > div { min-width: 0; }
-  .run > span.badge { max-width: 112px; white-space: normal; }
+  a.run { padding: 16px 4px; gap: 8px; }
+  a.run > div { grid-row: span 2; }
+  a.run .badge, .open-run { justify-self: end; }
+  .open-run { min-height: 44px; padding-inline: 10px; }
 }

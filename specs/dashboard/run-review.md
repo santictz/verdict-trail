@@ -146,3 +146,11 @@ PR A creates the `.razor` files. From its merge on they belong to Codex.
 - Checks 9–11 cover encoded excerpts, component states, retry and local host
   filtering. Preserve the selected criterion across refresh. The dashboard never
   reads a file path from a route or executes a verification suite.
+
+### Navigation visibility
+
+Run rows show an explicit “Open run” action and criterion links identify their
+destination before hover. Keep the entire row as one keyboard stop. Point back
+to the list with “All runs”. History entries and criteria use persistent visual
+cues. A verdict badge is informational. Refresh, retry and theme controls use
+button styling and stay distinguishable from status text in either theme.

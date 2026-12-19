@@ -46,12 +46,15 @@ public sealed class RunReader(Repository repository)
     private RunDetail ReadDetail(SourceFile file, EvidenceChecker checker)
     {
         var evidence = Evidence.Parse(file.Text);
-        if (evidence.Criteria.Any(c => c is null || c.Tests.Any(test => test is null)))
-            throw new InvalidInputException("Null criterion or test in evidence.");
+        if (evidence.Decision.Reasons.Any(string.IsNullOrWhiteSpace) ||
+            evidence.Criteria.Any(c => c is null || c.Tests.Any(test => test is null) ||
+                c.UnlistedCases.Any(string.IsNullOrWhiteSpace)))
+            throw new InvalidInputException("Invalid entry in evidence.");
 
         var check = checker.Check(evidence);
         var text = check.Criteria is null ? null :
-            Specification.ReadCriteria(check.Criteria.Text).ToDictionary(c => c.Id);
+            Specification.ReadCriteria(check.Criteria.Text).ToDictionary(c =>
+                c?.Id ?? throw new InvalidInputException("Missing criterion."));
         var subject = evidence.Subject;
         var summary = new RunSummary(file.Sha256, evidence.RunId, evidence.CreatedAtUtc, evidence.Source,
             subject?.Commit, subject?.WorkingTreeDirty ?? false, subject?.Variant,
