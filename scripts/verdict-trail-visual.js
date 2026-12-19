@@ -29,6 +29,14 @@ async (page) => {
   check(await heading.evaluate(el => el.matches(":focus") &&
     getComputedStyle(el).outlineStyle === "none" &&
     getComputedStyle(el).boxShadow !== "none"), "Heading focus cue");
+  const selected = page.locator(".criterion[aria-current]");
+  await selected.hover();
+  check(await selected.evaluate(link =>
+    getComputedStyle(link).borderLeftColor === getComputedStyle(link.querySelector(".badge")).color),
+    "Selected criterion changed color on hover");
+  check(await page.locator(".summary .badge").evaluate(badge =>
+    getComputedStyle(badge).color === getComputedStyle(document.querySelector(".reason")).color),
+    "Current decision and explanation disagree");
   for (const width of widths) {
     await page.setViewportSize({ width, height: 900 });
     const result = await page.locator(".compare").first().evaluate(panel => {
