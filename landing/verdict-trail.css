@@ -31,6 +31,10 @@ button {
   outline: 3px solid #388ded;
   outline-offset: 4px;
 }
+/* Fragment targets receive focus for navigation, but are not controls. */
+section[tabindex="-1"]:focus {
+  outline: none;
+}
 h1,
 h2,
 h3,
@@ -637,6 +641,8 @@ aside small {
     display: none;
   }
   .mini {
+    margin-inline: 0;
+    gap: 4px;
     font-size: 14px;
   }
   .hero {
@@ -1199,8 +1205,7 @@ aside small {
   background: #391f2b;
 }
 .landing .fail .station:nth-child(4) i,
-.landing .missing .station:nth-child(4) i,
-.landing .missing .station:nth-child(3) i {
+.landing .missing .station:nth-child(4) i {
   border-color: #597486;
   color: #bbcfda;
   background: #112536;

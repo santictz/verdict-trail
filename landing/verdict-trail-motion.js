@@ -8,11 +8,11 @@ const narrow = matchMedia("(max-width: 640px)");
 const full = rails
   .querySelector("#trunk")
   .getAttribute("d")
-  .replace(" M315 90", "H315");
+  .replace(" M610 69", "L600 76L610 69");
 const segments = {
   pass: full,
   fail: full.slice(0, full.indexOf("H510")),
-  missing: full.slice(0, full.indexOf("H315")),
+  missing: full.slice(0, full.indexOf("L610")),
 };
 const overlay = document.createElementNS(rails.namespaceURI, "svg");
 overlay.classList.add("travel");
@@ -39,7 +39,7 @@ function showTrail() {
     const rect = node.getBoundingClientRect();
     return rect.y + rect.height / 2 - anchor.y;
   });
-  const gap = (centers[0] + centers[1]) / 2;
+  const gap = (centers[1] + centers[2]) / 2;
   const y = state === "missing" ? gap : centers[state === "pass" ? 3 : 1];
   const height = mobile ? anchor.height : 180;
   const width = mobile ? anchor.width : 1200;
@@ -48,14 +48,17 @@ function showTrail() {
   overlay.setAttribute("viewBox", dimensions);
   overlay.setAttribute("width", width);
   overlay.setAttribute("height", height);
-  sign.style.left = mobile ? "19px" : "24.9%";
-  sign.style.top = mobile ? gap + "px" : "116px";
   overlay.replaceChildren();
   if (mobile) draw("M19 " + centers[0] + "V" + centers[3], "base-rail");
   const path = mobile ? "M19 " + centers[0] + "V" + y : segments[state];
   draw(path, "reached");
   const beam = draw(path, "runner");
   const length = beam.getTotalLength();
+  if (state === "missing") {
+    const end = beam.getPointAtLength(length).matrixTransform(beam.getScreenCTM());
+    sign.style.left = end.x - anchor.left + "px";
+    sign.style.top = end.y - anchor.top + "px";
+  }
   const tail = mobile ? 14 : 32;
   beam.setAttribute("stroke-dasharray", tail + " " + (length + tail * 2));
   const stop = state === "missing" ? sign : target;

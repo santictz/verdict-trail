@@ -43,7 +43,10 @@ const notes = [
 ];
 
 const selectors = document.querySelectorAll(".switch");
+let currentRun;
 function showRun(index) {
+  if (index === currentRun) return;
+  currentRun = index;
   const state = examples[index];
   for (const selector of selectors) {
     selector
@@ -93,8 +96,13 @@ for (const selector of selectors) {
     }),
   );
 }
-const scenario = new URL(location.href).searchParams.get("run");
-showRun(["0", "1", "2"].includes(scenario) ? Number(scenario) : 2);
+function restoreRun() {
+  const scenario = new URL(location.href).searchParams.get("run");
+  const index = ["0", "1", "2"].includes(scenario) ? Number(scenario) : 2;
+  showRun(index);
+}
+restoreRun();
+window.addEventListener("popstate", restoreRun);
 document.querySelector(".caption").hidden = false;
 document.querySelector(".patch-controls").hidden = false;
 const fixes = document.querySelectorAll(".patch-controls button");
