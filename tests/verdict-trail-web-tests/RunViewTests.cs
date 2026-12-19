@@ -41,6 +41,8 @@ public class RunViewTests : BunitContext
         var view = Render<RunDetailView>(p => p.Add(v => v.State, new ViewState<RunDetail?>.Ready(run))
             .Add(v => v.SelectedCriterion, "AC-01"));
         foreach (var text in expected) Assert.Contains(text, view.Markup);
+        Assert.Equal($"/runs/{run.Summary.Key}?criterion=AC-01#criteria",
+            view.Find(".jump").GetAttribute("href"));
         Assert.Contains("View criterion", view.Find("a.criterion:not([aria-current])").TextContent);
         Assert.Contains(run.TrxPath!, view.Markup);
         Assert.Contains("Independent review: none recorded", view.Markup);
@@ -63,6 +65,7 @@ public class RunViewTests : BunitContext
         var state = new ViewState<RunDetail?>.Ready(run with { Criteria = [run.Criteria[0] with { Text = null }] });
         view.Render(p => p.Add(v => v.State, state).Add(v => v.SelectedCriterion, "unknown"));
         Assert.Contains("Select a criterion", view.Markup);
+        Assert.Equal($"/runs/{run.Summary.Key}#criteria", view.Find(".jump").GetAttribute("href"));
         view.Render(p => p.Add(v => v.State, state).Add(v => v.SelectedCriterion, "AC-01"));
         Assert.Contains("original specification", view.Markup);
         Assert.DoesNotContain("Adjacent booking is accepted", view.Markup);
