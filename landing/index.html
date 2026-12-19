@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>VerdictTrail — Trace requirements to test results</title>
+    <meta
+      name="description"
+      content="Review .NET test evidence one acceptance criterion at a time. Explore a booking example, then run it locally."
+    />
+    <link rel="icon" href="verdict-trail-switchback.svg" />
+    <link rel="stylesheet" href="verdict-trail.css" />
+    <script src="verdict-trail.js" defer></script>
+  </head>
+  <body>
+    <div class="night">
+      <header class="row">
+        <a class="brand" href="#top"
+          ><img
+            alt=""
+            width="36"
+            height="36"
+            src="verdict-trail-switchback-dark.svg"
+          /><span><b>Verdict</b>Trail</span></a
+        >
+        <nav>
+          <a href="#review">How it works</a
+          ><a class="repo" href="https://github.com/santictz/verdict-trail"
+            >GitHub ↗</a
+          >
+        </nav>
+      </header>
+      <main id="top">
+        <div class="intro">
+          <div>
+            <div class="label">
+              <span class="dot"></span>Test evidence for .NET
+            </div>
+            <h1>
+              Tests passed.<br /><em>What did <br />they prove?</em>
+            </h1>
+            <p>
+              VerdictTrail connects each acceptance criterion to a test result
+              and the code it ran against. See where the evidence holds up and
+              where it’s missing.
+            </p>
+            <div class="actions">
+              <a class="primary" href="#start">Run the demo <span>↓</span></a
+              ><a class="secondary" href="#example">Explore the example →</a>
+            </div>
+          </div>
+          <section id="example" aria-label="Interactive example" tabindex="-1">
+            <div class="row example-top">
+              <strong>Reservations API</strong><small>Sample run</small>
+            </div>
+            <h2>Can the next booking start at 11:00?</h2>
+            <div class="time" aria-label="Two bookings meet at 11:00 UTC">
+              <div class="row">
+                <span>10:00</span><strong>11:00</strong><span>12:00</span>
+              </div>
+              <div class="slots">
+                <div>Existing booking</div>
+                <div>Next booking</div>
+              </div>
+            </div>
+            <div id="story" aria-live="polite" aria-atomic="true">
+              <div class="trace">
+                <div><small>Test suite</small><b id="suite">✓ Passed</b></div>
+                <svg
+                  width="88"
+                  height="26"
+                  viewBox="0 0 88 26"
+                  aria-hidden="true"
+                >
+                  <path
+                    d="M5 13H34M54 13H83"
+                    stroke="currentColor"
+                    stroke-width="2"
+                  />
+                  <path
+                    id="bridge"
+                    d="M34 13H54"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-dasharray="3 5"
+                  />
+                  <circle cx="5" cy="13" r="4" />
+                  <circle cx="83" cy="13" r="4" />
+                </svg>
+                <div>
+                  <small>AC-01</small><b id="criterion">! Unverified</b>
+                </div>
+              </div>
+              <p id="reason">
+                The booking succeeded. Without a link to the test, AC-01 stays
+                unverified even though the suite passed.
+              </p>
+              <div class="row decision">
+                <strong id="verdict">! Review blocked</strong
+                ><code id="value">No linked test</code>
+              </div>
+            </div>
+            <div
+              class="switch"
+              role="group"
+              aria-label="Choose an example"
+              hidden
+            >
+              <button aria-pressed="false">1 · Defect</button>
+              <button aria-pressed="false">2 · Fixed</button>
+              <button aria-pressed="true">3 · Link removed</button>
+            </div>
+          </section>
+        </div>
+      </main>
+    </div>
+    <section id="review">
+      <div class="label">The review process</div>
+      <h2>Follow one requirement from spec to code.</h2>
+      <div class="steps">
+        <div>
+          <code>01 / Map</code>
+          <h3>Name the expected behavior.</h3>
+          <p>
+            AC-01 says adjacent bookings are allowed. A mapping file links that
+            rule to the test that submits the second booking.
+          </p>
+        </div>
+        <div>
+          <code>02 / Verify</code>
+          <h3>Inspect the result.</h3>
+          <p>
+            Run the suite and read its TRX report. In the faulty run the API
+            returns 409 instead of 201. The Markdown report shows which rule
+            failed.
+          </p>
+        </div>
+        <div>
+          <code>03 / Check</code>
+          <h3>Recheck before review.</h3>
+          <p>
+            Compare saved JSON evidence with the current files. If the code
+            changed, review is blocked. A person still judges whether the test
+            proves the rule.
+          </p>
+        </div>
+      </div>
+    </section>
+    <section id="start">
+      <div>
+        <div class="label">Local quick start</div>
+        <h2>Try all three outcomes.</h2>
+        <p>
+          Use Git and .NET SDK 10.0.404 or a later 10.0.4xx patch. The demo runs
+          the suite twice and reuses the passing report with one link removed.
+        </p>
+        <a href="https://github.com/santictz/verdict-trail#run-the-demo"
+          >Read the setup guide ↗</a
+        >
+      </div>
+      <div class="terminal">
+        <div class="row">
+          <span>Terminal</span><button id="copy" hidden>Copy commands</button>
+        </div>
+        <pre><code id="commands">git clone https://github.com/santictz/verdict-trail.git
+cd verdict-trail
+dotnet run --project src/verdict-trail-cli -- demo</code></pre>
+        <div class="expected">
+          Expected output<br /><code>3/3 scenarios match their contract.</code>
+        </div>
+        <span role="status" id="message"></span>
+      </div>
+    </section>
+    <footer class="row">
+      <strong>VerdictTrail</strong><a href="#top">Back to top ↑</a>
+    </footer>
+  </body>
+</html>
