@@ -5,17 +5,15 @@
 Read [AGENTS.md](AGENTS.md), [M3 handoff](docs/m3-handoff.md), [DESIGN.md](DESIGN.md)
 and [Roadmap](ROADMAP.md). Speak Spanish with Santiago. Keep repository content in English.
 
-The approved landing is **live but still local in Git**. Continue in the existing
-worktree at `/Users/santictz/.codex/worktrees/b55c/verdict-trail` on
-`codex/landing-ai`. The main checkout at `/Users/santictz/Code/verdict-trail`
-has the older landing. Keep the worktree until the branch is safely integrated.
+The approved landing is live as a manual preview. [PR #21](https://github.com/santictz/verdict-trail/pull/21)
+was opened as a draft from `codex/landing-ai` against `main` at `71e4fbc`.
+Keep the branch worktree until integration. Check the PR state before continuing.
 
-- Remote main was verified at `71e4fbc`. PRs #14–18 delivered the read-only M3
-  slice, #19 the first landing and #20 the mobile criteria navigation.
-- Local commits are `afa25f9` (criteria), `2a4b2f7` (red test), `387840a`
-  (implementation), followed by this handoff. No remote branch at handoff.
-- Check for drift with `git status -sb`, `git log --oneline main..HEAD` and
-  `git ls-remote origin refs/heads/main refs/heads/codex/landing-ai`.
+- PRs #14–18 delivered the read-only M3 slice, #19 the first landing and #20
+  the mobile criteria navigation. The D+ implementation is `387840a`.
+- Run `git status -sb`, `git ls-remote origin refs/heads/main refs/heads/codex/landing-ai`
+  and `gh pr view 21 --json state,isDraft,headRefOid,statusCheckRollup`.
+  The Node preview test runs separately from the current CI workflow.
 
 ## Approved experience
 
@@ -53,8 +51,8 @@ No automatic sync is configured. M5 launch is a separate decision.
 
 ## Recommended next steps
 
-1. Review `git diff 71e4fbc..HEAD`. With explicit owner approval, push the
-   branch and open a single draft PR. Confirm checks before any authorized merge.
+1. Continue review in PR #21. Confirm checks on the current head and keep
+   the PR in draft until Santiago authorizes the next step.
 2. Claude Code Opus should review updated main in depth before making changes.
    Follow the [review checklist](docs/m3-handoff.md). Its initial diff ends at
    #18. Include #19, #20 and the D+ changes if merged. Otherwise review D+
