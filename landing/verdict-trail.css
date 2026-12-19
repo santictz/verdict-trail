@@ -1208,12 +1208,7 @@ aside small {
   background: #391f2b;
 }
 .landing .fail .station:nth-child(4) i,
-.landing .missing .station:nth-child(4) i {
-  border-color: #597486;
-  color: #bbcfda;
-  background: #112536;
-  box-shadow: none;
-}
+.landing .missing .station:nth-child(4) i,
 .landing .fail .station:last-of-type i,
 .landing .missing .station:last-of-type i {
   box-shadow: none;
@@ -1239,6 +1234,7 @@ aside small {
 .landing .breakpoint:before {
   content: "!";
 }
+.landing :is(.fail, .missing) .station:nth-child(4) i,
 .landing .station:last-of-type i {
   color: var(--tone);
   border-color: var(--tone);
