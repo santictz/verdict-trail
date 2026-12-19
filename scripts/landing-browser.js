@@ -22,11 +22,19 @@ async (page) => {
   check(await page.locator("#story.fail").count(), "Back lost Defect");
   await page.goForward();
   check(await page.locator("#inspection.pass").count(), "Forward lost Fixed");
-  await page.locator(".lower button").nth(2).press("Enter");
   for (const width of [360, 640, 641, 1024, 1440]) {
     await page.setViewportSize({ width, height: 844 });
     await page.evaluate(() => new Promise(resolve =>
       requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
+    for (const run of [0, 1, 2]) {
+      await page.locator(".lower button").nth(run).press("Enter");
+      const matches = await page.locator("#criterion").evaluate(label => {
+        const marker = getComputedStyle(label.closest(".station").querySelector("i"));
+        const tone = getComputedStyle(label).color;
+        return marker.color === tone && marker.borderTopColor === tone;
+      });
+      check(matches, "Wrong node 03 color for run " + run + " at " + width);
+    }
     const valid = await page.evaluate(() => {
       const center = el => {
         const r = el.getBoundingClientRect();
