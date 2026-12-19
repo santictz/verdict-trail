@@ -24,6 +24,7 @@ public class RunViewTests : BunitContext
         view.Render(p => p.Add(v => v.State, new ViewState<RunList>.Ready(list)));
         Assert.Contains("old.json", view.Markup);
         Assert.Contains("unsupported schemaVersion 1", view.Markup);
+        Assert.All(view.FindAll("a"), link => Assert.Contains("Open run", link.TextContent));
         Assert.Equal(5, view.FindAll("a").Select(a => a.GetAttribute("href")).Distinct().Count());
     }
 
@@ -40,6 +41,7 @@ public class RunViewTests : BunitContext
         var view = Render<RunDetailView>(p => p.Add(v => v.State, new ViewState<RunDetail?>.Ready(run))
             .Add(v => v.SelectedCriterion, "AC-01"));
         foreach (var text in expected) Assert.Contains(text, view.Markup);
+        Assert.Contains("View criterion", view.Find("a.criterion:not([aria-current])").TextContent);
         Assert.Contains(run.TrxPath!, view.Markup);
         Assert.Contains("Independent review: none recorded", view.Markup);
         if (index == 4)
