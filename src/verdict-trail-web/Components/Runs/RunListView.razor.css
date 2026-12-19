@@ -1,0 +1,15 @@
+.run > div {
+  min-width: 0;
+}
+
+.run small {
+  font-variant-numeric: tabular-nums;
+}
+
+.run code {
+  font-size: 12px;
+}
+
+[role="alert"], [role="status"] {
+  margin-block: 24px;
+}
