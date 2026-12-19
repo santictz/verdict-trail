@@ -175,3 +175,6 @@ reach a criterion link without returning to the list.
 - Keep short expected and observed values together where space allows. Stack
   long values, wrap long excerpts and keep every character selectable. Preserve
   the supplied strings and the reason codes in both themes.
+- Hovering a selected criterion preserves its status color. The current
+  decision badge and the explanatory panel use the same tone, including
+  when a failed run also has stale evidence. Keep every supplied reason.
