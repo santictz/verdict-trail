@@ -1,8 +1,10 @@
-@if (RunKey is null)
-{
-  <RunListView State="ListState" OnRefresh="LoadAsync" />
-}
-else
-{
-  <RunDetailView State="DetailState" SelectedCriterion="@SelectedCriterion" OnRefresh="LoadAsync" />
-}
+<RunWorkspace Runs="@(ListState is ViewState<RunList>.Ready state ? state.Value.Runs : [])" CurrentKey="@RunKey">
+  @if (RunKey is null)
+  {
+    <RunListView State="ListState" OnRefresh="LoadAsync" />
+  }
+  else
+  {
+    <RunDetailView State="DetailState" SelectedCriterion="@SelectedCriterion" OnRefresh="LoadAsync" />
+  }
+</RunWorkspace>
