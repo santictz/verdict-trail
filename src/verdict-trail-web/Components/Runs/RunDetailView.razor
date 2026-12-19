@@ -47,7 +47,7 @@
     }
     @if (run.Current.Reasons.Count > 0)
     {
-      <div class="reason @(run.Current.Reasons.Any(r => r.StartsWith("criterion-failed:", StringComparison.Ordinal)) ? "bad" : "warn")">
+      <div class="reason @RunStatus.DecisionTone(run.Current)">
         <strong>⚠ Review blocked</strong>
         @foreach (var reason in run.Current.Reasons)
         {

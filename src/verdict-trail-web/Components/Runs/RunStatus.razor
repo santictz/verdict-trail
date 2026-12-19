@@ -1,19 +1,30 @@
 @{
     var ready = Decision?.Status == DecisionStatus.ReadyForReview;
-    var passed = ready || Criterion == CriterionStatus.Passed;
-    var warning = Criterion == CriterionStatus.Unverified ||
-        Decision?.Reasons.Any(code => code is "evidence-stale" or "evidence-not-bound-to-code" ||
-            code.StartsWith("criterion-unverified:", StringComparison.Ordinal)) == true;
+    var tone = Decision is not null ? DecisionTone(Decision) : Criterion switch
+    {
+        CriterionStatus.Passed => "ok",
+        CriterionStatus.Unverified => "warn",
+        _ => "bad"
+    };
     var label = Criterion?.ToString() ?? (ready ? "Ready for review" : "Blocked");
 }
-<span class="@(Compact ? "flex status" : "badge") @(passed ? "ok" : warning ? "warn" : "bad")">
+<span class="@(Compact ? "flex status" : "badge") @tone">
   <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
     <circle cx="12" cy="12" r="10" />
-    <path d="@(passed ? "M7 12l3 3 7-7" : warning ? "M12 7v6m0 3v.5" : "M9 9l6 6M15 9l-6 6")" />
+    <path d="@(tone == "ok" ? "M7 12l3 3 7-7" : tone == "warn" ? "M12 7v6m0 3v.5" : "M9 9l6 6M15 9l-6 6")" />
   </svg>
   <span class="@(Compact ? "sr" : "")">@label</span>
 </span>
 @code {
+    internal static string DecisionTone(Decision decision)
+    {
+        if (decision.Status == DecisionStatus.ReadyForReview) return "ok";
+        if (decision.Reasons.Any(code => code.StartsWith("criterion-failed:", StringComparison.Ordinal)))
+            return "bad";
+        return decision.Reasons.Any(code => code is Reasons.Stale or Reasons.NotBoundToCode ||
+            code.StartsWith("criterion-unverified:", StringComparison.Ordinal)) ? "warn" : "bad";
+    }
+
     [Parameter] public Decision? Decision { get; set; }
     [Parameter] public CriterionStatus? Criterion { get; set; }
     [Parameter] public bool Compact { get; set; }

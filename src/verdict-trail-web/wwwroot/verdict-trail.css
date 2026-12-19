@@ -51,7 +51,7 @@ button {
   text-align: left;
 }
 button:hover,
-a:hover {
+a:where(:not(.criterion)):hover {
   color: var(--teal);
 }
 :focus-visible {
