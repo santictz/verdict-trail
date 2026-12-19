@@ -10,6 +10,12 @@ async (page) => {
     await page.setViewportSize({ width, height: 900 });
     check(await rows.evaluateAll(links => links.every(link =>
       /\d+\/\d+ passed/.test(link.innerText))), "Criteria count at " + width);
+    if (width > 740) {
+      const headingX = await page.locator(".runHead").getByText("Decision").evaluate(el => el.offsetLeft);
+      check(await rows.evaluateAll((links, x) =>
+        links.every(link => Math.abs(link.querySelector(".badge").offsetLeft - x) <= 1),
+        headingX), "Decision column at " + width);
+    }
     if (width === 360) {
       check(await rows.first().evaluate(link =>
         link.querySelector("strong").getBoundingClientRect().bottom <
