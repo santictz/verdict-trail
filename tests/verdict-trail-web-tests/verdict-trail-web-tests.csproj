@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>VerdictTrail.Web.Tests</RootNamespace>
+    <OutputType>Exe</OutputType>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="xunit.v3" />
+    <PackageReference Include="bunit" />
+    <PackageReference Include="Microsoft.Extensions.Validation" />
+    <Using Include="Xunit" />
+    <ProjectReference Include="../../src/verdict-trail-web/verdict-trail-web.csproj" />
+    <Content Include="../../fixtures/**/*" LinkBase="fixtures" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="../../specs/**/*" LinkBase="specs" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

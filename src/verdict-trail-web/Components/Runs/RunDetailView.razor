@@ -1,0 +1,6 @@
+<h1>Verification runs</h1>
+@code {
+    [Parameter, EditorRequired] public ViewState<RunDetail?> State { get; set; } = default!;
+    [Parameter] public string? SelectedCriterion { get; set; }
+    [Parameter] public EventCallback OnRefresh { get; set; }
+}
