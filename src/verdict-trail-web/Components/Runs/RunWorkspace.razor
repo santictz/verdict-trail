@@ -1,0 +1,43 @@
+<div class="shell @(dark ? "dark" : "")">
+  <aside>
+    <a href="/" class="brandbar brand">
+      <img src="/verdict-trail-switchback-dark.svg" alt="" />
+      <span>Verdict<span>Trail</span></span>
+    </a>
+    <a class="btn" href="/">☰ &nbsp; All runs</a>
+    <div class="eyebrow">Run history · UTC</div>
+    <nav aria-label="Run history">
+      @foreach (var run in Runs)
+      {
+        <a class="history" href="@($"/runs/{run.Key}")" aria-current="@(run.Key == CurrentKey ? "page" : null)">
+          <RunStatus Decision="run.Current" Compact="true" />
+          <strong>@run.CreatedAtUtc.UtcDateTime.ToString("MMM dd · HH:mm:ss")</strong>
+          <small>@(run.Variant ?? "Unknown") variant · @run.Source</small>
+          <small>@System.IO.Path.GetFileName(run.LinksPath)</small>
+        </a>
+      }
+    </nav>
+    <div class="bottom"><div class="mut">Read-only review</div></div>
+  </aside>
+  <main>
+    <header class="space">
+      <a class="desktop mut" href="/">Verification runs</a>
+      <a href="/" class="mobile brand">
+        <img src="@(dark ? "/verdict-trail-switchback-dark.svg" : "/verdict-trail-switchback.svg")" alt="" />
+        <span>Verdict<span>Trail</span></span>
+      </a>
+      <div class="flex">
+        <a class="mobile btn" href="/">Runs</a>
+        <button class="btn icon" aria-label="Dark theme" aria-pressed="@dark.ToString().ToLowerInvariant()" @onclick="() => dark = !dark">@(dark ? "☀" : "☾")</button>
+      </div>
+    </header>
+    <div class="content">@ChildContent</div>
+  </main>
+</div>
+
+@code {
+    [Parameter] public IReadOnlyList<RunSummary> Runs { get; set; } = [];
+    [Parameter] public string? CurrentKey { get; set; }
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+    private bool dark;
+}

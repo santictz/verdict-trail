@@ -1,0 +1,25 @@
+.reason {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  align-items: baseline;
+}
+
+.detail h2:focus-visible {
+  outline: 3px solid #388ded;
+  outline-offset: 3px;
+}
+
+.detail h2 {
+  scroll-margin-top: 64px;
+}
+
+.excerpt {
+  white-space: pre-wrap;
+}
+
+@media (max-width: 420px) {
+  .reason code {
+    font-size: 12px;
+  }
+}
