@@ -78,6 +78,30 @@ public sealed class Repository(string root)
 
     public string ToRelative(string fullPath) => Path.GetRelativePath(Root, fullPath).Replace('\\', '/');
 
+    /// <summary>Discover only immediate run folders, checking each before listing its files.</summary>
+    public IEnumerable<(string Path, string? Problem)> EvidencePaths()
+    {
+        var runs = Resolve("artifacts/runs");
+        if (!Directory.Exists(runs)) yield break;
+        foreach (var folder in Directory.EnumerateDirectories(runs))
+        {
+            var relative = ToRelative(folder);
+            string[] files = [];
+            string? problem = null;
+            try
+            {
+                files = Directory.GetFiles(Resolve(relative), "evidence*.json");
+            }
+            catch (Exception error) when (error is InvalidInputException or IOException or UnauthorizedAccessException)
+            {
+                problem = "Cannot safely read this run folder.";
+            }
+
+            if (problem is not null) yield return (relative, problem);
+            foreach (var file in files) yield return (ToRelative(file), null);
+        }
+    }
+
     public SourceFile Read(string relativePath) =>
         ReadIfExists(relativePath) ?? throw new InvalidInputException($"File '{relativePath}' does not exist.");
 

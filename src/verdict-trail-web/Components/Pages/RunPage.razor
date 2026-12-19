@@ -1,0 +1,8 @@
+@page "/runs/{Key}"
+
+<RunBrowser RunKey="@Key" SelectedCriterion="@Criterion" />
+
+@code {
+    [Parameter] public string Key { get; set; } = "";
+    [SupplyParameterFromQuery(Name = "criterion")] public string? Criterion { get; set; }
+}

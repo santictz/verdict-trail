@@ -1,0 +1,8 @@
+@if (RunKey is null)
+{
+  <RunListView State="ListState" OnRefresh="LoadAsync" />
+}
+else
+{
+  <RunDetailView State="DetailState" SelectedCriterion="@SelectedCriterion" OnRefresh="LoadAsync" />
+}
