@@ -154,3 +154,7 @@ destination before hover. Keep the entire row as one keyboard stop. Point back
 to the list with “All runs”. History entries and criteria use persistent visual
 cues. A verdict badge is informational. Refresh, retry and theme controls use
 button styling and stay distinguishable from status text in either theme.
+
+On narrow screens, View criteria jumps to the current run's criteria section.
+Keep the evidence key and any selected criterion in the URL. The next Tab must
+reach a criterion link without returning to the list.
