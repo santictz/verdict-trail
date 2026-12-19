@@ -62,10 +62,12 @@ public sealed class RunReaderTests : IDisposable
         var key = Write(Folder + "/evidence.json", correct.ToJson()).Sha256;
         Write(Folder + "/evidence-other.json", Make(Copy("fixtures/demo/links-missing-ac01.json")).ToJson());
         Write(Folder + "/evidence-bad.json", """{"schemaVersion":1}""");
+        var broken = correct with { Decision = new Decision(DecisionStatus.Blocked, [null!]) };
+        Write(Folder + "/evidence-null.json", broken.ToJson());
         Write(Folder + "/nested/evidence.json", "not discoverable");
         var first = await reader.LoadAsync();
         Assert.Equal(2, first.Runs.Count);
-        Assert.Single(first.Unreadable);
+        Assert.Equal(2, first.Unreadable.Count);
         Assert.Equal(2, first.Runs.Select(x => x.Summary.Key).Distinct().Count());
         var run = first.Runs.Single(x => x.Summary.Key == key);
         Assert.Equal(DecisionStatus.ReadyForReview, run.Summary.Current.Status);
