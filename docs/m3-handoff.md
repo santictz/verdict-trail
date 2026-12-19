@@ -5,14 +5,17 @@
 **Baseline.** PR #8 extracted [Workspace](../src/verdict-trail-workspace/EvidenceChecker.cs).
 The shared checker is available. The dashboard is still pending.
 
+**Visual direction.** Santiago approved the [second-round dashboard and Switchback mark](../DESIGN.md).
+Use the linked captures for PR B. Visual acceptance of the integrated UI remains open.
+
 ## Resume here
 
 1. **Opus** — Done. The [run review contract](../specs/dashboard/run-review.md) defines the read
    model, events, value sources, states and acceptance checks of the first slice.
 2. **Sonnet** — Start with PR A in the approved contract. Address symbolic links, scaffold the web and test projects, then add contracts, minimal markup and synthetic examples. Include
    loading, empty, error and populated states. Share the commit and paths with Codex.
-3. **Parallel work** — Codex prototypes the run list and criterion detail using those examples
-   and gets visual feedback. Sonnet implements the read path and bUnit coverage. Keep verdicts
+3. **Parallel work** — Codex applies the approved design to the run list and criterion detail
+   using the synthetic examples from PR A. Sonnet implements the read path and bUnit coverage. Keep verdicts
    from Workspace distinct from any later human approval.
 4. **Integration** — Sonnet connects the real state and callbacks. Codex checks keyboard use,
    focus, narrow screens, contrast and long failure messages. Both report results to Santiago.
