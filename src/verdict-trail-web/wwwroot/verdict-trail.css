@@ -178,7 +178,7 @@ aside [aria-current] {
   display: block;
   position: relative;
   border-radius: 8px;
-  padding: 12px 8px 12px 39px;
+  padding: 12px 24px 12px 39px;
   margin: 2px 0;
   font-size: 14px;
 }
@@ -417,7 +417,7 @@ h1:focus {
   display: grid;
   align-items: center;
   gap: 14px;
-  grid-template-columns: 1.6fr 1fr 0.8fr 1.1fr;
+  grid-template-columns: minmax(0, 1.65fr) 1fr .85fr minmax(145px, 1fr) auto;
   padding: 19px 12px;
   border-bottom: 1px solid var(--line);
 }
@@ -451,7 +451,7 @@ h1:focus {
     grid-template-columns: minmax(0, 1fr) 265px;
   }
   .run {
-    grid-template-columns: 1.5fr 1fr 1fr;
+    grid-template-columns: minmax(0, 1.5fr) 1fr 150px auto;
   }
   .run > :nth-child(3) {
     display: none;
@@ -615,3 +615,66 @@ body {
 .history .status { display: inline; }
 .history[aria-current] { background: var(--soft); }
 .brand img { flex: none; }
+
+/* Keep controls distinct from informational verdict badges at rest. */
+.btn, .open-run {
+  min-height: 42px;
+  border: 1px solid var(--mut);
+  font-weight: 600;
+  justify-content: center;
+}
+.btn:hover, .btn:focus-visible {
+  border-color: var(--teal);
+  background: var(--soft);
+}
+.theme { min-width: 44px; font-size: 20px; line-height: 1; }
+.open-run, .back, .jump {
+  color: var(--teal);
+  border-color: var(--teal);
+}
+.open-run {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  border-radius: 7px;
+  padding: 8px 12px;
+  white-space: nowrap;
+  font-size: 14px;
+}
+a.run:is(:hover, :focus-visible) {
+  background: var(--soft);
+  color: var(--ink);
+}
+.run:is(:hover, :focus-visible) .open-run,
+.back:is(:hover, :focus-visible), .jump:is(:hover, :focus-visible) {
+  background: var(--teal);
+  color: var(--paper);
+}
+.history .chevron {
+  position: absolute;
+  right: 9px;
+  top: 8px;
+  font-size: 21px;
+  color: var(--teal);
+}
+.history strong, .view-link {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.history:is(:hover, :focus-visible), .history[aria-current] strong { color: var(--teal); }
+.view-link {
+  display: inline-block;
+  color: var(--teal);
+  margin-top: 6px;
+  font-size: 13px;
+  font-weight: 600;
+}
+.criterion:is(:hover, :focus-visible) .view-link { text-decoration-thickness: 2px; }
+.criterion[aria-current] { border: 1px solid currentColor; }
+.jump { width: fit-content; margin-bottom: 14px; }
+@media (max-width: 740px) {
+  a.run { padding: 16px 4px; gap: 8px; }
+  a.run > div { grid-row: span 2; }
+  a.run .badge, .open-run { justify-self: end; }
+  .open-run { min-height: 44px; padding-inline: 10px; }
+}

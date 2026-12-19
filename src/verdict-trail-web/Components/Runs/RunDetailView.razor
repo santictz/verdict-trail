@@ -1,5 +1,5 @@
 <div class="space">
-  <a class="mut" href="/">← All runs</a>
+  <a class="btn back" href="/">← All runs</a>
   <button class="btn icon" @onclick="OnRefresh">@(State is ViewState<RunDetail?>.Failed ? "Retry" : "↻ Refresh")</button>
 </div>
 @switch (State)
@@ -56,7 +56,7 @@
     }
     <div class="review">
       <article class="detail" tabindex="-1">
-        <a class="jump btn" href="#criteria">Criteria ↓</a>
+        <a class="jump btn" href="#criteria">View criteria ↓</a>
         @if (selected is null)
         {
           <h2>Select a criterion</h2>
@@ -122,6 +122,10 @@
              aria-current="@(selected == item ? "page" : null)">
             <div class="space"><code>@item.Id</code><RunStatus Criterion="item.Status" /></div>
             <strong>@(item.Text?.Title ?? "Criterion text unavailable")</strong>
+            @if (selected != item)
+            {
+              <span class="view-link">View criterion <span aria-hidden="true">→</span></span>
+            }
           </a>
         }
         <div class="foot">Independent review: none recorded</div>
