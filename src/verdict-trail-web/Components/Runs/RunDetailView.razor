@@ -17,6 +17,7 @@
   case ViewState<RunDetail?>.Ready { Value: { } detail }:
     var run = detail.Summary;
     var selected = detail.Criteria.FirstOrDefault(item => item.Id == SelectedCriterion);
+    var query = selected is null ? "" : $"?criterion={Uri.EscapeDataString(selected.Id)}";
     <div class="space wrap section">
       <div class="flex title wrap">
         <h1 tabindex="-1">@run.RunId</h1>
@@ -56,7 +57,7 @@
     }
     <div class="review">
       <article class="detail" tabindex="-1">
-        <a class="jump btn" href="#criteria">View criteria ↓</a>
+        <a class="jump btn" href="@($"/runs/{run.Key}{query}#criteria")">View criteria ↓</a>
         @if (selected is null)
         {
           <h2>Select a criterion</h2>
