@@ -1,5 +1,154 @@
-<h1>Verification runs</h1>
+<div class="space">
+  <a class="mut" href="/">← All runs</a>
+  <button class="btn icon" @onclick="OnRefresh">@(State is ViewState<RunDetail?>.Failed ? "Retry" : "↻ Refresh")</button>
+</div>
+@switch (State)
+{
+  case ViewState<RunDetail?>.Loading:
+    <h1 role="status">Checking runs…</h1>
+    break;
+  case ViewState<RunDetail?>.Failed failure:
+    <h1>Unable to check run</h1>
+    <p role="alert">@failure.Message</p>
+    break;
+  case ViewState<RunDetail?>.Ready { Value: null }:
+    <h1>Run not found</h1>
+    break;
+  case ViewState<RunDetail?>.Ready { Value: { } detail }:
+    var run = detail.Summary;
+    var selected = detail.Criteria.FirstOrDefault(item => item.Id == SelectedCriterion);
+    <div class="space wrap section">
+      <div class="flex title wrap">
+        <h1 tabindex="-1">@run.RunId</h1>
+        <RunStatus Decision="run.Current" />
+      </div>
+      <span class="mut">@(run.Variant ?? "Unknown") variant · @run.Source</span>
+    </div>
+    <div class="meta flex wrap">
+      <span>@run.CreatedAtUtc.UtcDateTime.ToString("yyyy-MM-dd HH:mm") UTC</span>
+      <code title="@run.Commit">@(run.Commit is { Length: > 10 } hash ? hash[..10] : run.Commit ?? "No commit")</code>
+      @if (run.Commit is not null)
+      {
+        <span>@(run.WorkingTreeDirty ? "Uncommitted changes" : "Clean")</span>
+      }
+      <span>Spec @run.SpecVersion</span>
+      <span>Tests · @(run.TestCount?.ToString() ?? "unknown")</span>
+    </div>
+    @if (run.Current.Status != run.Recorded.Status || !run.Current.Reasons.SequenceEqual(run.Recorded.Reasons))
+    {
+      <div class="flex wrap">Recorded <RunStatus Decision="run.Recorded" />
+        @foreach (var code in run.Recorded.Reasons) { <code>@(code)</code> }
+      </div>
+    }
+    @if (run.Current.Status == DecisionStatus.ReadyForReview)
+    {
+      <div class="ok reason">✓ Human approval pending</div>
+    }
+    @foreach (var reason in run.Current.Reasons)
+    {
+      <div class="reason @(reason.StartsWith("criterion-failed:", StringComparison.Ordinal) ? "bad" : "warn")">
+        <strong>⚠ Review blocked</strong>
+        <code>@reason</code>
+      </div>
+    }
+    <div class="review">
+      <article class="detail" tabindex="-1">
+        <a class="jump btn" href="#criteria">Criteria ↓</a>
+        @if (selected is null)
+        {
+          <h2>Select a criterion</h2>
+          <p>Check its acceptance rule, linked tests and evidence.</p>
+        }
+        else
+        {
+          <div class="flex"><code>@selected.Id</code><RunStatus Criterion="selected.Status" /></div>
+          <h2 @ref="heading" tabindex="-1">@(selected.Text?.Title ?? selected.Id)</h2>
+          @if (selected.Text is null)
+          {
+            <p>Criterion text unavailable. The original specification could not be verified.</p>
+          }
+          @if (selected.Tests.Count == 0)
+          {
+            <p>No linked test</p>
+          }
+          @foreach (var test in selected.Tests)
+          {
+            @if (test.Expected is not null || test.Observed is not null)
+            {
+              <div class="compare">
+                <div><small>Expected</small><code>@(test.Expected ?? "Unavailable")</code></div>
+                <div class="@(test.Outcome == TestOutcome.Failed ? "bad" : test.Outcome == TestOutcome.Passed ? "ok" : "warn")">
+                  <small>Observed</small><code>@(test.Observed ?? "Unavailable")</code>
+                </div>
+              </div>
+            }
+            <section class="section">
+              <h3>Linked test · @(test.Outcome == TestOutcome.Passed ? "✓" : test.Outcome == TestOutcome.Failed ? "×" : "!") @test.Outcome</h3>
+              <code class="source">@test.TestId</code>
+              @if (test.Message is not null) { <code class="excerpt">@test.Message</code> }
+            </section>
+          }
+          @foreach (var item in selected.UnlistedCases)
+          {
+            <div class="warn">⚠ Unlisted case <code>@item</code></div>
+          }
+          @if (selected.Text is { } rule)
+          {
+            <section class="section">
+              <h3>Acceptance rule</h3>
+              <div class="line"><b>Given</b><span>@rule.Given</span></div>
+              <div class="line"><b>When</b><span>@rule.When</span></div>
+              <div class="line"><b>Then</b><span>@rule.Then</span></div>
+            </section>
+          }
+        }
+        <section class="section">
+          <h3>Evidence files</h3>
+          <code class="source">@(detail.TrxPath ?? "Report unavailable")</code>
+          <code class="source">@run.LinksPath</code>
+        </section>
+      </article>
+      <nav class="criteria" id="criteria" tabindex="-1" aria-label="Acceptance criteria">
+        <div class="space"><h3>Acceptance criteria</h3><small class="mut">@run.PassedCriteria of @run.TotalCriteria passed</small></div>
+        <div class="progress" aria-hidden="true">
+          @foreach (var item in detail.Criteria) { <i class="@item.Status"></i> }
+        </div>
+        @foreach (var item in detail.Criteria)
+        {
+          <a class="criterion @item.Status" href="@($"/runs/{run.Key}?criterion={Uri.EscapeDataString(item.Id)}")"
+             aria-current="@(selected == item ? "page" : null)">
+            <div class="space"><code>@item.Id</code><RunStatus Criterion="item.Status" /></div>
+            <strong>@(item.Text?.Title ?? "Criterion text unavailable")</strong>
+          </a>
+        }
+        <div class="foot">Independent review: none recorded</div>
+      </nav>
+    </div>
+    break;
+}
 @code {
+    private ElementReference heading;
+    private string? previousSelection;
+    private bool focusHeading;
+
+    protected override void OnParametersSet()
+    {
+        var selection = State is ViewState<RunDetail?>.Ready { Value: { } run }
+            ? run.Criteria.FirstOrDefault(item => item.Id == SelectedCriterion)?.Id
+            : null;
+        focusHeading = selection is not null && selection != previousSelection;
+        previousSelection = selection;
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (focusHeading)
+        {
+            focusHeading = false;
+            await heading.FocusAsync();
+        }
+    }
+
     [Parameter, EditorRequired] public ViewState<RunDetail?> State { get; set; } = default!;
     [Parameter] public string? SelectedCriterion { get; set; }
     [Parameter] public EventCallback OnRefresh { get; set; }

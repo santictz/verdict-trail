@@ -1,4 +1,51 @@
-<h1>Verification runs</h1>
+<div class="space wrap">
+  <h1 tabindex="-1">Verification runs</h1>
+  @if (State is ViewState<RunList>.Ready)
+  {
+    <button class="btn icon" @onclick="OnRefresh">↻ Refresh</button>
+  }
+</div>
+@switch (State)
+{
+  case ViewState<RunList>.Loading:
+    <p role="status">Checking runs…</p>
+    break;
+  case ViewState<RunList>.Failed failure:
+    <p role="alert">@failure.Message</p>
+    <button class="btn icon" @onclick="OnRefresh">Retry</button>
+    break;
+  case ViewState<RunList>.Ready ready:
+    var list = ready.Value;
+    @if (list.Runs.Count == 0 && list.Unreadable.Count == 0)
+    {
+      <p>No runs yet. Create the demo runs from the repository root.</p>
+      <code>dotnet run --project src/verdict-trail-cli -- demo</code>
+    }
+    @foreach (var issue in list.Unreadable)
+    {
+      <div class="warn reason"><strong>⚠ Unreadable evidence</strong> <code>@issue.Path</code> @issue.Problem</div>
+    }
+    @if (list.Runs.Count > 0)
+    {
+      <div class="meta">@list.Runs.Count evidence files · newest first · UTC</div>
+      <div class="run runHead eyebrow" aria-hidden="true"><span>Run</span><span>Variant</span><span>Criteria</span><span>Decision</span></div>
+      @foreach (var run in list.Runs)
+      {
+        <a class="run" href="@($"/runs/{run.Key}")">
+          <div>
+            <strong>@run.RunId</strong>
+            <small class="mut">@run.CreatedAtUtc.UtcDateTime.ToString("yyyy-MM-dd HH:mm") · @run.Source</small>
+            <code class="mut">@run.LinksPath</code>
+            <small class="compact">@(run.Variant ?? "Unknown") variant</small>
+          </div>
+          <span>@(run.Variant ?? "Unknown")</span>
+          <span>@run.PassedCriteria/@run.TotalCriteria passed</span>
+          <RunStatus Decision="run.Current" />
+        </a>
+      }
+    }
+    break;
+}
 @code {
     [Parameter, EditorRequired] public ViewState<RunList> State { get; set; } = default!;
     [Parameter] public EventCallback OnRefresh { get; set; }

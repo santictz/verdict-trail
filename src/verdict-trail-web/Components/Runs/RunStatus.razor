@@ -1,0 +1,20 @@
+@{
+    var ready = Decision?.Status == DecisionStatus.ReadyForReview;
+    var passed = ready || Criterion == CriterionStatus.Passed;
+    var warning = Criterion == CriterionStatus.Unverified ||
+        Decision?.Reasons.Any(code => code is "evidence-stale" or "evidence-not-bound-to-code" ||
+            code.StartsWith("criterion-unverified:", StringComparison.Ordinal)) == true;
+    var label = Criterion?.ToString() ?? (ready ? "Ready for review" : "Blocked");
+}
+<span class="@(Compact ? "flex status" : "badge") @(passed ? "ok" : warning ? "warn" : "bad")">
+  <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="12" cy="12" r="10" />
+    <path d="@(passed ? "M7 12l3 3 7-7" : warning ? "M12 7v6m0 3v.5" : "M9 9l6 6M15 9l-6 6")" />
+  </svg>
+  <span class="@(Compact ? "sr" : "")">@label</span>
+</span>
+@code {
+    [Parameter] public Decision? Decision { get; set; }
+    [Parameter] public CriterionStatus? Criterion { get; set; }
+    [Parameter] public bool Compact { get; set; }
+}
