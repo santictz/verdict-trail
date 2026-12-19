@@ -9,7 +9,7 @@ TRX report and gives each criterion a verdict: `Passed`, `Failed` or `Unverified
 Reviewers get a Markdown report and a JSON evidence file. Run `check` to see whether
 the evidence still matches the working tree before you review a change.
 
-[Roadmap](ROADMAP.md) · Next milestone — compare verification runs in Blazor.
+[Roadmap](ROADMAP.md) · [Interactive example](landing/index.html) · [Local review](#local-review)
 
 ## One booking, three verdicts
 
@@ -49,9 +49,24 @@ The demo runs the sample suite twice, then evaluates the second report again usi
 [the incomplete mapping](fixtures/demo/links-missing-ac01.json). Compare `evidence.json`
 and `evidence-missing-link.json` in the second run directory.
 
-**Current scope (M2).** The example covers five criteria in a reservations API. VerdictTrail can
+**Evidence limits.** The example covers five criteria in a reservations API. VerdictTrail can
 check whether a linked test ran and passed. A reviewer still decides whether the assertions
 capture the requirement and whether to approve the change.
+
+## Local review
+
+After running the demo, start the read-only dashboard from the checkout.
+
+```bash
+dotnet run --project src/verdict-trail-web
+```
+
+Open [the run list](http://127.0.0.1:5188/), choose **Open run** and select
+**View criterion** for AC-01. Two evidence files can share a run ID and show
+different decisions. Use the mapping path to tell them apart.
+
+To explore the example without .NET, open `landing/index.html` locally in a
+browser. It uses illustrative data and never reads the working tree.
 
 ## How verification works
 
