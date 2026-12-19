@@ -6,7 +6,7 @@ public sealed class Repository(string root)
 {
     private const int MaxFileMebibytes = 20;
 
-    public string Root { get; } = root;
+    public string Root { get; } = Path.TrimEndingDirectorySeparator(Path.GetFullPath(root));
 
     public static Repository Find(string startDirectory)
     {
@@ -33,7 +33,47 @@ public sealed class Repository(string root)
                 $"'{relativePath}' must be relative to the repository root and must not contain '..'.");
         }
 
-        return Path.Combine(Root, relativePath);
+        // Resolve one component at a time. Normalizing a target before walking it
+        // could hide an intermediate link followed by "..".
+        var pending = new Stack<string>(Segments(relativePath).Reverse());
+        var current = Root;
+        var hops = 0;
+        while (pending.TryPop(out var part))
+        {
+            if (part == ".") continue;
+            if (part == "..")
+            {
+                if (current == Root) throw Escape();
+                current = Path.GetDirectoryName(current)!;
+                continue;
+            }
+
+            var path = Path.Combine(current, part);
+            var target = new FileInfo(path).LinkTarget;
+            if (target is null)
+            {
+                current = path;
+                continue;
+            }
+
+            if (++hops > 40) throw Escape();
+            if (Path.IsPathRooted(target))
+            {
+                if (target != Root && !target.StartsWith(Root + Path.DirectorySeparatorChar, StringComparison.Ordinal))
+                    throw Escape();
+                current = Root;
+                target = target[Root.Length..];
+            }
+
+            foreach (var segment in Segments(target).Reverse()) pending.Push(segment);
+        }
+
+        return current;
+
+        static string[] Segments(string path) =>
+            path.Split([Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar], StringSplitOptions.RemoveEmptyEntries);
+
+        InvalidInputException Escape() => new($"'{relativePath}' contains an unsafe symbolic link.");
     }
 
     public string ToRelative(string fullPath) => Path.GetRelativePath(Root, fullPath).Replace('\\', '/');
