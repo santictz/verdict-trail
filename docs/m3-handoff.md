@@ -6,9 +6,20 @@
 
 Santiago assigned A, B and C to Codex for this pass. Claude Code owns the next
 in-depth review. Santiago retains visual acceptance and merge. Review the complete
-local branch `codex/m3-preview` against `4b3a2f3` (design PR #14, based on `32161ac`).
+branch `codex/m3-preview` against `4b3a2f3` (design PR #14, based on `32161ac`).
 The common contract is `f4c8005`. B and C branched from it. Review the combined
 candidate, including the final integration fixes, before considering delivery.
+
+### Review order
+
+1. #14 establishes the approved design. #15 adds path checks, host and contract coverage.
+2. #16 adds the views. #17 combines them with the reader. #18 is the integrated tip.
+   Review the full diff with `git diff 4b3a2f3...origin/codex/m3-preview`. Preserve
+   merge ancestry and retarget dependent PRs as their bases land.
+3. Verify Open run, View criterion, All runs, the mobile criteria jump and the
+   history rail with keyboard and touch. Status badges must remain informational.
+4. The standalone landing page is a separate design review. It does not replace
+   the local run list, expose evidence, or change the M5 publication decision.
 
 - [Contract and checks](../specs/dashboard/run-review.md) · [Visual baseline](../DESIGN.md)
 - [Components](../src/verdict-trail-web/Components/Runs) · [Reader](../src/verdict-trail-web/Runs/RunReader.cs)
