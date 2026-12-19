@@ -6,10 +6,12 @@
   <Folder Name="/src/">
     <Project Path="src/verdict-trail-cli/verdict-trail-cli.csproj" />
     <Project Path="src/verdict-trail-core/verdict-trail-core.csproj" />
+    <Project Path="src/verdict-trail-web/verdict-trail-web.csproj" />
     <Project Path="src/verdict-trail-workspace/verdict-trail-workspace.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/verdict-trail-cli-tests/verdict-trail-cli-tests.csproj" />
     <Project Path="tests/verdict-trail-core-tests/verdict-trail-core-tests.csproj" />
+    <Project Path="tests/verdict-trail-web-tests/verdict-trail-web-tests.csproj" />
   </Folder>
 </Solution>

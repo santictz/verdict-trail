@@ -26,7 +26,10 @@ internal sealed record CodeState(string Commit, bool WorkingTreeDirty, string Tr
         using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
         foreach (var path in paths.Distinct().Where(IsCode).Order(StringComparer.Ordinal))
         {
-            var file = new FileInfo(Path.Combine(repository.Root, path));
+            // Keep hashing the link itself, but never traverse an unchecked parent.
+            var parent = Path.GetDirectoryName(path);
+            var directory = string.IsNullOrEmpty(parent) ? repository.Root : repository.Resolve(parent);
+            var file = new FileInfo(Path.Combine(directory, Path.GetFileName(path)));
             if (file.LinkTarget is null && !file.Exists)
             {
                 if (Directory.Exists(file.FullName))
