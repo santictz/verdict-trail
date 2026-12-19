@@ -69,6 +69,10 @@ public sealed class Specification
         return new Specification(criteria, links);
     }
 
+    /// <summary>Read the original wording independently of a mapping that may have changed.</summary>
+    public static IReadOnlyList<Criterion> ReadCriteria(string json) =>
+        StrictJson.DeserializeVersioned<CriteriaFile>(json, "criteria", SupportedSchemaVersion).Criteria;
+
     private static void RequireUnique(IEnumerable<string> values, string message)
     {
         var seen = new HashSet<string>();
