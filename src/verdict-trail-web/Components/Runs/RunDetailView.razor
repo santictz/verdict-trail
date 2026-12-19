@@ -18,7 +18,7 @@
     var run = detail.Summary;
     var selected = detail.Criteria.FirstOrDefault(item => item.Id == SelectedCriterion);
     var query = selected is null ? "" : $"?criterion={Uri.EscapeDataString(selected.Id)}";
-    <div class="space wrap section">
+    <div class="space wrap summary">
       <div class="flex title wrap">
         <h1 @ref="title" tabindex="-1">@run.RunId</h1>
         <RunStatus Decision="run.Current" />
@@ -37,7 +37,7 @@
     </div>
     @if (run.Current.Status != run.Recorded.Status || !run.Current.Reasons.SequenceEqual(run.Recorded.Reasons))
     {
-      <div class="flex wrap">Recorded <RunStatus Decision="run.Recorded" />
+      <div class="flex wrap recorded">Recorded <RunStatus Decision="run.Recorded" />
         @foreach (var code in run.Recorded.Reasons) { <code>@(code)</code> }
       </div>
     }
@@ -51,7 +51,7 @@
         <strong>⚠ Review blocked</strong>
         @foreach (var reason in run.Current.Reasons)
         {
-          <div class="space wrap"><span>@Describe(reason)</span><code>@reason</code></div>
+          <div class="space wrap cause"><span>@Describe(reason)</span><code>@reason</code></div>
         }
       </div>
     }
@@ -140,6 +140,7 @@
         "criterion-failed" => "A linked test failed.",
         "criterion-unverified" => "The linked tests do not verify this criterion.",
         "criterion-ambiguous" => "Review the unlisted test cases.",
+        "test-exit-code-unknown" => "The test process exit code is unknown.",
         "test-process-exit-code" => "The test process returned an error.",
         Reasons.Stale => "Code or specification inputs changed after the run.",
         Reasons.NotBoundToCode => "The imported report is not bound to this code.",

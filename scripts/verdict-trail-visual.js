@@ -33,7 +33,7 @@ async (page) => {
     await page.setViewportSize({ width, height: 900 });
     const result = await page.locator(".compare").first().evaluate(panel => {
       const [left, right] = panel.children;
-      const stacked = () => right.offsetTop >= left.offsetTop + left.offsetHeight;
+      const stacked = () => right.getBoundingClientRect().top >= left.getBoundingClientRect().bottom;
       const shortPair = !stacked();
       // Stress the rendered layout only. Never modify saved evidence.
       const value = right.querySelector("code");
