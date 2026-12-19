@@ -1146,6 +1146,9 @@ aside small {
   .landing .brand img {
     width: 25px;
   }
+  .agent-intro h2 {
+    font-size: clamp(25px, 8vw, 34px);
+  }
   .agent-intro p {
     font-size: 16px;
   }
