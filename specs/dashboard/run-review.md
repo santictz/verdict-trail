@@ -106,7 +106,9 @@ Every status has text and an icon. Color only reinforces it.
 - **No links out of the repository.** `Repository` must refuse a path that leaves the root through a
   symbolic link. Today it follows it: `evaluate --trx` accepts a link to a file outside. Fix it in
   Workspace before the dashboard reads anything, so the CLI gains the same protection.
-- **Local only.** Listen on loopback and accept only local host names.
+- **Local only.** Listen on loopback and accept only local host names. Configuration cannot add a
+  listener: `Kestrel__Endpoints__*`, `ASPNETCORE_URLS`, `--urls` and the like never widen the binding.
+  Rejecting a foreign `Host` header is a second layer, not proof that the socket is limited.
 - **No prerendering.** Interactive Server without it, so each visit checks the runs once.
 - **No commands.** The dashboard never starts a suite. It does not reference the CLI or `samples/`.
 
@@ -130,6 +132,9 @@ Every status has text and an icon. Color only reinforces it.
     imported or stale. `check` and the dashboard agree.
 13. Opening a run moves focus to its final heading. Refresh keeps focus on a control or heading.
 14. The chosen theme survives navigation between screens. A new visit starts in the light theme.
+15. With a Kestrel endpoint on every interface, a URL override or a port setting, the host still listens
+    only on loopback at the dashboard port. The effective addresses are checked on a real socket,
+    not through the `Host` filter.
 
 ## Delivery
 
