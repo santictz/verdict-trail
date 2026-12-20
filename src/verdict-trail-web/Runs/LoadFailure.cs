@@ -17,7 +17,7 @@ public static class LoadFailure
         ToolException { Failure: ToolFailure.GitUnavailable } =>
             "Git is not available. Install Git or fix PATH, then retry.",
         ToolException { Failure: ToolFailure.GitFailed, Subject: { } query } =>
-            $"Git could not read the repository ({Safe(query)}). Run it in the repository to see why, then retry.",
+            $"Git could not read the repository: {Safe(query)}. Run it in the repository to see why, then retry.",
         ToolException { Failure: ToolFailure.GitTimedOut, Subject: { } query } =>
             $"{Safe(query)} did not answer in time. Retry, or check the repository for problems.",
         ToolException { Failure: ToolFailure.NestedCheckout, Subject: { } folder } =>
