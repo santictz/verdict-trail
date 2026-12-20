@@ -38,7 +38,7 @@ public partial class RunBrowser
             InvalidInputException or ToolException)
         {
             if (request != generation) return;
-            const string message = "Cannot check the repository. Check Git and repository access, then retry.";
+            var message = LoadFailure.Describe(error);
             ListState = new ViewState<RunList>.Failed(message);
             DetailState = new ViewState<RunDetail?>.Failed(message);
         }
