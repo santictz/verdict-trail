@@ -1,3 +1,4 @@
+using System.ComponentModel;
 using System.Security.Cryptography;
 using System.Text;
 
@@ -75,10 +76,29 @@ internal sealed record CodeState(string Commit, bool WorkingTreeDirty, string Tr
     private static async Task<string> GitAsync(
         string git, TimeSpan timeout, Repository repository, params string[] arguments)
     {
-        var result = await ChildProcess.RunAsync(git, arguments, repository.Root, timeout);
+        ProcessResult result;
+        try
+        {
+            result = await ChildProcess.RunAsync(git, arguments, repository.Root, timeout);
+        }
+        catch (ToolException error) when (error.InnerException is Win32Exception)
+        {
+            throw new ToolException(error.Message, error, ToolFailure.GitUnavailable);
+        }
+
+        // The subject is safe to show: a fixed subcommand of ours and a number, never Git's own words.
+        var query = $"git {arguments.First(argument => !argument.StartsWith('-'))}";
+        if (result.TimedOut)
+        {
+            throw new ToolException(
+                $"'git {string.Join(' ', arguments)}' did not finish within {timeout.TotalSeconds:0.#} seconds.",
+                failure: ToolFailure.GitTimedOut, subject: query);
+        }
+
         return result.ExitCode == 0
             ? Encoding.UTF8.GetString(result.Output)
             : throw new ToolException(
-                $"'git {string.Join(' ', arguments)}' failed: {Encoding.UTF8.GetString(result.Error).Trim()}");
+                $"'git {string.Join(' ', arguments)}' failed: {Encoding.UTF8.GetString(result.Error).Trim()}",
+                failure: ToolFailure.GitFailed, subject: $"{query} (exit code {result.ExitCode})");
     }
 }
