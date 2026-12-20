@@ -81,6 +81,30 @@ public class RunViewTests : BunitContext
         JSInterop.VerifyFocusAsyncInvoke(2);
     }
 
+    // Run review 13
+    [Fact]
+    public void RefreshKeepsFocusWhenACriterionIsSelected()
+    {
+        JSInterop.Mode = JSRuntimeMode.Loose;
+        var loading = new ViewState<RunDetail?>.Loading();
+        var first = new ViewState<RunDetail?>.Ready(Examples.Details[4]);
+        var view = Render<RunDetailView>(p => p.Add(v => v.State, first).Add(v => v.SelectedCriterion, "AC-01"));
+        JSInterop.VerifyFocusAsyncInvoke().Arguments[0].ShouldBeElementReferenceTo(view.Find("h2"));
+
+        foreach (var state in new ViewState<RunDetail?>[] { loading, first, loading, new ViewState<RunDetail?>.Failed("Git unavailable"), loading, first })
+        {
+            view.Render(p => p.Add(v => v.State, state));
+            JSInterop.VerifyFocusAsyncInvoke(1);
+        }
+
+        // Another criterion, or the same one in another run, is a new destination.
+        view.Render(p => p.Add(v => v.SelectedCriterion, "AC-02"));
+        JSInterop.VerifyFocusAsyncInvoke(2);
+        view.Render(p => p.Add(v => v.State, loading));
+        view.Render(p => p.Add(v => v.State, new ViewState<RunDetail?>.Ready(Examples.Details[3])));
+        JSInterop.VerifyFocusAsyncInvoke(3);
+    }
+
     // Run review 11 and 13
     [Fact]
     public void DetailLoadingAndFailedStates()

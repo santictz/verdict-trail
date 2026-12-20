@@ -143,6 +143,19 @@ public sealed class RunReaderTests : IDisposable
         }
     }
 
+    // Run review 9. The home folder is also the start of the repository path.
+    [Fact]
+    public void HidesARepositoryUnderTheHomeFolderCutInHalfByTheLimit()
+    {
+        var parent = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile) + "/Code";
+        var repository = parent + "/private-project";
+        for (var kept = parent.Length + 2; kept <= repository.Length; kept++)
+        {
+            var message = new string('x', 500 - kept) + repository[..kept];
+            Assert.Equal(new string('x', 500 - kept) + ".", RunReader.Excerpt(message, repository));
+        }
+    }
+
     [Fact]
     public void KeepsLineBreaksInExcerpts() =>
         Assert.Equal("Values differ\nExpected: Created", RunReader.Excerpt("Values differ\nExpected: Created", root));
