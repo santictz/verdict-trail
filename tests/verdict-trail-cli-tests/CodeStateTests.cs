@@ -134,6 +134,59 @@ public sealed class CodeStateTests : IDisposable
         Assert.NotEqual(before.TreeSha256, afterOutside.TreeSha256);
     }
 
+    // Run review 17
+    [Fact]
+    public async Task SaysThatGitCannotStart()
+    {
+        await CommitOneFile();
+
+        var error = await Assert.ThrowsAsync<ToolException>(() =>
+            CodeState.ReadAsync(new Repository(_root), Path.Combine(_root, "no-such-git")));
+
+        Assert.Equal(ToolFailure.GitUnavailable, error.Failure);
+    }
+
+    // Run review 17. The subject names the query and the exit code, never Git's own words.
+    [Fact]
+    public async Task SaysWhichGitQueryFailedWithoutRepeatingItsOutput()
+    {
+        await CommitOneFile();
+        var git = FakeGit("echo 'fatal: detected dubious ownership in /Users/someone/private token=ghp_NotARealToken' >&2; exit 128");
+
+        var error = await Assert.ThrowsAsync<ToolException>(() => CodeState.ReadAsync(new Repository(_root), git));
+
+        Assert.Equal(ToolFailure.GitFailed, error.Failure);
+        Assert.Equal("git rev-parse (exit code 128)", error.Subject);
+    }
+
+    // Run review 17
+    [Fact]
+    public async Task SaysWhichGitQueryRanOutOfTime()
+    {
+        await CommitOneFile();
+        var git = FakeGit("sleep 5");
+
+        var error = await Assert.ThrowsAsync<ToolException>(() =>
+            CodeState.ReadAsync(new Repository(_root), git, TimeSpan.FromMilliseconds(300)));
+
+        Assert.Equal(ToolFailure.GitTimedOut, error.Failure);
+        Assert.Equal("git rev-parse", error.Subject);
+        Assert.Contains("did not finish", error.Message);
+    }
+
+    private string FakeGit(string body)
+    {
+        var path = Path.Combine(_root, "fake-git.sh");
+        File.WriteAllText(path, $"#!/bin/sh\n{body}\n");
+        Assert.SkipWhen(OperatingSystem.IsWindows(), "The stand-in for Git is a shell script.");
+        if (!OperatingSystem.IsWindows())
+        {
+            File.SetUnixFileMode(path, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
+        }
+
+        return path;
+    }
+
     private async Task CommitOneFile()
     {
         await Git("init", "--quiet");
