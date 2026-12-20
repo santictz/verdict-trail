@@ -15,9 +15,19 @@ excerpts, theme continuity and the untested limits. Still open, in order of owne
 
 - Sonnet: a nested worktree stops every check, the dashboard hides the Git message behind
   `Failed`, and `Kestrel__Endpoints__*` settings can widen the loopback binding.
-- Codex: Back leaves focus off screen, and stale evidence that was also tampered with shows
-  an amber badge. Review the single Refresh/Retry button of the run list.
 - Opus: contracts for comparison, missing-link simulation and decision history.
+
+**Viewer follow-up on f74fc68.** Codex integrated the narrow layout and status
+fixes from the visual audit. Back from the criteria fragment focuses the jump
+link. Returning to an unselected run focuses its title. Corruption takes
+precedence over stale or imported warnings. Keep the single list button
+across loading, failure and recovery. Santiago owns visual acceptance.
+
+At e66ef1c, `bash scripts/check.sh` passed 203 tests and all three demo cases.
+The dashboard smoke check and Chrome checks used a disposable copy on local
+port 5199 because 5188 was occupied. To repeat the visual checks, open the
+viewer after demo and run `playwright-cli run-code "$(cat scripts/verdict-trail-visual.js)"`
+from the list. It covers 360, 1024 and 1440 px and mobile keyboard history.
 
 ### Review order
 
