@@ -54,6 +54,66 @@ public class RunViewTests : BunitContext
         }
     }
 
+    // Run review 13. FocusOnNavigate focuses the loading heading, which the result then replaces.
+    [Fact]
+    public void MovesFocusToTheFinalHeadingOnceForEachRun()
+    {
+        JSInterop.Mode = JSRuntimeMode.Loose;
+        var loading = new ViewState<RunDetail?>.Loading();
+        var view = Render<RunDetailView>(p => p.Add(v => v.State, loading));
+        JSInterop.VerifyNotInvoke("Blazor._internal.domWrapper.focus");
+
+        view.Render(p => p.Add(v => v.State, new ViewState<RunDetail?>.Ready(Examples.Details[4])));
+        JSInterop.VerifyFocusAsyncInvoke().Arguments[0].ShouldBeElementReferenceTo(view.Find("h1"));
+
+        // Refresh reloads the same run and must leave focus on the button.
+        view.Render(p => p.Add(v => v.State, loading));
+        view.Render(p => p.Add(v => v.State, new ViewState<RunDetail?>.Ready(Examples.Details[4])));
+        JSInterop.VerifyFocusAsyncInvoke(1);
+
+        view.Render(p => p.Add(v => v.State, loading));
+        view.Render(p => p.Add(v => v.State, new ViewState<RunDetail?>.Ready(Examples.Details[3])));
+        JSInterop.VerifyFocusAsyncInvoke(2);
+    }
+
+    // Run review 11 and 13
+    [Fact]
+    public void DetailLoadingAndFailedStates()
+    {
+        JSInterop.Mode = JSRuntimeMode.Loose;
+        var retries = 0;
+        var view = Render<RunDetailView>(p => p.Add(v => v.State, new ViewState<RunDetail?>.Loading())
+            .Add(v => v.OnRefresh, () => { retries++; }));
+        Assert.Contains("Checking runs", view.Find("[role=status]").TextContent);
+        view.Render(p => p.Add(v => v.State, new ViewState<RunDetail?>.Failed("Git unavailable")));
+        Assert.Contains("Git unavailable", view.Find("[role=alert]").TextContent);
+        JSInterop.VerifyFocusAsyncInvoke().Arguments[0].ShouldBeElementReferenceTo(view.Find("h1"));
+        view.Find("button").Click();
+        Assert.Equal(1, retries);
+    }
+
+    // Run review 13
+    [Fact]
+    public void TheListKeepsItsRefreshButtonInEveryState()
+    {
+        var view = Render<RunListView>(p => p.Add(v => v.State, new ViewState<RunList>.Ready(Examples.List)));
+        foreach (var state in new ViewState<RunList>[]
+            { new ViewState<RunList>.Loading(), new ViewState<RunList>.Failed("Git unavailable"), new ViewState<RunList>.Ready(Examples.List) })
+        {
+            view.Render(p => p.Add(v => v.State, state));
+            Assert.Equal(state is ViewState<RunList>.Failed ? "Retry" : "↻ Refresh",
+                Assert.Single(view.FindAll("h1 + button")).TextContent);
+        }
+    }
+
+    // Run review 14. Each route renders its own workspace.
+    [Fact]
+    public void ThemeSurvivesAChangeOfScreen()
+    {
+        Render<RunWorkspace>().Find(".theme").Click();
+        Assert.Contains("dark", Render<RunWorkspace>().Find(".shell").ClassList);
+    }
+
     [Fact]
     public void MissingAndUnavailable()
     {
