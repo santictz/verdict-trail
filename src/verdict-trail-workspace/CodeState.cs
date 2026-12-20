@@ -26,6 +26,18 @@ internal sealed record CodeState(string Commit, bool WorkingTreeDirty, string Tr
         using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
         foreach (var path in paths.Distinct().Where(IsCode).Order(StringComparer.Ordinal))
         {
+            // Git lists a separate repository inside the tree, such as a worktree or a clone, as one folder
+            // with a trailing slash. Its content is not part of this repository, so it cannot be hashed
+            // silently: say what it is and how to get past it.
+            if (path.EndsWith('/'))
+            {
+                var isWorktree = File.Exists(Path.Combine(repository.Resolve(path.TrimEnd('/')), ".git"));
+                throw new ToolException(
+                    $"'{path}' is a Git {(isWorktree ? "worktree" : "repository")} inside the repository. "
+                    + "Move it outside the repository or list it in .gitignore.",
+                    failure: ToolFailure.NestedCheckout, subject: path);
+            }
+
             // Keep hashing the link itself, but never traverse an unchecked parent.
             var parent = Path.GetDirectoryName(path);
             var directory = string.IsNullOrEmpty(parent) ? repository.Root : repository.Resolve(parent);
@@ -34,7 +46,8 @@ internal sealed record CodeState(string Commit, bool WorkingTreeDirty, string Tr
             {
                 if (Directory.Exists(file.FullName))
                 {
-                    throw new ToolException($"'{path}' is a submodule, and submodules are not supported.");
+                    throw new ToolException($"'{path}' is a submodule, and submodules are not supported.",
+                        failure: ToolFailure.Submodule, subject: path);
                 }
 
                 continue; // Deleted but still tracked: its absence already changes the hash.
