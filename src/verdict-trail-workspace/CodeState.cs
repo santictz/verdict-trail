@@ -11,13 +11,17 @@ namespace VerdictTrail.Workspace;
 /// </param>
 internal sealed record CodeState(string Commit, bool WorkingTreeDirty, string TreeSha256)
 {
-    private static readonly TimeSpan GitTimeout = TimeSpan.FromSeconds(30);
+    private static readonly TimeSpan DefaultGitTimeout = TimeSpan.FromSeconds(30);
 
-    public static async Task<CodeState> ReadAsync(Repository repository)
+    /// <param name="git">The Git executable. Tests stand in for it to make Git fail.</param>
+    /// <param name="timeout">How long each Git query may take. Defaults to 30 seconds.</param>
+    public static async Task<CodeState> ReadAsync(Repository repository, string git = "git", TimeSpan? timeout = null)
     {
-        var commit = (await GitAsync(repository, "rev-parse", "HEAD")).Trim();
-        var status = await GitAsync(repository, "--no-optional-locks", "status", "--porcelain");
-        var files = await GitAsync(repository, "ls-files", "--cached", "--others", "--exclude-standard", "-z");
+        var limit = timeout ?? DefaultGitTimeout;
+        var commit = (await GitAsync(git, limit, repository, "rev-parse", "HEAD")).Trim();
+        var status = await GitAsync(git, limit, repository, "--no-optional-locks", "status", "--porcelain");
+        var files = await GitAsync(
+            git, limit, repository, "ls-files", "--cached", "--others", "--exclude-standard", "-z");
         return new CodeState(commit, status.Length > 0, HashTree(repository, files.Split('\0')));
     }
 
@@ -68,9 +72,10 @@ internal sealed record CodeState(string Commit, bool WorkingTreeDirty, string Tr
             && !segments[..^1].Any(folder => folder is "bin" or "obj");
     }
 
-    private static async Task<string> GitAsync(Repository repository, params string[] arguments)
+    private static async Task<string> GitAsync(
+        string git, TimeSpan timeout, Repository repository, params string[] arguments)
     {
-        var result = await ChildProcess.RunAsync("git", arguments, repository.Root, GitTimeout);
+        var result = await ChildProcess.RunAsync(git, arguments, repository.Root, timeout);
         return result.ExitCode == 0
             ? Encoding.UTF8.GetString(result.Output)
             : throw new ToolException(
