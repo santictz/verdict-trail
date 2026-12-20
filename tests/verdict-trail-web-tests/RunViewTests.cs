@@ -12,6 +12,19 @@ public class RunViewTests : BunitContext
 {
     public RunViewTests() => Services.AddScoped<ReviewSession>();
 
+    // Run review 12 and visual checks
+    [Theory]
+    [InlineData(Reasons.Stale)]
+    [InlineData(Reasons.NotBoundToCode)]
+    public void CorruptionTakesPrecedenceOverWarnings(string warning)
+    {
+        var run = Examples.Make('e', "Mixed reasons", 24,
+            new Decision(DecisionStatus.Blocked, [warning, Reasons.TamperedOrCorrupt]));
+        var view = Render<RunDetailView>(p => p.Add(v => v.State, new ViewState<RunDetail?>.Ready(run)));
+        Assert.Contains("bad", view.Find(".summary .badge").ClassList);
+        Assert.Contains("bad", view.Find(".reason").ClassList);
+    }
+
     [Fact]
     public void ListStatesAndRetry()
     {

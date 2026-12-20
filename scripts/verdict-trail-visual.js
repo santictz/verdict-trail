@@ -56,5 +56,19 @@ async (page) => {
     });
     check(result, "Comparison layout at " + width);
   }
+  await page.setViewportSize({ width: 360, height: 700 });
+  await page.locator(".jump").press("Enter");
+  await page.waitForURL(/#criteria$/);
+  await page.keyboard.press("Tab");
+  check(await page.locator(".criterion").first().evaluate(el => el.matches(":focus")), "Tab after jump");
+  await page.goBack();
+  await page.waitForURL(url => !url.hash);
+  await page.locator(".jump:focus").waitFor({timeout: 2000});
+  check(await page.locator(".jump").evaluate(el => {
+    const rect = el.getBoundingClientRect();
+    return rect.top >= 0 && rect.bottom <= innerHeight;
+  }), "Visible focus after Back");
+  await page.goBack();
+  await page.locator(".summary h1:focus").waitFor({timeout: 2000});
   if (errors.length) throw Error(errors.join(", "));
 }
