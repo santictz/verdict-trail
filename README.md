@@ -176,7 +176,7 @@ absent from the mapping also blocks review with `criterion-ambiguous:<id>`.
 | `tool-timeout` | The suite ran for more than five minutes |
 | `evidence-not-bound-to-code` | The report was imported |
 | `evidence-stale` | The code, the criteria or the links changed after the run |
-| `evidence-tampered-or-corrupt` | The report changed after the run, or the evidence does not follow from it |
+| `evidence-tampered-or-corrupt` | The report changed after the run, or the evidence does not follow from it. Also checked when the evidence is stale or imported |
 
 ## How a run is tied to the code
 
