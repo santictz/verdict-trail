@@ -171,7 +171,7 @@
         var key = run.Summary.Key;
         var selection = run.Criteria.FirstOrDefault(item => item.Id == SelectedCriterion)?.Id;
         focusHeading = selection is not null && (selection != previousSelection || key != previousKey);
-        focusTitle = selection is null && key != previousKey;
+        focusTitle = selection is null && (key != previousKey || previousSelection is not null);
         opened = true;
         previousKey = key;
         previousSelection = selection;

@@ -19,7 +19,8 @@
     internal static string DecisionTone(Decision decision)
     {
         if (decision.Status == DecisionStatus.ReadyForReview) return "ok";
-        if (decision.Reasons.Any(code => code.StartsWith("criterion-failed:", StringComparison.Ordinal)))
+        if (decision.Reasons.Any(code => code == Reasons.TamperedOrCorrupt ||
+            code.StartsWith("criterion-failed:", StringComparison.Ordinal)))
             return "bad";
         return decision.Reasons.Any(code => code is Reasons.Stale or Reasons.NotBoundToCode ||
             code.StartsWith("criterion-unverified:", StringComparison.Ordinal)) ? "warn" : "bad";

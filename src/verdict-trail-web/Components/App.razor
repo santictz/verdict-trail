@@ -13,5 +13,18 @@
 <body>
   <Routes @rendermode="new InteractiveServerRenderMode(prerender: false)" />
   <script src="@Assets["_framework/blazor.web.js"]"></script>
+  <script>
+    // Fragment history can restore scroll while leaving focus down in the criteria list.
+    window.addEventListener("hashchange", ({ oldURL, newURL }) => {
+      const previous = new URL(oldURL);
+      if (previous.hash !== "#criteria") return;
+      previous.hash = "";
+      if (previous.href !== newURL) return;
+      const jump = document.querySelector("a.jump");
+      if (jump?.href !== oldURL || !jump.getClientRects().length) return;
+      jump.focus({ preventScroll: true });
+      jump.scrollIntoView({ block: "center" });
+    });
+  </script>
 </body>
 </html>
