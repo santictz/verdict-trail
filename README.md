@@ -93,7 +93,7 @@ test mappings and evidence freshness.
 
 ## Build and test
 
-Run the same checks as CI from the repository root with Bash and the SDK in `global.json`:
+Run the main CI checks from the repository root with Bash and the SDK in `global.json`:
 
 ```bash
 bash scripts/check.sh
@@ -102,6 +102,9 @@ bash scripts/check.sh
 The script restores and builds the solution, runs the tests and verifies the linked criteria.
 After a successful build, verification runs even if tests fail. Either failure blocks the demo
 and returns a nonzero status. For a quick test-only run, use `dotnet test`.
+
+CI also starts the dashboard and runs `bash scripts/check-dashboard.sh`. Locally, start it first
+with `dotnet run --project src/verdict-trail-web`.
 
 ## Commands
 

@@ -22,6 +22,13 @@ jobs:
       - name: Build, test, verify criteria and check the demo
         run: bash scripts/check.sh
 
+      - name: Start the dashboard and check it
+        run: |
+          trap 'cat "$RUNNER_TEMP/dashboard.log"' ERR
+          dotnet run --no-build --project src/verdict-trail-web > "$RUNNER_TEMP/dashboard.log" 2>&1 &
+          curl --silent --retry 30 --retry-delay 1 --retry-connrefused http://127.0.0.1:5188/ -o /dev/null
+          bash scripts/check-dashboard.sh
+
       - name: Upload evidence
         if: always()
         uses: actions/upload-artifact@v7
