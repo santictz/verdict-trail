@@ -31,6 +31,8 @@ The preview is a manual snapshot in the dedicated Cloudflare Worker
 `node --test scripts/landing-preview.test.mjs` to check the preview boundary.
 `node scripts/landing-preview.mjs` emits the Worker module on stdout without
 deploying it. Keep the six-file allowlist and noindex header when republishing.
+Santiago approved publishing the landing only. Never publish the viewer, Git files
+or evidence. Automatic updates from `main` are not approved.
 
 Codex checked the integrated viewer with `bash scripts/check.sh` (175 tests,
 three matching demo scenarios), `bash scripts/check-dashboard.sh` and Chrome

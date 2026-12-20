@@ -19,6 +19,9 @@ jobs:
         with:
           global-json-file: global.json
 
+      - name: Check the landing preview boundary
+        run: node --test scripts/landing-preview.test.mjs
+
       - name: Build, test, verify criteria and check the demo
         run: bash scripts/check.sh
 
