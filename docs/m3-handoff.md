@@ -9,6 +9,16 @@ Claude Code (Opus) should perform one in-depth review on updated `main` and
 report findings to Santiago with severity, reproduction steps and file locations.
 Santiago retains visual acceptance. Start with review before making changes.
 
+**Outcome, 2026-12-20.** The review is done. `fix/m3-review-findings` covers rewritten
+results in imported or stale evidence, focus after loading, personal paths, line breaks in
+excerpts, theme continuity and the untested limits. Still open, in order of owner:
+
+- Sonnet: a nested worktree stops every check, the dashboard hides the Git message behind
+  `Failed`, and `Kestrel__Endpoints__*` settings can widen the loopback binding.
+- Codex: Back leaves focus off screen, and stale evidence that was also tampered with shows
+  an amber badge. Review the single Refresh/Retry button of the run list.
+- Opus: contracts for comparison, missing-link simulation and decision history.
+
 ### Review order
 
 1. Review `git diff 32161ac..f722f76` for the complete design and viewer changes,
