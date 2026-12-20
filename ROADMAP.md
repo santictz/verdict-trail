@@ -32,6 +32,8 @@ Follow the [M4 verification plan](docs/m4-verification.md). Define narrowly scop
 
 **Exit criteria.** Capture a real session that produces a reviewable report. Replay the recording locally without Claude Code or a model connection. Clearly label recorded output during playback.
 
+The [optional M4 motion pilot](docs/m4-motion.md) covers the interactive landing example only. It is independent of the agent workflow exit criteria.
+
 ## M5 Public release
 
 The [standalone product page](landing/index.html) is prepared for local review. Publication remains part of M5. See [page criteria](specs/landing/page.md).
