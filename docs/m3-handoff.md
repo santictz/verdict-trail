@@ -21,7 +21,11 @@ excerpts, theme continuity and the untested limits. Still open, in order of owne
 fixes from the visual audit. Back from the criteria fragment focuses the jump
 link. Returning to an unselected run focuses its title. Corruption takes
 precedence over stale or imported warnings. Keep the single list button
-across loading, failure and recovery. Santiago owns visual acceptance.
+across loading, failure and recovery.
+
+**Visual acceptance, 2026-12-20.** Santiago accepted the read-only M3 viewer
+at `a1c45b2` on `codex/m3-viewer-polish`. The Sonnet and Opus items above
+remain open.
 
 At e66ef1c, `bash scripts/check.sh` passed 203 tests and all three demo cases.
 The dashboard smoke check and Chrome checks used a disposable copy on local
