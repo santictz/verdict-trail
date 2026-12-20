@@ -103,6 +103,20 @@ Every status has text and an icon. Color only reinforces it.
   that receives the snapshot.
 - **Isolated failures.** Evidence that cannot be parsed or checked goes to `Unreadable`. Only a failure
   to read the repository itself produces `Failed`.
+- **Explained failure.** `Failed` says which cause stopped the check, in one sentence and without Git's own
+  output, an absolute path, the home folder or an environment value:
+
+  | Cause | Says |
+  | --- | --- |
+  | Git cannot start | Git is not available, and to install it or fix `PATH` |
+  | Git ends with an error | Which Git subcommand and exit code, and to run it in the repository |
+  | Git does not answer in time | Which Git subcommand, and to retry |
+  | A worktree or clone, or a submodule, is in the tree | That folder, relative to the repository, and what to do |
+  | A link leaves the repository | That a path was refused for safety, such as a link that leaves it |
+  | Files cannot be read | To check access permissions |
+
+  Anything else keeps the general sentence. List and detail show the same text. The one button that says
+  Refresh after a successful load says Retry in `Failed`: there is never a second control.
 - **No links out of the repository.** `Repository` must refuse a path that leaves the root through a
   symbolic link. Today it follows it: `evaluate --trx` accepts a link to a file outside. Fix it in
   Workspace before the dashboard reads anything, so the CLI gains the same protection.
@@ -141,6 +155,12 @@ Every status has text and an icon. Color only reinforces it.
     that are not ignored keep changing the hash, and a link that leaves the repository is still refused.
     What a nested checkout should contribute to the hash is an open decision: today it contributes nothing
     because the check refuses it.
+17. For each cause in the table, the list and the detail show its own sentence. None shows an absolute
+    path, the home folder or text written by Git. A stand-in Git that prints a path and a token to its
+    standard error proves it.
+18. After Git is restored, Retry loads the runs again from the same control. The URL, the evidence key and
+    the selected criterion are the same before and after, and the list shows no stale error. Focus is
+    never lost to the page body.
 
 ## Delivery
 
