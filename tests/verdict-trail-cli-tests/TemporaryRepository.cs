@@ -37,7 +37,7 @@ public sealed class TemporaryRepository : IDisposable
             "commit", "--quiet", "--allow-empty", "-m", "test");
     }
 
-    private async Task GitAsync(params string[] arguments)
+    public async Task GitAsync(params string[] arguments)
     {
         var result = await ChildProcess.RunAsync("git", arguments, Root, TimeSpan.FromSeconds(30));
         Assert.Equal(0, result.ExitCode);
