@@ -1,3 +1,4 @@
+using VerdictTrail.Core;
 using VerdictTrail.Workspace;
 
 namespace VerdictTrail.Cli.Tests;
@@ -39,6 +40,32 @@ public sealed class CodeStateTests : IDisposable
         await Git("init", "--quiet");
 
         await Assert.ThrowsAsync<ToolException>(Read);
+    }
+
+    // Run review 1
+    [Fact]
+    public async Task RefusesATrackedFolderReplacedByALinkThatLeavesTheRepository()
+    {
+        var outside = Directory.CreateTempSubdirectory("verdict-trail-outside-").FullName;
+        try
+        {
+            await Git("init", "--quiet");
+            Directory.CreateDirectory(Path.Combine(_root, "code"));
+            Write("code/file.txt", "one");
+            await Git("add", ".");
+            await Git(
+                "-c", "user.name=Test", "-c", "user.email=test@example.invalid", "-c", "commit.gpgsign=false",
+                "commit", "--quiet", "-m", "first");
+            Directory.Delete(Path.Combine(_root, "code"), recursive: true);
+            File.WriteAllText(Path.Combine(outside, "file.txt"), "one");
+            Directory.CreateSymbolicLink(Path.Combine(_root, "code"), outside);
+
+            await Assert.ThrowsAsync<InvalidInputException>(Read);
+        }
+        finally
+        {
+            Directory.Delete(outside, recursive: true);
+        }
     }
 
     private Task<CodeState> Read() => CodeState.ReadAsync(new Repository(_root));

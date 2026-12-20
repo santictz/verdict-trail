@@ -1,7 +1,9 @@
 using Bunit;
 using Microsoft.Extensions.DependencyInjection;
+using VerdictTrail.Core;
 using VerdictTrail.Web.Components.Runs;
 using VerdictTrail.Web.Runs;
+using VerdictTrail.Workspace;
 
 namespace VerdictTrail.Web.Tests;
 
@@ -115,6 +117,59 @@ public class RunViewTests : BunitContext
     {
         Render<RunWorkspace>().Find(".theme").Click();
         Assert.Contains("dark", Render<RunWorkspace>().Find(".shell").ClassList);
+    }
+
+    // The first response arrives last and must not replace the newer one.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ALateResponseIsDiscarded(bool fails)
+    {
+        JSInterop.Mode = JSRuntimeMode.Loose;
+        var reader = new ControlledReader();
+        Services.AddSingleton<RunReader>(reader);
+        var (first, second) = (Examples.Details[3], Examples.Details[4]);
+        var view = Render<RunBrowser>(p => p.Add(v => v.RunKey, first.Summary.Key));
+        view.Render(p => p.Add(v => v.RunKey, second.Summary.Key));
+        Assert.Equal(2, reader.Requests.Count);
+
+        await view.InvokeAsync(() => reader.Requests[1].SetResult(new([second], [])));
+        view.WaitForAssertion(() => Assert.Equal(second.Summary.RunId, view.Find("h1").TextContent));
+        await view.InvokeAsync(() =>
+        {
+            if (fails) reader.Requests[0].SetException(new ToolException("late failure"));
+            else reader.Requests[0].SetResult(new([first], []));
+        });
+
+        Assert.Equal(second.Summary.RunId, view.Find("h1").TextContent);
+    }
+
+    private sealed class ControlledReader() : RunReader(new Repository("/repository"))
+    {
+        public List<TaskCompletionSource<RunSnapshot>> Requests { get; } = [];
+
+        public override Task<RunSnapshot> LoadAsync()
+        {
+            Requests.Add(new());
+            return Requests[^1].Task;
+        }
+    }
+
+    [Theory]
+    [InlineData(CriterionStatus.Passed, "ok")]
+    [InlineData(CriterionStatus.Failed, "bad")]
+    [InlineData(CriterionStatus.Unverified, "warn")]
+    public void CriterionTones(CriterionStatus status, string tone) =>
+        Assert.Contains(tone, Render<RunStatus>(p => p.Add(v => v.Criterion, status)).Find(".badge").ClassList);
+
+    [Theory]
+    [InlineData("ok")]
+    [InlineData("bad", "criterion-failed:AC-01")]
+    [InlineData("warn", "criterion-unverified:AC-01")]
+    public void DecisionTones(string tone, params string[] reasons)
+    {
+        var decision = new Decision(reasons.Length == 0 ? DecisionStatus.ReadyForReview : DecisionStatus.Blocked, reasons);
+        Assert.Contains(tone, Render<RunStatus>(p => p.Add(v => v.Decision, decision)).Find(".badge").ClassList);
     }
 
     [Fact]

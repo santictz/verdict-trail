@@ -93,6 +93,23 @@ public sealed class RunReaderTests : IDisposable
         Assert.Contains(Reasons.TamperedOrCorrupt, damaged.Summary.Current.Reasons);
     }
 
+    [Fact]
+    public async Task ListsTheNewestRunFirst()
+    {
+        CommitNothing();
+        var evidence = Make(Copy("specs/reservations/criteria.json"), Copy("specs/reservations/links.json"),
+            Write(Report, File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "fixtures/trx/correct.trx"))));
+        foreach (var (file, day) in new[] { ("a", 1), ("b", 3), ("c", 0), ("d", 2) })
+        {
+            Write($"{Folder}/evidence-{file}.json",
+                (evidence with { RunId = $"day {day}", CreatedAtUtc = DateTimeOffset.UnixEpoch.AddDays(day) }).ToJson());
+        }
+
+        var snapshot = await new RunReader(new Repository(root)).LoadAsync();
+
+        Assert.Equal(["day 3", "day 2", "day 1", "day 0"], snapshot.Runs.Select(run => run.Summary.RunId));
+    }
+
     // Run review 9
     [Fact]
     public async Task HidesPersonalPathsInEveryValueOfALinkedTest()

@@ -6,9 +6,9 @@ namespace VerdictTrail.Web.Runs;
 
 public sealed record RunSnapshot(IReadOnlyList<RunDetail> Runs, IReadOnlyList<UnreadableRun> Unreadable);
 
-public sealed class RunReader(Repository repository)
+public class RunReader(Repository repository)
 {
-    public async Task<RunSnapshot> LoadAsync()
+    public virtual async Task<RunSnapshot> LoadAsync()
     {
         var checker = await EvidenceChecker.CaptureAsync(repository);
         var runs = new Dictionary<string, RunDetail>();
