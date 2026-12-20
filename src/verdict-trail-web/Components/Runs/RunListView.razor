@@ -1,9 +1,6 @@
 <div class="space wrap">
   <h1 tabindex="-1">Verification runs</h1>
-  @if (State is ViewState<RunList>.Ready)
-  {
-    <button class="btn icon" @onclick="OnRefresh">↻ Refresh</button>
-  }
+  <button class="btn icon" @onclick="OnRefresh">@(State is ViewState<RunList>.Failed ? "Retry" : "↻ Refresh")</button>
 </div>
 @switch (State)
 {
@@ -12,7 +9,6 @@
     break;
   case ViewState<RunList>.Failed failure:
     <p role="alert">@failure.Message</p>
-    <button class="btn icon" @onclick="OnRefresh">Retry</button>
     break;
   case ViewState<RunList>.Ready ready:
     var list = ready.Value;

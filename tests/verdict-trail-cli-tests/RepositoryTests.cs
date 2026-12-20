@@ -50,4 +50,20 @@ public class RepositoryTests
             Assert.Throws<InvalidInputException>(() => repo.ReadIfExists(path));
         }
     }
+
+    // Run review 1
+    [Fact]
+    public void ReportsARunFolderThatLeavesTheRepositoryWithoutListingIt()
+    {
+        using var temp = new TemporaryRepository();
+        using var outside = new TemporaryRepository();
+        temp.Write("artifacts/runs/good/evidence.json", "{}");
+        outside.Write("evidence.json", "{}");
+        Directory.CreateSymbolicLink(Path.Combine(temp.Root, "artifacts/runs/escape"), outside.Root);
+
+        var found = new Repository(temp.Root).EvidencePaths().OrderBy(item => item.Path, StringComparer.Ordinal);
+
+        Assert.Equal([("artifacts/runs/escape", "Cannot safely read this run folder."),
+            ("artifacts/runs/good/evidence.json", null)], found);
+    }
 }

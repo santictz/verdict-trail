@@ -6,6 +6,7 @@
   <ItemGroup>
     <PackageReference Include="xunit.v3" />
     <PackageReference Include="bunit" />
+    <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" />
     <PackageReference Include="Microsoft.Extensions.Validation" />
     <Using Include="Xunit" />
     <ProjectReference Include="../../src/verdict-trail-web/verdict-trail-web.csproj" />

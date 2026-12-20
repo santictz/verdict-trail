@@ -35,32 +35,38 @@ public sealed class RunReaderTests : IDisposable
     private SourceFile Copy(string path) =>
         Write("artifacts/" + path, File.ReadAllText(Path.Combine(AppContext.BaseDirectory, path)));
 
-    [Fact]
-    public async Task SharedRunIdDifferentMappingsAndIndependentDamage()
+    private void CommitNothing()
     {
         Git("init", "--quiet");
         Git("-c", "user.email=test@example.invalid", "-c", "user.name=Test", "-c", "commit.gpgsign=false",
             "commit", "--allow-empty", "--quiet", "-m", "empty");
+    }
+
+    private static Evidence Make(SourceFile criteria, SourceFile links, SourceFile report)
+    {
+        var results = TrxReader.Read(new MemoryStream(report.Content));
+        var spec = Specification.Parse(criteria.Text, links.Text);
+        var items = CriterionEvaluator.Evaluate(spec, results, ObservationsReader.Read(""));
+        return new("same-id", DateTimeOffset.UnixEpoch, EvidenceSource.Generated,
+            new("abc123", false, Convert.ToHexStringLower(SHA256.HashData(Array.Empty<byte>())), "Corrected"),
+            new(DateTimeOffset.UnixEpoch, DateTimeOffset.UnixEpoch, "10", "1", "demo", null),
+            new(spec.SpecVersion, criteria.RelativePath, criteria.Sha256, links.RelativePath, links.Sha256,
+                Report, report.Sha256, null, null, 0), items,
+            DecisionPolicy.Decide(items, results.Count, 0, EvidenceSource.Generated, false));
+    }
+
+    [Fact]
+    public async Task SharedRunIdDifferentMappingsAndIndependentDamage()
+    {
+        CommitNothing();
         var reader = new RunReader(new Repository(root));
         var criteria = Copy("specs/reservations/criteria.json");
         var report = Write(Report, File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "fixtures/trx/correct.trx")));
         var results = TrxReader.Read(new MemoryStream(report.Content));
 
-        Evidence Make(SourceFile links)
-        {
-            var spec = Specification.Parse(criteria.Text, links.Text);
-            var items = CriterionEvaluator.Evaluate(spec, results, ObservationsReader.Read(""));
-            return new("same-id", DateTimeOffset.UnixEpoch, EvidenceSource.Generated,
-                new("abc123", false, Convert.ToHexStringLower(SHA256.HashData(Array.Empty<byte>())), "Corrected"),
-                new(DateTimeOffset.UnixEpoch, DateTimeOffset.UnixEpoch, "10", "1", "demo", null),
-                new(spec.SpecVersion, criteria.RelativePath, criteria.Sha256, links.RelativePath, links.Sha256,
-                    Report, report.Sha256, null, null, 0), items,
-                DecisionPolicy.Decide(items, results.Count, 0, EvidenceSource.Generated, false));
-        }
-
-        var correct = Make(Copy("specs/reservations/links.json"));
+        var correct = Make(criteria, Copy("specs/reservations/links.json"), report);
         var key = Write(Folder + "/evidence.json", correct.ToJson()).Sha256;
-        Write(Folder + "/evidence-other.json", Make(Copy("fixtures/demo/links-missing-ac01.json")).ToJson());
+        Write(Folder + "/evidence-other.json", Make(criteria, Copy("fixtures/demo/links-missing-ac01.json"), report).ToJson());
         Write(Folder + "/evidence-bad.json", """{"schemaVersion":1}""");
         var broken = correct with { Decision = new Decision(DecisionStatus.Blocked, [null!]) };
         Write(Folder + "/evidence-null.json", broken.ToJson());
@@ -86,6 +92,73 @@ public sealed class RunReaderTests : IDisposable
         Assert.Null(damaged.Criteria[0].Text);
         Assert.Contains(Reasons.TamperedOrCorrupt, damaged.Summary.Current.Reasons);
     }
+
+    [Fact]
+    public async Task ListsTheNewestRunFirst()
+    {
+        CommitNothing();
+        var evidence = Make(Copy("specs/reservations/criteria.json"), Copy("specs/reservations/links.json"),
+            Write(Report, File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "fixtures/trx/correct.trx"))));
+        foreach (var (file, day) in new[] { ("a", 1), ("b", 3), ("c", 0), ("d", 2) })
+        {
+            Write($"{Folder}/evidence-{file}.json",
+                (evidence with { RunId = $"day {day}", CreatedAtUtc = DateTimeOffset.UnixEpoch.AddDays(day) }).ToJson());
+        }
+
+        var snapshot = await new RunReader(new Repository(root)).LoadAsync();
+
+        Assert.Equal(["day 3", "day 2", "day 1", "day 0"], snapshot.Runs.Select(run => run.Summary.RunId));
+    }
+
+    // Run review 9
+    [Fact]
+    public async Task HidesPersonalPathsInEveryValueOfALinkedTest()
+    {
+        CommitNothing();
+        var home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+        var evidence = Make(Copy("specs/reservations/criteria.json"), Copy("specs/reservations/links.json"),
+            Write(Report, File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "fixtures/trx/correct.trx"))));
+        var test = new LinkedTest($"Reads(path: \"{home}/a\")", TestOutcome.Failed, $"at {root}/b", $"{root}/c", $"{home}/d");
+        Write(Folder + "/evidence.json", (evidence with
+        {
+            Criteria = [evidence.Criteria[0] with { Tests = [test], UnlistedCases = [$"Case({home}/e)"] }],
+        }).ToJson());
+
+        var shown = Assert.Single((await new RunReader(new Repository(root)).LoadAsync()).Runs).Criteria[0];
+
+        Assert.Equal(new LinkedTest("Reads(path: \"~/a\")", TestOutcome.Failed, "at ./b", "./c", "~/d"), Assert.Single(shown.Tests));
+        Assert.Equal("Case(~/e)", Assert.Single(shown.UnlistedCases));
+    }
+
+    // Run review 9. The report reader cuts messages at 500 characters before anyone shortens their paths.
+    [Fact]
+    public void HidesAHomeFolderCutInHalfByTheLimit()
+    {
+        var home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+        var parent = Path.GetDirectoryName(home)!;
+        for (var kept = parent.Length + 2; kept <= home.Length; kept++)
+        {
+            var message = new string('x', 500 - kept) + home[..kept];
+            Assert.Equal(new string('x', 500 - kept) + "~", RunReader.Excerpt(message, root));
+        }
+    }
+
+    // Run review 9. The home folder is also the start of the repository path.
+    [Fact]
+    public void HidesARepositoryUnderTheHomeFolderCutInHalfByTheLimit()
+    {
+        var parent = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile) + "/Code";
+        var repository = parent + "/private-project";
+        for (var kept = parent.Length + 2; kept <= repository.Length; kept++)
+        {
+            var message = new string('x', 500 - kept) + repository[..kept];
+            Assert.Equal(new string('x', 500 - kept) + ".", RunReader.Excerpt(message, repository));
+        }
+    }
+
+    [Fact]
+    public void KeepsLineBreaksInExcerpts() =>
+        Assert.Equal("Values differ\nExpected: Created", RunReader.Excerpt("Values differ\nExpected: Created", root));
 
     [Fact]
     public void SanitizesExcerptsAndKeepsTheHostIndependent()

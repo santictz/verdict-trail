@@ -27,8 +27,8 @@ a path. Selection uses plain links, which keeps the Back button and the keyboard
 | Recorded decision | `decision` in the evidence |
 | Current decision | `EvidenceChecker`. It keeps the recorded reasons and adds what it finds now |
 | Criterion title, given, when, then | The criteria file, only if its hash matches `inputs.criteriaSha256`. Otherwise null, shown as unavailable |
-| Expected and observed | The linked test. Opaque text: the UI never adds "HTTP" or parses it |
-| Failure excerpt | The linked test's `message`: at most 500 characters, control characters already escaped. The repository root becomes `.` and the home folder `~` |
+| Expected, observed and test names | The linked test. Opaque text: the UI never adds "HTTP" or parses it. The only change is that the repository root becomes `.` and the home folder `~` |
+| Failure excerpt | The linked test's `message`: at most 500 characters, line breaks kept and other control characters already escaped. Paths are shortened the same way, even when the 500-character limit cut one in half |
 
 The variant is always visible. The faulty and the corrected demo runs share the same tree hash, so
 without it the same code would seem to give two results.
@@ -122,9 +122,14 @@ Every status has text and an icon. Color only reinforces it.
 6. A damaged evidence file leaves the other runs listed.
 7. A changed TRX gives an unknown test count and `evidence-tampered-or-corrupt`.
 8. A changed criteria file never shows its new text next to old evidence.
-9. An excerpt that contains the repository root or the home folder shows neither.
+9. An excerpt, an expected or observed value or a test name that contains the repository root or the
+   home folder shows neither.
 10. `VerdictTrail.Web` references neither the CLI nor the sample, and cannot reach `ChildProcess`.
 11. bUnit covers every row in the states table.
+12. Results rewritten after the run add `evidence-tampered-or-corrupt`, also when the evidence is
+    imported or stale. `check` and the dashboard agree.
+13. Opening a run moves focus to its final heading. Refresh keeps focus on a control or heading.
+14. The chosen theme survives navigation between screens. A new visit starts in the light theme.
 
 ## Delivery
 

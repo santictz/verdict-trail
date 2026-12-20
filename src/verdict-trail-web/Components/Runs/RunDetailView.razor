@@ -8,11 +8,11 @@
     <h1 role="status">Checking runs…</h1>
     break;
   case ViewState<RunDetail?>.Failed failure:
-    <h1>Unable to check run</h1>
+    <h1 @ref="title" tabindex="-1">Unable to check run</h1>
     <p role="alert">@failure.Message</p>
     break;
   case ViewState<RunDetail?>.Ready { Value: null }:
-    <h1>Run not found</h1>
+    <h1 @ref="title" tabindex="-1">Run not found</h1>
     break;
   case ViewState<RunDetail?>.Ready { Value: { } detail }:
     var run = detail.Summary;
@@ -20,7 +20,7 @@
     var query = selected is null ? "" : $"?criterion={Uri.EscapeDataString(selected.Id)}";
     <div class="space wrap section">
       <div class="flex title wrap">
-        <h1 tabindex="-1">@run.RunId</h1>
+        <h1 @ref="title" tabindex="-1">@run.RunId</h1>
         <RunStatus Decision="run.Current" />
       </div>
       <span class="mut">@(run.Variant ?? "Unknown") variant · @run.Source</span>
@@ -147,16 +147,32 @@
         _ => "Review the reported reason."
     };
 
+    private ElementReference title;
     private ElementReference heading;
     private string? previousSelection;
+    private string? previousKey;
+    private bool opened;
+    private bool focusTitle;
     private bool focusHeading;
 
     protected override void OnParametersSet()
     {
-        var selection = State is ViewState<RunDetail?>.Ready { Value: { } run }
-            ? run.Criteria.FirstOrDefault(item => item.Id == SelectedCriterion)?.Id
-            : null;
-        focusHeading = selection is not null && selection != previousSelection;
+        // The result replaces the loading heading that received focus.
+        if (State is ViewState<RunDetail?>.Loading) return;
+        if (State is not ViewState<RunDetail?>.Ready { Value: { } run })
+        {
+            focusTitle = !opened;
+            opened = true;
+            return;
+        }
+
+        // Refreshing the same run and criterion, even after a failure, leaves focus where it is.
+        var key = run.Summary.Key;
+        var selection = run.Criteria.FirstOrDefault(item => item.Id == SelectedCriterion)?.Id;
+        focusHeading = selection is not null && (selection != previousSelection || key != previousKey);
+        focusTitle = selection is null && key != previousKey;
+        opened = true;
+        previousKey = key;
         previousSelection = selection;
     }
 
@@ -166,6 +182,11 @@
         {
             focusHeading = false;
             await heading.FocusAsync();
+        }
+        else if (focusTitle)
+        {
+            focusTitle = false;
+            await title.FocusAsync();
         }
     }
 

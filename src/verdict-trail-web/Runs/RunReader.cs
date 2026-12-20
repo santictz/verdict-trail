@@ -6,9 +6,9 @@ namespace VerdictTrail.Web.Runs;
 
 public sealed record RunSnapshot(IReadOnlyList<RunDetail> Runs, IReadOnlyList<UnreadableRun> Unreadable);
 
-public sealed class RunReader(Repository repository)
+public class RunReader(Repository repository)
 {
-    public async Task<RunSnapshot> LoadAsync()
+    public virtual async Task<RunSnapshot> LoadAsync()
     {
         var checker = await EvidenceChecker.CaptureAsync(repository);
         var runs = new Dictionary<string, RunDetail>();
@@ -68,25 +68,60 @@ public sealed class RunReader(Repository repository)
             var rule = text?.GetValueOrDefault(item.CriterionId);
             return new(item.CriterionId,
                 rule is null ? null : new(rule.Title, rule.Given, rule.When, rule.Then),
-                item.Status, [.. item.Tests.Select(test => test.Message is null ? test :
-                    test with { Message = Excerpt(test.Message, repository.Root) })], item.UnlistedCases);
+                item.Status, [.. item.Tests.Select(Shorten)],
+                [.. item.UnlistedCases.Select(name => HidePaths(name, repository.Root))]);
         }
+
+        LinkedTest Shorten(LinkedTest test) => test with
+        {
+            TestId = HidePaths(test.TestId, repository.Root),
+            Message = test.Message is null ? null : Excerpt(test.Message, repository.Root),
+            Expected = test.Expected is null ? null : HidePaths(test.Expected, repository.Root),
+            Observed = test.Observed is null ? null : HidePaths(test.Observed, repository.Root),
+        };
 
         return new(summary, evidence.Inputs.TrxPath, [.. evidence.Criteria.Select(Project)]);
     }
 
+    private const int MaxExcerptLength = 500;
+    private const int LongestEscape = 6;
+    private static readonly string Home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+
+    /// <summary>Shortens the repository root and the home folder. Everything else stays verbatim.</summary>
+    public static string HidePaths(string text, string root)
+    {
+        if (root.Length > 1) text = text.Replace(root, ".", StringComparison.Ordinal);
+        return Home.Length > 1 ? text.Replace(Home, "~", StringComparison.Ordinal) : text;
+    }
+
     public static string Excerpt(string text, string root)
     {
-        var home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
-        text = text.Replace(root, ".", StringComparison.Ordinal);
-        if (home.Length > 0) text = text.Replace(home, "~", StringComparison.Ordinal);
+        // Core already cut long messages, perhaps in the middle of one of those paths. The root goes
+        // first, because shortening the home folder would hide the start of a root inside it.
+        var cut = text.Length > MaxExcerptLength - LongestEscape;
+        if (cut) text = HideCutPath(text, root, ".");
+        text = HidePaths(text, root);
+        if (cut) text = HideCutPath(text, Home, "~");
+
         var result = new StringBuilder();
         foreach (var rune in text.EnumerateRunes())
         {
-            var value = Rune.IsControl(rune) ? $"\\u{rune.Value:X4}" : rune.ToString();
-            if (result.Length + value.Length > 500) break;
+            var value = Rune.IsControl(rune) && rune.Value != '\n' ? $"\\u{rune.Value:X4}" : rune.ToString();
+            if (result.Length + value.Length > MaxExcerptLength) break;
             result.Append(value);
         }
         return result.ToString();
+    }
+
+    // Ignores a cut that shows only the parent folder, such as "/Users/".
+    private static string HideCutPath(string text, string folder, string replacement)
+    {
+        var parent = Path.GetDirectoryName(folder)?.TrimEnd(Path.DirectorySeparatorChar).Length ?? 0;
+        for (var length = folder.Length - 1; length > parent + 1; length--)
+        {
+            if (text.EndsWith(folder[..length], StringComparison.Ordinal)) return text[..^length] + replacement;
+        }
+
+        return text;
     }
 }

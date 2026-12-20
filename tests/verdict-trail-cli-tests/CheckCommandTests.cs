@@ -110,9 +110,53 @@ public sealed class CheckCommandTests : IDisposable
             evidence["source"] = "imported";
             evidence["subject"] = null;
             evidence["execution"] = null;
+            evidence["decision"] = JsonNode.Parse("{\"status\":\"blocked\",\"reasons\":[\"evidence-not-bound-to-code\"]}");
         });
 
         await AssertCheckAsync(1, "evidence-not-bound-to-code");
+    }
+
+    // Run review 12
+    [Fact]
+    public async Task ReportsRewrittenResultsInImportedEvidence()
+    {
+        await WriteEvidenceAsync(evidence =>
+        {
+            evidence["source"] = "imported";
+            evidence["subject"] = null;
+            evidence["execution"] = null;
+            evidence["decision"] = JsonNode.Parse("{\"status\":\"blocked\",\"reasons\":[\"evidence-not-bound-to-code\"]}");
+            evidence["criteria"]![0]!["status"] = "failed";
+        });
+
+        await AssertCheckAsync(1, "evidence-not-bound-to-code", "evidence-tampered-or-corrupt");
+    }
+
+    // Run review 12
+    [Fact]
+    public async Task ReportsRewrittenResultsInStaleEvidence()
+    {
+        await WriteEvidenceAsync(evidence => evidence["criteria"]![0]!["status"] = "failed");
+        _repository.Write("code.txt", "changed");
+
+        await AssertCheckAsync(1, "evidence-stale", "evidence-tampered-or-corrupt");
+    }
+
+    // Without --exit-code the evidence has no exit code, which is not the same as a timeout.
+    [Fact]
+    public async Task DoesNotMistakeAnImportWithoutAnExitCodeForATamperedOne()
+    {
+        _repository.Write(TrxPath, File.ReadAllText(Path.Combine(_repository.Root, "fixtures/trx/correct.trx")));
+        await _repository.CommitAllAsync();
+        var (_, output, _) = await RunAsync(
+            "evaluate",
+            "--criteria", "specs/reservations/criteria.json",
+            "--links", "specs/reservations/links.json",
+            "--trx", TrxPath);
+        var saved = output.Split('\n').Single(line => line.Contains("Saved to:")).Split(':', 2)[1].Trim();
+        _repository.Write(EvidencePath, File.ReadAllText(Path.Combine(_repository.Root, saved)));
+
+        await AssertCheckAsync(1, "test-exit-code-unknown", "evidence-not-bound-to-code");
     }
 
     [Theory]
