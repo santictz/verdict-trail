@@ -11,4 +11,23 @@ Opening it must not start a suite, read a workspace or replace the dashboard at 
   advertise approvals or run comparison as shipped features.
 - Use Switchback and the approved type and color roles. Check at 360, 1024 and
   1440 px. Keep third-party scripts, remote fonts and telemetry out of the page.
-- Publishing remains a separate decision in M5.
+- Keep both run selectors, the evidence trail and the dashboard in sync. Use
+  text, symbols and contrasting badges to distinguish outcomes. Only the fixed
+  run completes the animated trail. Stop at the suite for the defect and at the
+  gap for a missing link. Respect reduced motion on desktop and mobile.
+- Compare two illustrative agent changes. Distinguish changing an assertion
+  from fixing the code. Label the automated integration as planned for M4.
+- The owner-approved public preview serves only the static landing assets with
+  noindex and no links to private resources. The M5 launch remains separate.
+
+## Navigation and trail checks
+
+- Fragment navigation must not outline the entire destination section. Keep
+  the next Tab inside the destination and show keyboard focus on controls.
+- Back and Forward restore the URL's sample in both selectors, the dashboard
+  and the trail. A missing or invalid run parameter selects Link removed.
+- For Link removed, show 02 as passed. Stop the highlight at the amber marker
+  between 02 (suite) and 03 (evidence) in both orientations. Do not break
+  the line between 01 and 02. Preserve the stop with reduced motion.
+- Node 03 uses the evidence label's color for its number and border in every
+  layout, even when the highlight stops earlier. Keep the symbol and label.
