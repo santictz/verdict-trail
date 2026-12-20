@@ -1,3 +1,4 @@
+using System.ComponentModel;
 using System.Security.Cryptography;
 using System.Text;
 
@@ -11,13 +12,17 @@ namespace VerdictTrail.Workspace;
 /// </param>
 internal sealed record CodeState(string Commit, bool WorkingTreeDirty, string TreeSha256)
 {
-    private static readonly TimeSpan GitTimeout = TimeSpan.FromSeconds(30);
+    private static readonly TimeSpan DefaultGitTimeout = TimeSpan.FromSeconds(30);
 
-    public static async Task<CodeState> ReadAsync(Repository repository)
+    /// <param name="git">The Git executable. Tests stand in for it to make Git fail.</param>
+    /// <param name="timeout">How long each Git query may take. Defaults to 30 seconds.</param>
+    public static async Task<CodeState> ReadAsync(Repository repository, string git = "git", TimeSpan? timeout = null)
     {
-        var commit = (await GitAsync(repository, "rev-parse", "HEAD")).Trim();
-        var status = await GitAsync(repository, "--no-optional-locks", "status", "--porcelain");
-        var files = await GitAsync(repository, "ls-files", "--cached", "--others", "--exclude-standard", "-z");
+        var limit = timeout ?? DefaultGitTimeout;
+        var commit = (await GitAsync(git, limit, repository, "rev-parse", "HEAD")).Trim();
+        var status = await GitAsync(git, limit, repository, "--no-optional-locks", "status", "--porcelain");
+        var files = await GitAsync(
+            git, limit, repository, "ls-files", "--cached", "--others", "--exclude-standard", "-z");
         return new CodeState(commit, status.Length > 0, HashTree(repository, files.Split('\0')));
     }
 
@@ -26,6 +31,18 @@ internal sealed record CodeState(string Commit, bool WorkingTreeDirty, string Tr
         using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
         foreach (var path in paths.Distinct().Where(IsCode).Order(StringComparer.Ordinal))
         {
+            // Git lists a separate repository inside the tree, such as a worktree or a clone, as one folder
+            // with a trailing slash. Its content is not part of this repository, so it cannot be hashed
+            // silently: say what it is and how to get past it.
+            if (path.EndsWith('/'))
+            {
+                var isWorktree = File.Exists(Path.Combine(repository.Resolve(path.TrimEnd('/')), ".git"));
+                throw new ToolException(
+                    $"'{path}' is a Git {(isWorktree ? "worktree" : "repository")} inside the repository. "
+                    + "Move it outside the repository or list it in .gitignore.",
+                    failure: ToolFailure.NestedCheckout, subject: path);
+            }
+
             // Keep hashing the link itself, but never traverse an unchecked parent.
             var parent = Path.GetDirectoryName(path);
             var directory = string.IsNullOrEmpty(parent) ? repository.Root : repository.Resolve(parent);
@@ -34,7 +51,8 @@ internal sealed record CodeState(string Commit, bool WorkingTreeDirty, string Tr
             {
                 if (Directory.Exists(file.FullName))
                 {
-                    throw new ToolException($"'{path}' is a submodule, and submodules are not supported.");
+                    throw new ToolException($"'{path}' is a submodule, and submodules are not supported.",
+                        failure: ToolFailure.Submodule, subject: path);
                 }
 
                 continue; // Deleted but still tracked: its absence already changes the hash.
@@ -55,12 +73,32 @@ internal sealed record CodeState(string Commit, bool WorkingTreeDirty, string Tr
             && !segments[..^1].Any(folder => folder is "bin" or "obj");
     }
 
-    private static async Task<string> GitAsync(Repository repository, params string[] arguments)
+    private static async Task<string> GitAsync(
+        string git, TimeSpan timeout, Repository repository, params string[] arguments)
     {
-        var result = await ChildProcess.RunAsync("git", arguments, repository.Root, GitTimeout);
+        ProcessResult result;
+        try
+        {
+            result = await ChildProcess.RunAsync(git, arguments, repository.Root, timeout);
+        }
+        catch (ToolException error) when (error.InnerException is Win32Exception)
+        {
+            throw new ToolException(error.Message, error, ToolFailure.GitUnavailable);
+        }
+
+        // The subject is safe to show: a fixed subcommand of ours and a number, never Git's own words.
+        var query = $"git {arguments.First(argument => !argument.StartsWith('-'))}";
+        if (result.TimedOut)
+        {
+            throw new ToolException(
+                $"'git {string.Join(' ', arguments)}' did not finish within {timeout.TotalSeconds:0.#} seconds.",
+                failure: ToolFailure.GitTimedOut, subject: query);
+        }
+
         return result.ExitCode == 0
             ? Encoding.UTF8.GetString(result.Output)
             : throw new ToolException(
-                $"'git {string.Join(' ', arguments)}' failed: {Encoding.UTF8.GetString(result.Error).Trim()}");
+                $"'git {string.Join(' ', arguments)}' failed: {Encoding.UTF8.GetString(result.Error).Trim()}",
+                failure: ToolFailure.GitFailed, subject: $"{query} (exit code {result.ExitCode})");
     }
 }

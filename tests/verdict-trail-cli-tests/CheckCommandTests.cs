@@ -159,6 +159,21 @@ public sealed class CheckCommandTests : IDisposable
         await AssertCheckAsync(1, "test-exit-code-unknown", "evidence-not-bound-to-code");
     }
 
+    // Run review 16. The check names the folder instead of calling it a submodule.
+    [Fact]
+    public async Task NamesANestedWorktreeThatStopsTheCheck()
+    {
+        await WriteEvidenceAsync();
+        await _repository.GitAsync("worktree", "add", "--quiet", "inner", "-b", "inner-branch");
+
+        var (exitCode, _, error) = await RunAsync("check", "--evidence", EvidencePath);
+
+        Assert.Equal(3, exitCode);
+        Assert.Contains("'inner/' is a Git worktree inside the repository", error);
+        Assert.Contains(".gitignore", error);
+        Assert.DoesNotContain("submodule", error);
+    }
+
     [Theory]
     [InlineData("schemaVersion")]
     [InlineData("subject")]

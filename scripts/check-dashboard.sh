@@ -9,6 +9,20 @@ for pattern in '_framework/blazor.web.[a-z0-9]*.js' 'verdict-trail-web.[a-z0-9]*
 done
 test "$(curl --silent --output /dev/null --write-out '%{http_code}' -H 'Host: invalid.example' "$url/")" = 400
 
+# Every socket of the process that serves the dashboard must be loopback, not only the dashboard port:
+# a 400 for a foreign Host proves nothing about where the process listens.
+if command -v lsof >/dev/null; then
+  pid=$(lsof -nP -iTCP:"${url##*:}" -sTCP:LISTEN -t | head -n 1) || true
+  sockets=$(lsof -nP -a -p "$pid" -iTCP -sTCP:LISTEN -Fn | sed -n 's/^n//p') || true
+  if [[ -z "$sockets" ]] || printf '%s\n' "$sockets" | grep -Ev '^(127\.0\.0\.1|\[::1\]):[0-9]+$' >/dev/null; then
+    echo "The dashboard process must listen only on loopback. It listens on:" >&2
+    printf '%s\n' "${sockets:-nothing found}" >&2
+    exit 1
+  fi
+else
+  echo "Skipped the listening socket check: lsof is not installed." >&2
+fi
+
 # Only this computer may connect. curl exits with 7 when the connection is refused.
 address=$( (hostname -I 2>/dev/null || ifconfig | awk '/inet / { print $2 }') | tr ' ' '\n' | grep -Ev '^127\.|:|^$' | head -n 1) || true
 if [[ -z "$address" ]]; then

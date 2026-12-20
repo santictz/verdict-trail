@@ -13,9 +13,9 @@ Santiago retains visual acceptance. Start with review before making changes.
 results in imported or stale evidence, focus after loading, personal paths, line breaks in
 excerpts, theme continuity and the untested limits. Still open, in order of owner:
 
-- Sonnet: a nested worktree stops every check, the dashboard hides the Git message behind
-  `Failed`, and `Kestrel__Endpoints__*` settings can widen the loopback binding.
-- Opus: contracts for comparison, missing-link simulation and decision history.
+- Sonnet: done on `claude/m3-post-23-hardening` (see "Sonnet hardening" below). Not pushed.
+- Opus: the hash decision for nested checkouts below, then contracts for comparison,
+  missing-link simulation and decision history.
 
 **Viewer follow-up on f74fc68.** Codex integrated the narrow layout and status
 fixes from the visual audit. Back from the criteria fragment focuses the jump
@@ -26,6 +26,58 @@ across loading, failure and recovery.
 **Visual acceptance, 2026-12-20.** Santiago accepted the read-only M3 viewer
 at `a1c45b2` on `codex/m3-viewer-polish`. The Sonnet and Opus items above
 remain open.
+
+### Sonnet hardening, 2026-12-20
+
+Base `0ab7dfb` (origin/main). Branch `claude/m3-post-23-hardening`, 17 local commits, not pushed.
+Spec first, then `(red)` test, then the minimal fix. Contract: [run-review.md](../specs/dashboard/run-review.md)
+checks 15–18 and the "Local only" and "Explained failure" rules.
+
+| Item | Before (reproduced) | After |
+| --- | --- | --- |
+| 1. Loopback | `Kestrel__Endpoints__Extra__Url=http://0.0.0.0:5201` added `*:5201` next to `127.0.0.1` and `[::1]`. `ASPNETCORE_URLS` was already ignored. | `LocalBinding.Apply` replaces the Kestrel configuration section with an empty one, so no endpoint can be added or reloaded. The real binary listens only on `127.0.0.1` and `[::1]` with a Kestrel endpoint, `ASPNETCORE_URLS` and `HTTP_PORTS` set. |
+| 2. Nested worktree | `ls-files --others` lists the folder as `inner-wt/`. `CodeState` met a directory and said "is a submodule". CLI: exit 3. Viewer: the general sentence. | Same refusal, but named: "'inner-wt/' is a Git worktree inside the repository. Move it outside the repository or list it in .gitignore." The viewer shows it too. Listed in `.gitignore`, the check goes on, and edits elsewhere keep changing the hash. |
+| 3. Git error | Git missing, Git exit 128 with a path and a token on stderr and the nested worktree all showed "Cannot check the repository. Check Git and repository access, then retry." | `ToolException` carries `ToolFailure` and a safe `Subject`. The web layer maps each cause to its own sentence (`LoadFailure`) and never shows Git's output or an absolute path. Retry after restoring Git reloaded the list and the detail with the same URL and criterion; focus went to the criterion heading, never to the body. |
+
+Changed: `src/verdict-trail-web/LocalBinding.cs`, `Program.cs`, `Runs/LoadFailure.cs`,
+`Components/Runs/RunBrowser.razor.cs`; `src/verdict-trail-workspace/CodeState.cs`, `ToolException.cs`,
+`ToolFailure.cs`; `scripts/check-dashboard.sh` (now also lists every listening socket of the dashboard
+process and fails on a non-loopback one); `README.md`; the spec; tests `HostBindingTests`,
+`LoadFailureTests`, `CodeStateTests`, `CheckCommandTests`. No `.razor` or `.razor.css` file was touched.
+
+Checks run:
+
+- `bash scripts/check.sh`: 235 tests (203 before), no skips, 3 of 3 demo scenarios match, including the
+  two intentional blocks. One earlier run failed once in `TemporaryRepository.Dispose` ("Directory not
+  empty" under `.git`, test `RejectsEvidenceWithAMissingMember`). I could not reproduce it in 10 more runs.
+  It looks like a teardown race with a background Git process, and predates this change. Not fixed.
+- `bash scripts/check-dashboard.sh`: passed, but against a disposable copy of this branch on port 5199.
+  Port 5188 was held by a Codex instance (pid 42147, from `~/.codex/worktrees/b55c/verdict-trail`), which I
+  did not stop. The copy differs only in `LocalBinding.Port` and the script URL. It ran at `6837593`; the
+  last commit only rewords a sentence. Repeat it on 5188 once that process is gone.
+- Rendered viewer, in the same copy: nested worktree, a stand-in Git that fails with a path and a token on
+  stderr, Git missing from `PATH`, then Git restored and Retry. The detail URL with `?criterion=AC-01`
+  survived.
+- The three tests that passed from the start were broken on purpose to prove they can fail: the
+  `.gitignore` case (removing `--exclude-standard`), the `urls` and `HTTP_PORTS` cases (making `Apply` a
+  no-op) and both recovery tests (making Retry a no-op).
+
+Risks and open decisions (for Opus and Santiago):
+
+1. **What a nested checkout contributes to the hash.** The contract never said. I kept the refusal, which
+   is the only choice that cannot hide a change. Alternatives: (a) leave it out of the hash, as Git does
+   for a separate repository, which turns every edit inside it into silent staleness; (b) hash its `HEAD`
+   plus its status, which needs more Git queries than the three fixed ones in ADR-004; (c) hash its files,
+   which needs its own ignore rules. A Git worktree under the repository stays unsupported until then.
+2. `LoadFailure` classifies by `ToolFailure`, not by parsing Git's output, so "dubious ownership" and "no
+   commits yet" both read as "git rev-parse (exit code 128)". Telling them apart needs a Git query beyond
+   the fixed three, or a decision to parse stderr.
+3. Repository-relative folder names (`inner-wt/`) are shown to name the cause. Control characters are
+   escaped and the length is bounded. Absolute paths and the home folder never are.
+4. Focus after recovering from a cold failure goes to the selected criterion heading, as for any new
+   destination. If Codex prefers the Retry button to keep focus, only `RunDetailView.razor` changes.
+
+Next owner: Opus, for item 1 and the three contracts.
 
 At e66ef1c, `bash scripts/check.sh` passed 203 tests and all three demo cases.
 The dashboard smoke check and Chrome checks used a disposable copy on local
