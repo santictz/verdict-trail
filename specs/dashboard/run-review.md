@@ -135,6 +135,12 @@ Every status has text and an icon. Color only reinforces it.
 15. With a Kestrel endpoint on every interface, a URL override or a port setting, the host still listens
     only on loopback at the dashboard port. The effective addresses are checked on a real socket,
     not through the `Host` filter.
+16. A Git worktree or clone inside the tree, with `.git` as a file or as a folder, is not a submodule.
+    `check` and the dashboard stop and name that folder, and say to move it outside the repository or list it
+    in `.gitignore`. Listed in `.gitignore`, it no longer stops them. Edits to tracked files and new files
+    that are not ignored keep changing the hash, and a link that leaves the repository is still refused.
+    What a nested checkout should contribute to the hash is an open decision: today it contributes nothing
+    because the check refuses it.
 
 ## Delivery
 

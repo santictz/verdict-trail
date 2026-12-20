@@ -192,7 +192,9 @@ not committed. The hash is a SHA-256 over one line per file, sorted by path in o
 
 It includes tracked files and untracked files that are not ignored. It leaves out the root
 `artifacts/` folder and every `bin/` and `obj/` folder, even if Git tracks them. A symbolic link
-counts as its target path. Submodules are not supported.
+counts as its target path. Submodules are not supported. Neither is a Git worktree or clone inside the
+tree: Git treats it as a separate repository, so `check` stops and names the folder. Keep it outside the
+repository or list it in `.gitignore`, which leaves it out of the hash like any ignored file.
 
 The commit is informative: committing the same content does not make the evidence stale.
 
