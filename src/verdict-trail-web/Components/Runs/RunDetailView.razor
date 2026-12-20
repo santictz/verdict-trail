@@ -157,18 +157,23 @@
 
     protected override void OnParametersSet()
     {
-        var selection = State is ViewState<RunDetail?>.Ready { Value: { } run }
-            ? run.Criteria.FirstOrDefault(item => item.Id == SelectedCriterion)?.Id
-            : null;
-        focusHeading = selection is not null && selection != previousSelection;
-        previousSelection = selection;
-
-        // The result replaces the loading heading that received focus. Refreshing the same run keeps it.
+        // The result replaces the loading heading that received focus.
         if (State is ViewState<RunDetail?>.Loading) return;
-        var key = (State as ViewState<RunDetail?>.Ready)?.Value?.Summary.Key;
-        focusTitle = selection is null && (!opened || (key is not null && key != previousKey));
+        if (State is not ViewState<RunDetail?>.Ready { Value: { } run })
+        {
+            focusTitle = !opened;
+            opened = true;
+            return;
+        }
+
+        // Refreshing the same run and criterion, even after a failure, leaves focus where it is.
+        var key = run.Summary.Key;
+        var selection = run.Criteria.FirstOrDefault(item => item.Id == SelectedCriterion)?.Id;
+        focusHeading = selection is not null && (selection != previousSelection || key != previousKey);
+        focusTitle = selection is null && key != previousKey;
         opened = true;
-        previousKey = key ?? previousKey;
+        previousKey = key;
+        previousSelection = selection;
     }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)

@@ -96,10 +96,12 @@ public class RunReader(Repository repository)
 
     public static string Excerpt(string text, string root)
     {
-        // Core already cut long messages, perhaps in the middle of one of those paths.
+        // Core already cut long messages, perhaps in the middle of one of those paths. The root goes
+        // first, because shortening the home folder would hide the start of a root inside it.
         var cut = text.Length > MaxExcerptLength - LongestEscape;
+        if (cut) text = HideCutPath(text, root, ".");
         text = HidePaths(text, root);
-        if (cut) text = HideCutPath(HideCutPath(text, root, "."), Home, "~");
+        if (cut) text = HideCutPath(text, Home, "~");
 
         var result = new StringBuilder();
         foreach (var rune in text.EnumerateRunes())
