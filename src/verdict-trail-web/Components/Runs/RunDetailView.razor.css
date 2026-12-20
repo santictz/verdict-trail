@@ -1,13 +1,15 @@
 .reason {
   display: grid;
-  flex-wrap: wrap;
+  grid-template-columns: minmax(0, 1fr);
   gap: 4px 12px;
   align-items: baseline;
 }
 
 .detail h2:focus-visible {
-  outline: 3px solid #388ded;
-  outline-offset: 3px;
+  outline: none;
+  box-shadow: -4px 0 var(--teal);
+  margin-left: -8px;
+  padding-left: 8px;
 }
 
 .detail h2 {
@@ -21,5 +23,48 @@
 @media (max-width: 420px) {
   .reason code {
     font-size: 12px;
+  }
+}
+
+.summary {
+  margin-top: 24px;
+}
+
+.recorded {
+  padding-block: 8px;
+  color: var(--mut);
+}
+
+.cause {
+  row-gap: 2px;
+}
+
+.cause + .cause {
+  margin-top: 6px;
+}
+
+@media (max-width: 740px) {
+  .summary h1 {
+    font-size: clamp(19px, 6vw, 29px);
+    font-variant-numeric: tabular-nums;
+  }
+  .summary {
+    gap: 6px;
+  }
+  .summary > .mut {
+    font-size: 14px;
+  }
+  .cause {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .reason {
+    padding: 12px 14px;
+  }
+}
+
+@media (forced-colors: active) {
+  .detail h2:focus-visible {
+    outline: 2px solid Highlight;
   }
 }

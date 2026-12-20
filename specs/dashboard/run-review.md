@@ -163,3 +163,22 @@ button styling and stay distinguishable from status text in either theme.
 On narrow screens, View criteria jumps to the current run's criteria section.
 Keep the evidence key and any selected criterion in the URL. The next Tab must
 reach a criterion link without returning to the list.
+
+### Visual checks for the read-only viewer
+
+- At 360, 1024 and 1440 px, each run shows its criteria count, variant,
+  origin, mapping, decision and one Open run link. On phones give the ID
+  and mapping the full row before the decision and action.
+- The selected criterion keeps a visible keyboard focus cue on its heading.
+  Use a short accent instead of framing the whole heading. Keep a separate
+  focus ring on links and buttons.
+- Keep short expected and observed values together where space allows. Stack
+  long values, wrap long excerpts and keep every character selectable. Preserve
+  the supplied strings and the reason codes in both themes.
+- Hovering a selected criterion preserves its status color. The current
+  decision badge and the explanatory panel use the same tone, including
+  when a failed run also has stale evidence. Keep every supplied reason.
+- Tampered or corrupt evidence takes the failure tone even when stale or
+  imported. Stale evidence alone remains a warning.
+- After View criteria and Tab, Back returns focus to the visible jump link.
+  Back from a criterion to the unselected run focuses the run title.

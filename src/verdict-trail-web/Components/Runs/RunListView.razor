@@ -19,12 +19,16 @@
     }
     @foreach (var issue in list.Unreadable)
     {
-      <div class="warn reason"><strong>⚠ Unreadable evidence</strong> <code>@issue.Path</code> @issue.Problem</div>
+      <div class="warn reason">
+        <strong>⚠ Unreadable evidence</strong>
+        <code>@issue.Path</code>
+        <span>@issue.Problem</span>
+      </div>
     }
     @if (list.Runs.Count > 0)
     {
-      <div class="meta">@list.Runs.Count evidence files · newest first · UTC</div>
-      <div class="run runHead eyebrow" aria-hidden="true"><span>Run</span><span>Variant</span><span>Criteria</span><span>Decision</span><span></span></div>
+      <div class="meta">@list.Runs.Count evidence @(list.Runs.Count == 1 ? "file" : "files") · newest first · UTC</div>
+      <div class="run runHead eyebrow" aria-hidden="true"><span>Run</span><span>Variant</span><span class="count">Criteria</span><span>Decision</span><span></span></div>
       @foreach (var run in list.Runs)
       {
         <a class="run" href="@($"/runs/{run.Key}")">
@@ -34,8 +38,8 @@
             <code class="mut">@run.LinksPath</code>
             <small class="compact">@(run.Variant ?? "Unknown") variant</small>
           </div>
-          <span>@(run.Variant ?? "Unknown")</span>
-          <span>@run.PassedCriteria/@run.TotalCriteria passed</span>
+          <span class="variant">@(run.Variant ?? "Unknown")</span>
+          <span class="count">@run.PassedCriteria/@run.TotalCriteria passed</span>
           <RunStatus Decision="run.Current" />
           <span class="open-run">Open run <span aria-hidden="true">→</span></span>
         </a>
