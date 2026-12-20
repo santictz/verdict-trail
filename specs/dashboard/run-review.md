@@ -178,3 +178,7 @@ reach a criterion link without returning to the list.
 - Hovering a selected criterion preserves its status color. The current
   decision badge and the explanatory panel use the same tone, including
   when a failed run also has stale evidence. Keep every supplied reason.
+- Tampered or corrupt evidence takes the failure tone even when stale or
+  imported. Stale evidence alone remains a warning.
+- After View criteria and Tab, Back returns focus to the visible jump link.
+  Back from a criterion to the unselected run focuses the run title.
