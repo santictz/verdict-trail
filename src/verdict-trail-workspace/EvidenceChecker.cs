@@ -32,13 +32,19 @@ public sealed class EvidenceChecker
         var trx = inputs.TrxPath is null ? null : repository.ReadIfExists(inputs.TrxPath);
         var observations = inputs.ObservationsPath is null ? null : repository.ReadIfExists(inputs.ObservationsPath);
 
-
         var problems = EvidenceCheck.FindProblems(
             evidence,
             new CurrentState(tree, criteria?.Sha256, links?.Sha256, trx?.Sha256, observations?.Sha256));
-        if (problems.Count == 0 && !FollowsFromItsInputs(evidence, criteria!, links!, trx, observations))
+
+        // Evidence that is stale or imported can also be rewritten. Only its own inputs are needed to tell.
+        if (criteria is not null && links is not null
+            && criteria.Sha256 == inputs.CriteriaSha256
+            && links.Sha256 == inputs.LinksSha256
+            && trx?.Sha256 == inputs.TrxSha256
+            && observations?.Sha256 == inputs.ObservationsSha256
+            && !FollowsFromItsInputs(evidence, criteria, links, trx, observations))
         {
-            problems = [Reasons.TamperedOrCorrupt];
+            problems = [.. problems, Reasons.TamperedOrCorrupt];
         }
 
         // Problems are added to what the run already reported: a blocked run never becomes acceptable.
@@ -60,7 +66,8 @@ public sealed class EvidenceChecker
             evidence.Subject,
             evidence.Execution,
             new SpecificationFiles(Specification.Parse(criteria.Text, links.Text), criteria, links),
-            new TestReport(trx, observations, exitCode, TimedOut: exitCode is null));
+            // An import may lack the exit code. Only a run made by this tool lacks it because of a timeout.
+            new TestReport(trx, observations, exitCode, TimedOut: exitCode is null && evidence.Source == EvidenceSource.Generated));
         return recomputed.ToJson() == evidence.ToJson();
     }
 }
