@@ -1,4 +1,5 @@
 using Bunit;
+using Microsoft.Extensions.DependencyInjection;
 using VerdictTrail.Web.Components.Runs;
 using VerdictTrail.Web.Runs;
 
@@ -7,6 +8,8 @@ namespace VerdictTrail.Web.Tests;
 // Run review 2–6, 8 and 11. The reader has separate file-based coverage.
 public class RunViewTests : BunitContext
 {
+    public RunViewTests() => Services.AddScoped<ReviewSession>();
+
     [Fact]
     public void ListStatesAndRetry()
     {

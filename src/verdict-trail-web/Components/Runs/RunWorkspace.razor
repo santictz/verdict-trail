@@ -1,4 +1,5 @@
-<div class="shell @(dark ? "dark" : "")">
+@inject ReviewSession Session
+<div class="shell @(Session.Dark ? "dark" : "")">
   <aside>
     <a href="/" class="brandbar brand">
       <img src="/verdict-trail-switchback-dark.svg" alt="" />
@@ -24,12 +25,12 @@
     <header class="space">
       <span class="desktop mut">Verification runs</span>
       <a href="/" class="mobile brand">
-        <img src="@(dark ? "/verdict-trail-switchback-dark.svg" : "/verdict-trail-switchback.svg")" alt="" />
+        <img src="@(Session.Dark ? "/verdict-trail-switchback-dark.svg" : "/verdict-trail-switchback.svg")" alt="" />
         <span>Verdict<span>Trail</span></span>
       </a>
       <div class="flex">
 
-        <button class="btn icon theme" title="Switch theme" aria-label="Dark theme" aria-pressed="@dark.ToString().ToLowerInvariant()" @onclick="() => dark = !dark">@(dark ? "☀" : "☾")</button>
+        <button class="btn icon theme" title="Switch theme" aria-label="Dark theme" aria-pressed="@Session.Dark.ToString().ToLowerInvariant()" @onclick="() => Session.Dark = !Session.Dark">@(Session.Dark ? "☀" : "☾")</button>
       </div>
     </header>
     <div class="content">@ChildContent</div>
@@ -40,5 +41,4 @@
     [Parameter] public IReadOnlyList<RunSummary> Runs { get; set; } = [];
     [Parameter] public string? CurrentKey { get; set; }
     [Parameter] public RenderFragment? ChildContent { get; set; }
-    private bool dark;
 }
