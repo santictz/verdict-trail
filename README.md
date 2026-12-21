@@ -7,7 +7,8 @@
 VerdictTrail is a .NET CLI that links acceptance criteria to tests. It runs the suite, reads the
 TRX report and gives each criterion a verdict: `Passed`, `Failed` or `Unverified`.
 Reviewers get a Markdown report and a JSON evidence file. Run `check` to see whether
-the evidence still matches the working tree before you review a change.
+the evidence still matches the working tree before you review a change. A local, read-only
+dashboard lets you inspect each run and compare two of them.
 
 [Roadmap](ROADMAP.md) · [Interactive example](landing/index.html) · [Local review](#local-review)
 
@@ -64,6 +65,11 @@ dotnet run --project src/verdict-trail-web
 Open [the run list](http://127.0.0.1:5188/), choose **Open run** and select
 **View criterion** for AC-01. Two evidence files can share a run ID and show
 different decisions. Use the mapping path to tell them apart.
+
+To see what changed between two runs, open one and choose **Compare**, then pick the other.
+Criteria that changed show their linked tests and any expected and observed values, before and after.
+The rest stay listed as unchanged. From the corrected demo run, pick the one marked
+**Same report, another mapping**: AC-01 goes from `Passed` to `Unverified` with the same test results.
 
 To explore the example without .NET, open `landing/index.html` locally in a
 browser. It uses illustrative data and never reads the working tree.
