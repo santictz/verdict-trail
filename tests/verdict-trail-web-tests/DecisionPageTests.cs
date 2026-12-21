@@ -146,8 +146,9 @@ public sealed class DecisionPageTests : EvidenceFolder, IAsyncLifetime
         Assert.False(PanelHidden(page));
         Assert.Contains("Decision saved.", page.Markup);
         Assert.Contains("history was not loaded", page.Markup);
-        context.JSInterop.Invocations.Last().Arguments[0].ShouldBeElementReferenceTo(
-            page.FindAll("section[aria-labelledby=decision-title] [role=status]").Single());
+        // The focus moves after the render that shows the text.
+        page.WaitForAssertion(() => context.JSInterop.Invocations.Last().Arguments[0].ShouldBeElementReferenceTo(
+            page.FindAll("section[aria-labelledby=decision-title] [role=status]").Single()), Patience);
 
         // Retry recovers from the same button. The old result is gone and nothing takes the focus.
         var focused = context.JSInterop.Invocations.Count;
