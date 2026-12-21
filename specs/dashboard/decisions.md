@@ -137,6 +137,9 @@ The history is read once per check, not on every render.
 | Leaving for the list or a comparison | Drops the text, without a warning, as today (Nav 5) |
 | A result arrives after leaving a run and opening it again | Does not show it as the result of the new visit or move focus. If it was saved, checks the run and reads the history again |
 
+`HumanReview` raises `Saved` with the key and the request, once for each new row. The open run uses it to notice a
+row that another visit submitted. Its own submission already loads again.
+
 ## States to cover
 
 | State | Synthetic example | Must show |

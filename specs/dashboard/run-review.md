@@ -366,12 +366,17 @@ Known criteria only. An unknown one counts as no selection: the URL stays as typ
 - Jumps can be chained. From `#human-decision`, View criteria and then Back returns to `#human-decision` with focus
   on that View criteria link. A second Back goes to the first link.
 - The jump links appear after the run title and again beside a selected criterion. Back returns to the one that was
-  used. After a browser reload, it uses the first visible one with that destination.
+  used, also after a browser reload. If that one is not on screen, it uses the first visible one with that
+  destination.
 - If the direction of a history step is not known, focus the destination. Focus never falls to the page body.
 - Tab order in a run: header, All runs, then after the title Human decision, View criteria and Compare, then the
   page in source order.
 - With a known `Anchor`, `RunDetailView` leaves focus to `RunBrowser`, so two handlers never compete.
 - A return target is used once per visit to the list, after the runs load. Refresh never uses it.
+- If the first load fails, the error heading takes focus and the destination is spent. Recovery stays on Retry.
+- Steps inside one path and query never reach C#: a browser script moves focus for them. Every other step is a
+  Blazor navigation, and `RunBrowser` asks the same script to focus a section once the run is on screen.
+- Choosing the criterion that is already open focuses its heading again. **Clear filters** focuses the search.
 
 ### Synthetic cases
 
