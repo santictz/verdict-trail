@@ -95,7 +95,7 @@ All six approved as recommended on 2026-12-21. The specs mark each affected rule
 
 ### Checks on this documentation
 
-On 2026-12-21: `git diff --check` is clean. A script resolved the 64 relative links and anchors in the three specs, this
+On 2026-12-21: `git diff --check` is clean. A script resolved the relative links and anchors in the three specs, this
 handoff, the study and the brief. The contract was compared by reading with the current components, reader, decision
 policy and evidence checker.
 
