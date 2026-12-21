@@ -120,6 +120,7 @@ key: the page uses the one it loaded. There is no HTTP endpoint for decisions.
 | Reason missing or too long | Spaces only, 1,001 characters | The message next to the field, with the text kept |
 | Changed while deciding | A file edited before submitting | The new reasons, that nothing was saved, and the text kept |
 | History unavailable | A damaged, locked or newer database | The run as usual, the problem in the panel and no buttons |
+| Saved but history unavailable | A failed refresh after a successful write | “Decision saved.” alongside the history problem, with no buttons |
 | Save failed | A database that cannot be written | That nothing was saved, and the text kept |
 
 The reason stays editable while saving. A save clears the field once, and only if it still holds the text that was

@@ -236,6 +236,18 @@ public class DecisionPanelTests : BunitContext
         JSInterop.VerifyFocusAsyncInvoke(2);
     }
 
+    // Decisions 10 and 15
+    [Fact]
+    public void FailedHistoryRefreshKeepsTheSaveConfirmation()
+    {
+        var view = Show(DecisionExamples.Ready);
+        view.Render(p => p.Add(v => v.Submit, new SubmitState.Saved(DecisionExamples.Approval))
+            .Add(v => v.State, new ViewState<DecisionHistory>.Failed("History unavailable.")));
+        Assert.Contains("History unavailable.", view.Find("[role=alert]").TextContent);
+        Assert.Contains("Decision saved.", view.Find("[role=status]").TextContent);
+        Assert.Empty(view.FindAll("button"));
+    }
+
     // Decisions 10
     [Fact]
     public void UnavailableHistoryHasNoButtons()
