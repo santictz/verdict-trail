@@ -101,7 +101,8 @@ files are missing or stale, running `demo` creates a new pair in a new folder an
 
 ## Keyboard
 
-Proposed here. Codex confirms it in the rendered page.
+Keep one focusable h1 before the actions across all states. The router focuses it on navigation,
+including Swap. Refresh and Retry share one button and keep focus through loading and recovery.
 
 1. In a run, Tab reaches **Compare**. Enter opens the choices with focus on their heading.
 2. Each choice is one link and one stop. Enter opens the comparison with focus on its heading.
