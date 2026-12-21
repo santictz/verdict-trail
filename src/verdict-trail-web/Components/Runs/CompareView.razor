@@ -1,95 +1,138 @@
-<div class="space wrap">
-  <a class="btn back" href="/">← All runs</a>
-  <button class="btn icon" @onclick="OnRefresh">@(State is ViewState<RunComparison>.Failed ? "Retry" : "↻ Refresh")</button>
-</div>
+<ComparisonHeader Title="Compare runs" Failed="@(State is ViewState<RunComparison>.Failed)"
+                  SwapHref="@SwapHref" OnRefresh="OnRefresh" />
 @switch (State)
 {
   case ViewState<RunComparison>.Loading:
-    <h1 role="status">Checking runs…</h1>
+    <p role="status">Checking runs…</p>
     break;
   case ViewState<RunComparison>.Failed failure:
-    <h1 tabindex="-1">Unable to compare runs</h1>
-    <p role="alert">@failure.Message</p>
+    <div class="reason warn" role="alert">
+      <strong>Unable to compare runs</strong>
+      <p>@failure.Message</p>
+    </div>
     break;
   case ViewState<RunComparison>.Ready { Value: { Before: { } before, After: { } after } comparison }:
-    <h1 tabindex="-1">Compare runs</h1>
     @if (before.Key == after.Key)
     {
-      <p>Both sides are the same evidence. <a href="@($"/runs/{after.Key}/compare")">Choose another run</a></p>
+      <p role="status">Both sides are the same evidence. <a class="view-link" href="@($"/runs/{after.Key}/compare")">Choose another run</a></p>
       break;
     }
-    <a class="btn swap" href="@($"/compare/{after.Key}/{before.Key}")">Swap before and after</a>
-    @Side("before", "Before", before)
-    @Side("after", "After", after)
+    <div class="pair summaries">
+      @Side("before", "Before", before)
+      @Side("after", "After", after)
+    </div>
     @if (comparison.Inputs is { } inputs)
     {
       <ul aria-label="What the runs share">
-        <li>Code: @inputs.Code</li>
-        <li>Variant: @inputs.Variant</li>
-        <li>Criteria: @inputs.Criteria</li>
-        <li>Mapping: @inputs.Mapping</li>
-        <li>Report: @inputs.Report</li>
+        <li data-match="@inputs.Code">Code: @inputs.Code</li>
+        <li data-match="@inputs.Variant">Variant: @inputs.Variant</li>
+        <li data-match="@inputs.Criteria">Criteria: @inputs.Criteria</li>
+        <li data-match="@inputs.Mapping">Mapping: @inputs.Mapping</li>
+        <li data-match="@inputs.Report">Report: @inputs.Report</li>
       </ul>
       @if (inputs.Criteria == Likeness.Different)
       {
-        <p>The criteria files differ. The same ID may stand for different rules.</p>
+        <p class="reason warn">The criteria files differ. The same ID may stand for different rules.</p>
       }
     }
-    @if (comparison.Criteria.All(item => item.Change == CriterionChange.Same))
-    {
-      <p>No criterion changed.</p>
-    }
+    <div class="space wrap overview">
+      <h2>Criteria</h2>
+      <p>@Summarize(comparison.Criteria)</p>
+    </div>
     @foreach (var item in comparison.Criteria)
     {
       <section class="criterion" data-change="@item.Change">
-        <h2>@item.Id @((item.After ?? item.Before)?.Text?.Title)</h2>
-        <strong>@Describe(item.Change)</strong>
-        @Result(item, item.Before, before.Key, "before")
-        @Result(item, item.After, after.Key, "after")
+        <div class="space wrap">
+          <h3><code>@item.Id</code> @(item.After?.Text?.Title ?? item.Before?.Text?.Title)</h3>
+          <span class="change">@Describe(item.Change)</span>
+        </div>
+        <div class="pair">
+          @Result(item, item.Before, before.Key, "before")
+          @Result(item, item.After, after.Key, "after")
+        </div>
       </section>
     }
     break;
   case ViewState<RunComparison>.Ready { Value: var missing }:
-    <h1 tabindex="-1">Unable to compare runs</h1>
-    @if (missing.Before is null) { <p>Run before not found.</p> }
-    @if (missing.After is null) { <p>Run after not found.</p> }
+    <div class="reason warn" role="status">
+      <strong>Unable to compare runs</strong>
+      @if (missing.Before is null) { <p>Run before not found.</p> }
+      @if (missing.After is null) { <p>Run after not found.</p> }
+    </div>
     break;
 }
 @code {
+    private string? SwapHref => State is ViewState<RunComparison>.Ready
+        { Value: { Before: { } before, After: { } after } } && before.Key != after.Key
+        ? $"/compare/{after.Key}/{before.Key}" : null;
+
     private RenderFragment Side(string side, string label, RunSummary run) =>
       @<section data-side="@side">
-        <h2>@label · <a href="@($"/runs/{run.Key}")">@run.RunId</a></h2>
-        <RunStatus Decision="run.Current" />
-        <p>@(run.Variant ?? "Unknown") variant · @run.Source</p>
-        <code>@run.LinksPath</code>
-        @foreach (var reason in run.Current.Reasons) { <code>@reason</code> }
+        <div class="space wrap">
+          <span class="eyebrow">@label</span>
+          <RunStatus Decision="run.Current" />
+        </div>
+        <h2><a href="@($"/runs/{run.Key}")">@run.RunId</a></h2>
+        <p>@(run.Variant ?? "Unknown") variant · @run.Source · @run.PassedCriteria/@run.TotalCriteria passed</p>
+        <code class="mut">@run.LinksPath</code>
+        @foreach (var reason in run.Current.Reasons) { <code class="blocker">@reason</code> }
         @if (run.Current.Reasons.Contains(Reasons.TamperedOrCorrupt))
         {
-          <p>⚠ The recorded values on this side cannot be trusted.</p>
+          <p class="reason warn">⚠ The recorded values on this side cannot be trusted.</p>
         }
       </section>;
 
     private RenderFragment Result(CriterionComparison item, CriterionView? view, string key, string side) =>
-      @<text>
-        @if (view is not null)
+      @<div class="result">
+        @if (view is null)
         {
-          <div>
+          <p>Not present @side</p>
+        }
+        else
+        {
+          <div class="space wrap">
             <RunStatus Criterion="view.Status" />
-            @if (item.Change != CriterionChange.Same)
+            <a class="view-link" href="@($"/runs/{key}?criterion={Uri.EscapeDataString(item.Id)}")">View @item.Id @side</a>
+          </div>
+          @if (item.Change != CriterionChange.Same)
+          {
+            @if (view.Tests.Count == 0) { <p class="reason warn">No linked test</p> }
+            @foreach (var test in view.Tests)
             {
-              @if (view.Tests.Count == 0) { <p>No linked test</p> }
-              @foreach (var test in view.Tests.Where(test => test.Expected is not null || test.Observed is not null))
+              <div class="test">
+                <code>@TestName(test.TestId)</code> · @test.Outcome
+              </div>
+              @if (test.Expected is not null || test.Observed is not null)
               {
-                <div class="compare">
+                <div class="compare @(test.Outcome == TestOutcome.Passed ? "ok" : test.Outcome == TestOutcome.Failed ? "bad" : "warn")">
                   <div><small>Expected</small><code>@(test.Expected ?? "Unavailable")</code></div>
                   <div><small>Observed</small><code>@(test.Observed ?? "Unavailable")</code></div>
                 </div>
               }
             }
-            <a href="@($"/runs/{key}?criterion={Uri.EscapeDataString(item.Id)}")">View @item.Id @side</a>
-          </div>
+            @foreach (var name in view.UnlistedCases)
+            {
+              <p class="reason warn">Unlisted case · <code>@name</code></p>
+            }
+          }
         }
-      </text>;
+      </div>;
+
+    private static RenderFragment TestName(string name) =>
+      @<text>@foreach (var part in name.Split('.').Select((value, index) => (value, index)))
+        {
+          @if (part.index > 0) { <text>.<wbr /></text> }
+          @part.value
+        }</text>;
+
+    private static string Summarize(IReadOnlyList<CriterionComparison> criteria)
+    {
+        if (criteria.All(item => item.Change == CriterionChange.Same)) return "No criterion changed.";
+        (CriterionChange Change, string Label)[] kinds = [(CriterionChange.Changed, "changed"),
+            (CriterionChange.OnlyBefore, "only before"), (CriterionChange.OnlyAfter, "only after"), (CriterionChange.Same, "unchanged")];
+        return string.Join(" · ", kinds.Select(kind => (kind.Label, Count: criteria.Count(item => item.Change == kind.Change)))
+            .Where(kind => kind.Count > 0).Select(kind => $"{kind.Count} {kind.Label}"));
+    }
 
     private static string Describe(CriterionChange change) => change switch
     {

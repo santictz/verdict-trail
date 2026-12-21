@@ -1,4 +1,6 @@
 using Bunit;
+using Microsoft.AspNetCore.Components;
+using Microsoft.Extensions.DependencyInjection;
 using VerdictTrail.Web.Components.Runs;
 using VerdictTrail.Web.Runs;
 
@@ -127,6 +129,29 @@ public class CompareViewTests : BunitContext
         Assert.DoesNotContain("Failed", single.TextContent);
         Assert.Single(single.QuerySelectorAll("a"));
         Assert.Contains("The same ID may stand for different rules", view.Markup);
+        // The summary agrees with the rows: this criterion did not change, it has nothing to compare with.
+        Assert.Equal("1 only after · 4 unchanged", view.Find(".overview p").TextContent);
+    }
+
+    // Keyboard. The router does not move focus when only the keys of the same page change.
+    [Fact]
+    public void FocusGoesToTheHeadingOnEachNewUrlAndStaysPutOnRefresh()
+    {
+        var navigation = Services.GetRequiredService<NavigationManager>();
+        navigation.NavigateTo("/compare/a/b");
+        var view = Show(ComparisonExamples.FixedDefect);
+        var heading = JSInterop.VerifyFocusAsyncInvoke().Arguments[0];
+        heading.ShouldBeElementReferenceTo(view.Find("h1"));
+
+        view.Render(p => p.Add(v => v.State, new ViewState<RunComparison>.Loading()));
+        view.Render(p => p.Add(v => v.State, new ViewState<RunComparison>.Failed("Git unavailable")));
+        view.Render(p => p.Add(v => v.State, new ViewState<RunComparison>.Ready(ComparisonExamples.FixedDefect)));
+        JSInterop.VerifyFocusAsyncInvoke(1);
+
+        navigation.NavigateTo("/compare/b/a");
+        view.Render(p => p.Add(v => v.State, new ViewState<RunComparison>.Loading()));
+        // The same reference twice: one h1 lives through every state.
+        Assert.All(JSInterop.VerifyFocusAsyncInvoke(2), call => Assert.Equal(heading, call.Arguments[0]));
     }
 
     public static TheoryData<string, string, string> Sides => new()

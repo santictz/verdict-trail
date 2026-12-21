@@ -2,12 +2,30 @@
 
 [Ownership](../AGENTS.md) · [Acceptance walkthrough](../ROADMAP.md#m3-blazor-review) · [Architecture](decisions.md)
 
-## First slice ready for independent review
+## Step 2 · Comparison views ready for integration
 
-Santiago assigned the first read-only slice to Codex. PRs #14–18 are merged.
-Claude Code (Opus) should perform one in-depth review on updated `main` and
-report findings to Santiago with severity, reproduction steps and file locations.
-Santiago retains visual acceptance. Start with review before making changes.
+Start step 3 from `db2a62c` (PR #26). The visual branch `codex/m3-comparison-ui`
+has the keyboard contract in `3f370ad` and the views in `e0ab536`. The running dashboard
+remains read-only. The new screens need step 3 routes and data.
+
+- **Claude Code** owns the reader, pages, routes, loading states, real-file tests and the Compare
+  link in `RunDetailView.razor`. Keep both views mounted across loading, failure and recovery.
+  Pass the existing `State` and `OnRefresh` parameters inside `RunWorkspace`.
+- **Codex** owns `CompareChoiceView`, `CompareView`, the shared `ComparisonHeader` and their
+  scoped styles. The header focuses its stable heading on a URL change, including Swap.
+  Retry and Refresh share one button. Avoid a second focus handler in the pages.
+- **Together after integration** run the [comparison checks](../specs/dashboard/comparison.md#acceptance-checks)
+  with demo files. Verify both mappings of the same run, preserved hashes, Swap, criterion links,
+  Back, errors and focus at 360 and 1440 px. Santiago owns visual acceptance.
+
+Local checks passed on `e0ab536`. All 274 tests passed without skips, all three demo outcomes
+matched and the dashboard smoke check passed on 5188. An isolated Chrome preview on 5296
+used the synthetic comparison examples with temporary routes outside the branch. All 14 states
+fit at both widths in both themes. Keyboard checks covered choice activation, Swap, Back,
+criterion links and Refresh through failure and recovery. Safari and live comparison routes
+remain unverified. No preview routes or fixtures ship in the web project.
+
+## First slice · history
 
 **Outcome, 2026-12-20.** The review is done. `fix/m3-review-findings` covers rewritten
 results in imported or stale evidence, focus after loading, personal paths, line breaks in
@@ -27,7 +45,7 @@ at `a1c45b2` on `codex/m3-viewer-polish`.
 
 ### Opus contracts, 2026-12-20
 
-Base `88ea048` (origin/main). Branch `claude/m3-contracts`, not pushed. It holds the
+Base `88ea048` (origin/main). Branch `claude/m3-contracts`, merged in PR #26. It holds the
 accepted documents and PR 1 below: types, synthetic examples, three unstyled views and their tests. No page
 uses the views yet, so the running dashboard is unchanged.
 
@@ -91,7 +109,7 @@ for `codex/m3-visual-audit`.
 - The tests find elements by `data-change`, `data-side` and the classes `choice`, `swap`, `criterion`, `compare`,
   `approve`, `reject` and `decision`. Keep them or change the tests in the same PR.
 
-Next owner: Santiago, to approve the push and the PR. Then Codex for PR 2 and Claude Code for PR 3, in parallel.
+Next owner is Claude Code for step 3, followed by integration with Codex.
 
 ### Sonnet hardening, 2026-12-20
 
@@ -196,7 +214,7 @@ a local working tree without concurrent adversarial filesystem mutations.
 
 The shipped scope is read-only. Comparison, missing-link simulation and decision
 history remain separate synthetic prototypes. Do not port their fixtures or
-session state into the viewer. Agree on their contracts before the next slice.
+session state into the viewer. The contracts above were accepted in PR #26.
 
 ## Cases to preserve
 
