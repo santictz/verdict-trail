@@ -35,7 +35,10 @@ close to the alert below it.
 **Known.** `HostBindingTests` failed once with "address already in use" while two test processes ran at the same
 time. It passed alone three times. `FreePort` releases the port before the host takes it. Not fixed.
 
-**Next.** Santiago accepts the integrated page and reviews this branch. Then Codex does the visual check of step 6.
+**Accepted.** Santiago accepted the integrated page on 2026-12-21. He also asked for a separate pass before the MVP to
+make the data and the sidebar easier to read.
+
+**Next.** Codex does the visual check of step 6, then Santiago reviews and merges.
 
 ## Step 5 · Human decision panel
 
