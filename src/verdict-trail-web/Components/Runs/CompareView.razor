@@ -77,7 +77,7 @@
         @foreach (var reason in run.Current.Reasons) { <code class="blocker">@reason</code> }
         @if (run.Current.Reasons.Contains(Reasons.TamperedOrCorrupt))
         {
-          <p class="banner warn">⚠ The recorded values on this side cannot be trusted.</p>
+          <p class="banner warn"><span aria-hidden="true">⚠</span> The recorded values on this side cannot be trusted.</p>
         }
       </section>;
 

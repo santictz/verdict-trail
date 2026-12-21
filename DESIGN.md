@@ -70,10 +70,13 @@ reason codes and comparison values. Let long strings wrap anywhere.
 | Run title | clamp(29px, 2.5vw, 40px) | 650 |
 | Criterion title | clamp(22px, 1.85vw, 30px) | 610 |
 | Expected and observed values | clamp(22px, 2vw, 31px) | 600 |
+| Region heading | 21 px | 610 |
 | Section heading | 16 px | 600 |
 | Body | 15 px, line height 1.48 | 400 |
-| Navigation and metadata | 14 px | 400–550 |
-| Code and status labels | 13 px | 400–550 |
+| Navigation and actions | 14–15 px | 500–600 |
+| Metadata | 14 px | 400 |
+| Status labels | 13 px | 600 |
+| Codes | 13 px | 400 |
 
 Separate sections with whitespace and 1 px rules. Use 20–24 px between related
 sections and 34–35 px between major regions. Keep corners modest (6–9 px).

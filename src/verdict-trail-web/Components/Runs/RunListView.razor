@@ -12,7 +12,7 @@
     @if (list.Unreadable.Count > 0)
     {
       <details class="unreadable">
-        <summary>⚠ @Count(list.Unreadable.Count, "unreadable file")</summary>
+        <summary><span aria-hidden="true">⚠</span> @Count(list.Unreadable.Count, "unreadable file")</summary>
         <ul>
           @foreach (var issue in list.Unreadable)
           {

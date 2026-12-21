@@ -58,11 +58,8 @@ li::before { content: "= "; }
 .result .space { gap: 4px; }
 .view-link { padding-block: 7px; font-size: 13px; }
 .test { margin: 8px 0; font-size: 13px; color: var(--mut); }
-.compare > div { flex-basis: 100px; padding: 10px 14px; }
-.compare.ok > div + div { color: var(--teal); }
-.compare.bad > div + div { color: var(--red); }
-.compare.warn > div + div { color: var(--gold); }
-.compare > div:first-child, .compare small { color: var(--ink); }
+.compare > div { padding: 10px 14px; }
+.compare > div:first-child { color: var(--ink); }
 @media (max-width: 740px) {
   .pair { grid-template-columns: minmax(0, 1fr); gap: 14px; }
   .summaries section + section { border-top: 1px solid var(--line); padding-top: 14px; }

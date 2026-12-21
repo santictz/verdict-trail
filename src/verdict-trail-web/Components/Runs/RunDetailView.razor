@@ -66,7 +66,7 @@
   @if (selected is not null)
   {
     <article class="detail">
-      <div class="flex"><code>@selected.Id</code><RunStatus Criterion="selected.Status" /></div>
+      <div class="flex wrap"><code>@selected.Id</code><RunStatus Criterion="selected.Status" /></div>
       <h2 @ref="heading" id="selected-criterion" tabindex="-1">@(selected.Text?.Title ?? selected.Id)</h2>
       <nav class="jumps" aria-label="This criterion">@Jumps(address, "criterion")</nav>
       @if (selected.Text is null)
@@ -93,7 +93,7 @@
       @foreach (var test in selected.Tests)
       {
         <section class="section">
-          <h3>Linked test · @(test.Outcome == TestOutcome.Passed ? "✓" : test.Outcome == TestOutcome.Failed ? "×" : "!") @test.Outcome</h3>
+          <h3>Linked test · <span aria-hidden="true">@(test.Outcome == TestOutcome.Passed ? "✓" : test.Outcome == TestOutcome.Failed ? "×" : "!")</span> @test.Outcome</h3>
           <code class="source">@test.TestId</code>
           @if (selected.Tests.Count > 1) { @Values(test) }
           @if (test.Message is not null) { <code class="excerpt">@test.Message</code> }
@@ -101,7 +101,7 @@
       }
       @foreach (var item in selected.UnlistedCases)
       {
-        <p class="banner warn">⚠ Unlisted case <code>@item</code></p>
+        <p class="banner warn"><span aria-hidden="true">⚠</span> Unlisted case <code>@item</code></p>
       }
     </article>
   }
@@ -118,14 +118,14 @@
         {
           <a class="criterion" href="@($"/runs/{run.Key}?criterion={Uri.EscapeDataString(item.Id)}")"
              aria-current="@(selected == item ? "page" : null)">
-            <span class="space"><code>@item.Id</code><RunStatus Criterion="item.Status" /></span>
+            <span class="space wrap"><code>@item.Id</code><RunStatus Criterion="item.Status" /></span>
             <strong>@(item.Text?.Title ?? "Criterion text unavailable")</strong>
             <small>View criterion <span aria-hidden="true">→</span></small>
           </a>
         }
       </nav>
       <section class="files">
-        <h3>Evidence files</h3>
+        <h2>Evidence files</h2>
         <code class="source">@(detail.TrxPath ?? "Report unavailable")</code>
         <code class="source">@run.LinksPath</code>
       </section>

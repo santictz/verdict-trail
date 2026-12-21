@@ -132,6 +132,7 @@ select { cursor: pointer; }
 .bad { color: var(--red); --tint: var(--pink); }
 .warn { color: var(--gold); --tint: var(--sand); }
 .badge {
+  flex: none;
   display: inline-flex;
   align-items: center;
   gap: 5px;
@@ -140,6 +141,7 @@ select { cursor: pointer; }
   background: var(--tint);
   font-size: 13px;
   font-weight: 600;
+  white-space: nowrap;
 }
 .badge svg { width: 13px; height: 13px; }
 .banner {

@@ -195,7 +195,7 @@ public class RunViewTests : BunitContext
         JSInterop.Mode = JSRuntimeMode.Loose;
         var view = Render<RunDetailView>(p => p.Add(v => v.State, new ViewState<RunDetail?>.Ready(Examples.Details[4]))
             .Add(v => v.SelectedCriterion, criterion).Add(v => v.Decisions, "<p id='slot'></p>"));
-        var order = view.FindAll("#selected-criterion, #slot, #criteria, .files h3").Select(item => string.IsNullOrEmpty(item.Id) ? "files" : item.Id).ToArray();
+        var order = view.FindAll("#selected-criterion, #slot, #criteria, .files h2").Select(item => string.IsNullOrEmpty(item.Id) ? "files" : item.Id).ToArray();
         Assert.Equal(criterion is null ? ["slot", "criteria", "files"] : ["selected-criterion", "slot", "criteria", "files"], order);
     }
 
