@@ -26,10 +26,6 @@
   }
 }
 
-.compare-runs {
-  margin-left: auto;
-}
-
 .summary {
   margin-top: 24px;
 }
@@ -55,7 +51,7 @@
   .summary {
     gap: 6px;
   }
-  .summary > .mut {
+  .summary .mut {
     font-size: 14px;
   }
   .cause {

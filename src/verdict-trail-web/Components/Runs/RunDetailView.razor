@@ -1,9 +1,5 @@
 <div class="space">
   <a class="btn back" href="/">← All runs</a>
-  @if (State is ViewState<RunDetail?>.Ready { Value.Summary.Key: var comparable })
-  {
-    <a class="btn compare-runs" href="@($"/runs/{comparable}/compare")">Compare</a>
-  }
   <button class="btn icon" @onclick="OnRefresh">@(State is ViewState<RunDetail?>.Failed ? "Retry" : "↻ Refresh")</button>
 </div>
 @switch (State)
@@ -27,7 +23,10 @@
         <h1 @ref="title" tabindex="-1">@run.RunId</h1>
         <RunStatus Decision="run.Current" />
       </div>
-      <span class="mut">@(run.Variant ?? "Unknown") variant · @run.Source</span>
+      <div class="flex wrap">
+        <span class="mut">@(run.Variant ?? "Unknown") variant · @run.Source</span>
+        <a class="btn" href="@($"/runs/{run.Key}/compare")">Compare</a>
+      </div>
     </div>
     <div class="meta flex wrap">
       <span>@run.CreatedAtUtc.UtcDateTime.ToString("yyyy-MM-dd HH:mm") UTC</span>
