@@ -48,7 +48,7 @@ public class HostBindingTests
     }
 
     // ListenLocalhost refuses port 0, so ask the system for a port that is free right now.
-    static int FreePort()
+    internal static int FreePort()
     {
         using var probe = new System.Net.Sockets.TcpListener(IPAddress.Loopback, 0);
         probe.Start();
