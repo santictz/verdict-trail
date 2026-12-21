@@ -3,8 +3,7 @@
 **Status.** Accepted, 2026-12-20. Second dashboard slice, still read only.
 Covers [walkthrough steps 3 and 4](../../ROADMAP.md#m3-blazor-review). Extends the
 [run review contract](run-review.md): its rules on snapshots, paths, isolation and focus apply here.
-What is marked **Proposed A** is not implemented. It only adapts this screen to the shared
-[navigation contract](run-review.md#proposed-a--navigation-contract).
+The shared [navigation contract](run-review.md#navigation-contract) only moves Refresh and the Compare link.
 
 ## Routes
 
@@ -72,12 +71,11 @@ come first, then newest first.
 
 | Component | Parameters | Event |
 | --- | --- | --- |
-| `CompareChoiceView` | `ViewState<ComparisonChoices?> State` | `EventCallback OnRefresh` |
-| `CompareView` | `ViewState<RunComparison> State` | `EventCallback OnRefresh` |
+| `CompareChoiceView` | `ViewState<ComparisonChoices?> State` | None |
+| `CompareView` | `ViewState<RunComparison> State` | None |
 
-Both are presentational. `RunDetailView` gains one plain link, **Compare**, to `/runs/{key}/compare`.
-It follows the run title, which receives focus, so the next Tab reaches it. **Proposed A** puts it third, after
-Human decision and View criteria.
+Both are presentational. The pages connect Refresh, in the shared header. `RunDetailView` gains one plain link, **Compare**, to `/runs/{key}/compare`.
+It is the third stop after the run title, after Human decision and View criteria.
 
 ## States to cover
 
@@ -112,8 +110,8 @@ Refresh and Retry share one button and keep focus through loading and recovery.
 
 1. In a run, Tab reaches **Compare**. Enter opens the choices with focus on their heading.
 2. Each choice is one link and one stop. Enter opens the comparison with focus on its heading.
-3. Tab goes through All runs, Refresh, Swap, both run titles and then the criteria, in reading order.
-   **Proposed A** moves Refresh to the shared header, before the heading. The rest keeps its order.
+3. Refresh is in the shared header, before the heading. After it, Tab goes through All runs, Swap, both run
+   titles and then the criteria, in reading order.
 4. Each criterion links to the same criterion in each run, where it exists. The link names the side, such
    as "View AC-01 before".
 5. Back returns to the comparison with focus on a heading or control, never on the page body.
@@ -132,6 +130,6 @@ Tests cite these as `Comparison N`.
 6. Changing only a failure message leaves the criterion as `Same`.
 7. A changed report file gives `Unknown`, never `Same`, for the report.
 8. One comparison reads the tree once.
-9. bUnit covers every row in the states table, both events and the link targets.
+9. bUnit covers every row in the states table and the link targets.
 10. No value shows the repository root or the home folder.
 11. The keyboard steps above work in a browser at 360 and 1440 px.

@@ -4,9 +4,8 @@ First dashboard slice: open a recorded run, see why it is blocked and inspect AC
 Later slices: [comparison](comparison.md) and [human decisions](decisions.md). [Ownership](../../AGENTS.md) ·
 [Walkthrough steps 1 and 2](../../ROADMAP.md#m3-blazor-review)
 
-**Status.** Everything here is implemented except what is marked **Proposed A**: the
-[navigation contract](#proposed-a--navigation-contract) and checks 19–23. Santiago chose layout A on 2026-12-21.
-He approved its six open decisions the same day. Nothing in it is implemented yet, so the dashboard keeps the history rail.
+**Status.** Implemented. Santiago chose layout A and approved its six open decisions on 2026-12-21. The
+[navigation contract](#navigation-contract) and checks 19–23 describe it. Visual acceptance is still open.
 
 ## Routes
 
@@ -16,7 +15,7 @@ He approved its six open decisions the same day. Nothing in it is implemented ye
 | `/runs/{key}` | Run detail, no criterion selected |
 | `/runs/{key}?criterion=AC-01` | Run detail with that criterion open |
 | `…#criteria` | The same run and criterion, at the criteria list |
-| `…#human-decision` | **Proposed A.** The same run and criterion, at the human decision |
+| `…#human-decision` | The same run and criterion, at the human decision |
 
 `key` is the SHA-256 of the evidence file, in lowercase hex. A run ID is not enough: `demo` saves two
 files with the same one. The server looks the key up among the files it found, so a URL can never name
@@ -59,8 +58,6 @@ public sealed record RunSummary(
 
 public sealed record UnreadableRun(string Path, string Problem);
 
-public sealed record RunList(IReadOnlyList<RunSummary> Runs, IReadOnlyList<UnreadableRun> Unreadable);
-
 public sealed record CriterionText(string Title, string Given, string When, string Then);
 
 public sealed record CriterionView(
@@ -75,15 +72,9 @@ public sealed record RunDetail(
 
 ## Components
 
-| Component | Parameters | Event |
-| --- | --- | --- |
-| `RunListView` | `ViewState<RunList> State` | `EventCallback OnRefresh` |
-| `RunDetailView` | `ViewState<RunDetail?> State`, `string? SelectedCriterion` | `EventCallback OnRefresh` |
-
-These are the implemented parameters. [Proposed A](#components-and-state) changes them.
-
-Both are presentational and receive no services. Two routable pages, `RunsPage` and `RunPage`, load the
-state and render them. `Ready(null)` means that no run has that key. An unknown `SelectedCriterion`
+The [navigation contract](#components-and-state) lists the parameters and events of `RunListView` and `RunDetailView`.
+Both are presentational and receive no services. Two routable pages, `RunsPage` and `RunPage`, render
+`RunBrowser`, which loads the state. `Ready(null)` means that no run has that key. An unknown `SelectedCriterion`
 behaves as none.
 
 ## States to cover
@@ -170,9 +161,9 @@ Every status has text and an icon. Color only reinforces it.
     the selected criterion are the same before and after, and the list shows no stale error. Focus is
     never lost to the page body.
 
-### Proposed A
+### Navigation A
 
-Not implemented. Tests will cite the letter, such as `Run review 20c`.
+Tests cite the letter, such as `Run review 20c`.
 
 19. **Unreadable files and empty states**
     - a. With 13 unreadable files, one closed disclosure above the list says how many there are. Enter or Space
@@ -214,15 +205,12 @@ Not implemented. Tests will cite the letter, such as `Run review 20c`.
     - d. No criterion is selected on load, and loading never changes the URL.
     - e. Each screen has one Refresh or Retry. It keeps focus through loading, failure and recovery.
 
-## Proposed A · Navigation contract
+## Navigation contract
 
-Based on the [study](../../docs/design/run-navigation/README.md). Codex owns the final visual design, so pixel
-measurements are provisional. Santiago approved the choices marked **Nav 1–6**, listed in the
+Based on the [study](../../docs/design/run-navigation/README.md). Santiago approved the choices marked **Nav 1–6**, listed in the
 [handoff](../../docs/m3-handoff.md#decisions-approved-by-santiago-for-navigation-a).
 
 ### Components and state
-
-Signatures are proposals. None of these types exists yet.
 
 ```csharp
 namespace VerdictTrail.Web.Runs;
@@ -276,7 +264,7 @@ public enum RunAnchor { HumanDecision, Criteria }
   The source order is selected evidence, human decision, criteria, evidence files. Columns come from CSS only.
 - **Reused:** `RunSummary`, `RunDetail`, `RunSnapshot`, `RunReader` and its order, `ViewState`, `RunStatus` and
   its tones, `HumanReview` and `DecisionStore`.
-- **Removed when A ships:** the rail and its styles, `RunWorkspace.Runs` and `CurrentKey`, `RunScreen.Runs`,
+- **Removed with A:** the rail and its styles, `RunWorkspace.Runs` and `CurrentKey`, `RunScreen.Runs`,
   `RunStatus.Compact`, `RunDetailView.Describe` and `RunList`. The script in `App.razor` that restores focus after
   `#criteria` is replaced by one that covers both anchors.
 - **Reads.** One repository snapshot for each load, Refresh or Retry, and one for each submission, as today.
@@ -398,9 +386,7 @@ Known criteria only. An unknown one counts as no selection: the URL stays as typ
 
 Check each one in both themes at 360, 1024 and 1440 px, without horizontal scroll.
 
-### Planned tests
-
-None of these exists yet.
+### Tests
 
 | Check | Where |
 | --- | --- |
@@ -408,11 +394,7 @@ None of these exists yet.
 | 20 | Unit tests of the function that builds the page. bUnit on `RunBrowser` with a counting reader for 20f–20h |
 | 21 | Unit tests of labels, `RunListView` and `RunDetailView` in bUnit, and real `demo` files for 21b. Widths in a browser |
 | 22 | Unit tests of causes. The existing tone tests stay |
-| 23 | bUnit for focus requests and for the anchor. Back, Forward, chained jumps and reload in a real browser, because bUnit has no history |
-
-These existing tests describe the rail, the old parameters or the position of Refresh, and change in the same PR:
-`RunViewTests`, `LoadFailureTests`, `ComparePageTests`, `CompareViewTests` and `scripts/verdict-trail-visual.js`.
-`DecisionPageTests` and `DecisionPanelTests` find the panel by the ID of its heading.
+| 23 | bUnit for focus requests and for the anchor. Back, Forward, chained jumps and reload in a real browser, because bUnit has no history: `scripts/verdict-trail-navigation.js` over the list that `scripts/navigation-cases.py` creates |
 
 ## Delivery
 
@@ -430,7 +412,6 @@ PR A creates the `.razor` files. From its merge on they belong to Codex.
 - Check 1 includes chained links, links in parent directories and loops. Reject an
   escaping hop before following it, including during discovery and tree hashing.
 - Checks 2–8 use the same captured tree for the list and the selected detail.
-  The implemented history rail uses the same list. **Proposed A** removes the rail.
   Keep distinct mappings identifiable.
 - Checks 9–11 cover encoded excerpts, component states, retry and local host
   filtering. Preserve the selected criterion across refresh. The dashboard never
@@ -440,8 +421,8 @@ PR A creates the `.razor` files. From its merge on they belong to Codex.
 
 Run rows show an explicit “Open run” action and criterion links identify their
 destination before hover. Keep the entire row as one keyboard stop. Point back
-to the list with “All runs”. Criteria use persistent visual cues, and so do the
-history entries until **Proposed A** removes them. It leaves one “All runs” link, above the run title. A verdict badge is informational. Refresh, retry and theme controls use
+to the list with one “All runs” link, above the run title. Criteria use persistent
+visual cues. A verdict badge is informational. Refresh, retry and theme controls use
 button styling and stay distinguishable from status text in either theme.
 
 On narrow screens, View criteria jumps to the current run's criteria section.
@@ -466,4 +447,4 @@ reach a criterion link without returning to the list.
   imported. Stale evidence alone remains a warning.
 - After View criteria and Tab, Back returns focus to the visible jump link.
   Back from a criterion to the unselected run focuses the run title.
-  **Proposed A** extends both rules in [URL and focus](#url-and-focus).
+  [URL and focus](#url-and-focus) extends both rules.

@@ -4,18 +4,19 @@ Santiago selected **A · Header** for M3. The run list is the only history.
 A shared navy header holds Switchback, local context, Refresh or Retry and
 the theme control. Light is the default. Dark mode keeps the same hierarchy.
 
-**Proposed A** describes the next implementation. The current Blazor viewer
-still uses a history rail. These synthetic captures show the
-[prototype](docs/design/run-navigation/index.html) with layout A selected.
+These captures show the Blazor viewer with synthetic evidence. Final visual
+acceptance is pending.
 
-![Run summary with criteria beside Human decision at 1440 px](docs/design/run-navigation/captures/run.png)
+![Run summary with criteria beside Human decision at 1440 px](docs/design/run-navigation/implementation/run.png)
 
-[Run list · 1440 px](docs/design/run-navigation/captures/list.png) ·
-[Selected criterion · dark · 1024 px](docs/design/run-navigation/captures/selected.png) ·
-[Run summary · 360 px](docs/design/run-navigation/captures/mobile.png)
+[Run list · 1440 px](docs/design/run-navigation/implementation/list.png) ·
+[Selected criterion · dark · 1024 px](docs/design/run-navigation/implementation/selected.png) ·
+[Run summary · 360 px](docs/design/run-navigation/implementation/mobile.png) ·
+[Comparison · 1440 px](docs/design/run-navigation/implementation/compare.png)
 
-Use the captures for hierarchy and placement. Sizes and spacing are provisional.
-The [run review contract](specs/dashboard/run-review.md#proposed-a--navigation-contract)
+The [prototype](docs/design/run-navigation/index.html) and its
+[captures](docs/design/run-navigation/captures) set the hierarchy and placement.
+The [run review contract](specs/dashboard/run-review.md#navigation-contract)
 governs data, states, routes and behavior. In particular, use the recorded variant
 verbatim instead of the study's “Faulty” and “Corrected” labels. Use the contract's
 cause order. [Comparison](specs/dashboard/comparison.md) keeps run IDs.

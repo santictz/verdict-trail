@@ -62,8 +62,8 @@ After running the demo, start the dashboard from the checkout.
 dotnet run --project src/verdict-trail-web
 ```
 
-Open [the run list](http://127.0.0.1:5188/), choose **Open run** and select
-**View criterion** for AC-01. Two evidence files can share a run ID and show
+Open [the run list](http://127.0.0.1:5188/). Filter it by verdict, reason or text, choose **Open run**
+and select **View criterion** for AC-01. Two evidence files can share a run ID and show
 different decisions. Use the mapping path to tell them apart.
 
 To see what changed between two runs, open one and choose **Compare**, then pick the other.

@@ -4,8 +4,9 @@
 
 ## Current state
 
-As of 2026-12-21, main at `5e80a91`. The six steps of M3 are merged. PR #36 specifies
-[navigation A](#run-navigation-a), which is not implemented.
+As of 2026-12-21, main at `7d031f1`. The six steps of M3 are merged and PR #36 specifies navigation A.
+[Navigation A](#run-navigation-a) is implemented in three stacked branches that wait for independent review.
+M3 stays open.
 
 | Step | Pull requests |
 | --- | --- |
@@ -24,20 +25,16 @@ in Chromium and WebKit. The last recorded `bash scripts/check.sh`, in PR #34, pa
 
 | Owner | Work |
 | --- | --- |
-| Santiago | Give the go-ahead to implement [navigation A](#run-navigation-a). After it ships, decide whether M3 is complete. The [roadmap](../ROADMAP.md) still says "In progress" |
-| Claude Code | After the go-ahead, the contract commit of navigation A. After M3 closes, the [M4 verification plan](m4-verification.md) |
-| Codex | From that commit, the visual work of navigation A. It is the pass Santiago asked for to make the data easier to read, and it replaces the sidebar |
+| Codex | Independent review of navigation A, visual and functional, from the [review handoff](#review-handoff) |
+| Santiago | Final visual acceptance and merge, in order. Then decide whether M3 is complete. The [roadmap](../ROADMAP.md) still says "In progress" |
+| Claude Code | Fixes that the review asks for. After M3 closes, the [M4 verification plan](m4-verification.md) |
 
 ## Run navigation A
 
-Santiago selected **A · Header** on `35e03bf` (main after PR #33, step 6 complete). Visual refinements and final visual
-acceptance remain open. [DESIGN.md](../DESIGN.md) now shows A. The current viewer still uses the rail.
-
-**Next owner · Santiago**, to give the go-ahead for the implementation. He approved the six decisions below on
-2026-12-21. The [brief](design/run-navigation/claude-code.md) is done as documentation only: no code, test, style or
-prototype changed. See the [study](design/run-navigation/README.md) and its
-[local prototype](design/run-navigation/index.html). B is retained for reference. The study uses synthetic data.
-Its measurements do not describe the integrated dashboard.
+Santiago selected **A · Header** and approved the six decisions below on 2026-12-21. The behavior is in
+[Run review](../specs/dashboard/run-review.md#navigation-contract), [Human decisions](../specs/dashboard/decisions.md#on-the-run-page)
+and [Comparison](../specs/dashboard/comparison.md#keyboard). [DESIGN.md](../DESIGN.md) has the visual rules. The
+[study](design/run-navigation/README.md) keeps the alternatives and the prototype.
 
 ### Ownership exception
 
@@ -50,30 +47,6 @@ requests independently. The usual ownership applies again after navigation A.
 | 1 | `claude/m3-nav-a-contracts` | Types, synthetic examples, labels, causes, filters and pages. No screen changes |
 | 2 | `claude/m3-nav-a-screens` | Shared header, run list, run detail and comparison screens |
 | 3 | `claude/m3-nav-a-behavior` | Focus, history, late results, regression checks and the review handoff |
-
-### Selected direction
-
-- One header, no history rail. Search runs in the list. Keep a single All runs return
-  from detail. Restore list state and focus by evidence key.
-- Collapse unreadable files into one counted disclosure. Make each run a single link
-  with a readable name, ID, mapping, current verdict and primary cause when blocked.
-- Show the tool verdict and direct access to Human decision early. Use the unselected
-  space for criteria and the decision. Preserve selected evidence, comparison and keyboard access.
-  Keep tool readiness, human decisions and independent review separate.
-
-### Proposed contract
-
-Base `6185297` (PR #34). Branch `claude/m3-run-navigation-contract`. The contract was written on `35e03bf`. The commit
-between them only changes `DecisionPageTests.cs`.
-
-| Document | Change |
-| --- | --- |
-| [Run review](../specs/dashboard/run-review.md#proposed-a--navigation-contract) | Checks 19–23, components and state, list, labels, causes, URL and focus, synthetic cases and planned tests |
-| [Human decisions](../specs/dashboard/decisions.md#on-the-run-page) | Panel position, draft and late result rules, heading focus and check 18 |
-| [Comparison](../specs/dashboard/comparison.md#keyboard) | Only the position of Refresh and of the Compare link. The rest is unchanged |
-
-New text is marked **Proposed A**. Checks 1–18, Decisions 1–17 and Comparison 1–11 keep their numbers and wording.
-ADR-006, the recheck before approving, the insert-only history and "Independent review: none recorded" do not change.
 
 ### Decisions approved by Santiago for navigation A
 
@@ -88,33 +61,67 @@ All six approved as recommended on 2026-12-21. The specs mark each affected rule
 | Nav 5 | What happens to an unsent reason when leaving the run, also to compare? | It is lost without a warning, as today | Keep it for the visit, by evidence key |
 | Nav 6 | Do the comparison screens use the new titles? | Not in this change. They keep run IDs, so a run has another name there | Use the same titles, with a change to the comparison contract |
 
-### For Codex, after the go-ahead
+### Review handoff
 
-- Treat the [synthetic captures](../DESIGN.md) as layout references. Exact sizes and spacing remain provisional.
-- The source order in a run is selected evidence, human decision, criteria, evidence files. Place columns with CSS only.
-  Moving the `Decisions` slot in the markup creates a new panel and loses the draft.
-- Titles can be as long as `demo-fault:inclusive-end · 14:32:09 · links`. Check them at 360 px.
-- The panel heading takes the ID `human-decision` and `tabindex="-1"`. Keep a gap between "Decision saved." and the
-  alert below it.
+Merge in this order. Each branch starts at the end of the one before, and each one passes `bash scripts/check.sh`.
 
-### Order of work, after the go-ahead
+| | Branch | Base | Head | What changes |
+| --- | --- | --- | --- | --- |
+| 1 | `claude/m3-nav-a-contracts` | `7d031f1` (main) | `bd23bf4` | Pure functions for labels, causes, filters and pages, with the 69-run example. No screen changes |
+| 2 | `claude/m3-nav-a-screens` | `bd23bf4` | `7f14856` | Shared header, list, detail, panel and comparison screens, all styles, no rail. Its specs and DESIGN.md are updated in 3 |
+| 3 | `claude/m3-nav-a-behavior` | `7f14856` | Last code commit `9454121`, then documentation | Return to the row, sections, history, late results, browser scripts, specs and this handoff |
 
-1. Claude Code: types, synthetic examples and minimal markup in one contract commit.
-2. Codex: markup, styles and presentation from that commit. In parallel, Claude Code: list state, labels, causes,
-   anchors and tests, starting with `(red)` commits.
-3. Claude Code integrates. Codex checks both themes at 360, 1024 and 1440 px. Santiago accepts and merges, before M4.
+| Check | Tests |
+| --- | --- |
+| Run review 19 | `RunListViewTests`, `RunBrowserTests.RefreshAndRetryKeepTheFilters`. Enter and Space in the browser scripts |
+| Run review 20 | `RunListingTests`, `RunListViewTests`, `RunBrowserTests` |
+| Run review 21 | `RunLabelsTests` (21b with real `demo` files), `RunListViewTests`, `RunBrowserTests.TheListAndTheDetailGiveARunTheSameTitle` |
+| Run review 22 | `RunCausesTests`, `RunListingTests`, `RunViewTests` |
+| Run review 23 | `RunBrowserTests`, `RunListViewTests`, `RunViewTests`, `LoadFailureTests`, `ComparePageTests`, and `scripts/verdict-trail-navigation.js` for the history |
+| Decisions 18 | `DecisionPageTests` with real files and a real database. 18a in `scripts/verdict-trail-navigation.js` |
+| Comparison | `ComparePageTests`, `CompareViewTests`, `RunComparerTests` |
 
-### Checks on this documentation
+**Try it.** Use a disposable clone of the last branch, so that decisions and edits stay out of your checkout:
 
-On 2026-12-21: `git diff --check` is clean. A script resolved the relative links and anchors in the three specs, this
-handoff, the study and the brief. The contract was compared by reading with the current components, reader, decision
-policy and evidence checker.
+```bash
+dotnet run --project src/verdict-trail-cli -- demo
+dotnet run --project src/verdict-trail-cli -- evaluate --criteria specs/reservations/criteria.json --links specs/reservations/links.json --trx fixtures/trx/correct.trx
+dotnet run --project src/verdict-trail-web
+```
 
-Codex captured the synthetic prototype in Chrome at 1440 px (list and run), 1024 px (dark selected criterion)
-and 360 px (run). Each document fit its viewport width.
+For 69 runs and 13 unreadable files, run `python3 scripts/navigation-cases.py <clone>` from another checkout after the
+first two commands. The headers of `scripts/verdict-trail-visual.js` and `scripts/verdict-trail-navigation.js` say how
+to run the browser checks. Captures of the implementation are in [design](design/run-navigation/implementation).
 
-**Not run for this PR:** `scripts/check.sh`, `scripts/check-dashboard.sh`, Blazor or a screen reader.
-The signatures were not compiled. Focus after Back and chained jumps is a requirement, not something tested in Blazor.
+**Checked on 2026-12-21, on macOS**
+
+- `bash scripts/check.sh` in a clean clone of each branch. At `9454121`, 445 tests passed and 3 of 3 demo scenarios
+  matched. `bash scripts/check-dashboard.sh` passed.
+- The navigation script, keyboard only, in Chromium and WebKit at 360, 1024 and 1440 px. The visual script in both at
+  its three widths.
+- In Chromium, both themes and three widths: no horizontal scroll, text at 4.5:1 or better, icons, field borders and
+  the focus ring at 3:1 or better. The placeholder failed in the dark theme and was fixed.
+- In Chromium: approve, reject, a stale approval, leaving while saving, a Git failure and Retry, a damaged history, a
+  save that could not be checked, no runs, only unreadable files and two identical-looking files.
+- Deliberate faults in the new code make at least one test fail. One survived because the line was redundant, so the
+  line was removed.
+
+**Differences from the prototype, on purpose**
+
+- Titles use the recorded variant, and causes use the order of the contract. Both are approved decisions.
+- The blocking codes also appear inside the decision panel, because they describe the disabled Approve button.
+- Compare is not repeated beside a selected criterion. DESIGN.md asks only for the section jumps.
+- The observed value has the tone of its result, and icons are SVG.
+- With a criterion open on a phone, the order is evidence, decision, criteria and files, as the contract says.
+- A heading that takes focus shows a short bar in the gutter instead of a frame.
+
+**Limits**
+
+- `scrollRestoration` is manual. The focused element decides the scroll after Back, not the browser.
+- The script handles steps inside one path and query before Blazor. Blazor's own history index is not updated there. It
+  matters only for `NavigationLock` and location-changing handlers, which the dashboard does not use.
+- A save that arrives while the first load of the new visit is running starts one more check.
+- **Not checked:** Safari itself, Firefox, a screen reader, a real phone and forced colors.
 
 ## Open
 

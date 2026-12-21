@@ -3,8 +3,7 @@
 **Status.** Accepted, 2026-12-20. Third dashboard slice and the first that writes, within the limits of
 [ADR-006](../../docs/decisions.md#adr-006--let-the-dashboard-record-human-decisions-and-nothing-else).
 Covers [walkthrough step 5](../../ROADMAP.md#m3-blazor-review).
-Implemented, except what is marked **Proposed A**, which ships with the
-[navigation contract](run-review.md#proposed-a--navigation-contract).
+Implemented, with the panel placed by the [navigation contract](run-review.md#navigation-contract).
 
 ## Rules
 
@@ -109,15 +108,13 @@ key: the page uses the one it loaded. There is no HTTP endpoint for decisions.
 
 ## On the run page
 
-**Implemented.** The panel follows the evidence and the criteria, across both columns.
-
-**Proposed A.** The panel sits beside the review on wide screens. On phones it comes before the criteria, and after
+The panel sits beside the review on wide screens. On phones it comes before the criteria, and after
 the selected evidence when there is a criterion. A **Human decision** link after the run title, and another beside a
 selected criterion, lead to it. It stays at
 [one place in the component tree](run-review.md#components-and-state), so choosing a criterion, jumping or loading
 again never creates another panel. Its parameters do not change.
 
-In both, only the panel says that approval is pending, and only for a ready run with no decisions.
+Only the panel says that approval is pending, and only for a ready run with no decisions.
 
 | Moment | The page |
 | --- | --- |
@@ -129,7 +126,7 @@ In both, only the panel says that approval is pending, and only for a ready run 
 
 The history is read once per check, not on every render.
 
-**Proposed A** adds these rows.
+Between visits and inside a run:
 
 | Moment | The page |
 | --- | --- |
@@ -177,7 +174,7 @@ Opening a run leaves focus to the run view. Re-rendering a result without a new 
    Unavailable history has no form and announces the problem without taking initial focus. If it becomes unavailable
    right after saving, focus "Decision saved." once, because the status that had focus is gone.
 5. Results are announced through a live region.
-6. **Proposed A.** The "Human decision" heading has the ID `human-decision` and takes focus only from a link or the URL.
+6. The "Human decision" heading has the ID `human-decision` and takes focus only from a link or the URL.
    It is outside the Tab order. The next Tab reaches the reason, or leaves the panel when the history is unavailable.
 
 ## Acceptance checks
@@ -207,7 +204,7 @@ Tests cite these as `Decisions N`.
 16. The whole walkthrough, steps 1 to 5, works in a browser with only the keyboard.
 17. Every row in "On the run page" has a test with real evidence files and a real database.
 
-**Proposed A.** Not implemented. Tests will cite the letter, such as `Decisions 18b`.
+Tests cite the letter, such as `Decisions 18b`.
 
 18. Navigation inside and between runs:
     - a. The Human decision link focuses the panel's heading, with and without a criterion. The next Tab reaches the
@@ -222,5 +219,5 @@ Tests cite these as `Decisions N`.
       between them.
     - g. Choosing a criterion or jumping takes no snapshot and does not read the history.
 
-    Planned tests: b to g in `DecisionPageTests` with real files and a real database. Back in a and b, and the gap
-    in f, in a browser.
+    Tests: b to g in `DecisionPageTests` with real files and a real database. Back in a and b, and the gap in f,
+    in a browser.
