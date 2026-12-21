@@ -1,7 +1,7 @@
 # Architecture decision records
 
-These records describe decisions implemented since M2. Each example points to the code and
-tests that define the behavior.
+Accepted records describe decisions implemented since M2 and point to the code and tests that define
+the behavior. A `Proposed` record waits for Santiago's approval. Nothing may be implemented from it yet.
 
 ## ADR-001 · Keep verdicts independent of the test runner
 
@@ -100,3 +100,61 @@ about the same evidence. Referencing the CLI would put suite execution within th
 
 [Evidence checker](../src/verdict-trail-workspace/EvidenceChecker.cs) ·
 [Boundary tests](../tests/verdict-trail-cli-tests/ArchitectureTests.cs)
+
+## ADR-005 · Refuse a nested checkout instead of hashing it
+
+**Status** — Proposed, 2026-12-20
+
+**Context.** Git lists a worktree or clone inside the tree as one folder, without its files. `check`
+stops there and names it. The hash contract never said what that folder should contribute.
+Its content can matter: the SDK compiles any `.cs` file below a project folder, including
+those of a nested repository.
+
+**Decision.** Keep refusing. A nested checkout contributes nothing, because no hash is produced
+while one is in the tree. The way out is to move it or list it in `.gitignore`. That file is hashed,
+so leaving the folder out is a visible change that makes earlier evidence stale.
+
+| Alternative | Result in a disposable repository |
+| --- | --- |
+| Leave it out, as Git does | A type from the nested checkout was compiled into the outer assembly. Editing it would never make evidence stale |
+| Hash its `HEAD` and status | Two different edits to one file gave the same value. Committing the same bytes changed it, which contradicts ADR-003 |
+| Hash its files | Needs Git queries inside it, under its own configuration. Its `core.fsmonitor` program ran during `ls-files`; the three queries at the root did not start it |
+
+**Trade-off.** A harmless worktree blocks `check` until someone moves or ignores it. Once ignored,
+its edits are invisible, like those of any ignored file. An entry in `.git/info/exclude` or in a global
+ignore file has the same effect and leaves no trace in the hash. Hash values do not change, so
+existing evidence stays valid and `schemaVersion` stays at 2.
+
+[Snapshot](../src/verdict-trail-workspace/CodeState.cs) ·
+[Nested checkout tests](../tests/verdict-trail-cli-tests/CodeStateTests.cs) ·
+[Run review 16](../specs/dashboard/run-review.md#acceptance-checks)
+
+## ADR-006 · Let the dashboard record human decisions, and nothing else
+
+**Status** — Proposed, 2026-12-20. Extends ADR-004 once accepted
+
+**Context.** ADR-004 gives the dashboard a check and no control over processes. The first slice is read
+only. Step 5 of the M3 walkthrough needs a person to approve a run and later see why that approval
+stopped applying. Santiago already chose the storage: an insert-only SQLite table, through Dapper, in
+`artifacts/decisions.db`.
+
+**Decision.** Allow one write: inserting a row in that database. Everything else in ADR-004 stands.
+The dashboard starts no suite, runs only the three fixed Git queries and never writes evidence,
+mappings or code.
+
+- The store lives in `VerdictTrail.Web`. Core stays pure and Workspace keeps its dependencies.
+- A row belongs to one evidence file, by SHA-256. It never carries over to another file, even for the same code.
+- Whether an approval applies is worked out on each load from the current check. It is never stored.
+  When the code changes, the row stays and the screen says why it no longer applies.
+- An approval is checked against a fresh snapshot before it is inserted. A human decision never
+  changes the tool's own decision or its reasons.
+- Before the first write ships, `/_blazor` must refuse a foreign `Origin`. Today it accepts one:
+  the WebSocket handshake returns 101. Host filtering does not cover this case.
+
+**Trade-off.** The dashboard stops being read only, so a defect in it can now leave a false record.
+Keeping decisions in the CLI would avoid that, but the reviewer would leave the evidence to type a hash.
+Triggers stop updates and deletes made through SQL. They do not stop someone who can edit the
+file, and deleting `artifacts/` deletes the history. Rows are unsigned and the dashboard has no login,
+so a row proves that someone on this computer decided, not who.
+
+[Decision contract](../specs/dashboard/decisions.md)
