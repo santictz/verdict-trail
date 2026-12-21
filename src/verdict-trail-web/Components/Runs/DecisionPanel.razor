@@ -99,7 +99,7 @@
                   {
                     <strong>@Icon(approved ? Check : Cross) @decision.Outcome</strong>
                   }
-                  <time>@decision.DecidedAtUtc.UtcDateTime.ToString("yyyy-MM-dd HH:mm", System.Globalization.CultureInfo.InvariantCulture) UTC</time>
+                  <time datetime="@decision.DecidedAtUtc.UtcDateTime.ToString("O")">@decision.DecidedAtUtc.UtcDateTime.ToString("yyyy-MM-dd HH:mm", System.Globalization.CultureInfo.InvariantCulture) UTC</time>
                 </div>
                 @if (decision.Standing == DecisionStanding.Superseded)
                 {
@@ -140,7 +140,15 @@
 
     protected override void OnParametersSet()
     {
-        if (Submit != previous)
+        // Records compare lists by reference, but a refresh may rebuild the same result.
+        var sameResult = (previous, Submit) switch
+        {
+            (SubmitState.Saved before, SubmitState.Saved after) => before.Decision.Id == after.Decision.Id,
+            (SubmitState.NoLongerReady before, SubmitState.NoLongerReady after) =>
+                before.Reasons.SequenceEqual(after.Reasons),
+            _ => previous == Submit
+        };
+        if (!sameResult)
         {
             focusPending = previous is not null && Submit is not SubmitState.Idle;
             previous = Submit;
