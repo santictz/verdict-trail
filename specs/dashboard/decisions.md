@@ -129,14 +129,16 @@ Messages never show an absolute path, SQL or an exception's own text. A reason i
 
 ## Keyboard
 
-Proposed here. Codex confirms it in the rendered page.
+Opening a run leaves focus to the run view. Rendering the same result again never moves focus.
 
-1. Tab order in the panel is reason, Approve, Reject, then history. The reason has a visible label.
+1. Tab order in the panel is reason, Approve, Reject, then the history heading if present. The reason has a visible label.
 2. Enter in the reason adds a line. Only a button submits.
 3. When approving is not possible the button stays reachable, marked `aria-disabled` and described by the
    blocking reasons. Activating it does nothing, and the server would refuse it too.
-4. After saving, focus moves to the new decision. After any problem it moves to the message, and the next Tab
-   reaches the reason.
+4. When both buttons become disabled, focus the saving status. The reason remains editable.
+   After saving, wait for the row with the saved ID, then focus it once, even if history arrived later.
+   On a submission problem focus the message once. The next Tab reaches the reason.
+   Unavailable history has no form and announces the problem without taking initial focus.
 5. Results are announced through a live region.
 
 ## Acceptance checks
