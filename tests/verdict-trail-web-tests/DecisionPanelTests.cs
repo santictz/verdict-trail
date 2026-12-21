@@ -111,6 +111,7 @@ public class DecisionPanelTests : BunitContext
     {
         var view = Show(DecisionExamples.Ready);
         view.Find("textarea").Input("My reason");
+        view.Find("button.approve").Click();
         view.Render(p => p.Add(v => v.Submit, problem));
         Assert.Contains(expected, view.Find("[role=alert]").TextContent);
         if (problem is not SubmitState.ReasonRejected)
@@ -119,6 +120,39 @@ public class DecisionPanelTests : BunitContext
 
         view.Render(p => p.Add(v => v.Submit, new SubmitState.Saved(DecisionExamples.Approval)));
         Assert.Contains("Decision saved", view.Find("[role=status]").TextContent);
+        Assert.Equal("", view.Find("textarea").GetAttribute("value"));
+    }
+
+    [Fact]
+    public void ASaveKeepsWhatWasTypedAfterSubmitting()
+    {
+        var view = Show(DecisionExamples.Ready);
+        view.Find("textarea").Input("Submitted");
+        view.Find("button.approve").Click();
+        view.Render(p => p.Add(v => v.Submit, new SubmitState.Saving()));
+        view.Find("textarea").Input("Next draft");
+        view.Render(p => p.Add(v => v.Submit, new SubmitState.Saved(DecisionExamples.Approval)));
+        Assert.Equal("Next draft", view.Find("textarea").GetAttribute("value"));
+    }
+
+    [Fact]
+    public void RenderingTheSameSavedDecisionAgainKeepsTheNextDraft()
+    {
+        var view = Show(DecisionExamples.Ready);
+        view.Find("textarea").Input("Submitted");
+        view.Find("button.approve").Click();
+        view.Render(p => p.Add(v => v.Submit, new SubmitState.Saved(DecisionExamples.Approval)));
+        Assert.Equal("", view.Find("textarea").GetAttribute("value"));
+
+        // Also right after submitting the next one, while the page still holds the previous result.
+        view.Find("textarea").Input("Next draft");
+        view.Render(p => p.Add(v => v.Submit, new SubmitState.Saved(DecisionExamples.Approval)));
+        Assert.Equal("Next draft", view.Find("textarea").GetAttribute("value"));
+        view.Find("button.reject").Click();
+        view.Render(p => p.Add(v => v.Submit, new SubmitState.Saved(DecisionExamples.Approval)));
+        Assert.Equal("Next draft", view.Find("textarea").GetAttribute("value"));
+
+        view.Render(p => p.Add(v => v.Submit, new SubmitState.Saved(DecisionExamples.Rejection)));
         Assert.Equal("", view.Find("textarea").GetAttribute("value"));
     }
 

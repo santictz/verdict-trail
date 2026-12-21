@@ -120,6 +120,9 @@ key: the page uses the one it loaded. There is no HTTP endpoint for decisions.
 | History unavailable | A damaged, locked or newer database | The run as usual, the problem in the panel and no buttons |
 | Save failed | A database that cannot be written | That nothing was saved, and the text kept |
 
+The reason stays editable while saving. A save clears the field once, and only if it still holds the text that was
+submitted. Anything typed since then is kept, also when the same saved decision is rendered again.
+
 Messages never show an absolute path, SQL or an exception's own text. A reason is shown as plain text.
 
 ## Keyboard
