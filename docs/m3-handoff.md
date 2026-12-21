@@ -4,7 +4,8 @@
 
 ## Current state
 
-As of 2026-12-21, main at `6185297`. The six steps of M3 are merged. No M3 branch is waiting for review.
+As of 2026-12-21, main at `5e80a91`. The six steps of M3 are merged. PR #36 specifies
+[navigation A](#run-navigation-a), which is not implemented.
 
 | Step | Pull requests |
 | --- | --- |
@@ -23,9 +24,85 @@ in Chromium and WebKit. The last recorded `bash scripts/check.sh`, in PR #34, pa
 
 | Owner | Work |
 | --- | --- |
-| Santiago | Decide whether M3 is complete. The [roadmap](../ROADMAP.md) still says "In progress" |
-| Codex | Before the MVP, a separate pass to make the data and the sidebar easier to read, as Santiago asked |
-| Claude Code | After M3 closes, the [M4 verification plan](m4-verification.md) |
+| Santiago | Give the go-ahead to implement [navigation A](#run-navigation-a). After it ships, decide whether M3 is complete. The [roadmap](../ROADMAP.md) still says "In progress" |
+| Claude Code | After the go-ahead, the contract commit of navigation A. After M3 closes, the [M4 verification plan](m4-verification.md) |
+| Codex | From that commit, the visual work of navigation A. It is the pass Santiago asked for to make the data easier to read, and it replaces the sidebar |
+
+## Run navigation A
+
+Santiago selected **A · Header** on `35e03bf` (main after PR #33, step 6 complete). Visual refinements and final visual
+acceptance remain open. [DESIGN.md](../DESIGN.md) now shows A. The current viewer still uses the rail.
+
+**Next owner · Santiago**, to give the go-ahead for the implementation. He approved the six decisions below on
+2026-12-21. The [brief](design/run-navigation/claude-code.md) is done as documentation only: no code, test, style or
+prototype changed. See the [study](design/run-navigation/README.md) and its
+[local prototype](design/run-navigation/index.html). B is retained for reference. The study uses synthetic data.
+Its measurements do not describe the integrated dashboard.
+
+### Selected direction
+
+- One header, no history rail. Search runs in the list. Keep a single All runs return
+  from detail. Restore list state and focus by evidence key.
+- Collapse unreadable files into one counted disclosure. Make each run a single link
+  with a readable name, ID, mapping, current verdict and primary cause when blocked.
+- Show the tool verdict and direct access to Human decision early. Use the unselected
+  space for criteria and the decision. Preserve selected evidence, comparison and keyboard access.
+  Keep tool readiness, human decisions and independent review separate.
+
+### Proposed contract
+
+Base `6185297` (PR #34). Branch `claude/m3-run-navigation-contract`. The contract was written on `35e03bf`. The commit
+between them only changes `DecisionPageTests.cs`.
+
+| Document | Change |
+| --- | --- |
+| [Run review](../specs/dashboard/run-review.md#proposed-a--navigation-contract) | Checks 19–23, components and state, list, labels, causes, URL and focus, synthetic cases and planned tests |
+| [Human decisions](../specs/dashboard/decisions.md#on-the-run-page) | Panel position, draft and late result rules, heading focus and check 18 |
+| [Comparison](../specs/dashboard/comparison.md#keyboard) | Only the position of Refresh and of the Compare link. The rest is unchanged |
+
+New text is marked **Proposed A**. Checks 1–18, Decisions 1–17 and Comparison 1–11 keep their numbers and wording.
+ADR-006, the recheck before approving, the insert-only history and "Independent review: none recorded" do not change.
+
+### Decisions approved by Santiago for navigation A
+
+All six approved as recommended on 2026-12-21. The specs mark each affected rule with its number.
+
+| | Question | Approved | Not chosen |
+| --- | --- | --- | --- |
+| Nav 1 | What names a run? Real evidence says `production` and `demo-fault:inclusive-end`. The study shows "Corrected" and "Faulty", which no file contains | The recorded variant, verbatim | Friendly names. They need a rule for each variant and tie the viewer to the demo |
+| Nav 2 | Which cause goes first? | The study's order, with timeout and no tests before unverified criteria, because they cause them | The study's order as it is |
+| Nav 3 | Where is Refresh? | In the shared header on all four screens, as in prototype A. It also moves in the comparison | In each screen, as today. The header then differs from A |
+| Nav 4 | List defaults | 12 per page. Filters last for the visit and are not in the URL. Verdict counts ignore the other filters | Filters in the URL survive a reload, but a search can contain a path |
+| Nav 5 | What happens to an unsent reason when leaving the run, also to compare? | It is lost without a warning, as today | Keep it for the visit, by evidence key |
+| Nav 6 | Do the comparison screens use the new titles? | Not in this change. They keep run IDs, so a run has another name there | Use the same titles, with a change to the comparison contract |
+
+### For Codex, after the go-ahead
+
+- Treat the [synthetic captures](../DESIGN.md) as layout references. Exact sizes and spacing remain provisional.
+- The source order in a run is selected evidence, human decision, criteria, evidence files. Place columns with CSS only.
+  Moving the `Decisions` slot in the markup creates a new panel and loses the draft.
+- Titles can be as long as `demo-fault:inclusive-end · 14:32:09 · links`. Check them at 360 px.
+- The panel heading takes the ID `human-decision` and `tabindex="-1"`. Keep a gap between "Decision saved." and the
+  alert below it.
+
+### Order of work, after the go-ahead
+
+1. Claude Code: types, synthetic examples and minimal markup in one contract commit.
+2. Codex: markup, styles and presentation from that commit. In parallel, Claude Code: list state, labels, causes,
+   anchors and tests, starting with `(red)` commits.
+3. Claude Code integrates. Codex checks both themes at 360, 1024 and 1440 px. Santiago accepts and merges, before M4.
+
+### Checks on this documentation
+
+On 2026-12-21: `git diff --check` is clean. A script resolved the relative links and anchors in the three specs, this
+handoff, the study and the brief. The contract was compared by reading with the current components, reader, decision
+policy and evidence checker.
+
+Codex captured the synthetic prototype in Chrome at 1440 px (list and run), 1024 px (dark selected criterion)
+and 360 px (run). Each document fit its viewport width.
+
+**Not run for this PR:** `scripts/check.sh`, `scripts/check-dashboard.sh`, Blazor or a screen reader.
+The signatures were not compiled. Focus after Back and chained jumps is a requirement, not something tested in Blazor.
 
 ## Open
 

@@ -4,6 +4,10 @@ First dashboard slice: open a recorded run, see why it is blocked and inspect AC
 Later slices: [comparison](comparison.md) and [human decisions](decisions.md). [Ownership](../../AGENTS.md) ·
 [Walkthrough steps 1 and 2](../../ROADMAP.md#m3-blazor-review)
 
+**Status.** Everything here is implemented except what is marked **Proposed A**: the
+[navigation contract](#proposed-a--navigation-contract) and checks 19–23. Santiago chose layout A on 2026-12-21.
+He approved its six open decisions the same day. Nothing in it is implemented yet, so the dashboard keeps the history rail.
+
 ## Routes
 
 | Route | Screen |
@@ -11,6 +15,8 @@ Later slices: [comparison](comparison.md) and [human decisions](decisions.md). [
 | `/` | Run list |
 | `/runs/{key}` | Run detail, no criterion selected |
 | `/runs/{key}?criterion=AC-01` | Run detail with that criterion open |
+| `…#criteria` | The same run and criterion, at the criteria list |
+| `…#human-decision` | **Proposed A.** The same run and criterion, at the human decision |
 
 `key` is the SHA-256 of the evidence file, in lowercase hex. A run ID is not enough: `demo` saves two
 files with the same one. The server looks the key up among the files it found, so a URL can never name
@@ -20,7 +26,7 @@ a path. Selection uses plain links, which keeps the Back button and the keyboard
 
 | Value | Source |
 | --- | --- |
-| Files listed | `artifacts/runs/<folder>/evidence*.json`, one level deep, newest `createdAtUtc` first |
+| Files listed | `artifacts/runs/<folder>/evidence*.json`, one level deep, newest `createdAtUtc` first, then by key in ordinal order |
 | Commit, uncommitted changes, variant | `subject`. Null for imported evidence |
 | Specification version, mapping path | `inputs.specVersion`, `inputs.linksPath` |
 | Test count | Results in the TRX report, only if its hash matches `inputs.trxSha256`. Otherwise null, shown as unknown |
@@ -73,6 +79,8 @@ public sealed record RunDetail(
 | --- | --- | --- |
 | `RunListView` | `ViewState<RunList> State` | `EventCallback OnRefresh` |
 | `RunDetailView` | `ViewState<RunDetail?> State`, `string? SelectedCriterion` | `EventCallback OnRefresh` |
+
+These are the implemented parameters. [Proposed A](#components-and-state) changes them.
 
 Both are presentational and receive no services. Two routable pages, `RunsPage` and `RunPage`, load the
 state and render them. `Ready(null)` means that no run has that key. An unknown `SelectedCriterion`
@@ -162,6 +170,245 @@ Every status has text and an icon. Color only reinforces it.
     the selected criterion are the same before and after, and the list shows no stale error. Focus is
     never lost to the page body.
 
+### Proposed A
+
+Not implemented. Tests will cite the letter, such as `Run review 20c`.
+
+19. **Unreadable files and empty states**
+    - a. With 13 unreadable files, one closed disclosure above the list says how many there are. Enter or Space
+      shows every path and problem. With none, there is no disclosure.
+    - b. Typing in the search, filtering and changing page leave it open or closed as it was.
+    - c. No files, only unreadable files, no matches and an unknown key each show a different message.
+      Only the first shows the `demo` command. No matches offers **Clear filters**.
+20. **Order, filters and pages**
+    - a. 69 runs show 12 per page in 6 pages, newest first and then by key. The last page says "61–69 of 69".
+    - b. Search, verdict and reason apply to the whole snapshot before paging. A match on row 41 appears on page 1.
+    - c. All, Blocked and Ready count `Current` over the whole snapshot. A run recorded as ready and now stale
+      counts as Blocked.
+    - d. A reason finds a run that has it as a secondary cause.
+    - e. Changing the verdict clears the reason. Choosing a reason while on Ready changes the verdict to All.
+    - f. A filter edit returns to page 1, announces the new total and leaves focus in the control.
+      Changing page focuses the first row of that page.
+    - g. Filtering, paging and returning focus read no file and no human decision. The list never opens the database.
+    - h. Refresh and Retry keep the filters. If there are fewer pages, the last one is shown. A chosen reason
+      that no run has any more stays chosen and gives no matches.
+21. **Labels and rows**
+    - a. The list and the detail give one run the same title, following [Labels](#labels).
+    - b. The two `demo` mappings that share a run ID and a time have different titles.
+    - c. Date, origin, run ID and full mapping path are visible in the row at 360, 1024 and 1440 px.
+    - d. Two files equal in all of those show a key prefix that differs. The link still uses the full key.
+    - e. A row is one link and one Tab stop. It shows **Open run**, the criteria count, the tool's verdict and,
+      when blocked, the primary cause and "+N more".
+    - f. A ready row says nothing about human approval.
+22. **Causes and verdicts**
+    - a. The primary cause follows [Causes](#causes) for each pair of neighboring ranks. Ties keep the supplied order.
+    - b. An unknown code is shown verbatim, alone or as one of several.
+    - c. The detail shows every `Current` reason with its original code, and `Recorded` when it differs.
+    - d. An unverified criterion never reads as "no linked test" in a row or a cause. Only the opened criterion
+      says so, when its list of tests is empty.
+    - e. The tones of a verdict do not change.
+23. **URL and focus**
+    - a. Every row of [URL and focus](#url-and-focus) works with only the keyboard.
+    - b. Opening row 41 and returning, with All runs or Back, shows page 4 with the same filters and focuses that row.
+    - c. If that run is gone or no longer matches the filters, the filters stay and the list heading takes focus.
+    - d. No criterion is selected on load, and loading never changes the URL.
+    - e. Each screen has one Refresh or Retry. It keeps focus through loading, failure and recovery.
+
+## Proposed A · Navigation contract
+
+Based on the [study](../../docs/design/run-navigation/README.md). Codex owns the final visual design, so pixel
+measurements are provisional. Santiago approved the choices marked **Nav 1–6**, listed in the
+[handoff](../../docs/m3-handoff.md#decisions-approved-by-santiago-for-navigation-a).
+
+### Components and state
+
+Signatures are proposals. None of these types exists yet.
+
+```csharp
+namespace VerdictTrail.Web.Runs;
+
+public enum VerdictFilter { All, Blocked, Ready }
+
+/// <summary>Page starts at 1. Kept for one visit and never put in the URL.</summary>
+public sealed record RunQuery(
+    VerdictFilter Verdict = VerdictFilter.All, string? Reason = null, string Search = "", int Page = 1);
+
+/// <summary>KeyPrefix is null unless two files would look the same.</summary>
+public sealed record RunLabel(string Title, string? KeyPrefix);
+
+public sealed record RunCause(string Code, string Text);
+
+public sealed record RunRow(RunSummary Run, RunLabel Label, RunCause? Primary, int MoreCauses);
+
+/// <summary>All, Blocked and Ready count the whole snapshot. Matches counts what the filters leave.</summary>
+public sealed record RunListPage(
+    IReadOnlyList<RunRow> Rows, int Matches, int Page, int PageCount,
+    int All, int Blocked, int Ready,
+    IReadOnlyList<RunCause> ReasonOptions, IReadOnlyList<UnreadableRun> Unreadable);
+
+/// <summary>A new instance asks for focus once. A null key means the list heading.</summary>
+public sealed class ListFocus(string? key) { public string? Key { get; } = key; }
+
+public enum RunAnchor { HumanDecision, Criteria }
+```
+
+| Component | Parameters | Events |
+| --- | --- | --- |
+| `RunWorkspace` | `RenderFragment? ChildContent`, `bool Failed` | `EventCallback OnRefresh` |
+| `RunListView` | `ViewState<RunListPage> State`, `RunQuery Query`, `ListFocus? Focus` | `EventCallback<RunQuery> OnQuery`, `EventCallback<string> OnOpen` with the evidence key |
+| `RunDetailView` | `ViewState<RunDetail?> State`, `RunLabel? Label`, `IReadOnlyList<RunCause> Causes`, `string? SelectedCriterion`, `RunAnchor? Anchor`, `RenderFragment? Decisions` | None. Links do the navigation |
+| `DecisionPanel` | Unchanged: `ViewState<DecisionHistory> State`, `SubmitState Submit` | Unchanged: `EventCallback<DecisionRequest> OnDecide` |
+
+| Owner | Keeps | Does |
+| --- | --- | --- |
+| `ReviewSession`, one per visit | Theme, `RunQuery`, key of the last row opened | Nothing else. A browser reload starts over |
+| `RunScreen` | The snapshot and the request number | Loads, retries and drops late responses, as today. Tells the header whether the load failed |
+| `RunBrowser` | History, submission and focus requests | Builds the page, label and causes with pure functions, corrects the query, reads the anchor and handles focus on fragments |
+| Pages | Nothing | Pass the key and criterion. The two comparison pages also connect the header's Refresh |
+| Views | Only what is being typed or was last focused | Render what they receive and raise events. They compute no verdict, order or label |
+
+- `OnQuery` carries the whole new query. `RunBrowser` applies 20e and 20f and sends the corrected one back.
+- `OnOpen` only records the return key. The row stays a normal link, so opening it in a new tab also works.
+- **Refresh moves to the header (Nav 3).** One button in `RunWorkspace` serves the four screens. The list,
+  the detail and `ComparisonHeader` lose theirs.
+- **The `Decisions` slot never moves.** `RunDetailView` renders it at one fixed place in the component tree, in
+  every state, with or without a selection. Another place in the tree would create a new panel and lose the draft.
+  The source order is selected evidence, human decision, criteria, evidence files. Columns come from CSS only.
+- **Reused:** `RunSummary`, `RunDetail`, `RunSnapshot`, `RunReader` and its order, `ViewState`, `RunStatus` and
+  its tones, `HumanReview` and `DecisionStore`.
+- **Removed when A ships:** the rail and its styles, `RunWorkspace.Runs` and `CurrentKey`, `RunScreen.Runs`,
+  `RunStatus.Compact`, `RunDetailView.Describe` and `RunList`. The script in `App.razor` that restores focus after
+  `#criteria` is replaced by one that covers both anchors.
+- **Reads.** One repository snapshot for each load, Refresh or Retry, and one for each submission, as today.
+  One history read for each check of an open run. Nothing else on these screens reads files.
+
+Example values, all synthetic:
+
+| Value | Example |
+| --- | --- |
+| `Query`, filtered | `new(VerdictFilter.Blocked, "evidence-stale", "links 14:32", 1)` |
+| `State`, page 4 without filters | Rows 37–48, `Matches` 69, `Page` 4, `PageCount` 6, `All` 69, `Blocked` 66, `Ready` 3 |
+| A row | `Label` ("demo-fault:inclusive-end · 14:32:07", null), `Primary` ("criterion-failed:AC-01", "AC-01 failed"), `MoreCauses` 2 |
+| `Focus` | `new("<key of row 41>")` on return, `new(null)` if it is gone, null on a first visit |
+| `Anchor` | `HumanDecision` for `/runs/{key}?criterion=AC-01#human-decision`, null without a known fragment |
+| Panel, blocked run | `Ready` history with no decisions, `CanApprove` false, `ApprovalBlockedBy` `criterion-failed:AC-01` |
+
+### List
+
+- **Order.** Newest `CreatedAtUtc` first, then the key in ordinal order. `RunReader` already does this.
+- **Search.** Splits the text at spaces and ignores case. Every term must appear in the title, run ID, mapping
+  path, date (`yyyy-MM-dd`), time (`HH:mm:ss`), origin, variant or visible key prefix. All times are UTC.
+- **Verdict.** All, Blocked or Ready, from `Current`. Never from `Recorded`.
+- **Reason.** One exact code, such as `criterion-failed:AC-01`, matched against every `Current` reason. The options
+  are the distinct codes in the snapshot, in the order of [Causes](#causes) and then ordinal.
+- **Pages.** 12 runs **(Nav 4)**. Previous and Next are disabled at the ends. The total and range are in a polite
+  live region.
+- **While loading or failed** the filters are hidden and kept. With no readable runs they are not shown.
+- **Refresh** may close the unreadable files disclosure. Its state is not saved.
+
+### Labels
+
+1. **Base.** `{variant} · {HH:mm:ss}`. Imported evidence uses "Imported report" and a missing or blank variant uses
+   "Unknown variant" instead of the variant. The variant is shown as recorded **(Nav 1)**.
+2. **Mapping.** If runs with the same base and UTC date use different mapping paths, each one adds its mapping file
+   name without the extension: `production · 14:32:09 · links` and `production · 14:32:09 · links-missing-ac01`.
+   No path is treated as the default one.
+3. **Key prefix.** If title, date, origin, run ID and mapping path are all equal, show the first 8 characters of
+   the key, or as many as it takes to tell them apart.
+
+Labels come from the whole snapshot, so a filter or page never changes them. A new or deleted file can. They are
+only text: links, the return key and decisions always use the full key. The comparison keeps run IDs **(Nav 6)**.
+
+### Causes
+
+Only the order and wording of what is shown. It changes no decision, array or code. The lowest rank is the primary
+cause, equal ranks keep the supplied order, and the detail lists all of them in the same order **(Nav 2)**.
+
+| Rank | Code | Text |
+| --- | --- | --- |
+| 1 | `evidence-tampered-or-corrupt` | Evidence does not match its inputs |
+| 2 | `criterion-failed:<id>` | `<id>` failed |
+| 3 | `tool-timeout` | The run timed out |
+| 4 | `no-tests-discovered` | No tests were discovered |
+| 5 | `criterion-unverified:<id>` | `<id>` unverified |
+| 6 | `criterion-ambiguous:<id>` | `<id>` has unlisted test cases |
+| 7 | `test-exit-code-unknown` | The test process exit code is unknown |
+| 8 | `test-process-exit-code:<n>` | The test process exited with code `<n>` |
+| 9 | `evidence-not-bound-to-code` | The report is not bound to this code |
+| 10 | `evidence-stale` | Code or specification inputs changed after the run |
+| 11 | Any other | The code itself, verbatim |
+
+The study puts ranks 3 and 4 after 6. A timeout or an empty report leaves the criteria unverified, so here the
+cause goes before its effect. A code matches only if it is exact, or has text after the first colon where the table
+shows one. "+N more" is the number of `Current` reasons minus one. A blocked run without reasons says "No reason
+supplied". Tones still come from `RunStatus.DecisionTone`, not from the primary cause.
+
+### URL and focus
+
+Known criteria only. An unknown one counts as no selection: the URL stays as typed, and the jump links leave it out.
+
+| Step | URL | Focus |
+| --- | --- | --- |
+| Open the list, nothing to return to | `/` | List heading |
+| **Open run** | `/runs/{key}` | Run title |
+| **All runs**, the logo or Back to the list | `/` | The row last opened, on its page. Otherwise the list heading |
+| **Human decision** | Adds `#human-decision`, keeps the criterion | "Human decision" heading. Tab reaches the reason |
+| **View criteria** | Adds `#criteria`, keeps the criterion | Criteria section. Tab reaches the first criterion |
+| Choose a criterion | `?criterion=AC-01`, without a fragment | Heading of that criterion |
+| Back over a jump | The previous URL | The link that made the jump |
+| Back over a choice of criterion | The previous URL | Its section if it has a fragment, else its criterion heading, else the run title |
+| Forward | The next URL | The destination, as if its link had been used |
+| **Compare**, a choice, **Swap** | As in [comparison](comparison.md#routes) | The heading of that screen |
+| Back from a comparison, or a criterion link in it | The run URL | Its section, criterion heading or run title, in that order |
+| Typed or reloaded URL with a fragment | Unchanged | The section once the run is loaded. The title if there is no run to show |
+| Refresh or Retry | Unchanged | The same button |
+
+- Jumps can be chained. From `#human-decision`, View criteria and then Back returns to `#human-decision` with focus
+  on that View criteria link. A second Back goes to the first link.
+- The jump links appear after the run title and again beside a selected criterion. Back returns to the one that was
+  used. After a browser reload, it uses the first visible one with that destination.
+- If the direction of a history step is not known, focus the destination. Focus never falls to the page body.
+- Tab order in a run: header, All runs, then after the title Human decision, View criteria and Compare, then the
+  page in source order.
+- With a known `Anchor`, `RunDetailView` leaves focus to `RunBrowser`, so two handlers never compete.
+- A return target is used once per visit to the list, after the runs load. Refresh never uses it.
+
+### Synthetic cases
+
+| Case | Must show | Checks |
+| --- | --- | --- |
+| 0 runs, 0 unreadable | "No runs yet" and the `demo` command, without filters | 19c |
+| 0 runs, 13 unreadable | "No readable runs" and the count, without the `demo` command | 19a, 19c |
+| 3 runs, 0 unreadable | The `demo` verdicts, no page controls, two titles that differ by mapping | 20a, 21b |
+| 69 runs, 13 unreadable | 66 blocked, 3 ready, 6 pages, 17 run IDs that appear twice | 19a, 20, 21 |
+| Row 41 | Page 4 again after All runs and after Back, with and without filters | 23b, 23c |
+| Failure, exit code and stale | "AC-01 failed +2 more", the failure tone and all three codes in the detail | 22a, 22c |
+| Corrupt and stale | "Evidence does not match its inputs +1 more" | 22a, 22e |
+| No tests, five unverified | "No tests were discovered +N more" | 22a |
+| Only an unknown code | That code verbatim | 22b |
+| Imported | "Imported report", no commit, its blocking cause, approval blocked | 21a, 22c |
+| Stale approval | Blocked in the list. The earlier approval only in the panel | 20c, 21f, Decisions 6 |
+| Two files equal except for their key | Different key prefixes and separate histories | 21d, Decisions 8 |
+| Unknown criterion with a fragment | No selection, and focus on that section | 23a |
+
+Check each one in both themes at 360, 1024 and 1440 px, without horizontal scroll.
+
+### Planned tests
+
+None of these exists yet.
+
+| Check | Where |
+| --- | --- |
+| 19 | bUnit on `RunListView`. Enter and Space in a browser |
+| 20 | Unit tests of the function that builds the page. bUnit on `RunBrowser` with a counting reader for 20f–20h |
+| 21 | Unit tests of labels, `RunListView` and `RunDetailView` in bUnit, and real `demo` files for 21b. Widths in a browser |
+| 22 | Unit tests of causes. The existing tone tests stay |
+| 23 | bUnit for focus requests and for the anchor. Back, Forward, chained jumps and reload in a real browser, because bUnit has no history |
+
+These existing tests describe the rail, the old parameters or the position of Refresh, and change in the same PR:
+`RunViewTests`, `LoadFailureTests`, `ComparePageTests`, `CompareViewTests` and `scripts/verdict-trail-visual.js`.
+`DecisionPageTests` and `DecisionPanelTests` find the panel by the ID of its heading.
+
 ## Delivery
 
 | PR | Owner | Contents |
@@ -178,7 +425,8 @@ PR A creates the `.razor` files. From its merge on they belong to Codex.
 - Check 1 includes chained links, links in parent directories and loops. Reject an
   escaping hop before following it, including during discovery and tree hashing.
 - Checks 2–8 use the same captured tree for the list and the selected detail.
-  The history rail may use the same list. Keep distinct mappings identifiable.
+  The implemented history rail uses the same list. **Proposed A** removes the rail.
+  Keep distinct mappings identifiable.
 - Checks 9–11 cover encoded excerpts, component states, retry and local host
   filtering. Preserve the selected criterion across refresh. The dashboard never
   reads a file path from a route or executes a verification suite.
@@ -187,8 +435,8 @@ PR A creates the `.razor` files. From its merge on they belong to Codex.
 
 Run rows show an explicit “Open run” action and criterion links identify their
 destination before hover. Keep the entire row as one keyboard stop. Point back
-to the list with “All runs”. History entries and criteria use persistent visual
-cues. A verdict badge is informational. Refresh, retry and theme controls use
+to the list with “All runs”. Criteria use persistent visual cues, and so do the
+history entries until **Proposed A** removes them. It leaves one “All runs” link, above the run title. A verdict badge is informational. Refresh, retry and theme controls use
 button styling and stay distinguishable from status text in either theme.
 
 On narrow screens, View criteria jumps to the current run's criteria section.
@@ -213,3 +461,4 @@ reach a criterion link without returning to the list.
   imported. Stale evidence alone remains a warning.
 - After View criteria and Tab, Back returns focus to the visible jump link.
   Back from a criterion to the unselected run focuses the run title.
+  **Proposed A** extends both rules in [URL and focus](#url-and-focus).

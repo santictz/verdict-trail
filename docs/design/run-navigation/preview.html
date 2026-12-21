@@ -1,0 +1,213 @@
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width, initial-scale=1"><title>VerdictTrail · Synthetic review</title>
+<style>
+*{box-sizing:border-box;min-width:0}
+body{margin:0;--page:white;--ink:#172538;--mut:#536579;--rule:#dfe5ea;--soft:#f5f8fa;--ok:#006b60;--mint:#e4f6f1;--bad:#b63728;--rose:#fff1ee;--warn:#885108;--sand:#fff5dc;background:var(--page);color:var(--ink);font:15px/1.48 -apple-system,BlinkMacSystemFont,"Helvetica Neue",Arial,sans-serif;overflow-wrap:anywhere}
+.dark{color-scheme:dark;--page:#151f2d;--ink:#edf4ff;--mut:#afbdce;--rule:#334254;--soft:#1d2939;--ok:#66e1c5;--mint:#173b3b;--bad:#ff9989;--rose:#432c30;--warn:#ffcf74;--sand:#433927}
+header,aside{background:#102032;color:#f2f7fc}
+header,.line,.brand,.tools,.actions,nav{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header,.line{justify-content:space-between}
+header{padding:0 max(4%,(100% - 1180px)/2);height:68px}
+.brand{font-size:22px;letter-spacing:-1px;gap:10px;font-weight:450}.brand b{font-weight:670}img{width:34px}
+main{max-width:calc(1180px + 8%);margin:auto;padding:30px 4% 80px}
+h1,h2,h3,p{margin:0}h1{font-size:clamp(29px,2.5vw,40px);letter-spacing:-.045em;line-height:1.2;font-weight:650}h2{font-size:21px;letter-spacing:-.035em}h3{font-size:16px}
+small,.mut,code{color:var(--mut);font-size:14px}code{font:13px/1.55 ui-monospace,Menlo,monospace}a{color:var(--ok);text-decoration:none;font-weight:600}a:hover{text-decoration:underline}
+button,input,select,textarea,.btn{line-height:1.45;font-weight:500;font-family:inherit;font-size:14px;color:inherit;background:var(--page);border:1px solid var(--mut);padding:8px 13px;border-radius:7px;min-height:39px}
+button,.btn,select,summary{cursor:pointer}button:hover,.btn:hover{background:var(--soft)}header button{background:#20354b;color:white;border-color:#617489}header button:hover{background:#304963}
+header small,aside small{color:#a8b9cc}
+:focus-visible{outline:3px solid #388ded;outline-offset:2px}h1:focus,h2:focus{outline:none;box-shadow:-4px 0 var(--ok);padding-left:10px}
+details{margin:16px 0;padding:10px 14px;border-radius:7px;background:var(--sand);color:var(--warn);font-size:14px}
+summary{font-weight:600}details p{margin-top:10px}details code{color:inherit}
+.tools{margin:20px 0 12px;gap:8px}input{flex:1;min-width:min(220px,100%)}.filter{border-color:var(--rule);font-weight:550}
+[aria-pressed=true].filter,.primary,.primary:hover{background:var(--ok);color:var(--page);border-color:var(--ok)}
+.row,.labels{display:grid;grid-template-columns:44fr 32fr 13fr 11fr;gap:16px;align-items:center}
+.labels,.kicker{font-size:12px;text-transform:uppercase;font-weight:650;letter-spacing:.09em;color:var(--mut)}
+.labels{padding:12px 14px;background:var(--soft);margin-top:14px}
+.row,.criterion{padding:16px 14px;border-bottom:1px solid var(--rule);color:inherit;font-weight:400}
+.row:hover,.criterion:hover,.choice:hover{background:var(--soft);text-decoration:none}
+.row strong{font-size:17px;letter-spacing:-.02em}
+.identity code,.row code,.row small,.criterion small,article code{display:block;margin-top:3px}
+.open{color:var(--ok);font-size:14px;font-weight:600;justify-self:end}
+.badge{display:inline-block;color:var(--tone);background:var(--fill);border-radius:6px;font-size:13px;padding:4px 9px;font-weight:600}
+.fail{--tone:var(--bad);--fill:var(--rose)}.warn{--tone:var(--warn);--fill:var(--sand)}.pass{--tone:var(--ok);--fill:var(--mint)}
+.why{font-weight:550;margin-top:4px}.why small{display:inline}
+.paging{margin-top:20px}.empty{margin-top:32px;padding-block:24px;border-top:1px solid var(--rule)}
+nav{margin:16px 0;font-size:14px;gap:20px}
+.banner{border-left:3px solid var(--tone);background:var(--fill);color:var(--tone);padding:12px 16px;margin:16px 0;border-radius:0 7px 7px 0}
+.banner code{color:inherit}.banner .line{gap:2px 12px;margin:3px 0}
+.grid{display:grid;grid-template-columns:1.15fr 1fr;gap:4%;margin-top:24px}
+article{border-top:1px solid var(--rule);padding-top:18px}
+.review .panel{grid-column:2;grid-row:1}.review .evidence{grid-column:1;grid-row:1}.panel{background:var(--soft);border-radius:9px;padding:20px;align-self:start}
+.panel p,article p{margin:8px 0}.panel label{display:block;margin:16px 0 6px;font-weight:550}
+textarea{width:100%;font:inherit;resize:vertical;margin-bottom:8px}
+[aria-disabled=true]{color:var(--mut);border-style:dashed;cursor:default}
+.reject{color:var(--bad);border-color:currentColor}
+.criterion,.choice{display:block;padding-inline:4px}.criterion[aria-current]{background:var(--mint);padding-inline:10px}
+.values{display:flex;margin:14px 0;gap:12px}.values div{padding:12px;flex:1;background:var(--soft);border-radius:6px}.values b{display:block;font:600 24px monospace}
+aside{display:none}footer{margin-top:40px;color:var(--mut);font-size:13px}
+@media(min-width:981px){
+.rail{padding-left:226px}.rail aside{display:block;position:fixed;inset:0 auto 0 0;width:226px;padding:18px;overflow:auto}
+.rail header{background:var(--page);color:var(--ink);border-bottom:1px solid var(--rule)}.rail header small{color:var(--mut)}
+aside a,aside button{display:block;width:100%;background:none;color:inherit;text-align:left;margin:6px 0;padding:12px;border:none;font-size:15px}
+aside button:hover,aside a:hover,aside .filter[aria-pressed=true]{background:#20354b;color:white;box-shadow:inset 3px 0 #64e1c0}
+aside small{display:block;margin:40px 0 10px 12px}
+.rail header .brand,.rail nav:not(.selectedLinks),.rail .tools .filter,.rail .back{display:none}
+}
+@media(max-width:1100px){.row,.labels{grid-template-columns:41fr 30fr 14fr 15fr;gap:10px}.grid{gap:20px;grid-template-columns:1fr 1fr}}
+@media(max-width:740px){
+header{height:56px}header small,.labels{display:none}.brand{font-size:18px}img{width:28px}
+main{padding:20px 16px 48px}.tools{gap:6px;margin-top:12px}.tools input,.tools select{width:100%;flex:auto}
+.filter{padding:7px;font-size:13px}.row{grid-template-columns:1fr auto;padding:16px 0;gap:10px}.row>div{grid-column:span 2}.row strong{font-size:16px}
+.grid{display:flex;flex-direction:column}.chosen .evidence{order:-1}.panel{width:100%;padding:16px}nav{gap:12px}.banner{padding:10px 12px}.line{gap:8px}
+button,.btn{padding:8px 10px}details{margin:12px 0}.row .why{display:inline;margin-left:6px;font-size:14px}
+}
+</style>
+<body><div id=app></div>
+<script>
+const params=new URLSearchParams(location.search),rail=params.get('layout')==='B',n=+(params.get('count')??69),issues=+(params.get('issues')??13)
+document.body.classList.toggle('rail',rail)
+document.body.classList.toggle('dark',params.get('mode')==='Dark')
+const failed=['AC-01 failed','criterion-failed:AC-01'],exit=['Test process exited with code 1','test-process-exit-code:1'],stale=['Code or specification changed','evidence-stale']
+const samples={
+ fault:['Faulty','fail','Blocked',[failed,exit],4,'× Failed',false],
+ oldFault:['Faulty','fail','Blocked',[failed,exit,stale],4,'× Failed',false],
+ missing:['Corrected','warn','Blocked',[['AC-01 unverified','criterion-unverified:AC-01']],4,'! Unverified',false],
+ ready:['Corrected','pass','Ready for review',[],5,'✓ Passed',true],
+ stale:['Corrected','warn','Blocked',[stale],5,'✓ Passed',false],
+ imported:['Imported report','warn','Blocked',[['Report is not bound to this code','evidence-not-bound-to-code']],5,'✓ Passed',false],
+ corrupt:['Corrected','fail','Blocked',[['Evidence does not match its inputs','evidence-tampered-or-corrupt'],stale],5,'✓ Passed',false]
+}
+const runs=Array.from({length:n},(_,i)=>{
+ const kind=i===0?(n===69?'oldFault':'fault'):i===1?'missing':[2,24,54].includes(i)?'ready':i===3?'stale':i===4?'imported':i===5?'corrupt':i%3?'fault':'stale'
+ const [variant,tone,status,reasons,passed,ac,approve]=samples[kind]
+ const pair=i===2||(i>=8&&i<=53&&i%3===2)
+ const index=i-Number(pair),date=new Date(Date.UTC(2026,11,21,14,32-index*47))
+ const stamp=date.toISOString().slice(11,19),day=date.toISOString().slice(0,10)
+ const id='run-'+String(100-index).padStart(3,'0'),map='specs/reservations/links'+(kind==='missing'?'-missing':pair&&i!==2?'-alternate':'')+'.json'
+ const source=kind==='imported'?'Imported':'Generated'
+ return {i,kind,variant,tone,status,reasons,passed,ac,approve,id,map,source,day,stamp,name:variant+' · '+stamp+(kind==='missing'?' · links-missing':pair&&i!==2?' · links-alternate':''),group:approve?'Ready':'Blocked'}
+})
+const titles=['Adjacent booking is accepted','Overlapping booking is rejected','Other equipment is independent','Invalid interval is rejected','Concurrent booking is atomic']
+let group='All',query='',reason='',page=0,origin=null
+const drafts={},decisions={}
+const filters=()=>['All','Blocked','Ready'].map(g=>`<button class=filter data-filter="${g}" aria-pressed="${g===group}">${g} ${runs.filter(r=>g==='All'||r.group===g).length}</button>`).join('')
+const brand='<div class=brand><img src="../verdict-trail-switchback-dark.svg" alt=""><span><b>Verdict</b>Trail</span></div>'
+const badge=r=>`<span class="badge ${r.tone}">${r.approve?'✓':r.tone==='fail'?'×':'!'} ${r.status}</span>`
+const meta=r=>`<small>${r.day} UTC · ${r.source}</small><code>${r.id} · ${r.map}</code>`
+const why=r=>r.reasons.length?`<div class=why>${r.reasons[0][0]} ${r.reasons.length>1?`<small>+${r.reasons.length-1} more</small>`:''}</div>`:''
+function list(){
+ return `<h1 tabindex=-1>Verification runs</h1>
+ ${issues?`<details><summary>⚠ ${issues} unreadable files</summary>${Array.from({length:issues},(_,i)=>`<p><code>artifacts/runs/sample-${i+1}/evidence.json</code><br>Unsupported schema version 1.</p>`).join('')}</details>`:''}
+ ${n?`<div class=tools>${filters()}<input type=search id=find placeholder="Search ID, mapping, date or variant" aria-label="Search ID, mapping, date or variant">
+ <select aria-label="Blocking reason" id=reason><option value="">All reasons</option>${[...new Map(runs.flatMap(r=>r.reasons.map(([label,code])=>[code,label])))].map(([code,label])=>`<option value="${code}">${label}</option>`).join('')}</select></div>
+ <small id=total role=status></small><div id=rows></div>`:`<div class=empty><h2>${issues?'No readable runs':'No runs yet'}</h2>${issues?'Expand the warning to inspect the files.':'Create demo runs from the repository root.<code style="display:block">dotnet run --project src/verdict-trail-cli -- demo</code>'}</div>`}`
+}
+function results(){
+ const hits=runs.filter(r=>(group==='All'||r.group===group)&&(!reason||r.reasons.some(x=>x[1]===reason))&&[r.name,r.id,r.map,r.day,r.source].join(' ').toLowerCase().includes(query.trim().toLowerCase()))
+ const start=page*12
+ document.querySelector('#total').textContent=(hits.length?(start+1)+'–'+Math.min(start+12,hits.length)+' of ':'')+hits.length+' runs · Newest first · UTC'
+ document.querySelector('#rows').innerHTML=hits.length?`<div class=labels><span>Run & mapping</span><span>Tool verdict</span><span>Criteria</span></div>
+ ${hits.slice(start,start+12).map(r=>`<a class=row id=row${r.i} href="#${r.i}"><div><strong>${r.name}</strong>${meta(r)}</div><div>${badge(r)}${why(r)}</div><small>${r.passed}/5 passed</small><span class=open>Open run →</span></a>`).join('')}
+ ${hits.length>12?`<div class="line paging"><button data-page="-1" ${page?'':'disabled'}>← Previous</button>Page ${page+1} of ${Math.ceil(hits.length/12)}<button data-page="1" ${start+12<hits.length?'':'disabled'}>Next →</button></div>`:''}`:'<div class=empty>No matching runs. <button id=clear>Clear filters</button></div>'
+}
+const back='<a class=back href="#list">← All runs</a>'
+function jumps(r,c){return `<a href="#${r.i}/${c}/human">Human decision ↓</a><a href="#${r.i}/${c}/criteria">View criteria ↓</a><a href="#${r.i}/compare">Compare</a>`}
+function detail(r,c){
+ const selected=+c>0&&+c<=5,first=c==='1'
+ return `<div class=line><h1 tabindex=-1>${r.name}</h1><div>Tool · ${badge(r)}</div></div>
+ <nav>${jumps(r,c)}</nav>
+ ${r.reasons.length?`<div class="banner ${r.tone}" id=block>${r.reasons.map(([label,code])=>`<div class=line><b>${label}</b><code>${code}</code></div>`).join('')}</div>`:''}
+ ${r.kind==='oldFault'?'<p>Recorded · × Blocked <code>criterion-failed:AC-01 · test-process-exit-code:1</code></p>':['stale','corrupt'].includes(r.kind)?'<p>Recorded · ✓ Ready for review</p>':''}
+ <div class=identity style="margin-top:12px">${meta(r)}<div class=mut>${r.source==='Imported'?'No commit':'a71e06b · Clean'} · Spec 1.1 · Tests · ${r.kind==='corrupt'?'unknown':'6'}</div></div>
+ <div class="grid review ${selected?'chosen':''}"> <section class=panel><h2 id=human tabindex=-1>Human decision</h2>
+ <p id=permission>${r.approve?(decisions[r.i]?'✓ Tool · Ready for review':'◷ Human approval pending'):'! Approval unavailable. You can reject this run.'}</p>
+ <small>Independent review: none recorded</small>
+ <label for=draft>Reason (required) <small>· Up to 1,000 characters</small></label><div id=message role=status tabindex=-1></div>
+ <textarea id=draft rows=3 required></textarea><div class=actions><button class=primary data-decision=Approved ${r.approve?'':'aria-disabled=true aria-describedby="permission block"'}>✓ Approve</button><button class=reject data-decision=Rejected>× Reject</button></div>
+ <p><small>Simulation only · No decisions are saved.</small></p>
+ <div id=history></div>${r.i===3?'<article><b>! No longer applies · Approved</b><code>evidence-stale</code><small>2026-12-21 14:00 UTC</small><p>The original evidence covered all five criteria.</p></article>':''}</section><div class=evidence>
+ ${selected?`<article><small>AC-0${c} · ${first?r.ac:'✓ Passed'}</small><h2 id=selected tabindex=-1>${titles[c-1]}</h2><nav class=selectedLinks>${jumps(r,c)}</nav>
+ ${first&&r.kind==='missing'?'<p>No linked test</p>':first?`<div class=values><div>Expected<b>201</b></div><div>Observed<b>${r.variant==='Faulty'?409:201}</b></div></div><h3>Linked test</h3><code>Reservations.Api.Tests.ReservationAcceptanceTests.AdjacentBookingIsAccepted</code><p>Given a reservation from 10:00 to 11:00 UTC, when an adjacent reservation starts at 11:00 UTC, then the API accepts it.</p>`:'<p>✓ Linked test passed</p>'}</article>`:''}
+ <article id=criteria tabindex=-1><div class=line><h2>Acceptance criteria</h2><small>${r.passed} of 5 passed</small></div>
+ ${titles.map((t,j)=>`<a class=criterion href="#${r.i}/${j+1}" ${+c===j+1?'aria-current=page':''}><div class=line><code>AC-0${j+1}</code><span class="badge ${j?'pass':r.passed===5?'pass':r.tone}">${j?'✓ Passed':r.ac}</span></div><b>${t}</b><small>View criterion →</small></a>`).join('')}</article>
+ <article><h3>Evidence files</h3><code>artifacts/runs/${r.id}/results.trx</code><code>${r.map}</code></article></div>
+</div>`
+}
+function compare(r,b){
+ const title=x=>`<b>${x.name}</b> ${badge(x)} ${meta(x)}`
+ return `<a href="#${r.i}">← Return to run</a><h1 tabindex=-1>Compare runs</h1>${!b?`<p>Choose another run for ${r.id}</p>${runs.filter(x=>x!==r).sort((a,b)=>(b.id===r.id)-(a.id===r.id)).map(x=>`<a class="row choice" href="#${x.i>r.i&&x.id!==r.id?x.i:r.i}/compare/${x.i>r.i&&x.id!==r.id?r.i:x.i}">${title(x)}</a>`).join('')}`:`<a class=btn style="display:inline-block;margin-top:16px" href="#${b.i}/compare/${r.i}">Swap</a><div class=grid>${[r,b].map((x,i)=>`<article><h2>${i?'After':'Before'}</h2>${title(x)}<p>Recorded AC-01 · ${x.ac}</p><a href="#${x.i}/1">View criterion →</a></article>`).join('')}</div>`}`
+}
+const $=s=>document.querySelector(s)
+function historyRows(i){
+ $('#history').replaceChildren()
+ for(const d of decisions[i]||[]){
+ const a=document.createElement('article')
+ a.tabIndex=-1
+ a.textContent=(d===decisions[i][0]?'':'Replaced · ')+d.outcome+' · '+d.time+' UTC · '+d.text
+ $('#history').append(a)
+ }
+ if(+i===3&&decisions[i])$('#history + article b').textContent='Replaced · Approved'
+}
+let followingJump=false,lastJump
+let last='',current
+function render(initial=false){
+ const [key,c='',jump]=location.hash.slice(1).split('/'),home=!key||key==='list',r=runs[key],comparing=c==='compare'
+ const links=home?(n?filters():''):('<a href="#list">← All runs</a>'+(r&&!comparing?jumps(r,c):''))
+ const was=last.split('/')
+ last=[key,c,jump].join('/')
+ if(current!==key&&current!==undefined)delete drafts[current]
+ current=key
+ if(!initial&&was[0]===key&&was[1]===c&&r&&!comparing){
+ const returning=was[2]&&!followingJump&&lastJump?.isConnected
+ followingJump=false
+ if(returning){lastJump.focus();lastJump=null;return}
+ const target=jump?$('#'+jump):document.querySelector((rail&&innerWidth>980?'aside':'nav')+' a[href$="/'+was[2]+'"]')
+ if(!jump&&lastJump?.isConnected){lastJump.focus();return}
+ if(target){target.focus();target.scrollIntoView({block:'center'});return}
+ }
+ $('#app').innerHTML=(rail?`<aside>${brand}<small>${home?'TOOL VERDICT':'NAVIGATION'}</small>${links}</aside>`:'')+
+ `<header>${brand}<small>Local review · Synthetic data</small><div class=actions><button id=refresh>↻ Refresh</button><button id=theme aria-label="Dark theme" aria-pressed="${document.body.classList.contains('dark')}">${document.body.classList.contains('dark')?'☀':'☾'}</button></div></header>
+ <main>${home?'':'<div style="margin-bottom:14px">'+back+'</div>'}${home?list():!r?'<h1 tabindex=-1>Run not found</h1>':comparing?compare(r,runs[jump]):detail(r,c)}
+ <footer>VerdictTrail · ${rail?'B / Side rail':'A / Header'} · Synthetic prototype</footer></main>`
+ if(home&&n){
+ $('#find').value=query;$('#reason').value=reason;results()
+ $('#find').oninput=e=>{query=e.target.value;page=0;results()}
+ $('#reason').onchange=e=>{reason=e.target.value;page=0
+ if(reason&&group==='Ready'){group='All';document.querySelectorAll('.filter').forEach(b=>b.setAttribute('aria-pressed',b.dataset.filter===group))}
+ results()}
+ }
+ if($('#draft')){
+ $('#draft').value=drafts[key]||''
+ $('#draft').oninput=e=>drafts[key]=e.target.value
+ historyRows(key)
+ }
+ scrollTo(0,0)
+ const focus=home&&origin!==null?$('#row'+origin):(!comparing&&jump?$('#'+jump):$('#selected')||$('h1'))
+ if(focus&&(!initial||jump)){focus.focus({preventScroll:true});if(focus.matches('.row,#selected,#criteria,#human'))focus.scrollIntoView({block:'center'})}
+}
+document.addEventListener('click',e=>{
+ const t=e.target.closest('a,button')
+ if(!t)return
+ if(t.matches('a[href$="/criteria"],a[href$="/human"]')){lastJump=t;followingJump=true}
+ if(t.matches('.row:not(.choice)'))origin=t.id.slice(3)
+ if(t.id==='theme'){t.setAttribute('aria-pressed',document.body.classList.toggle('dark'));t.textContent=document.body.classList.contains('dark')?'☀':'☾'}
+ if(t.id==='refresh'){render(true);$('#refresh').focus()}
+ if(t.dataset.filter||t.id==='clear'){
+ group=t.dataset.filter||'All';reason='';page=0
+ if(t.id==='clear')query=''
+ if(n){$('#find').value=query;$('#reason').value='';results()}
+ document.querySelectorAll('.filter').forEach(b=>b.setAttribute('aria-pressed',b.dataset.filter===group))
+ if(t.id==='clear')$('#find').focus()
+ }
+ if(t.dataset.page){page+=+t.dataset.page;results();$('.row').focus();$('.row').scrollIntoView({block:'center'})}
+ if(t.dataset.decision&&!t.hasAttribute('aria-disabled')){
+ const text=$('#draft').value.trim()
+ if(!text||text.length>1000){$('#message').textContent='Enter a reason of 1 to 1,000 characters.';$('#message').focus();$('#draft').setAttribute('aria-invalid','true');return}
+ ;(decisions[current]??=[]).unshift({outcome:t.dataset.decision,text,time:new Date().toISOString().slice(0,16).replace('T',' ')})
+ $('#draft').removeAttribute('aria-invalid');$('#draft').value=drafts[current]='';$('#message').textContent=''
+ if(runs[current].approve)$('#permission').textContent='✓ Tool · Ready for review'
+ historyRows(+current);$('#history article').focus()
+ }
+})
+window.onhashchange=()=>render()
+render(true)
+</script></body></html>
