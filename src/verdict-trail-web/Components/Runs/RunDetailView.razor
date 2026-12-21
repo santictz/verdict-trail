@@ -44,10 +44,6 @@
         @foreach (var code in run.Recorded.Reasons) { <code>@(code)</code> }
       </div>
     }
-    @if (run.Current.Status == DecisionStatus.ReadyForReview)
-    {
-      <div class="ok reason">✓ Human approval pending</div>
-    }
     @if (run.Current.Reasons.Count > 0)
     {
       <div class="reason @RunStatus.DecisionTone(run.Current)">
@@ -137,6 +133,7 @@
     </div>
     break;
 }
+@Decisions
 @code {
     private static string Describe(string reason) => reason.Split(':')[0] switch
     {
@@ -197,4 +194,7 @@
     [Parameter, EditorRequired] public ViewState<RunDetail?> State { get; set; } = default!;
     [Parameter] public string? SelectedCriterion { get; set; }
     [Parameter] public EventCallback OnRefresh { get; set; }
+
+    /// <summary>Outside the states above, so the panel stays mounted while the run loads again.</summary>
+    [Parameter] public RenderFragment? Decisions { get; set; }
 }

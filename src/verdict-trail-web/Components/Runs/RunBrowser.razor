@@ -6,6 +6,12 @@
   }
   else
   {
-    <RunDetailView State="DetailState" SelectedCriterion="@SelectedCriterion" OnRefresh="LoadAsync" />
+    <RunDetailView State="DetailState" SelectedCriterion="@SelectedCriterion" OnRefresh="RefreshAsync">
+      <Decisions>
+        <div hidden="@(!ShowDecisions)">
+          <DecisionPanel @key="RunKey" State="HistoryState" Submit="submit" OnDecide="DecideAsync" />
+        </div>
+      </Decisions>
+    </RunDetailView>
   }
 </RunWorkspace>

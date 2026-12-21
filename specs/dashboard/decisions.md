@@ -105,6 +105,20 @@ public abstract record SubmitState
 `RunDetailView` gains a `RenderFragment? Decisions` slot, so it stays free of services. The event carries no
 key: the page uses the one it loaded. There is no HTTP endpoint for decisions.
 
+## On the run page
+
+The panel follows the evidence and the criteria, across both columns. Only the panel says that approval is pending.
+
+| Moment | The page |
+| --- | --- |
+| First load, unknown key or a run that cannot be checked | Hides the panel |
+| `Saved` or `NoLongerReady` | Checks the run and reads the history again, with the run still on screen |
+| That check fails after `Saved` | Says why the run cannot be checked. The panel keeps "Decision saved." and says that the history was not loaded |
+| Refresh or Retry | Drops the last result and keeps the text typed, also when the check fails |
+| Another run is opened | Starts an empty panel. A result that arrives later for the first run is not shown on the other |
+
+The history is read once per check, not on every render.
+
 ## States to cover
 
 | State | Synthetic example | Must show |
@@ -139,7 +153,8 @@ Opening a run leaves focus to the run view. Re-rendering a result without a new 
 4. When both buttons become disabled, focus the saving status. The reason remains editable.
    After saving, wait for the row with the saved ID, then focus it once, even if history arrived later.
    On a submission problem focus the message once per attempt, even if a retry returns the same error. The next Tab reaches the reason.
-   Unavailable history has no form and announces the problem without taking initial focus.
+   Unavailable history has no form and announces the problem without taking initial focus. If it becomes unavailable
+   right after saving, focus "Decision saved." once, because the status that had focus is gone.
 5. Results are announced through a live region.
 
 ## Acceptance checks
@@ -167,3 +182,4 @@ Tests cite these as `Decisions N`.
 14. A reason with HTML, quotes or SQL is stored and shown as typed, apart from trimmed ends.
 15. bUnit covers every row in the states table and the event. A second activation while `Saving` raises nothing.
 16. The whole walkthrough, steps 1 to 5, works in a browser with only the keyboard.
+17. Every row in "On the run page" has a test with real evidence files and a real database.

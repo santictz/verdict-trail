@@ -2,6 +2,7 @@ using Bunit;
 using Microsoft.Extensions.DependencyInjection;
 using VerdictTrail.Core;
 using VerdictTrail.Web.Components.Runs;
+using VerdictTrail.Web.Decisions;
 using VerdictTrail.Web.Runs;
 using VerdictTrail.Workspace;
 
@@ -50,7 +51,7 @@ public class RunViewTests : BunitContext
     [InlineData(0, "evidence-stale", "Recorded", "Ready for review")]
     [InlineData(1, "Imported", "evidence-not-bound-to-code", "Blocked")]
     [InlineData(2, "Unverified", "No linked test", "Blocked")]
-    [InlineData(3, "5 of 5 passed", "Human approval pending", "Ready for review")]
+    [InlineData(3, "5 of 5 passed", "Ready for review")]
     [InlineData(4, "criterion-failed:AC-01", "Expected 201, observed 409", "Faulty")]
     public void SelectedCriterion(int index, params string[] expected)
     {
@@ -179,6 +180,7 @@ public class RunViewTests : BunitContext
         JSInterop.Mode = JSRuntimeMode.Loose;
         var reader = new ControlledReader();
         Services.AddSingleton<RunReader>(reader);
+        Services.AddSingleton(new HumanReview(reader, new DecisionStore(new Repository("/repository"), TimeProvider.System)));
         var (first, second) = (Examples.Details[3], Examples.Details[4]);
         var view = Render<RunBrowser>(p => p.Add(v => v.RunKey, first.Summary.Key));
         view.Render(p => p.Add(v => v.RunKey, second.Summary.Key));

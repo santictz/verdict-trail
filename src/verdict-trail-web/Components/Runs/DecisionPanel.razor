@@ -8,7 +8,7 @@
     case ViewState<DecisionHistory>.Failed failure:
       @if (Submit is SubmitState.Saved)
       {
-        <p role="status">@Icon(Check) Decision saved.</p>
+        <p role="status" tabindex="-1" @ref="statusMessage">@Icon(Check) Decision saved.</p>
       }
       <p role="alert">@Icon(Warning) @failure.Message</p>
       break;
@@ -169,10 +169,19 @@
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        if (!focusPending || State is not ViewState<DecisionHistory>.Ready { Value: var history }) return;
+        if (!focusPending) return;
 
         ElementReference target;
-        if (Submit is SubmitState.Saved saved)
+        if (State is ViewState<DecisionHistory>.Failed && Submit is SubmitState.Saved)
+        {
+            // There is no row to wait for, and the status that had focus is gone.
+            target = statusMessage;
+        }
+        else if (State is not ViewState<DecisionHistory>.Ready { Value: var history })
+        {
+            return;
+        }
+        else if (Submit is SubmitState.Saved saved)
         {
             // The page can supply the result before it reloads history.
             if (!history.Decisions.Any(row => row.Id == saved.Decision.Id)) return;
