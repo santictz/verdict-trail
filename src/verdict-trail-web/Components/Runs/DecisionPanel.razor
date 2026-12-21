@@ -83,7 +83,7 @@
         @if (history.Decisions.Count > 0)
         {
           <div>
-            <h3 tabindex="0">Decision history <span>· @history.Decisions.Count</span></h3>
+            <h3>Decision history <span>· @history.Decisions.Count</span></h3>
             @foreach (var decision in history.Decisions)
             {
               var approved = decision.Outcome == HumanOutcome.Approved;
