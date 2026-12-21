@@ -81,12 +81,12 @@ public class LoadFailureTests : BunitContext
         Services.AddSingleton<RunReader>(new ScriptedReader(() =>
             gitIsBack ? Examples.Snapshot : throw Failure("start")));
         var view = Render<RunBrowser>();
-        Assert.Equal("Retry", Assert.Single(view.FindAll("h1 + button")).TextContent);
+        Assert.Equal("Retry", Button(view));
 
         gitIsBack = true;
-        await view.Find("h1 + button").ClickAsync();
+        await view.Find(".refresh").ClickAsync();
 
-        view.WaitForAssertion(() => Assert.Equal("↻ Refresh", Assert.Single(view.FindAll("h1 + button")).TextContent));
+        view.WaitForAssertion(() => Assert.Equal("Refresh", Button(view)));
         Assert.Empty(view.FindAll("[role=alert]"));
         Assert.Equal(Examples.Details.Length, view.FindAll("a.run").Count);
     }
@@ -99,20 +99,21 @@ public class LoadFailureTests : BunitContext
         Services.AddSingleton<RunReader>(new ScriptedReader(() =>
             gitIsBack ? Examples.Snapshot : throw Failure("git-failed")));
         var view = Render<RunBrowser>(p => p.Add(v => v.RunKey, run.Summary.Key).Add(v => v.SelectedCriterion, "AC-01"));
-        Assert.Equal("Retry", Assert.Single(view.FindAll(".space > button")).TextContent);
+        Assert.Equal("Retry", Button(view));
         JSInterop.VerifyFocusAsyncInvoke().Arguments[0].ShouldBeElementReferenceTo(view.Find("h1"));
 
         gitIsBack = true;
-        await view.Find(".space > button").ClickAsync();
+        await view.Find(".refresh").ClickAsync();
 
-        view.WaitForAssertion(() => Assert.Equal("↻ Refresh", Assert.Single(view.FindAll(".space > button")).TextContent));
-        Assert.Equal("↻ Refresh", Assert.Single(view.FindAll(".space > button")).TextContent);
-        Assert.Contains(run.Criteria[0].Text!.Title, view.Find("h2").TextContent);
+        view.WaitForAssertion(() => Assert.Equal("Refresh", Button(view)));
+        Assert.Contains(run.Criteria[0].Text!.Title, view.Find("#selected-criterion").TextContent);
         Assert.Empty(view.FindAll("[role=alert]"));
         // The selected heading is the new destination, so focus goes there: one more call, never to the body.
         JSInterop.VerifyFocusAsyncInvoke(2);
-        JSInterop.Invocations.Last().Arguments[0].ShouldBeElementReferenceTo(view.Find("h2"));
+        JSInterop.Invocations.Last().Arguments[0].ShouldBeElementReferenceTo(view.Find("#selected-criterion"));
     }
+
+    private static string Button(IRenderedComponent<RunBrowser> view) => Assert.Single(view.FindAll(".refresh")).TextContent.Trim();
 
     private static void AssertSafe(string shown, string expected)
     {

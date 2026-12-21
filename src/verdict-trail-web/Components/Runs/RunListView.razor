@@ -1,53 +1,125 @@
-<div class="space wrap">
-  <h1 tabindex="-1">Verification runs</h1>
-  <button class="btn icon" @onclick="OnRefresh">@(State is ViewState<RunList>.Failed ? "Retry" : "↻ Refresh")</button>
-</div>
+@using System.Globalization
+<h1 tabindex="-1">Verification runs</h1>
 @switch (State)
 {
-  case ViewState<RunList>.Loading:
-    <p role="status">Checking runs…</p>
+  case ViewState<RunListPage>.Loading:
+    <p class="message" role="status">Checking runs…</p>
     break;
-  case ViewState<RunList>.Failed failure:
-    <p role="alert">@failure.Message</p>
+  case ViewState<RunListPage>.Failed failure:
+    <p class="message banner bad" role="alert">@failure.Message</p>
     break;
-  case ViewState<RunList>.Ready ready:
-    var list = ready.Value;
-    @if (list.Runs.Count == 0 && list.Unreadable.Count == 0)
+  case ViewState<RunListPage>.Ready { Value: var list }:
+    @if (list.Unreadable.Count > 0)
     {
-      <p>No runs yet. Create the demo runs from the repository root.</p>
-      <code>dotnet run --project src/verdict-trail-cli -- demo</code>
+      <details class="unreadable">
+        <summary>⚠ @Count(list.Unreadable.Count, "unreadable file")</summary>
+        <ul>
+          @foreach (var issue in list.Unreadable)
+          {
+            <li><code>@issue.Path</code> <span>@issue.Problem</span></li>
+          }
+        </ul>
+      </details>
     }
-    @foreach (var issue in list.Unreadable)
+    @if (list.All == 0)
     {
-      <div class="warn reason">
-        <strong>⚠ Unreadable evidence</strong>
-        <code>@issue.Path</code>
-        <span>@issue.Problem</span>
+      <div class="empty">
+        @if (list.Unreadable.Count > 0)
+        {
+          <h2>No readable runs</h2>
+          <p>Open the list of unreadable files to see what is wrong with each one.</p>
+        }
+        else
+        {
+          <h2>No runs yet</h2>
+          <p>Create the demo runs from the repository root.</p>
+          <code>dotnet run --project src/verdict-trail-cli -- demo</code>
+        }
       </div>
     }
-    @if (list.Runs.Count > 0)
+    else
     {
-      <div class="meta">@list.Runs.Count evidence @(list.Runs.Count == 1 ? "file" : "files") · newest first · UTC</div>
-      <div class="run runHead eyebrow" aria-hidden="true"><span>Run</span><span>Variant</span><span class="count">Criteria</span><span>Decision</span><span></span></div>
-      @foreach (var run in list.Runs)
+      <div class="filters">
+        <div class="verdicts" role="group" aria-label="Tool verdict">
+          @Verdict(VerdictFilter.All, list.All)
+          @Verdict(VerdictFilter.Blocked, list.Blocked)
+          @Verdict(VerdictFilter.Ready, list.Ready)
+        </div>
+        <input type="search" aria-label="Search ID, mapping, date or variant" placeholder="Search ID, mapping, date or variant"
+               autocomplete="off" @bind:get="Query.Search" @bind:set="Search" @bind:event="oninput" />
+        <select aria-label="Blocking reason" @bind:get="@(Query.Reason ?? "")" @bind:set="ChooseReason">
+          <option value="">All reasons</option>
+          @foreach (var option in list.ReasonOptions)
+          {
+            <option @key="option.Code" value="@option.Code">@option.Text</option>
+          }
+        </select>
+      </div>
+      <p class="total" role="status">@Total(list)</p>
+      @if (list.Rows.Count == 0)
       {
-        <a class="run" href="@($"/runs/{run.Key}")">
-          <div>
-            <strong>@run.RunId</strong>
-            <small class="mut">@run.CreatedAtUtc.UtcDateTime.ToString("yyyy-MM-dd HH:mm") · @run.Source</small>
-            <code class="mut">@run.LinksPath</code>
-            <small class="compact">@(run.Variant ?? "Unknown") variant</small>
-          </div>
-          <span class="variant">@(run.Variant ?? "Unknown")</span>
-          <span class="count">@run.PassedCriteria/@run.TotalCriteria passed</span>
-          <RunStatus Decision="run.Current" />
-          <span class="open-run">Open run <span aria-hidden="true">→</span></span>
-        </a>
+        <div class="empty">
+          <h2>No matching runs</h2>
+          <button type="button" class="btn clear" @onclick="() => OnQuery.InvokeAsync(new())">Clear filters</button>
+        </div>
+      }
+      else
+      {
+        <div class="row head eyebrow" aria-hidden="true"><span>Run &amp; mapping</span><span>Tool verdict</span><span>Criteria</span></div>
+        @foreach (var row in list.Rows)
+        {
+          var run = row.Run;
+          <a class="row run" @key="run.Key" href="@($"/runs/{run.Key}")">
+            <div class="identity">
+              <strong>@row.Label.Title</strong>
+              <small>@run.CreatedAtUtc.UtcDateTime.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) UTC · @run.Source</small>
+              <code>@run.RunId · @run.LinksPath</code>
+              @if (row.Label.KeyPrefix is not null) { <code class="key">Evidence @row.Label.KeyPrefix…</code> }
+            </div>
+            <div class="verdict">
+              <RunStatus Decision="run.Current" />
+              @if (run.Current.Status == DecisionStatus.Blocked)
+              {
+                <span class="why">@(row.Primary?.Text ?? "No reason supplied")@if (row.MoreCauses > 0) {@(" ")<small>+@row.MoreCauses more</small> }</span>
+              }
+            </div>
+            <small class="count">@run.PassedCriteria/@run.TotalCriteria passed</small>
+            <span class="open">Open run <span aria-hidden="true">→</span></span>
+          </a>
+        }
+        @if (list.PageCount > 1)
+        {
+          <nav class="pages" aria-label="Pages">
+            <button type="button" class="btn" disabled="@(list.Page == 1)" @onclick="() => GoTo(list.Page - 1)"><span aria-hidden="true">←</span> Previous</button>
+            <span>Page @list.Page of @list.PageCount</span>
+            <button type="button" class="btn" disabled="@(list.Page == list.PageCount)" @onclick="() => GoTo(list.Page + 1)">Next <span aria-hidden="true">→</span></button>
+          </nav>
+        }
       }
     }
     break;
 }
 @code {
-    [Parameter, EditorRequired] public ViewState<RunList> State { get; set; } = default!;
-    [Parameter] public EventCallback OnRefresh { get; set; }
+    private RenderFragment Verdict(VerdictFilter filter, int count) =>
+      @<button type="button" class="btn filter" aria-pressed="@(Query.Verdict == filter ? "true" : "false")"
+               @onclick="() => OnQuery.InvokeAsync(Query with { Verdict = filter })">@filter @count</button>;
+
+    private Task Search(string? text) => OnQuery.InvokeAsync(Query with { Search = text ?? "" });
+
+    private Task ChooseReason(string? code) => OnQuery.InvokeAsync(Query with { Reason = string.IsNullOrEmpty(code) ? null : code });
+
+    private Task GoTo(int page) => OnQuery.InvokeAsync(Query with { Page = page });
+
+    private static string Total(RunListPage list)
+    {
+        if (list.Rows.Count == 0) return Count(0, "run");
+        var first = (list.Page - 1) * RunListing.PageSize + 1;
+        return $"{first}–{first + list.Rows.Count - 1} of {Count(list.Matches, "run")} · Newest first · UTC";
+    }
+
+    private static string Count(int number, string noun) => $"{number} {noun}{(number == 1 ? "" : "s")}";
+
+    [Parameter, EditorRequired] public ViewState<RunListPage> State { get; set; } = default!;
+    [Parameter] public RunQuery Query { get; set; } = new();
+    [Parameter] public EventCallback<RunQuery> OnQuery { get; set; }
 }

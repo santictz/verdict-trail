@@ -15,8 +15,6 @@ public sealed record RunSummary(
 
 public sealed record UnreadableRun(string Path, string Problem);
 
-public sealed record RunList(IReadOnlyList<RunSummary> Runs, IReadOnlyList<UnreadableRun> Unreadable);
-
 public sealed record CriterionText(string Title, string Given, string When, string Then);
 
 public sealed record CriterionView(

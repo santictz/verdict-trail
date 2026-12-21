@@ -248,6 +248,17 @@ public class DecisionPanelTests : BunitContext
         Assert.Empty(view.FindAll("button"));
     }
 
+    // Decisions, Rules: a human decision never fills the independent review.
+    [Fact]
+    public void EveryStateSaysThatThereIsNoIndependentReview()
+    {
+        var states = new ViewState<DecisionHistory>[] { new ViewState<DecisionHistory>.Loading(), new ViewState<DecisionHistory>.Failed("Damaged."),
+            new ViewState<DecisionHistory>.Ready(DecisionExamples.Ready), new ViewState<DecisionHistory>.Ready(DecisionExamples.Approved),
+            new ViewState<DecisionHistory>.Ready(DecisionExamples.MissingLink) };
+        Assert.All(states, state => Assert.Equal("Independent review: none recorded",
+            Assert.Single(Render<DecisionPanel>(p => p.Add(v => v.State, state)).FindAll(".independent")).TextContent));
+    }
+
     // Decisions 10
     [Fact]
     public void UnavailableHistoryHasNoButtons()

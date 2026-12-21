@@ -56,7 +56,7 @@ public sealed class DecisionPageTests : EvidenceFolder, IAsyncLifetime
     }
 
     private static bool PanelHidden(IRenderedComponent<RunPage> page) =>
-        page.Find("section[aria-labelledby=decision-title]").ParentElement!.HasAttribute("hidden");
+        page.Find("section[aria-labelledby=human-decision]").ParentElement!.HasAttribute("hidden");
 
     private static string? Draft(IRenderedComponent<RunPage> page) => page.Find("textarea").GetAttribute("value");
 
@@ -67,12 +67,9 @@ public sealed class DecisionPageTests : EvidenceFolder, IAsyncLifetime
         Assert.False(PanelHidden(page));
         // Only the panel says it.
         Assert.Equal(2, page.Markup.Split("Human approval pending").Length);
-        Assert.Contains("Human approval pending", page.Find("section[aria-labelledby=decision-title]").TextContent);
+        Assert.Contains("Human approval pending", page.Find("section[aria-labelledby=human-decision]").TextContent);
         Assert.Contains("Independent review: none recorded", page.Markup);
         Assert.False(File.Exists(Database));
-        // The panel comes after the evidence and the criteria.
-        Assert.True(page.Markup.IndexOf("id=\"criteria\"", StringComparison.Ordinal)
-            < page.Markup.IndexOf("id=\"decision-title\"", StringComparison.Ordinal));
     }
 
     [Fact]
@@ -110,7 +107,7 @@ public sealed class DecisionPageTests : EvidenceFolder, IAsyncLifetime
         {
             Assert.Contains("Nothing was saved", page.Find("#decision-problem").TextContent);
             Assert.Contains(Reasons.Stale, page.Find("#approval-blocked").TextContent);
-            Assert.Contains(Reasons.Stale, page.Find(".reason").TextContent);
+            Assert.Contains(Reasons.Stale, page.Find(".causes").TextContent);
         }, Patience);
         Assert.Equal("My reason", Draft(page));
         Assert.False(File.Exists(Database));
@@ -125,12 +122,12 @@ public sealed class DecisionPageTests : EvidenceFolder, IAsyncLifetime
         var code = Path.Combine(root, "code.txt");
 
         File.WriteAllText(code, "edited");
-        page.Find("button.icon:not(.theme)").Click();
+        page.Find(".refresh").Click();
         page.WaitForAssertion(() => Assert.Contains("No longer applies", page.Find(".decision").TextContent), Patience);
         Assert.Contains(Reasons.Stale, page.Find(".decision").TextContent);
 
         File.Delete(code);
-        page.Find("button.icon:not(.theme)").Click();
+        page.Find(".refresh").Click();
         page.WaitForAssertion(() => Assert.DoesNotContain("No longer applies", page.Markup), Patience);
         Assert.Contains("Checked the boundary.", page.Find(".decision").TextContent);
     }
@@ -148,12 +145,12 @@ public sealed class DecisionPageTests : EvidenceFolder, IAsyncLifetime
         Assert.Contains("history was not loaded", page.Markup);
         // The focus moves after the render that shows the text.
         page.WaitForAssertion(() => context.JSInterop.Invocations.Last().Arguments[0].ShouldBeElementReferenceTo(
-            page.FindAll("section[aria-labelledby=decision-title] [role=status]").Single()), Patience);
+            page.FindAll("section[aria-labelledby=human-decision] [role=status]").Single()), Patience);
 
         // Retry recovers from the same button. The old result is gone and nothing takes the focus.
         var focused = context.JSInterop.Invocations.Count;
         reader.FailAfter = null;
-        page.Find("button.icon:not(.theme)").Click();
+        page.Find(".refresh").Click();
         page.WaitForAssertion(() => Assert.Contains("Not enough.", page.Find(".decision").TextContent), Patience);
         Assert.DoesNotContain("Decision saved.", page.Markup);
         Assert.Equal(focused, context.JSInterop.Invocations.Count);
@@ -168,12 +165,12 @@ public sealed class DecisionPageTests : EvidenceFolder, IAsyncLifetime
         page.Find("textarea").Input("Half a rea");
 
         reader.FailAfter = 0;
-        page.Find("button.icon:not(.theme)").Click();
+        page.Find(".refresh").Click();
         page.WaitForAssertion(() => Assert.Contains("Unable to check run", page.Markup), Patience);
         Assert.True(PanelHidden(page));
 
         reader.FailAfter = null;
-        page.Find("button.icon:not(.theme)").Click();
+        page.Find(".refresh").Click();
         page.WaitForElement(".meta", Patience);
         Assert.False(PanelHidden(page));
         Assert.Equal("Half a rea", Draft(page));
@@ -208,7 +205,7 @@ public sealed class DecisionPageTests : EvidenceFolder, IAsyncLifetime
         File.WriteAllText(Database, new string('x', 5000));
         var page = Open(ready);
         Assert.NotNull(page.Find(".meta"));
-        Assert.Contains("artifacts/decisions.db", page.Find("section[aria-labelledby=decision-title] [role=alert]").TextContent);
+        Assert.Contains("artifacts/decisions.db", page.Find("section[aria-labelledby=human-decision] [role=alert]").TextContent);
         Assert.Empty(page.FindAll("button.approve, button.reject"));
         Assert.DoesNotContain(root, page.Markup);
     }

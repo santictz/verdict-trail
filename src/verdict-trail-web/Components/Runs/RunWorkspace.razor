@@ -1,44 +1,41 @@
 @inject ReviewSession Session
 <div class="shell @(Session.Dark ? "dark" : "")">
-  <aside>
-    <a href="/" class="brandbar brand">
+  <header>
+    <a href="/" class="brand">
       <img src="/verdict-trail-switchback-dark.svg" alt="" />
       <span>Verdict<span>Trail</span></span>
     </a>
-    <a class="btn" href="/">☰ &nbsp; All runs</a>
-    <div class="eyebrow">Run history · UTC</div>
-    <nav aria-label="Run history">
-      @foreach (var run in Runs)
-      {
-        <a class="history" href="@($"/runs/{run.Key}")" aria-current="@(run.Key == CurrentKey ? "page" : null)">
-          <span class="chevron" aria-hidden="true">›</span>
-          <RunStatus Decision="run.Current" Compact="true" />
-          <strong>@run.CreatedAtUtc.UtcDateTime.ToString("MMM dd · HH:mm:ss", System.Globalization.CultureInfo.InvariantCulture)</strong>
-          <small>@(run.Variant ?? "Unknown") variant · @run.Source</small>
-          <small>@System.IO.Path.GetFileName(run.LinksPath)</small>
-        </a>
-      }
-    </nav>
-    <div class="bottom"><div class="mut">Local review</div></div>
-  </aside>
-  <main>
-    <header class="space">
-      <span class="desktop mut">Verification runs</span>
-      <a href="/" class="mobile brand">
-        <img src="@(Session.Dark ? "/verdict-trail-switchback-dark.svg" : "/verdict-trail-switchback.svg")" alt="" />
-        <span>Verdict<span>Trail</span></span>
-      </a>
-      <div class="flex">
-
-        <button class="btn icon theme" title="Switch theme" aria-label="Dark theme" aria-pressed="@Session.Dark.ToString().ToLowerInvariant()" @onclick="() => Session.Dark = !Session.Dark">@(Session.Dark ? "☀" : "☾")</button>
-      </div>
-    </header>
-    <div class="content">@ChildContent</div>
-  </main>
+    <small class="context">Local review</small>
+    <div class="tools">
+      <button type="button" class="btn refresh" @onclick="OnRefresh">
+        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M20 10a8 8 0 1 0-1 7M20 4v6h-6" />
+        </svg>
+        @(Failed ? "Retry" : "Refresh")
+      </button>
+      <button type="button" class="btn theme" title="Switch theme" aria-label="Dark theme"
+              aria-pressed="@(Session.Dark ? "true" : "false")" @onclick="() => Session.Dark = !Session.Dark">
+        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          @if (Session.Dark)
+          {
+            <circle cx="12" cy="12" r="4" />
+            <path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.4 1.4M17.6 17.6L19 19M19 5l-1.4 1.4M6.4 17.6L5 19" />
+          }
+          else
+          {
+            <path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z" />
+          }
+        </svg>
+      </button>
+    </div>
+  </header>
+  <main>@ChildContent</main>
 </div>
 
 @code {
-    [Parameter] public IReadOnlyList<RunSummary> Runs { get; set; } = [];
-    [Parameter] public string? CurrentKey { get; set; }
     [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    /// <summary>The last check failed, so the same button says Retry.</summary>
+    [Parameter] public bool Failed { get; set; }
+    [Parameter] public EventCallback OnRefresh { get; set; }
 }

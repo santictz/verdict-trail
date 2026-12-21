@@ -1,7 +1,11 @@
-<div class="space">
-  <a class="btn back" href="/">← All runs</a>
-  <button class="btn icon" @onclick="OnRefresh">@(State is ViewState<RunDetail?>.Failed ? "Retry" : "↻ Refresh")</button>
-</div>
+@using System.Globalization
+@{
+    var detail = (State as ViewState<RunDetail?>.Ready)?.Value;
+    var run = detail?.Summary;
+    var selected = detail?.Criteria.FirstOrDefault(item => item.Id == SelectedCriterion);
+    var address = run is null ? "" : $"/runs/{run.Key}{(selected is null ? "" : $"?criterion={Uri.EscapeDataString(selected.Id)}")}";
+}
+<a class="back" href="/"><span aria-hidden="true">←</span> All runs</a>
 @switch (State)
 {
   case ViewState<RunDetail?>.Loading:
@@ -9,144 +13,143 @@
     break;
   case ViewState<RunDetail?>.Failed failure:
     <h1 @ref="title" tabindex="-1">Unable to check run</h1>
-    <p role="alert">@failure.Message</p>
+    <p class="banner bad" role="alert">@failure.Message</p>
     break;
-  case ViewState<RunDetail?>.Ready { Value: null }:
+  case ViewState<RunDetail?>.Ready when run is null:
     <h1 @ref="title" tabindex="-1">Run not found</h1>
+    <p class="message">No evidence file has this key. It may have changed or been deleted.</p>
     break;
-  case ViewState<RunDetail?>.Ready { Value: { } detail }:
-    var run = detail.Summary;
-    var selected = detail.Criteria.FirstOrDefault(item => item.Id == SelectedCriterion);
-    var query = selected is null ? "" : $"?criterion={Uri.EscapeDataString(selected.Id)}";
+  case ViewState<RunDetail?>.Ready when run is not null:
     <div class="space wrap summary">
-      <div class="flex title wrap">
-        <h1 @ref="title" tabindex="-1">@run.RunId</h1>
-        <RunStatus Decision="run.Current" />
-      </div>
-      <div class="flex wrap">
-        <span class="mut">@(run.Variant ?? "Unknown") variant · @run.Source</span>
-        <a class="btn" href="@($"/runs/{run.Key}/compare")">Compare</a>
-      </div>
+      <h1 @ref="title" tabindex="-1">@(Label?.Title ?? run.RunId)</h1>
+      <div class="flex tool">Tool · <RunStatus Decision="run.Current" /></div>
     </div>
-    <div class="meta flex wrap">
-      <span>@run.CreatedAtUtc.UtcDateTime.ToString("yyyy-MM-dd HH:mm") UTC</span>
-      <code title="@run.Commit">@(run.Commit is { Length: > 10 } hash ? hash[..10] : run.Commit ?? "No commit")</code>
-      @if (run.Commit is not null)
-      {
-        <span>@(run.WorkingTreeDirty ? "Uncommitted changes" : "Clean")</span>
-      }
-      <span>Spec @run.SpecVersion</span>
-      <span>Tests · @(run.TestCount?.ToString() ?? "unknown")</span>
-    </div>
+    <nav class="jumps" aria-label="This run">
+      @Jumps(address, "title")
+      <a href="@($"/runs/{run.Key}/compare")">Compare</a>
+    </nav>
+    @if (run.Current.Status == DecisionStatus.Blocked)
+    {
+      <div class="banner causes @RunStatus.DecisionTone(run.Current)">
+        @foreach (var cause in Causes)
+        {
+          <div class="space wrap cause"><strong>@cause.Text</strong><code>@cause.Code</code></div>
+        }
+        @if (Causes.Count == 0) { <strong>No reason supplied</strong> }
+      </div>
+    }
     @if (run.Current.Status != run.Recorded.Status || !run.Current.Reasons.SequenceEqual(run.Recorded.Reasons))
     {
-      <div class="flex wrap recorded">Recorded <RunStatus Decision="run.Recorded" />
+      <div class="flex wrap recorded">Recorded · <RunStatus Decision="run.Recorded" />
         @foreach (var code in run.Recorded.Reasons) { <code>@(code)</code> }
       </div>
     }
-    @if (run.Current.Reasons.Count > 0)
-    {
-      <div class="reason @RunStatus.DecisionTone(run.Current)">
-        <strong>⚠ Review blocked</strong>
-        @foreach (var reason in run.Current.Reasons)
+    <div class="meta">
+      <div>@run.CreatedAtUtc.UtcDateTime.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) UTC · @run.Source</div>
+      <code>@run.RunId · @run.LinksPath</code>
+      @if (Label?.KeyPrefix is { } prefix) { <code>Evidence @prefix…</code> }
+      <div>
+        @if (run.Commit is { } commit)
         {
-          <div class="space wrap cause"><span>@Describe(reason)</span><code>@reason</code></div>
-        }
-      </div>
-    }
-    <div class="review">
-      <article class="detail" tabindex="-1">
-        <a class="jump btn" href="@($"/runs/{run.Key}{query}#criteria")">View criteria ↓</a>
-        @if (selected is null)
-        {
-          <h2>Select a criterion</h2>
-          <p>Check its acceptance rule, linked tests and evidence.</p>
+          <code title="@commit">@(commit.Length > 10 ? commit[..10] : commit)</code>@(run.WorkingTreeDirty ? " · Uncommitted changes" : " · Clean")
         }
         else
         {
-          <div class="flex"><code>@selected.Id</code><RunStatus Criterion="selected.Status" /></div>
-          <h2 @ref="heading" tabindex="-1">@(selected.Text?.Title ?? selected.Id)</h2>
-          @if (selected.Text is null)
-          {
-            <p>Criterion text unavailable. The original specification could not be verified.</p>
-          }
-          @if (selected.Tests.Count == 0)
-          {
-            <p>No linked test</p>
-          }
-          @foreach (var test in selected.Tests)
-          {
-            @if (test.Expected is not null || test.Observed is not null)
-            {
-              <div class="compare">
-                <div><small>Expected</small><code>@(test.Expected ?? "Unavailable")</code></div>
-                <div class="@(test.Outcome == TestOutcome.Failed ? "bad" : test.Outcome == TestOutcome.Passed ? "ok" : "warn")">
-                  <small>Observed</small><code>@(test.Observed ?? "Unavailable")</code>
-                </div>
-              </div>
-            }
-            <section class="section">
-              <h3>Linked test · @(test.Outcome == TestOutcome.Passed ? "✓" : test.Outcome == TestOutcome.Failed ? "×" : "!") @test.Outcome</h3>
-              <code class="source">@test.TestId</code>
-              @if (test.Message is not null) { <code class="excerpt">@test.Message</code> }
-            </section>
-          }
-          @foreach (var item in selected.UnlistedCases)
-          {
-            <div class="warn">⚠ Unlisted case <code>@item</code></div>
-          }
-          @if (selected.Text is { } rule)
-          {
-            <section class="section">
-              <h3>Acceptance rule</h3>
-              <div class="line"><b>Given</b><span>@rule.Given</span></div>
-              <div class="line"><b>When</b><span>@rule.When</span></div>
-              <div class="line"><b>Then</b><span>@rule.Then</span></div>
-            </section>
-          }
+          <text>No commit</text>
         }
+        · Spec @run.SpecVersion · Tests · @(run.TestCount?.ToString(CultureInfo.InvariantCulture) ?? "unknown")
+      </div>
+    </div>
+    break;
+}
+<div class="review @(run is null ? "alone" : "")">
+  @if (selected is not null)
+  {
+    <article class="detail">
+      <div class="flex"><code>@selected.Id</code><RunStatus Criterion="selected.Status" /></div>
+      <h2 @ref="heading" id="selected-criterion" tabindex="-1">@(selected.Text?.Title ?? selected.Id)</h2>
+      <nav class="jumps" aria-label="This criterion">@Jumps(address, "criterion")</nav>
+      @if (selected.Text is null)
+      {
+        <p>Criterion text unavailable. The original specification could not be verified.</p>
+      }
+      @if (selected.Tests.Count == 0)
+      {
+        <p class="banner warn">No linked test</p>
+      }
+      @* One result leads. With several, each pair of values stays with its test. *@
+      @if (selected.Tests.Count == 1) { @Values(selected.Tests[0]) }
+      @if (selected.Text is { } rule)
+      {
         <section class="section">
-          <h3>Evidence files</h3>
-          <code class="source">@(detail.TrxPath ?? "Report unavailable")</code>
-          <code class="source">@run.LinksPath</code>
+          <h3>Acceptance rule</h3>
+          <dl>
+            <dt>Given</dt><dd>@rule.Given</dd>
+            <dt>When</dt><dd>@rule.When</dd>
+            <dt>Then</dt><dd>@rule.Then</dd>
+          </dl>
         </section>
-      </article>
-      <nav class="criteria" id="criteria" tabindex="-1" aria-label="Acceptance criteria">
-        <div class="space"><h3>Acceptance criteria</h3><small class="mut">@run.PassedCriteria of @run.TotalCriteria passed</small></div>
+      }
+      @foreach (var test in selected.Tests)
+      {
+        <section class="section">
+          <h3>Linked test · @(test.Outcome == TestOutcome.Passed ? "✓" : test.Outcome == TestOutcome.Failed ? "×" : "!") @test.Outcome</h3>
+          <code class="source">@test.TestId</code>
+          @if (selected.Tests.Count > 1) { @Values(test) }
+          @if (test.Message is not null) { <code class="excerpt">@test.Message</code> }
+        </section>
+      }
+      @foreach (var item in selected.UnlistedCases)
+      {
+        <p class="banner warn">⚠ Unlisted case <code>@item</code></p>
+      }
+    </article>
+  }
+  <div class="decisions">@Decisions</div>
+  @if (detail is not null && run is not null)
+  {
+    <div class="rest">
+      <nav id="criteria" tabindex="-1" aria-labelledby="criteria-title">
+        <div class="space wrap"><h2 id="criteria-title">Acceptance criteria</h2><small>@run.PassedCriteria of @run.TotalCriteria passed</small></div>
         <div class="progress" aria-hidden="true">
           @foreach (var item in detail.Criteria) { <i class="@item.Status"></i> }
         </div>
         @foreach (var item in detail.Criteria)
         {
-          <a class="criterion @item.Status" href="@($"/runs/{run.Key}?criterion={Uri.EscapeDataString(item.Id)}")"
+          <a class="criterion" href="@($"/runs/{run.Key}?criterion={Uri.EscapeDataString(item.Id)}")"
              aria-current="@(selected == item ? "page" : null)">
-            <div class="space"><code>@item.Id</code><RunStatus Criterion="item.Status" /></div>
+            <span class="space"><code>@item.Id</code><RunStatus Criterion="item.Status" /></span>
             <strong>@(item.Text?.Title ?? "Criterion text unavailable")</strong>
-            @if (selected != item)
-            {
-              <span class="view-link">View criterion <span aria-hidden="true">→</span></span>
-            }
+            <small>View criterion <span aria-hidden="true">→</span></small>
           </a>
         }
-        <div class="foot">Independent review: none recorded</div>
       </nav>
+      <section class="files">
+        <h3>Evidence files</h3>
+        <code class="source">@(detail.TrxPath ?? "Report unavailable")</code>
+        <code class="source">@run.LinksPath</code>
+      </section>
     </div>
-    break;
-}
-@Decisions
+  }
+</div>
 @code {
-    private static string Describe(string reason) => reason.Split(':')[0] switch
-    {
-        "criterion-failed" => "A linked test failed.",
-        "criterion-unverified" => "The linked tests do not verify this criterion.",
-        "criterion-ambiguous" => "Review the unlisted test cases.",
-        "test-exit-code-unknown" => "The test process exit code is unknown.",
-        "test-process-exit-code" => "The test process returned an error.",
-        Reasons.Stale => "Code or specification inputs changed after the run.",
-        Reasons.NotBoundToCode => "The imported report is not bound to this code.",
-        Reasons.TamperedOrCorrupt => "The evidence does not match its inputs.",
-        _ => "Review the reported reason."
-    };
+    // The section jumps appear after the title and again beside the selected evidence.
+    private static RenderFragment Jumps(string address, string place) =>
+      @<text>
+        <a class="jump" data-jump="human-decision" data-place="@place" href="@($"{address}#human-decision")">Human decision <span aria-hidden="true">↓</span></a>
+        <a class="jump" data-jump="criteria" data-place="@place" href="@($"{address}#criteria")">View criteria <span aria-hidden="true">↓</span></a>
+      </text>;
+
+    private static RenderFragment Values(LinkedTest test) =>
+      @<text>@if (test.Expected is not null || test.Observed is not null)
+        {
+          <div class="compare">
+            <div><small>Expected</small><code>@(test.Expected ?? "Unavailable")</code></div>
+            <div class="@(test.Outcome == TestOutcome.Failed ? "bad" : test.Outcome == TestOutcome.Passed ? "ok" : "warn")">
+              <small>Observed</small><code>@(test.Observed ?? "Unavailable")</code>
+            </div>
+          </div>
+        }</text>;
 
     private ElementReference title;
     private ElementReference heading;
@@ -192,9 +195,12 @@
     }
 
     [Parameter, EditorRequired] public ViewState<RunDetail?> State { get; set; } = default!;
+    /// <summary>The same name as in the list.</summary>
+    [Parameter] public RunLabel? Label { get; set; }
+    /// <summary>Every current reason, in the order to show them.</summary>
+    [Parameter] public IReadOnlyList<RunCause> Causes { get; set; } = [];
     [Parameter] public string? SelectedCriterion { get; set; }
-    [Parameter] public EventCallback OnRefresh { get; set; }
 
-    /// <summary>Outside the states above, so the panel stays mounted while the run loads again.</summary>
+    /// <summary>Always at the same place in the markup, so the panel and its draft outlive a reload or a selection.</summary>
     [Parameter] public RenderFragment? Decisions { get; set; }
 }

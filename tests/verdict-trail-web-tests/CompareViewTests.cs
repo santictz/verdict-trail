@@ -6,7 +6,7 @@ using VerdictTrail.Web.Runs;
 
 namespace VerdictTrail.Web.Tests;
 
-// Comparison 9: every row of the states table, both events and the link targets.
+// Comparison 9: every row of the states table and the link targets.
 public class CompareViewTests : BunitContext
 {
     private IRenderedComponent<CompareView> Show(RunComparison comparison) =>
@@ -15,32 +15,25 @@ public class CompareViewTests : BunitContext
     private IRenderedComponent<CompareChoiceView> Show(ComparisonChoices? choices) =>
         Render<CompareChoiceView>(p => p.Add(v => v.State, new ViewState<ComparisonChoices?>.Ready(choices)));
 
+    // Run review 23e: the only Refresh or Retry is in the shared header.
     [Fact]
-    public void ComparisonLoadsFailsAndRetriesFromOneButton()
+    public void ComparisonLoadsAndFailsWithoutAButtonOfItsOwn()
     {
-        var retries = 0;
-        var view = Render<CompareView>(p => p.Add(v => v.State, new ViewState<RunComparison>.Loading())
-            .Add(v => v.OnRefresh, () => { retries++; }));
+        var view = Render<CompareView>(p => p.Add(v => v.State, new ViewState<RunComparison>.Loading()));
         Assert.Contains("Checking runs", view.Markup);
         view.Render(p => p.Add(v => v.State, new ViewState<RunComparison>.Failed("Git unavailable")));
         Assert.Contains("Git unavailable", view.Find("[role=alert]").TextContent);
-        Assert.Contains("Retry", view.Find("button").TextContent);
-        view.Find("button").Click();
-        Assert.Equal(1, retries);
+        Assert.Empty(view.FindAll("button"));
     }
 
     [Fact]
-    public void ChoicesLoadFailAndRetryFromOneButton()
+    public void ChoicesLoadAndFailWithoutAButtonOfTheirOwn()
     {
-        var retries = 0;
-        var view = Render<CompareChoiceView>(p => p.Add(v => v.State, new ViewState<ComparisonChoices?>.Loading())
-            .Add(v => v.OnRefresh, () => { retries++; }));
+        var view = Render<CompareChoiceView>(p => p.Add(v => v.State, new ViewState<ComparisonChoices?>.Loading()));
         Assert.Contains("Checking runs", view.Markup);
         view.Render(p => p.Add(v => v.State, new ViewState<ComparisonChoices?>.Failed("Git unavailable")));
         Assert.Contains("Git unavailable", view.Find("[role=alert]").TextContent);
-        Assert.Contains("Retry", view.Find("button").TextContent);
-        view.Find("button").Click();
-        Assert.Equal(1, retries);
+        Assert.Empty(view.FindAll("button"));
     }
 
     [Fact]

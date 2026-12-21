@@ -32,7 +32,6 @@ public class ComparePageTests : BunitContext
         var page = Compare(Faulty, Corrected);
         Assert.Equal(1, reader.Loads);
         Assert.Contains("Faulty", page.Find("[data-side=before]").TextContent);
-        Assert.Equal(Examples.Details.Length, page.FindAll("a.history").Count);
 
         Assert.Equal($"/compare/{Corrected}/{Faulty}", page.Find("a.swap").GetAttribute("href"));
         page.Render(p => p.Add(v => v.Before, Corrected).Add(v => v.After, Faulty));
@@ -78,13 +77,13 @@ public class ComparePageTests : BunitContext
         JSInterop.VerifyFocusAsyncInvoke(1);
 
         reader.Failure = new ToolException("/Users/someone/private", failure: ToolFailure.GitUnavailable);
-        await page.Find("button:not(.theme)").ClickAsync();
+        await page.Find(".refresh").ClickAsync();
         Assert.Contains("Git is not available", page.Find("[role=alert]").TextContent);
         Assert.DoesNotContain("/Users/", page.Markup);
         Assert.Empty(page.FindAll(content));
 
         reader.Failure = null;
-        var retry = page.Find("button:not(.theme)");
+        var retry = page.Find(".refresh");
         Assert.Contains("Retry", retry.TextContent);
         await retry.ClickAsync();
         Assert.Empty(page.FindAll("[role=alert]"));

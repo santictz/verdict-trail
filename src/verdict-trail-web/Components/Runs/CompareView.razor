@@ -1,12 +1,11 @@
-<ComparisonHeader Title="Compare runs" Failed="@(State is ViewState<RunComparison>.Failed)"
-                  SwapHref="@SwapHref" OnRefresh="OnRefresh" />
+<ComparisonHeader Title="Compare runs" SwapHref="@SwapHref" />
 @switch (State)
 {
   case ViewState<RunComparison>.Loading:
     <p role="status">Checking runs…</p>
     break;
   case ViewState<RunComparison>.Failed failure:
-    <div class="reason warn" role="alert">
+    <div class="banner bad" role="alert">
       <strong>Unable to compare runs</strong>
       <p>@failure.Message</p>
     </div>
@@ -32,7 +31,7 @@
       </ul>
       @if (inputs.Criteria == Likeness.Different)
       {
-        <p class="reason warn">The criteria files differ. The same ID may stand for different rules.</p>
+        <p class="banner warn">The criteria files differ. The same ID may stand for different rules.</p>
       }
     }
     <div class="space wrap overview">
@@ -54,7 +53,7 @@
     }
     break;
   case ViewState<RunComparison>.Ready { Value: var missing }:
-    <div class="reason warn" role="status">
+    <div class="banner warn" role="status">
       <strong>Unable to compare runs</strong>
       @if (missing.Before is null) { <p>Run before not found.</p> }
       @if (missing.After is null) { <p>Run after not found.</p> }
@@ -78,7 +77,7 @@
         @foreach (var reason in run.Current.Reasons) { <code class="blocker">@reason</code> }
         @if (run.Current.Reasons.Contains(Reasons.TamperedOrCorrupt))
         {
-          <p class="reason warn">⚠ The recorded values on this side cannot be trusted.</p>
+          <p class="banner warn">⚠ The recorded values on this side cannot be trusted.</p>
         }
       </section>;
 
@@ -96,7 +95,7 @@
           </div>
           @if (item.Change != CriterionChange.Same)
           {
-            @if (view.Tests.Count == 0) { <p class="reason warn">No linked test</p> }
+            @if (view.Tests.Count == 0) { <p class="banner warn">No linked test</p> }
             @foreach (var test in view.Tests)
             {
               <div class="test">
@@ -112,7 +111,7 @@
             }
             @foreach (var name in view.UnlistedCases)
             {
-              <p class="reason warn">Unlisted case · <code>@name</code></p>
+              <p class="banner warn">Unlisted case · <code>@name</code></p>
             }
           }
         }
@@ -143,5 +142,4 @@
     };
 
     [Parameter, EditorRequired] public ViewState<RunComparison> State { get; set; } = default!;
-    [Parameter] public EventCallback OnRefresh { get; set; }
 }
