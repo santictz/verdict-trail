@@ -131,7 +131,7 @@ existing evidence stays valid and `schemaVersion` stays at 2.
 
 ## ADR-006 · Let the dashboard record human decisions, and nothing else
 
-**Status** — Accepted, 2026-12-20. Extends ADR-004. Implementation pending
+**Status** — Accepted, 2026-12-20. Extends ADR-004. The store and the `Origin` check exist. No screen writes yet
 
 **Context.** ADR-004 gives the dashboard a check and no control over processes. The first slice is read
 only. Step 5 of the M3 walkthrough needs a person to approve a run and later see why that approval
@@ -148,8 +148,8 @@ mappings or code.
   When the code changes, the row stays and the screen says why it no longer applies.
 - An approval is checked against a fresh snapshot before it is inserted. A human decision never
   changes the tool's own decision or its reasons.
-- Before the first write ships, `/_blazor` must refuse a foreign `Origin`. Today it accepts one:
-  the WebSocket handshake returns 101. Host filtering does not cover this case.
+- `/_blazor` refuses a foreign `Origin` on every transport. Before that check the WebSocket handshake
+  returned 101, because host filtering does not cover this case.
 
 **Trade-off.** The dashboard stops being read only, so a defect in it can now leave a false record.
 Keeping decisions in the CLI would avoid that, but the reviewer would leave the evidence to type a hash.

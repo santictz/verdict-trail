@@ -2,9 +2,37 @@
 
 [Ownership](../AGENTS.md) · [Acceptance walkthrough](../ROADMAP.md#m3-blazor-review) · [Architecture](decisions.md)
 
-## Step 3 · Comparison integrated, ready for review
+## Step 4 · Origin check and decision store, no screen yet
 
-Base `8b523ee` (PR #27). Branch `claude/m3-comparison-reader`. The dashboard stays read-only.
+Base `c77cc1a` (PR #28). Branch `claude/m3-decision-store`. The running dashboard still writes nothing: no page
+uses the store and it is not registered as a service.
+
+| Surface | What it does |
+| --- | --- |
+| [`SameOrigin`](../src/verdict-trail-web/SameOrigin.cs) | Answers 403 to a foreign `Origin` on `/_blazor`, for WebSocket, server-sent events and long polling |
+| [`DashboardHost`](../src/verdict-trail-web/DashboardHost.cs) | What `Program.cs` had, so the tests start the same pipeline on a free port |
+| [`DecisionStore`](../src/verdict-trail-web/Decisions/DecisionStore.cs) | Reads and adds rows in `artifacts/decisions.db`. Its messages are safe to show |
+| [`HumanReview`](../src/verdict-trail-web/Decisions/HumanReview.cs) | `Load` gives the panel its `State`. `SubmitAsync` checks the evidence again and gives it its `Submit` |
+
+**For step 6.** Register `TimeProvider.System`, `DecisionStore` and `HumanReview`. Show `Saving` before calling
+`SubmitAsync`, and load the run and the history again after `Saved` and `NoLongerReady`. Change "read-only" in
+`CLAUDE.md`, `README.md` and the rail in that PR (ADR-006). `RunDetailView` still needs its `Decisions` slot.
+
+**For step 5 (Codex).** Nothing in `DecisionPanel` changed. `ReasonRejected`, `Failed` and an unavailable history
+carry one or two full sentences, and the panel adds "Nothing was saved." after `Failed`.
+
+**Checked on 2026-12-20, on macOS.** Decisions 1 to 12 and 14 have tests, with real files, a real database and, for
+12, a real socket. The earlier tests cover 13. `bash scripts/check.sh` passed 328 tests with no skips and 3 of 3 demo
+scenarios. `bash scripts/check-dashboard.sh` passed on port 5188, now with a foreign `Origin`.
+
+**Not checked:** a computer that stops in the middle of a write, and Decisions 15 and 16, which need the panel
+connected.
+
+**Next.** Santiago reviews this branch. Codex can start step 5 from it or from `main`.
+
+## Step 3 · Comparison integrated
+
+Base `8b523ee` (PR #27), merged in PR #28. The dashboard stays read-only.
 
 | Surface | What it does |
 | --- | --- |
@@ -32,8 +60,7 @@ counts criteria that exist on one side apart from the changed ones ("1 only afte
 **Open, not blocking:** the choice screen lists every other run. With 40 or more it gets long. The same report
 and the newest runs come first, so the demo pairs are at the top.
 
-**Next.** Santiago reviews and accepts the screens. Then step 4 (Claude Code: `Origin` check, then the
-decision store) and step 5 (Codex: `DecisionPanel`) can run in parallel. See the PR table below.
+**Pending.** Visual acceptance by Santiago.
 
 ## First slice · history
 
@@ -119,7 +146,7 @@ for `codex/m3-visual-audit`.
 - The tests find elements by `data-change`, `data-side` and the classes `choice`, `swap`, `criterion`, `compare`,
   `approve`, `reject` and `decision`. Keep them or change the tests in the same PR.
 
-PRs 1 and 2 are merged (#26, #27). Step 3 is described at the top.
+PRs 1 to 3 are merged (#26, #27, #28). Step 4 is described at the top.
 
 ### Sonnet hardening, 2026-12-20
 
