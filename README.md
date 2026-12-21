@@ -7,8 +7,8 @@
 VerdictTrail is a .NET CLI that links acceptance criteria to tests. It runs the suite, reads the
 TRX report and gives each criterion a verdict: `Passed`, `Failed` or `Unverified`.
 Reviewers get a Markdown report and a JSON evidence file. Run `check` to see whether
-the evidence still matches the working tree before you review a change. A local, read-only
-dashboard lets you inspect each run and compare two of them.
+the evidence still matches the working tree before you review a change. A local dashboard
+lets you inspect each run, compare two of them and record your own decision.
 
 [Roadmap](ROADMAP.md) · [Interactive example](landing/index.html) · [Local review](#local-review)
 
@@ -56,7 +56,7 @@ capture the requirement and whether to approve the change.
 
 ## Local review
 
-After running the demo, start the read-only dashboard from the checkout.
+After running the demo, start the dashboard from the checkout.
 
 ```bash
 dotnet run --project src/verdict-trail-web
@@ -70,6 +70,11 @@ To see what changed between two runs, open one and choose **Compare**, then pick
 Criteria that changed show their linked tests and any expected and observed values, before and after.
 The rest stay listed as unchanged. From the corrected demo run, pick the one marked
 **Same report, another mapping**: AC-01 goes from `Passed` to `Unverified` with the same test results.
+
+Under **Human decision** you can approve or reject the run, always with a reason. Only a run that is ready for
+review can be approved, and the dashboard checks the evidence again before saving. If the code changes later,
+the approval stays in the history and says why it no longer applies. Decisions go to `artifacts/decisions.db`,
+the only file the dashboard writes. There is no login, so they do not record who decided.
 
 To explore the example without .NET, open `landing/index.html` locally in a
 browser. It uses illustrative data and never reads the working tree.

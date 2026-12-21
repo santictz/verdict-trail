@@ -131,7 +131,7 @@ existing evidence stays valid and `schemaVersion` stays at 2.
 
 ## ADR-006 · Let the dashboard record human decisions, and nothing else
 
-**Status** — Accepted, 2026-12-20. Extends ADR-004. The store and the `Origin` check exist. No screen writes yet
+**Status** — Accepted, 2026-12-20. Extends ADR-004. The run page records decisions
 
 **Context.** ADR-004 gives the dashboard a check and no control over processes. The first slice is read
 only. Step 5 of the M3 walkthrough needs a person to approve a run and later see why that approval
