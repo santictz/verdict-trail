@@ -6,6 +6,10 @@
       <p role="status">@Icon(Clock) Loading decisions…</p>
       break;
     case ViewState<DecisionHistory>.Failed failure:
+      @if (Submit is SubmitState.Saved)
+      {
+        <p role="status">@Icon(Check) Decision saved.</p>
+      }
       <p role="alert">@Icon(Warning) @failure.Message</p>
       break;
     case ViewState<DecisionHistory>.Ready { Value: var history }:
