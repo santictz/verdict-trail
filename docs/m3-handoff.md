@@ -24,7 +24,16 @@ Base `c4810ab` on `origin/main`, after the step 4 merge in PR #29. Branch
   focuses the saving status, then the saved ID once available or the submission alert.
   Opening a run still leaves focus to the run view.
 
-**Checked on macOS.** `bash scripts/check.sh` passed 333 tests (19 panel cases, zero skips)
+**PR #31 follow-up from `872e880` through `eb977db`.** Each retry focuses its error once even
+when synchronous validation skips the Saving render. A failed history refresh keeps “Decision saved.”
+beside the alert without showing buttons. Tab skips the history heading. The saved row still receives
+programmatic focus. In step 6, keep Saved even if the history refresh fails and keep the panel mounted
+through RunScreen reloads. Santiago owns visual acceptance and merge.
+
+Each regression failed before its fix. `bash scripts/check.sh` passed 335 tests (21 panel cases,
+zero skips) and 3/3 demo scenarios. Browser and dashboard checks below predate these fixes.
+
+**Original checks on macOS.** `bash scripts/check.sh` passed 333 tests (19 panel cases, zero skips)
 and 3/3 demo scenarios. `bash scripts/check-dashboard.sh` passed against this branch on
 port 5188. Chrome keyboard checks ran separately against a disposable copy using synthetic
 callbacks, with no preview route or fixtures in the branch. All 17 cases at 360, 1024 and
