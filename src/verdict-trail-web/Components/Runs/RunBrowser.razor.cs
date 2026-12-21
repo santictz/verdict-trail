@@ -89,8 +89,6 @@ public partial class RunBrowser
                 focus = new(page is null ? null : key);
             }
 
-            returning = false;
-
             // A new snapshot can have fewer pages.
             Session.Query = Session.Query with { Page = RunListing.Show(runs, [], Session.Query).Page };
             return;
