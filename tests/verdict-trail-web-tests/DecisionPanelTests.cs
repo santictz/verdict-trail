@@ -199,6 +199,23 @@ public class DecisionPanelTests : BunitContext
         }
     }
 
+    [Fact]
+    public void RebuildingListsForTheSameResultDoesNotRefocusIt()
+    {
+        var view = Show(DecisionExamples.Ready);
+        for (var i = 0; i < 2; i++)
+            view.Render(p => p.Add(v => v.Submit, new SubmitState.NoLongerReady(["evidence-stale"])));
+        JSInterop.VerifyFocusAsyncInvoke(1);
+
+        for (var i = 0; i < 2; i++)
+        {
+            var saved = DecisionExamples.Approval with { BlockedBy = new List<string>() };
+            view.Render(p => p.Add(v => v.State, new ViewState<DecisionHistory>.Ready(DecisionExamples.Approved))
+                .Add(v => v.Submit, new SubmitState.Saved(saved)));
+        }
+        JSInterop.VerifyFocusAsyncInvoke(2);
+    }
+
     // Decisions 10
     [Fact]
     public void UnavailableHistoryHasNoButtons()
