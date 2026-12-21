@@ -163,6 +163,9 @@ public class RunViewTests : BunitContext
         JSInterop.Mode = JSRuntimeMode.Loose;
         var view = Render<RunDetailView>(p => p.Add(v => v.State, new ViewState<RunDetail?>.Ready(Examples.Details[4])));
         Assert.Equal("Compare", view.Find($"a[href='/runs/{Examples.Details[4].Summary.Key}/compare']").TextContent);
+        // Focus lands on the title, so the next Tab must reach the link.
+        var stops = view.FindAll("h1, a, button").ToList();
+        Assert.Equal("Compare", stops[stops.FindIndex(item => item.TagName == "H1") + 1].TextContent);
         view.Render(p => p.Add(v => v.State, new ViewState<RunDetail?>.Ready(null)));
         Assert.Empty(view.FindAll("a[href$='/compare']"));
     }
