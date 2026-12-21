@@ -1,0 +1,104 @@
+<div class="space wrap">
+  <a class="btn back" href="/">← All runs</a>
+  <button class="btn icon" @onclick="OnRefresh">@(State is ViewState<RunComparison>.Failed ? "Retry" : "↻ Refresh")</button>
+</div>
+@switch (State)
+{
+  case ViewState<RunComparison>.Loading:
+    <h1 role="status">Checking runs…</h1>
+    break;
+  case ViewState<RunComparison>.Failed failure:
+    <h1 tabindex="-1">Unable to compare runs</h1>
+    <p role="alert">@failure.Message</p>
+    break;
+  case ViewState<RunComparison>.Ready { Value: { Before: { } before, After: { } after } comparison }:
+    <h1 tabindex="-1">Compare runs</h1>
+    @if (before.Key == after.Key)
+    {
+      <p>Both sides are the same evidence. <a href="@($"/runs/{after.Key}/compare")">Choose another run</a></p>
+      break;
+    }
+    <a class="btn swap" href="@($"/compare/{after.Key}/{before.Key}")">Swap before and after</a>
+    @Side("before", "Before", before)
+    @Side("after", "After", after)
+    @if (comparison.Inputs is { } inputs)
+    {
+      <ul aria-label="What the runs share">
+        <li>Code: @inputs.Code</li>
+        <li>Variant: @inputs.Variant</li>
+        <li>Criteria: @inputs.Criteria</li>
+        <li>Mapping: @inputs.Mapping</li>
+        <li>Report: @inputs.Report</li>
+      </ul>
+      @if (inputs.Criteria == Likeness.Different)
+      {
+        <p>The criteria files differ. The same ID may stand for different rules.</p>
+      }
+    }
+    @if (comparison.Criteria.All(item => item.Change == CriterionChange.Same))
+    {
+      <p>No criterion changed.</p>
+    }
+    @foreach (var item in comparison.Criteria)
+    {
+      <section class="criterion" data-change="@item.Change">
+        <h2>@item.Id @((item.After ?? item.Before)?.Text?.Title)</h2>
+        <strong>@Describe(item.Change)</strong>
+        @Result(item, item.Before, before.Key, "before")
+        @Result(item, item.After, after.Key, "after")
+      </section>
+    }
+    break;
+  case ViewState<RunComparison>.Ready { Value: var missing }:
+    <h1 tabindex="-1">Unable to compare runs</h1>
+    @if (missing.Before is null) { <p>Run before not found.</p> }
+    @if (missing.After is null) { <p>Run after not found.</p> }
+    break;
+}
+@code {
+    private RenderFragment Side(string side, string label, RunSummary run) =>
+      @<section data-side="@side">
+        <h2>@label · <a href="@($"/runs/{run.Key}")">@run.RunId</a></h2>
+        <RunStatus Decision="run.Current" />
+        <p>@(run.Variant ?? "Unknown") variant · @run.Source</p>
+        <code>@run.LinksPath</code>
+        @foreach (var reason in run.Current.Reasons) { <code>@reason</code> }
+        @if (run.Current.Reasons.Contains(Reasons.TamperedOrCorrupt))
+        {
+          <p>⚠ The recorded values on this side cannot be trusted.</p>
+        }
+      </section>;
+
+    private RenderFragment Result(CriterionComparison item, CriterionView? view, string key, string side) =>
+      @<text>
+        @if (view is not null)
+        {
+          <div>
+            <RunStatus Criterion="view.Status" />
+            @if (item.Change != CriterionChange.Same)
+            {
+              @if (view.Tests.Count == 0) { <p>No linked test</p> }
+              @foreach (var test in view.Tests.Where(test => test.Expected is not null || test.Observed is not null))
+              {
+                <div class="compare">
+                  <div><small>Expected</small><code>@(test.Expected ?? "Unavailable")</code></div>
+                  <div><small>Observed</small><code>@(test.Observed ?? "Unavailable")</code></div>
+                </div>
+              }
+            }
+            <a href="@($"/runs/{key}?criterion={Uri.EscapeDataString(item.Id)}")">View @item.Id @side</a>
+          </div>
+        }
+      </text>;
+
+    private static string Describe(CriterionChange change) => change switch
+    {
+        CriterionChange.Changed => "≠ Changed",
+        CriterionChange.OnlyBefore => "− Only before",
+        CriterionChange.OnlyAfter => "+ Only after",
+        _ => "= Unchanged",
+    };
+
+    [Parameter, EditorRequired] public ViewState<RunComparison> State { get; set; } = default!;
+    [Parameter] public EventCallback OnRefresh { get; set; }
+}

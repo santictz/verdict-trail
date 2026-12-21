@@ -13,9 +13,8 @@ Santiago retains visual acceptance. Start with review before making changes.
 results in imported or stale evidence, focus after loading, personal paths, line breaks in
 excerpts, theme continuity and the untested limits. Still open, in order of owner:
 
-- Sonnet: done on `claude/m3-post-23-hardening` (see "Sonnet hardening" below). Not pushed.
-- Opus: the hash decision for nested checkouts below, then contracts for comparison,
-  missing-link simulation and decision history.
+- Sonnet: done, merged in PR #25 (see "Sonnet hardening" below).
+- Contracts for comparison, missing link and decisions: accepted (see "Opus contracts" below).
 
 **Viewer follow-up on f74fc68.** Codex integrated the narrow layout and status
 fixes from the visual audit. Back from the criteria fragment focuses the jump
@@ -24,12 +23,79 @@ precedence over stale or imported warnings. Keep the single list button
 across loading, failure and recovery.
 
 **Visual acceptance, 2026-12-20.** Santiago accepted the read-only M3 viewer
-at `a1c45b2` on `codex/m3-viewer-polish`. The Sonnet and Opus items above
-remain open.
+at `a1c45b2` on `codex/m3-viewer-polish`.
+
+### Opus contracts, 2026-12-20
+
+Base `88ea048` (origin/main). Branch `claude/m3-contracts`, not pushed. It holds the
+accepted documents and PR 1 below: types, synthetic examples, three unstyled views and their tests. No page
+uses the views yet, so the running dashboard is unchanged.
+
+| Document | Status |
+| --- | --- |
+| [ADR-005](decisions.md#adr-005--refuse-a-nested-checkout-instead-of-hashing-it), nested checkouts | Accepted. Already how `check` works |
+| [ADR-006](decisions.md#adr-006--let-the-dashboard-record-human-decisions-and-nothing-else), recording decisions | Accepted |
+| [Comparison and missing link](../specs/dashboard/comparison.md) | Accepted. Read only |
+| [Human decisions](../specs/dashboard/decisions.md) | Accepted |
+
+Already approved, so not reopened: evidence identified by SHA-256, SQLite with Dapper in `artifacts/decisions.db`,
+insert only, a reason to approve or reject, a recheck before approving, imported evidence blocked, and
+"Independent review: none recorded" until M4.
+
+**Accepted by Santiago on 2026-12-20:**
+
+1. Keep refusing nested checkouts (ADR-005).
+2. Let the dashboard write that one table (ADR-006). Change "read-only" in `CLAUDE.md`,
+   `README.md` and the rail in the PR that ships the first write, not before.
+3. A person can reject blocked or imported evidence. Only approving needs a ready run.
+4. An approval applies again if the edit is undone, because content decides (ADR-003).
+5. Do not store who decided. Without a login a name would prove nothing.
+
+| PR | Owner | Contents |
+| --- | --- | --- |
+| 1 | Claude Code | Shared contract commit: the comparison and decision types, synthetic examples for each state and minimal unstyled markup |
+| 2 | Codex | Comparison markup, styles and focus, from the commit of PR 1 |
+| 3 | Claude Code | Comparison reader, pages and tests against real files, in parallel with PR 2. Then integration |
+| 4 | Claude Code | `Origin` check on `/_blazor`, then the decision store and its tests. No screen yet |
+| 5 | Codex | `DecisionPanel` markup, styles and focus, in parallel with PR 4 |
+| 6 | Claude Code, then Codex | Integration, then the full walkthrough with the keyboard in a browser |
+
+Each implementation PR starts with its `(red)` tests. Codex confirms or changes the Keyboard sections
+before PR 2 and PR 5.
+
+Checks run on `88ea048`, on macOS:
+
+- `bash scripts/check.sh`: 235 tests, 3 of 3 demo scenarios match, including the two intentional blocks.
+  With PR 1 on this branch: 274 tests, no skips, 3 of 3.
+- `bash scripts/check-dashboard.sh`: passed on port 5188 against this checkout. This closes the repeat that PR #25 left open.
+- The three alternatives in ADR-005 were tried in disposable repositories.
+- The three `demo` files were compared by script. Only AC-01 differs in each pair checked: 409 to 201 from the
+  boundary defect to the corrected run, and Passed to Unverified without the link.
+- A WebSocket handshake to `/_blazor` with a foreign `Origin` returned 101. I did not show that such a page can
+  start a session or read evidence. Decisions 12 closes it before the first write.
+
+Not checked: Safari, and anything in the proposed screens. Still open for Codex: new gallery captures and the PR
+for `codex/m3-visual-audit`.
+
+**PR 1, for whoever takes 2 to 6**
+
+- Types: [comparison](../src/verdict-trail-web/Runs/ComparisonModels.cs) ·
+  [decisions](../src/verdict-trail-web/Decisions/DecisionModels.cs).
+- Views: `CompareChoiceView`, `CompareView` and `DecisionPanel` in
+  [Components/Runs](../src/verdict-trail-web/Components/Runs). From the merge on their markup belongs to Codex.
+- Examples: [comparison](../tests/verdict-trail-web-tests/ComparisonExamples.cs) ·
+  [decisions](../tests/verdict-trail-web-tests/DecisionExamples.cs).
+- The first 29 tests failed before the markup existed. The review of PR #26 added 10 more. Removing the two guards in `DecisionPanel` makes its tests fail.
+- Left out on purpose: focus after loading and after saving (PRs 2 and 5), and the Compare link and the
+  decisions slot in `RunDetailView`, which arrive with their pages (PRs 3 and 6) so no link is dead.
+- The tests find elements by `data-change`, `data-side` and the classes `choice`, `swap`, `criterion`, `compare`,
+  `approve`, `reject` and `decision`. Keep them or change the tests in the same PR.
+
+Next owner: Santiago, to approve the push and the PR. Then Codex for PR 2 and Claude Code for PR 3, in parallel.
 
 ### Sonnet hardening, 2026-12-20
 
-Base `0ab7dfb` (origin/main). Branch `claude/m3-post-23-hardening`, 17 local commits, not pushed.
+Base `0ab7dfb` (origin/main). Branch `claude/m3-post-23-hardening`, 17 commits, merged in PR #25.
 Spec first, then `(red)` test, then the minimal fix. Contract: [run-review.md](../specs/dashboard/run-review.md)
 checks 15–18 and the "Local only" and "Explained failure" rules.
 
@@ -54,7 +120,7 @@ Checks run:
 - `bash scripts/check-dashboard.sh`: passed, but against a disposable copy of this branch on port 5199.
   Port 5188 was held by a Codex instance (pid 42147, from `~/.codex/worktrees/b55c/verdict-trail`), which I
   did not stop. The copy differs only in `LocalBinding.Port` and the script URL. It ran at `6837593`; the
-  last commit only rewords a sentence. Repeat it on 5188 once that process is gone.
+  last commit only rewords a sentence. Repeated on 5188 later, see "Opus contracts".
 - Rendered viewer, in the same copy: nested worktree, a stand-in Git that fails with a path and a token on
   stderr, Git missing from `PATH`, then Git restored and Retry. The detail URL with `?criterion=AC-01`
   survived.
@@ -77,7 +143,7 @@ Risks and open decisions (for Opus and Santiago):
 4. Focus after recovering from a cold failure goes to the selected criterion heading, as for any new
    destination. If Codex prefers the Retry button to keep focus, only `RunDetailView.razor` changes.
 
-Next owner: Opus, for item 1 and the three contracts.
+Item 1 is answered in ADR-005.
 
 At e66ef1c, `bash scripts/check.sh` passed 203 tests and all three demo cases.
 The dashboard smoke check and Chrome checks used a disposable copy on local

@@ -1,7 +1,7 @@
 # Run review · Technical contract
 
 First dashboard slice: open a recorded run, see why it is blocked and inspect AC-01. Read only.
-Comparison and approvals are later slices. [Ownership](../../AGENTS.md) ·
+Later slices: [comparison](comparison.md) and [human decisions](decisions.md). [Ownership](../../AGENTS.md) ·
 [Walkthrough steps 1 and 2](../../ROADMAP.md#m3-blazor-review)
 
 ## Routes
@@ -153,8 +153,8 @@ Every status has text and an icon. Color only reinforces it.
     `check` and the dashboard stop and name that folder, and say to move it outside the repository or list it
     in `.gitignore`. Listed in `.gitignore`, it no longer stops them. Edits to tracked files and new files
     that are not ignored keep changing the hash, and a link that leaves the repository is still refused.
-    What a nested checkout should contribute to the hash is an open decision: today it contributes nothing
-    because the check refuses it.
+    [ADR-005](../../docs/decisions.md#adr-005--refuse-a-nested-checkout-instead-of-hashing-it) keeps
+    this refusal as the rule.
 17. For each cause in the table, the list and the detail show its own sentence. None shows an absolute
     path, the home folder or text written by Git. A stand-in Git that prints a path and a token to its
     standard error proves it.
@@ -166,10 +166,10 @@ Every status has text and an icon. Color only reinforces it.
 
 | PR | Owner | Contents |
 | --- | --- | --- |
-| A | Sonnet | Symbolic link fix, `src/verdict-trail-web` and `tests/verdict-trail-web-tests` scaffolding, the types above, synthetic examples for every state and minimal unstyled markup |
+| A | Claude Code | Symbolic link fix, `src/verdict-trail-web` and `tests/verdict-trail-web-tests` scaffolding, the types above, synthetic examples for every state and minimal unstyled markup |
 | B | Codex | Markup, styles and focus behavior of both views, from the commit of PR A |
-| C | Sonnet | Run reader, pages and tests against real files, in parallel with B |
-| D | Sonnet, then Codex | Integration, then visual and keyboard check in a browser |
+| C | Claude Code | Run reader, pages and tests against real files, in parallel with B |
+| D | Claude Code, then Codex | Integration, then visual and keyboard check in a browser |
 
 PR A creates the `.razor` files. From its merge on they belong to Codex.
 

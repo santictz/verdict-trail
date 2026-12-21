@@ -13,11 +13,10 @@ Use **VerdictTrail** in prose and PascalCase in C# namespaces and types. Use `ve
 | --- | --- |
 | Santiago | Product scope, architecture decisions, visual acceptance, final PR review and merge |
 | Codex | All visual work. UX, navigation design, prototypes, Razor markup, styles, icons, responsive layouts, motion, accessible presentation, visual QA, screenshots and demo assets |
-| Claude Code · Opus | All technical planning, specifications, contracts, architecture, complex reviews and M4 workflow design |
-| Claude Code · Sonnet | Functional implementation, integration, state, persistence, validation, test automation, CI, technical documentation and M4 implementation |
+| Claude Code | All technical work. Planning, specifications, contracts, architecture, complex reviews, functional implementation, integration, state, persistence, validation, test automation, CI, technical documentation and M4 |
 
 These are work assignments for separate sessions. Do not automatically invoke other models.
-Use Opus for decisions and difficult reviews. Use Sonnet for routine delivery. Avoid duplicate reviews.
+Santiago picks the Claude model in each session. No task is reserved for one. Avoid duplicate reviews.
 
 ## Blazor handoff
 
@@ -25,7 +24,7 @@ Use Opus for decisions and difficult reviews. Use Sonnet for routine delivery. A
   Render supplied state and bind agreed callbacks. Use synthetic examples for prototypes.
   Keep production decisions, evidence access and persistence out of markup.
 - Claude Code owns `.razor.cs`, models, services, routing infrastructure, host setup, functional
-  interop and tests. Sonnet wires callbacks, validates actions server-side and tests behavior.
+  interop and tests. Claude Code wires callbacks, validates actions server-side and tests behavior.
   Codex specifies keyboard and focus behavior and checks it in the rendered UI.
 - Agree on component parameters, events and example states before parallel edits. Use separate
   branches from the same contract commit. If scaffolding or wiring touches shared markup,

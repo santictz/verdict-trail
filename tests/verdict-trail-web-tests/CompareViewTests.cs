@@ -1,0 +1,173 @@
+using Bunit;
+using VerdictTrail.Web.Components.Runs;
+using VerdictTrail.Web.Runs;
+
+namespace VerdictTrail.Web.Tests;
+
+// Comparison 9: every row of the states table, both events and the link targets.
+public class CompareViewTests : BunitContext
+{
+    private IRenderedComponent<CompareView> Show(RunComparison comparison) =>
+        Render<CompareView>(p => p.Add(v => v.State, new ViewState<RunComparison>.Ready(comparison)));
+
+    private IRenderedComponent<CompareChoiceView> Show(ComparisonChoices? choices) =>
+        Render<CompareChoiceView>(p => p.Add(v => v.State, new ViewState<ComparisonChoices?>.Ready(choices)));
+
+    [Fact]
+    public void ComparisonLoadsFailsAndRetriesFromOneButton()
+    {
+        var retries = 0;
+        var view = Render<CompareView>(p => p.Add(v => v.State, new ViewState<RunComparison>.Loading())
+            .Add(v => v.OnRefresh, () => { retries++; }));
+        Assert.Contains("Checking runs", view.Markup);
+        view.Render(p => p.Add(v => v.State, new ViewState<RunComparison>.Failed("Git unavailable")));
+        Assert.Contains("Git unavailable", view.Find("[role=alert]").TextContent);
+        Assert.Contains("Retry", view.Find("button").TextContent);
+        view.Find("button").Click();
+        Assert.Equal(1, retries);
+    }
+
+    [Fact]
+    public void ChoicesLoadFailAndRetryFromOneButton()
+    {
+        var retries = 0;
+        var view = Render<CompareChoiceView>(p => p.Add(v => v.State, new ViewState<ComparisonChoices?>.Loading())
+            .Add(v => v.OnRefresh, () => { retries++; }));
+        Assert.Contains("Checking runs", view.Markup);
+        view.Render(p => p.Add(v => v.State, new ViewState<ComparisonChoices?>.Failed("Git unavailable")));
+        Assert.Contains("Git unavailable", view.Find("[role=alert]").TextContent);
+        Assert.Contains("Retry", view.Find("button").TextContent);
+        view.Find("button").Click();
+        Assert.Equal(1, retries);
+    }
+
+    [Fact]
+    public void ChoicesLinkToEachPairAndNameTheSameReport()
+    {
+        var links = Show(ComparisonExamples.Choices).FindAll("a.choice");
+        Assert.Equal(ComparisonExamples.Choices.Others.Select(choice => choice.Href),
+            links.Select(link => link.GetAttribute("href")!));
+        Assert.Contains("Same report, another mapping", links[0].TextContent);
+        Assert.DoesNotContain("Same report", links[1].TextContent);
+    }
+
+    [Fact]
+    public void ChoicesExplainThatThereIsNothingToCompareOrNoSuchRun()
+    {
+        Assert.Contains("dotnet run --project src/verdict-trail-cli -- demo", Show(ComparisonExamples.NoChoices).Markup);
+        var missing = Show((ComparisonChoices?)null);
+        Assert.Contains("Run not found", missing.Markup);
+        Assert.NotNull(missing.Find("a[href='/']"));
+    }
+
+    // Comparison 2
+    [Fact]
+    public void FixedDefectShowsTheChangeAndKeepsTheOtherFourVisible()
+    {
+        var view = Show(ComparisonExamples.FixedDefect);
+        Assert.Equal(5, view.FindAll(".criterion").Count);
+        var changed = Assert.Single(view.FindAll(".criterion[data-change=Changed]"));
+        Assert.Contains("AC-01", changed.TextContent);
+        Assert.Contains("Changed", changed.TextContent);
+        Assert.Equal(["Failed", "Passed"], changed.QuerySelectorAll(".badge").Select(badge => badge.TextContent.Trim()));
+        Assert.Equal(["201", "409", "201", "201"],
+            changed.QuerySelectorAll(".compare code").Select(value => value.TextContent));
+        Assert.Contains("Variant: Different", view.Markup);
+        Assert.Contains("Code: Same", view.Markup);
+    }
+
+    // Comparison 3
+    [Fact]
+    public void MissingLinkIsTheSameReportWithAnotherMappingAndStaysBlocked()
+    {
+        var view = Show(ComparisonExamples.MissingLink);
+        Assert.Contains("Report: Same", view.Markup);
+        Assert.Contains("Mapping: Different", view.Markup);
+        var changed = view.Find(".criterion[data-change=Changed]");
+        Assert.Contains("Unverified", changed.TextContent);
+        Assert.Contains("No linked test", changed.TextContent);
+        Assert.Contains("Blocked", view.Find("[data-side=after]").TextContent);
+        Assert.Contains("criterion-unverified:AC-01", view.Find("[data-side=after]").TextContent);
+    }
+
+    [Fact]
+    public void LinksNameTheSideTheyOpen()
+    {
+        var (before, after) = (ComparisonExamples.FixedDefect.Before!.Key, ComparisonExamples.FixedDefect.After!.Key);
+        var view = Show(ComparisonExamples.FixedDefect);
+        Assert.Equal($"/compare/{after}/{before}", view.Find("a.swap").GetAttribute("href"));
+        var links = view.Find(".criterion").QuerySelectorAll("a");
+        Assert.Equal([$"/runs/{before}?criterion=AC-01", $"/runs/{after}?criterion=AC-01"],
+            links.Select(link => link.GetAttribute("href")!));
+        Assert.Equal(["View AC-01 before", "View AC-01 after"], links.Select(link => link.TextContent.Trim()));
+    }
+
+    [Fact]
+    public void NoDifferencesStillShowsAllFive()
+    {
+        var view = Show(ComparisonExamples.NoDifferences);
+        Assert.Contains("No criterion changed", view.Markup);
+        Assert.Equal(5, view.FindAll(".criterion[data-change=Same]").Count);
+    }
+
+    [Fact]
+    public void SameFileTwiceIsNamedInsteadOfCompared()
+    {
+        var view = Show(ComparisonExamples.SameFile);
+        Assert.Contains("Both sides are the same evidence", view.Markup);
+        Assert.Empty(view.FindAll("a.swap"));
+    }
+
+    [Fact]
+    public void ACriterionOnOneSideNeverReadsAsFailed()
+    {
+        var view = Show(ComparisonExamples.OneSidedCriterion);
+        var single = view.Find(".criterion[data-change=OnlyAfter]");
+        Assert.Contains("Only after", single.TextContent);
+        Assert.DoesNotContain("Failed", single.TextContent);
+        Assert.Single(single.QuerySelectorAll("a"));
+        Assert.Contains("The same ID may stand for different rules", view.Markup);
+    }
+
+    public static TheoryData<string, string, string> Sides => new()
+    {
+        { nameof(ComparisonExamples.ImportedSide), "after", "evidence-not-bound-to-code" },
+        { nameof(ComparisonExamples.StaleSide), "before", "evidence-stale" },
+        { nameof(ComparisonExamples.DamagedSide), "after", "cannot be trusted" },
+    };
+
+    [Theory]
+    [MemberData(nameof(Sides))]
+    public void EachSideKeepsItsOwnProblem(string example, string side, string expected)
+    {
+        var view = Show(Find(example));
+        Assert.Contains(expected, view.Find($"[data-side={side}]").TextContent);
+        Assert.DoesNotContain(expected, view.Find($"[data-side={(side == "after" ? "before" : "after")}]").TextContent);
+    }
+
+    [Fact]
+    public void WhatCannotBeComparedIsUnknown()
+    {
+        var imported = Show(ComparisonExamples.ImportedSide);
+        Assert.Contains("Code: Unknown", imported.Markup);
+        Assert.Contains("Variant: Unknown", imported.Markup);
+        Assert.Contains("Report: Unknown", Show(ComparisonExamples.DamagedSide).Markup);
+    }
+
+    // Comparison 5
+    [Theory]
+    [InlineData(nameof(ComparisonExamples.BeforeNotFound), true, false)]
+    [InlineData(nameof(ComparisonExamples.AfterNotFound), false, true)]
+    [InlineData(nameof(ComparisonExamples.NeitherFound), true, true)]
+    public void SaysWhichSideIsMissing(string example, bool before, bool after)
+    {
+        var view = Show(Find(example));
+        Assert.Equal(before, view.Markup.Contains("Run before not found", StringComparison.Ordinal));
+        Assert.Equal(after, view.Markup.Contains("Run after not found", StringComparison.Ordinal));
+        Assert.NotNull(view.Find("a[href='/']"));
+        Assert.Empty(view.FindAll(".criterion"));
+    }
+
+    private static RunComparison Find(string name) =>
+        (RunComparison)typeof(ComparisonExamples).GetField(name)!.GetValue(null)!;
+}

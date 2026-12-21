@@ -1,0 +1,97 @@
+<section aria-labelledby="decision-title">
+  <h2 id="decision-title">Human decision</h2>
+  @switch (State)
+  {
+    case ViewState<DecisionHistory>.Loading:
+      <p role="status">Loading decisions…</p>
+      break;
+    case ViewState<DecisionHistory>.Failed failure:
+      <p role="alert">@failure.Message</p>
+      break;
+    case ViewState<DecisionHistory>.Ready { Value: var history }:
+      var saving = Submit is SubmitState.Saving;
+      <p role="status">@(saving ? "Checking the evidence and saving…" : Submit is SubmitState.Saved ? "Decision saved." : "")</p>
+      @if (history.Decisions.Count == 0 && history.CanApprove)
+      {
+        <p>Human approval pending</p>
+      }
+      @switch (Submit)
+      {
+        case SubmitState.ReasonRejected problem:
+          <p role="alert" tabindex="-1">@problem.Message</p>
+          break;
+        case SubmitState.NoLongerReady problem:
+          <p role="alert" tabindex="-1">
+            The run changed while you were deciding. Nothing was saved.
+            @foreach (var reason in problem.Reasons) { <code>@reason</code> }
+          </p>
+          break;
+        case SubmitState.Failed problem:
+          <p role="alert" tabindex="-1">@problem.Message Nothing was saved.</p>
+          break;
+      }
+      <label for="decision-reason">Reason (required)</label>
+      <textarea id="decision-reason" rows="3" @bind="reason" @bind:event="oninput"></textarea>
+      <button class="btn approve" disabled="@saving"
+              aria-disabled="@(history.CanApprove ? null : "true")"
+              aria-describedby="@(history.CanApprove ? null : "approval-blocked")"
+              @onclick="() => DecideAsync(HumanOutcome.Approved)">Approve</button>
+      <button class="btn reject" disabled="@saving" @onclick="() => DecideAsync(HumanOutcome.Rejected)">Reject</button>
+      @if (!history.CanApprove)
+      {
+        <p id="approval-blocked">
+          Approval is not possible while the run is blocked.
+          @foreach (var code in history.ApprovalBlockedBy) { <code>@(code)</code> }
+        </p>
+      }
+      @foreach (var decision in history.Decisions)
+      {
+        <article class="decision" tabindex="-1">
+          <strong>@(decision.Outcome == HumanOutcome.Approved ? "✓ Approved" : "× Rejected")</strong>
+          <span>@decision.DecidedAtUtc.UtcDateTime.ToString("yyyy-MM-dd HH:mm", System.Globalization.CultureInfo.InvariantCulture) UTC</span>
+          <p>@decision.Reason</p>
+          @if (decision.Standing == DecisionStanding.Superseded)
+          {
+            <p>Replaced by a newer decision</p>
+          }
+          @if (decision.Standing == DecisionStanding.NoLongerApplies)
+          {
+            <p>
+              ⚠ No longer applies
+              @foreach (var code in decision.BlockedBy) { <code>@(code)</code> }
+            </p>
+          }
+        </article>
+      }
+      break;
+  }
+</section>
+@code {
+    private string reason = "";
+    private string? submitted;
+    private long? savedId;
+
+    protected override void OnParametersSet()
+    {
+        // Each saved decision clears its own text once. Anything typed since then is the next draft.
+        if (Submit is not SubmitState.Saved { Decision.Id: var id } || id == savedId) return;
+        savedId = id;
+        if (reason == submitted) reason = "";
+        submitted = null;
+    }
+
+    // The page validates and checks the evidence again: this only avoids a pointless request.
+    private Task DecideAsync(HumanOutcome outcome)
+    {
+        if (Submit is SubmitState.Saving ||
+            (outcome == HumanOutcome.Approved && State is not ViewState<DecisionHistory>.Ready { Value.CanApprove: true }))
+            return Task.CompletedTask;
+
+        submitted = reason;
+        return OnDecide.InvokeAsync(new DecisionRequest(outcome, reason));
+    }
+
+    [Parameter, EditorRequired] public ViewState<DecisionHistory> State { get; set; } = default!;
+    [Parameter] public SubmitState Submit { get; set; } = new SubmitState.Idle();
+    [Parameter] public EventCallback<DecisionRequest> OnDecide { get; set; }
+}

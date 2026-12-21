@@ -1,0 +1,47 @@
+<div class="space wrap">
+  <a class="btn back" href="/">← All runs</a>
+  <button class="btn icon" @onclick="OnRefresh">@(State is ViewState<ComparisonChoices?>.Failed ? "Retry" : "↻ Refresh")</button>
+</div>
+@switch (State)
+{
+  case ViewState<ComparisonChoices?>.Loading:
+    <h1 role="status">Checking runs…</h1>
+    break;
+  case ViewState<ComparisonChoices?>.Failed failure:
+    <h1 tabindex="-1">Unable to check runs</h1>
+    <p role="alert">@failure.Message</p>
+    break;
+  case ViewState<ComparisonChoices?>.Ready { Value: null }:
+    <h1 tabindex="-1">Run not found</h1>
+    break;
+  case ViewState<ComparisonChoices?>.Ready { Value: { } choices }:
+    <h1 tabindex="-1">Compare @choices.From.RunId</h1>
+    <p>@choices.From.LinksPath</p>
+    @if (choices.Others.Count == 0)
+    {
+      <p>There is no other run to compare. Create the demo runs from the repository root.</p>
+      <code>dotnet run --project src/verdict-trail-cli -- demo</code>
+    }
+    <ul>
+      @foreach (var choice in choices.Others)
+      {
+        <li>
+          <a class="choice" href="@choice.Href">
+            <strong>@choice.Run.RunId</strong>
+            <span>@(choice.Run.Variant ?? "Unknown") variant · @choice.Run.Source</span>
+            <code>@choice.Run.LinksPath</code>
+            <RunStatus Decision="choice.Run.Current" />
+            @if (choice.SameReport)
+            {
+              <span>Same report, another mapping</span>
+            }
+          </a>
+        </li>
+      }
+    </ul>
+    break;
+}
+@code {
+    [Parameter, EditorRequired] public ViewState<ComparisonChoices?> State { get; set; } = default!;
+    [Parameter] public EventCallback OnRefresh { get; set; }
+}
