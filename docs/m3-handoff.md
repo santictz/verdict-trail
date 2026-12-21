@@ -4,7 +4,7 @@
 
 ## Step 3 · Comparison integrated, ready for review
 
-Base `8b523ee` (PR #27). Branch `claude/m3-comparison-reader`, not pushed. The dashboard stays read-only.
+Base `8b523ee` (PR #27). Branch `claude/m3-comparison-reader`. The dashboard stays read-only.
 
 | Surface | What it does |
 | --- | --- |
