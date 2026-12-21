@@ -109,7 +109,9 @@ public sealed class HumanReviewTests : EvidenceFolder
     {
         foreach (var reason in length == 0 ? ["", " \n\t "] : new[] { new string('x', length) })
         {
-            Assert.IsType<SubmitState.ReasonRejected>(await review.SubmitAsync(ready, new(outcome, reason)));
+            var refused = Assert.IsType<SubmitState.ReasonRejected>(await review.SubmitAsync(ready, new(outcome, reason)));
+            // The screen is in English whatever the computer's own number format is.
+            Assert.Equal(length == 0 ? "Write a reason." : "Use at most 1,000 characters. This reason has 1,001.", refused.Message);
         }
 
         Assert.False(File.Exists(Database));
