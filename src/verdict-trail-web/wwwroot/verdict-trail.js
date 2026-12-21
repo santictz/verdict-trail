@@ -1,0 +1,70 @@
+// Focus for steps inside one path and query: section links, and Back or Forward over them.
+// Blazor scrolls on those steps, moves no focus and tells C# only about some of them.
+// Any other step is a Blazor navigation: the components move the focus, and RunBrowser calls arrive().
+// See "URL and focus" in specs/dashboard/run-review.md.
+(() => {
+  const address = () => location.pathname + location.search;
+  const save = values => history.replaceState({ ...history.state, ...values }, "");
+  const visible = element => element !== null && element.getClientRects().length > 0;
+
+  // The restored scroll would arrive after the focus and could leave it outside the window.
+  history.scrollRestoration = "manual";
+
+  let page = address();
+  let step = history.state?.step ?? 0;
+  let returning = null; // The section link that left this entry, while Back is what brought us here.
+  save({ step });
+
+  // Gives a new history entry the next number, so a later step has a direction.
+  const settle = () => {
+    if (history.state?.step === undefined) save({ step: step + 1 });
+    step = history.state.step;
+    page = address();
+  };
+
+  const usedLink = ({ jump, place }) => {
+    const links = [...document.querySelectorAll(`a[data-jump="${jump}"]`)].filter(visible);
+    return links.find(link => link.dataset.place === place) ?? links[0];
+  };
+
+  const focus = (element, block) => {
+    element.focus({ preventScroll: true });
+    element.scrollIntoView({ block });
+  };
+
+  const arrive = () => {
+    const link = returning && usedLink(returning);
+    if (link) return focus(link, "center");
+    const section = ["#human-decision", "#criteria"].includes(location.hash) ? document.querySelector(location.hash) : null;
+    const target = [section, document.getElementById("selected-criterion"), document.querySelector("h1")].find(visible);
+    if (target) focus(target, target === section ? "start" : "nearest");
+  };
+
+  // Capture runs before Blazor adds the new entry, so the link is saved in the entry that it leaves.
+  document.addEventListener("click", event => {
+    const link = event.target.closest?.("a[href]");
+    if (!link || event.button || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+    const { jump, place } = link.dataset;
+    save({ left: jump ? { jump, place } : undefined });
+    returning = null;
+    const before = page;
+    setTimeout(() => {
+      settle();
+      if (page === before) arrive();
+    });
+  }, true);
+
+  // This script loads before Blazor, so it hears each step first and can keep Blazor out of its own.
+  addEventListener("popstate", event => {
+    const [before, from] = [page, step];
+    settle();
+    const inside = page === before;
+    returning = inside && step < from ? history.state.left ?? null : null;
+    if (!inside) return;
+    event.stopImmediatePropagation();
+    // The browser can focus the section after this event.
+    requestAnimationFrame(() => setTimeout(arrive));
+  }, true);
+
+  window.verdictTrail = { arrive };
+})();

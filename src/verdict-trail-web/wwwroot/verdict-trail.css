@@ -115,6 +115,8 @@ select { cursor: pointer; }
   box-shadow: -4px 0 var(--teal);
 }
 #criteria:focus { outline: none; }
+/* What takes focus from a script keeps its focus mark inside the window. */
+:is(h1, h2, .run) { scroll-margin-block: 20px; }
 @media (forced-colors: active) {
   :is(h1, h2):focus-visible, #criteria:focus-visible h2 { outline: 2px solid Highlight; }
 }
