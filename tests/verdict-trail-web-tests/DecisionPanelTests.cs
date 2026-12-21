@@ -181,6 +181,23 @@ public class DecisionPanelTests : BunitContext
     }
 
     // Keyboard 4
+    [Fact]
+    public void RetryingWithoutAnIntermediateSavingRenderRefocusesTheSameProblem()
+    {
+        var view = Show(DecisionExamples.Ready);
+        for (var attempt = 1; attempt <= 2; attempt++)
+        {
+            view.Find("button.approve").Click();
+            var problem = new SubmitState.ReasonRejected("Write a reason.");
+            view.Render(p => p.Add(v => v.Submit, problem));
+            JSInterop.VerifyFocusAsyncInvoke(attempt);
+            JSInterop.Invocations.Last().Arguments[0].ShouldBeElementReferenceTo(view.Find("[role=alert]"));
+            view.Render(p => p.Add(v => v.Submit, problem));
+            JSInterop.VerifyFocusAsyncInvoke(attempt);
+        }
+    }
+
+    // Keyboard 4
     [Theory]
     [MemberData(nameof(Problems), DisableDiscoveryEnumeration = true)]
     public void EachProblemTakesFocusOnce(SubmitState problem, string expected)

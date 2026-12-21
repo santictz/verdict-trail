@@ -129,7 +129,7 @@ Messages never show an absolute path, SQL or an exception's own text. A reason i
 
 ## Keyboard
 
-Opening a run leaves focus to the run view. Rendering the same result again never moves focus.
+Opening a run leaves focus to the run view. Re-rendering a result without a new submission never moves focus.
 
 1. Tab order in the panel is reason, Approve, Reject, then the history heading if present. The reason has a visible label.
 2. Enter in the reason adds a line. Only a button submits.
@@ -137,7 +137,7 @@ Opening a run leaves focus to the run view. Rendering the same result again neve
    blocking reasons. Activating it does nothing, and the server would refuse it too.
 4. When both buttons become disabled, focus the saving status. The reason remains editable.
    After saving, wait for the row with the saved ID, then focus it once, even if history arrived later.
-   On a submission problem focus the message once. The next Tab reaches the reason.
+   On a submission problem focus the message once per attempt, even if a retry returns the same error. The next Tab reaches the reason.
    Unavailable history has no form and announces the problem without taking initial focus.
 5. Results are announced through a live region.
 
