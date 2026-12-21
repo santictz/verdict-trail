@@ -1,0 +1,68 @@
+using System.Globalization;
+using VerdictTrail.Core;
+using VerdictTrail.Web.Runs;
+using VerdictTrail.Workspace;
+
+namespace VerdictTrail.Web.Decisions;
+
+/// <summary>What people decided about one evidence file, and the rules to add a decision.</summary>
+public sealed class HumanReview(RunReader reader, DecisionStore store)
+{
+    public const int MaxReasonLength = 1000;
+
+    /// <param name="run">From the snapshot on screen, so both show the same current decision.</param>
+    public ViewState<DecisionHistory> Load(RunSummary run)
+    {
+        try
+        {
+            var current = run.Current;
+            return new ViewState<DecisionHistory>.Ready(new(
+                [.. store.Read(run.Key).Select((saved, index) => Judge(saved, isLatest: index == 0, current))],
+                CanApprove(current), current.Reasons));
+        }
+        catch (DecisionStoreException error)
+        {
+            return new ViewState<DecisionHistory>.Failed(error.Message);
+        }
+    }
+
+    /// <summary>Checks everything again, whatever the screen showed. Only <c>Saved</c> adds a row.</summary>
+    public async Task<SubmitState> SubmitAsync(string evidenceKey, DecisionRequest request)
+    {
+        var reason = request.Reason.Trim();
+        if (reason.Length == 0) return new SubmitState.ReasonRejected("Write a reason.");
+        if (reason.Length > MaxReasonLength)
+            return new SubmitState.ReasonRejected(string.Create(CultureInfo.InvariantCulture,
+                $"Use at most {MaxReasonLength:N0} characters. This reason has {reason.Length:N0}."));
+
+        try
+        {
+            var run = (await reader.LoadAsync()).Runs.FirstOrDefault(item => item.Summary.Key == evidenceKey)?.Summary;
+            if (run is null) return new SubmitState.Failed("This evidence file changed or no longer exists.");
+            if (request.Outcome != HumanOutcome.Rejected && !CanApprove(run.Current))
+                return new SubmitState.NoLongerReady(run.Current.Reasons);
+
+            return new SubmitState.Saved(Judge(store.Add(run.Key, run.RunId, request.Outcome, reason), isLatest: true, run.Current));
+        }
+        catch (DecisionStoreException error)
+        {
+            return new SubmitState.Failed(error.Message);
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException or
+            InvalidInputException or ToolException)
+        {
+            return new SubmitState.Failed(LoadFailure.Describe(error));
+        }
+    }
+
+    private static bool CanApprove(Decision current) => current.Status == DecisionStatus.ReadyForReview;
+
+    private static HumanDecision Judge(SavedDecision saved, bool isLatest, Decision current)
+    {
+        var standing = !isLatest ? DecisionStanding.Superseded
+            : saved.Outcome == HumanOutcome.Approved && !CanApprove(current) ? DecisionStanding.NoLongerApplies
+            : DecisionStanding.Applies;
+        return new(saved.Id, saved.DecidedAtUtc, saved.Outcome, saved.Reason, standing,
+            standing == DecisionStanding.NoLongerApplies ? current.Reasons : []);
+    }
+}

@@ -9,6 +9,13 @@ for pattern in '_framework/blazor.web.[a-z0-9]*.js' 'verdict-trail-web.[a-z0-9]*
 done
 test "$(curl --silent --output /dev/null --write-out '%{http_code}' -H 'Host: invalid.example' "$url/")" = 400
 
+# Only the dashboard's own page may open the interactive connection.
+negotiate() {
+  curl --silent --output /dev/null --write-out '%{http_code}' -X POST -H "Origin: $1" "$url/_blazor/negotiate?negotiateVersion=1"
+}
+test "$(negotiate "$url")" = 200
+test "$(negotiate https://attacker.example)" = 403
+
 # Every socket of the process that serves the dashboard must be loopback, not only the dashboard port:
 # a 400 for a foreign Host proves nothing about where the process listens.
 if command -v lsof >/dev/null; then

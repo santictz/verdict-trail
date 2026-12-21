@@ -58,7 +58,9 @@ PRAGMA user_version = 1;
 - Viewing never creates the file. A missing file means no decisions. The first decision creates it, with the
   schema and the row in one transaction.
 - The path is fixed. If `artifacts` or the file is a symbolic link, refuse to read and write.
-- Any other `user_version` is refused, not migrated.
+- An empty file, left by a stop before that transaction, also means no decisions. Any other `user_version` is
+  refused, not migrated.
+- A locked database is retried for 2 seconds and then reported.
 - `id` gives the order. The clock is UTC, from `TimeProvider`, and only informs.
 - Queries are constant and use parameters.
 - If an evidence file is deleted or rewritten, its rows stay in the database but no screen shows them. The key

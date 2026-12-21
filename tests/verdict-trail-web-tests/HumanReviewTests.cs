@@ -1,0 +1,356 @@
+using System.Security.Cryptography;
+using Dapper;
+using Microsoft.Data.Sqlite;
+using VerdictTrail.Core;
+using VerdictTrail.Web.Decisions;
+using VerdictTrail.Web.Runs;
+using VerdictTrail.Workspace;
+
+namespace VerdictTrail.Web.Tests;
+
+// Decisions 1–11 and 14, against saved evidence and a real database file.
+public sealed class HumanReviewTests : EvidenceFolder
+{
+    private const string Links = "specs/reservations/links.json";
+    private static readonly DateTimeOffset Now = new(2026, 12, 20, 12, 30, 15, TimeSpan.Zero);
+
+    private readonly RunReader reader;
+    private readonly HumanReview review;
+    private readonly Evidence evidence;
+    private readonly string ready;
+
+    public HumanReviewTests()
+    {
+        CommitNothing();
+        var repository = new Repository(root);
+        reader = new RunReader(repository);
+        review = new HumanReview(reader, new DecisionStore(repository, new FixedClock()));
+        evidence = Make(Copy("specs/reservations/criteria.json"), Copy(Links),
+            Write(Report, File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "fixtures/trx/correct.trx"))));
+        ready = Save("evidence", evidence);
+    }
+
+    private sealed class FixedClock : TimeProvider
+    {
+        public override DateTimeOffset GetUtcNow() => Now;
+    }
+
+    private string Database => Path.Combine(root, "artifacts/decisions.db");
+
+    private string Save(string name, Evidence value) => Write($"{Folder}/{name}.json", value.ToJson()).Sha256;
+
+    private async Task<ViewState<DecisionHistory>> LoadAsync(string key) =>
+        review.Load((await reader.LoadAsync()).Runs.Single(run => run.Summary.Key == key).Summary);
+
+    private async Task<DecisionHistory> HistoryAsync(string key) =>
+        Assert.IsType<ViewState<DecisionHistory>.Ready>(await LoadAsync(key)).Value;
+
+    private Task<SubmitState> ApproveAsync(string key, string reason = "Checked the boundary.") =>
+        review.SubmitAsync(key, new(HumanOutcome.Approved, reason));
+
+    private Task<SubmitState> RejectAsync(string key, string reason = "Not enough.") =>
+        review.SubmitAsync(key, new(HumanOutcome.Rejected, reason));
+
+    private SqliteConnection Open()
+    {
+        var connection = new SqliteConnection($"Data Source={Database};Pooling=False");
+        connection.Open();
+        return connection;
+    }
+
+    private long Rows()
+    {
+        using var connection = Open();
+        return connection.ExecuteScalar<long>("SELECT count(*) FROM decisions");
+    }
+
+    private string[] Hashes() => [.. Directory.GetFiles(Path.Combine(root, "artifacts/runs"), "*", SearchOption.AllDirectories)
+        .Order().Select(file => file + Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(file))))];
+
+    // Decisions 1
+    [Fact]
+    public async Task ViewingCreatesNoFile()
+    {
+        var history = await HistoryAsync(ready);
+
+        Assert.Empty(history.Decisions);
+        Assert.True(history.CanApprove);
+        Assert.Empty(history.ApprovalBlockedBy);
+        Assert.False(File.Exists(Database));
+    }
+
+    // Decisions 2
+    [Fact]
+    public async Task AnApprovalAddsOneRowAndChangesNothingElse()
+    {
+        var before = Hashes();
+
+        var saved = Assert.IsType<SubmitState.Saved>(await ApproveAsync(ready, "  Checked the boundary.\n")).Decision;
+
+        var shown = Assert.Single((await HistoryAsync(ready)).Decisions);
+        Assert.Equal((1, Now, HumanOutcome.Approved, "Checked the boundary.", DecisionStanding.Applies),
+            (shown.Id, shown.DecidedAtUtc, shown.Outcome, shown.Reason, shown.Standing));
+        Assert.Equal((shown.Id, shown.DecidedAtUtc, shown.Outcome, shown.Reason, shown.Standing),
+            (saved.Id, saved.DecidedAtUtc, saved.Outcome, saved.Reason, saved.Standing));
+        Assert.Equal(1, Rows());
+        Assert.Equal(before, Hashes());
+        // Still ready: the new file is outside the tree hash.
+        Assert.True((await HistoryAsync(ready)).CanApprove);
+        Assert.Equal(["decisions.db"], Directory.GetFiles(Path.Combine(root, "artifacts")).Select(Path.GetFileName));
+    }
+
+    // Decisions 3
+    [Theory]
+    [InlineData(HumanOutcome.Approved, 0)]
+    [InlineData(HumanOutcome.Rejected, 0)]
+    [InlineData(HumanOutcome.Approved, 1001)]
+    [InlineData(HumanOutcome.Rejected, 1001)]
+    public async Task AReasonIsRequiredAndLimited(HumanOutcome outcome, int length)
+    {
+        foreach (var reason in length == 0 ? ["", " \n\t "] : new[] { new string('x', length) })
+        {
+            var refused = Assert.IsType<SubmitState.ReasonRejected>(await review.SubmitAsync(ready, new(outcome, reason)));
+            // The screen is in English whatever the computer's own number format is.
+            Assert.Equal(length == 0 ? "Write a reason." : "Use at most 1,000 characters. This reason has 1,001.", refused.Message);
+        }
+
+        Assert.False(File.Exists(Database));
+        Assert.IsType<SubmitState.Saved>(await review.SubmitAsync(ready, new(outcome, " " + new string('x', 1000) + " ")));
+    }
+
+    // Decisions 4
+    [Fact]
+    public async Task BlockedEvidenceCanBeRejectedButNeverApproved()
+    {
+        var imported = Save("evidence-imported", evidence with { Source = EvidenceSource.Imported, Subject = null, Execution = null });
+        var missingLink = Save("evidence-link", Make(new Repository(root).Read(evidence.Inputs.CriteriaPath),
+            Copy("fixtures/demo/links-missing-ac01.json"), new Repository(root).Read(Report)));
+        var tampered = Save("evidence-tampered", evidence with { Criteria = [.. evidence.Criteria.Skip(1)] });
+
+        foreach (var (key, reason) in new[]
+            { (imported, Reasons.NotBoundToCode), (missingLink, "criterion-unverified:AC-01"), (tampered, Reasons.TamperedOrCorrupt) })
+        {
+            var history = await HistoryAsync(key);
+            Assert.False(history.CanApprove);
+            Assert.Contains(reason, history.ApprovalBlockedBy);
+            Assert.Contains(reason, Assert.IsType<SubmitState.NoLongerReady>(await ApproveAsync(key)).Reasons);
+            Assert.False(File.Exists(Database) && Rows() > 0 && (await HistoryAsync(key)).Decisions.Count > 0);
+            Assert.IsType<SubmitState.Saved>(await RejectAsync(key));
+            Assert.Equal(DecisionStanding.Applies, Assert.Single((await HistoryAsync(key)).Decisions).Standing);
+        }
+
+        Assert.Equal(3, Rows());
+    }
+
+    // Decisions 5
+    [Fact]
+    public async Task AnEditWhileDecidingStopsTheApproval()
+    {
+        Assert.True((await HistoryAsync(ready)).CanApprove);
+        File.WriteAllText(Path.Combine(root, "code.txt"), "edited");
+
+        Assert.Equal([Reasons.Stale], Assert.IsType<SubmitState.NoLongerReady>(await ApproveAsync(ready)).Reasons);
+        Assert.False(File.Exists(Database));
+    }
+
+    // Decisions 6
+    [Fact]
+    public async Task AnApprovalFollowsTheContentOfTheCode()
+    {
+        await ApproveAsync(ready);
+        var code = Path.Combine(root, "code.txt");
+
+        File.WriteAllText(code, "edited");
+        var history = await HistoryAsync(ready);
+        var approval = Assert.Single(history.Decisions);
+        Assert.Equal(DecisionStanding.NoLongerApplies, approval.Standing);
+        Assert.Equal([Reasons.Stale], approval.BlockedBy);
+        Assert.Equal("Checked the boundary.", approval.Reason);
+        Assert.False(history.CanApprove);
+
+        File.Delete(code);
+        approval = Assert.Single((await HistoryAsync(ready)).Decisions);
+        Assert.Equal(DecisionStanding.Applies, approval.Standing);
+        Assert.Empty(approval.BlockedBy);
+    }
+
+    // Decisions 7
+    [Fact]
+    public async Task ANewerDecisionReplacesTheEarlierOneAndKeepsIt()
+    {
+        await ApproveAsync(ready);
+        await RejectAsync(ready);
+
+        Assert.Equal([(HumanOutcome.Rejected, DecisionStanding.Applies), (HumanOutcome.Approved, DecisionStanding.Superseded)],
+            (await HistoryAsync(ready)).Decisions.Select(item => (item.Outcome, item.Standing)));
+
+        // Neither a rejection nor a superseded approval depends on the code.
+        File.WriteAllText(Path.Combine(root, "code.txt"), "edited");
+        var after = (await HistoryAsync(ready)).Decisions;
+        Assert.Equal([DecisionStanding.Applies, DecisionStanding.Superseded], after.Select(item => item.Standing));
+        Assert.All(after, item => Assert.Empty(item.BlockedBy));
+    }
+
+    // Decisions 8
+    [Fact]
+    public async Task TwoFilesOfOneRunKeepSeparateHistories()
+    {
+        var other = Save("evidence-other", Make(new Repository(root).Read(evidence.Inputs.CriteriaPath),
+            Copy("fixtures/demo/links-missing-ac01.json"), new Repository(root).Read(Report)));
+        await ApproveAsync(ready, "First");
+        await RejectAsync(other, "Second");
+
+        Assert.Equal("First", Assert.Single((await HistoryAsync(ready)).Decisions).Reason);
+        Assert.Equal("Second", Assert.Single((await HistoryAsync(other)).Decisions).Reason);
+        using var connection = Open();
+        Assert.Equal(["same-id"], connection.Query<string>("SELECT DISTINCT run_id FROM decisions"));
+    }
+
+    // Decisions 9
+    [Theory]
+    [InlineData("UPDATE decisions SET reason = 'x'")]
+    [InlineData("DELETE FROM decisions")]
+    [InlineData("INSERT OR REPLACE INTO decisions SELECT id, decided_at_utc, evidence_sha256, run_id, 'rejected', 'x' FROM decisions")]
+    public async Task TheDatabaseItselfRefusesToChangeARow(string sql)
+    {
+        await ApproveAsync(ready);
+        using (var connection = Open())
+        {
+            Assert.Contains("insert-only", Assert.Throws<SqliteException>(() => connection.Execute(sql)).Message);
+        }
+
+        Assert.Equal(HumanOutcome.Approved, Assert.Single((await HistoryAsync(ready)).Decisions).Outcome);
+    }
+
+    // Decisions 10
+    [Theory]
+    [InlineData("damaged")]
+    [InlineData("newer")]
+    [InlineData("foreign")]
+    [InlineData("locked")]
+    public async Task AnUnusableDatabaseIsExplainedAndLeftAlone(string problem)
+    {
+        await ApproveAsync(ready);
+        SqliteConnection? holder = null;
+        switch (problem)
+        {
+            case "damaged": File.WriteAllText(Database, new string('x', 5000)); break;
+            case "newer": using (var connection = Open()) connection.Execute("PRAGMA user_version = 2"); break;
+            case "foreign":
+                File.Delete(Database);
+                using (var connection = Open()) connection.Execute("CREATE TABLE notes (text TEXT)");
+                break;
+            default:
+                holder = Open();
+                holder.Execute("BEGIN EXCLUSIVE");
+                break;
+        }
+
+        using (holder)
+        {
+            var before = problem == "locked" ? null : File.ReadAllBytes(Database);
+            // The run itself still loads: LoadAsync finds it before asking for its history.
+            AssertSafe(Assert.IsType<ViewState<DecisionHistory>.Failed>(await LoadAsync(ready)).Message);
+            AssertSafe(Assert.IsType<SubmitState.Failed>(await RejectAsync(ready)).Message);
+            if (before is not null) Assert.Equal(before, File.ReadAllBytes(Database));
+        }
+    }
+
+    // States: a database that cannot be written.
+    [Fact]
+    public async Task AFailedWriteKeepsTheHistoryReadable()
+    {
+        await ApproveAsync(ready);
+        File.SetAttributes(Database, FileAttributes.ReadOnly);
+        try
+        {
+            AssertSafe(Assert.IsType<SubmitState.Failed>(await RejectAsync(ready)).Message);
+            Assert.Single((await HistoryAsync(ready)).Decisions);
+        }
+        finally
+        {
+            File.SetAttributes(Database, FileAttributes.Normal);
+        }
+    }
+
+    // Decisions 11
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task ALinkedDatabaseIsRefused(bool folder)
+    {
+        await ApproveAsync(ready);
+        var summary = (await reader.LoadAsync()).Runs.Single().Summary;
+        var original = folder ? Path.Combine(root, "artifacts") : Database;
+        var moved = Path.Combine(root, "bin", "moved");
+        Directory.CreateDirectory(Path.Combine(root, "bin"));
+        if (folder) Directory.Move(original, moved); else File.Move(original, moved);
+        if (folder) Directory.CreateSymbolicLink(original, moved); else File.CreateSymbolicLink(original, moved);
+        var store = new DecisionStore(new Repository(root), TimeProvider.System);
+
+        AssertSafe(Assert.IsType<ViewState<DecisionHistory>.Failed>(review.Load(summary)).Message);
+        AssertSafe(Assert.Throws<DecisionStoreException>(() => store.Add(ready, "id", HumanOutcome.Rejected, "x")).Message);
+
+        // A link to nowhere is not a missing file: following it would create the target.
+        if (folder) return;
+        File.Delete(moved);
+        Assert.Throws<DecisionStoreException>(() => store.Read(ready));
+        Assert.Throws<DecisionStoreException>(() => store.Add(ready, "id", HumanOutcome.Rejected, "x"));
+        Assert.False(File.Exists(moved));
+    }
+
+    // Decisions 14
+    [Theory]
+    [InlineData("<b>\"it's\"</b> & 'x'); DROP TABLE decisions;-- @reason")]
+    [InlineData("Line one\nLínea dos 🙂")]
+    public async Task AReasonIsStoredAsTyped(string reason)
+    {
+        await RejectAsync(ready, reason);
+        Assert.Equal(reason, Assert.Single((await HistoryAsync(ready)).Decisions).Reason);
+    }
+
+    [Fact]
+    public async Task EvidenceThatIsGoneCannotBeDecided()
+    {
+        Assert.IsType<SubmitState.Failed>(await RejectAsync("../decisions.db"));
+        File.Delete(Path.Combine(root, Folder, "evidence.json"));
+        AssertSafe(Assert.IsType<SubmitState.Failed>(await ApproveAsync(ready)).Message);
+        Assert.False(File.Exists(Database));
+    }
+
+    [Fact]
+    public async Task ARepositoryThatCannotBeCheckedSavesNothing()
+    {
+        Directory.Delete(Path.Combine(root, ".git"), true);
+        AssertSafe(Assert.IsType<SubmitState.Failed>(await RejectAsync(ready)).Message);
+        Assert.False(File.Exists(Database));
+    }
+
+    // Creating the file and committing the schema are two steps. Stopping between them leaves an empty file.
+    [Fact]
+    public async Task AnEmptyFileMeansNoDecisions()
+    {
+        File.WriteAllBytes(Database, []);
+        Assert.Empty((await HistoryAsync(ready)).Decisions);
+        Assert.IsType<SubmitState.Saved>(await ApproveAsync(ready));
+        Assert.Equal(1, Rows());
+    }
+
+    [Fact]
+    public async Task FirstDecisionsAtTheSameTimeAreAllKept()
+    {
+        var store = new DecisionStore(new Repository(root), TimeProvider.System);
+        await Task.WhenAll(Enumerable.Range(0, 8).Select(index =>
+            Task.Run(() => store.Add(ready, "id", HumanOutcome.Rejected, $"Reason {index}"))));
+        Assert.Equal(Enumerable.Range(1, 8).Reverse().Select(id => (long)id), store.Read(ready).Select(row => row.Id));
+    }
+
+    private void AssertSafe(string message)
+    {
+        Assert.NotEmpty(message);
+        Assert.DoesNotContain(root, message);
+        Assert.DoesNotContain("SQL", message, StringComparison.OrdinalIgnoreCase);
+        // The panel adds this itself.
+        Assert.DoesNotContain("Nothing was saved", message);
+    }
+}
