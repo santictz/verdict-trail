@@ -1,21 +1,62 @@
-.run > div {
-  min-width: 0;
+.unreadable {
+  margin: 16px 0;
+  padding: 10px 14px;
+  border-radius: 7px;
+  background: var(--sand);
+  color: var(--gold);
+  font-size: 14px;
 }
+summary { font-weight: 600; cursor: pointer; }
+.unreadable ul { margin: 10px 0 4px; padding: 0; list-style: none; }
+.unreadable li { padding: 7px 0; }
+.unreadable code { display: block; }
 
-.run small {
-  font-variant-numeric: tabular-nums;
-}
+.filters, .verdicts { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.filters { margin: 20px 0 12px; }
+.filter { border-color: var(--line); font-weight: 550; }
+.filter[aria-pressed="true"] { background: var(--teal); border-color: var(--teal); color: var(--paper); }
+input { flex: 1; min-width: min(220px, 100%); }
+select { flex: 0 1 275px; min-width: 0; text-overflow: ellipsis; }
+.total { font-size: 14px; color: var(--mut); }
 
-.run code {
-  font-size: 12px;
-}
-
-[role="alert"], [role="status"] {
-  margin-block: 24px;
-}
-
-.reason {
+.row {
   display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 4px;
+  grid-template-columns: 44fr 32fr 13fr 11fr;
+  align-items: center;
+  gap: 16px;
+  padding: 16px 14px;
+  border-bottom: 1px solid var(--line);
+}
+.row > * { min-width: 0; }
+.head { margin-top: 14px; padding-block: 12px; border: 0; background: var(--soft); }
+.run { color: inherit; font-weight: 400; }
+.run:hover { background: var(--soft); text-decoration: none; }
+.run strong { font-size: 17px; letter-spacing: -0.02em; }
+.identity > * { display: block; margin-top: 3px; }
+.identity code { color: var(--mut); }
+.why { display: block; margin-top: 4px; font-weight: 550; }
+.count { font-variant-numeric: tabular-nums; }
+.open { justify-self: end; color: var(--teal); font-size: 14px; font-weight: 600; white-space: nowrap; }
+.run:hover .open { text-decoration: underline; text-underline-offset: 3px; }
+
+.pages { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 20px; }
+.empty { margin-top: 32px; padding-block: 24px; border-top: 1px solid var(--line); }
+.empty p { margin: 8px 0; color: var(--mut); }
+.clear { margin-top: 12px; }
+
+@media (max-width: 1100px) {
+  .row { grid-template-columns: 41fr 30fr 14fr 15fr; gap: 10px; }
+}
+@media (max-width: 740px) {
+  .filters { gap: 6px; margin-top: 12px; }
+  .verdicts { width: 100%; gap: 6px; }
+  .filter { flex: 1; padding-inline: 7px; }
+  input, select { flex: 1 1 100%; width: 100%; }
+  /* Smaller text makes iOS zoom into the field. */
+  input, select { font-size: 16px; }
+  .head { display: none; }
+  .row { grid-template-columns: 1fr auto; padding: 16px 0; }
+  .identity, .verdict { grid-column: span 2; }
+  .run strong { font-size: 16px; }
+  .why { display: inline; margin-left: 6px; font-size: 14px; }
 }
