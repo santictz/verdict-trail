@@ -120,6 +120,7 @@ key: the page uses the one it loaded. There is no HTTP endpoint for decisions.
 | Reason missing or too long | Spaces only, 1,001 characters | The message next to the field, with the text kept |
 | Changed while deciding | A file edited before submitting | The new reasons, that nothing was saved, and the text kept |
 | History unavailable | A damaged, locked or newer database | The run as usual, the problem in the panel and no buttons |
+| Saved but history unavailable | A failed refresh after a successful write | “Decision saved.” alongside the history problem, with no buttons |
 | Save failed | A database that cannot be written | That nothing was saved, and the text kept |
 
 The reason stays editable while saving. A save clears the field once, and only if it still holds the text that was
@@ -129,14 +130,16 @@ Messages never show an absolute path, SQL or an exception's own text. A reason i
 
 ## Keyboard
 
-Proposed here. Codex confirms it in the rendered page.
+Opening a run leaves focus to the run view. Re-rendering a result without a new submission never moves focus.
 
-1. Tab order in the panel is reason, Approve, Reject, then history. The reason has a visible label.
+1. Tab order in the panel is reason, Approve, then Reject. The history heading is outside the Tab order. The reason has a visible label.
 2. Enter in the reason adds a line. Only a button submits.
 3. When approving is not possible the button stays reachable, marked `aria-disabled` and described by the
    blocking reasons. Activating it does nothing, and the server would refuse it too.
-4. After saving, focus moves to the new decision. After any problem it moves to the message, and the next Tab
-   reaches the reason.
+4. When both buttons become disabled, focus the saving status. The reason remains editable.
+   After saving, wait for the row with the saved ID, then focus it once, even if history arrived later.
+   On a submission problem focus the message once per attempt, even if a retry returns the same error. The next Tab reaches the reason.
+   Unavailable history has no form and announces the problem without taking initial focus.
 5. Results are announced through a live region.
 
 ## Acceptance checks

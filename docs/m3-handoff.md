@@ -2,6 +2,50 @@
 
 [Ownership](../AGENTS.md) · [Acceptance walkthrough](../ROADMAP.md#m3-blazor-review) · [Architecture](decisions.md)
 
+## Step 5 · Human decision panel
+
+Base `c4810ab` on `origin/main`, after the step 4 merge in PR #29. Branch
+`codex/m3-decision-panel`. The dashboard remains read-only. No page mounts the panel yet.
+
+- Updated [Keyboard](../specs/dashboard/decisions.md#keyboard), [DecisionPanel.razor](../src/verdict-trail-web/Components/Runs/DecisionPanel.razor),
+  its new scoped CSS, [DecisionPanelTests.cs](../tests/verdict-trail-web-tests/DecisionPanelTests.cs)
+  and this handoff. Parameters are unchanged. [DecisionExamples.cs](../tests/verdict-trail-web-tests/DecisionExamples.cs)
+  supplies synthetic histories.
+- **Next owner · Claude Code, step 6.** Follow the registration and reload instructions in step 4.
+  Place the `Decisions` slot immediately after the entire `.review` block in `RunDetailView`.
+  On desktop span both columns below the evidence and criteria. On mobile keep it after
+  the selected detail and the criteria list. The panel stacks history below the form when narrow.
+  Remove the unconditional “✓ Human approval pending” banner when mounting the panel.
+  Only the panel should say pending for a ready run with empty history. Keep the tool verdict
+  beside the title, its blocker explanations and “Independent review: none recorded”.
+- Key the panel by evidence key. Keep it mounted through same-run reloads so drafts and
+  pending focus survive. Render Saving before awaiting submission, retain Saved through
+  the history refresh and refresh CanApprove with the run after NoLongerReady. The panel
+  focuses the saving status, then the saved ID once available or the submission alert.
+  Opening a run still leaves focus to the run view.
+
+**PR #31 follow-up from `872e880` through `eb977db`.** Each retry focuses its error once even
+when synchronous validation skips the Saving render. A failed history refresh keeps “Decision saved.”
+beside the alert without showing buttons. Tab skips the history heading. The saved row still receives
+programmatic focus. In step 6, keep Saved even if the history refresh fails and keep the panel mounted
+through RunScreen reloads. Santiago owns visual acceptance and merge.
+
+Each regression failed before its fix. `bash scripts/check.sh` passed 335 tests (21 panel cases,
+zero skips) and 3/3 demo scenarios. Browser and dashboard checks below predate these fixes.
+
+**Original checks on macOS.** `bash scripts/check.sh` passed 333 tests (19 panel cases, zero skips)
+and 3/3 demo scenarios. `bash scripts/check-dashboard.sh` passed against this branch on
+port 5188. Chrome keyboard checks ran separately against a disposable copy using synthetic
+callbacks, with no preview route or fixtures in the branch. All 17 cases at 360, 1024 and
+1440 px in both themes fit without horizontal scroll. Included delayed history, blocked
+approval and working rejection, multiline input, 1,001 characters, multiple codes and 32
+rows with 1,000-character reasons. Minimum sampled contrast from computed colors was
+5.34:1 or better for text and icons and 4.73:1 or better for focus against the page.
+
+**Still open.** Santiago's visual acceptance, screen reader announcement checks and the
+integrated keyboard walkthrough (Decisions 16), including real persistence, refresh and
+navigation between evidence keys. The synthetic checks cover the panel in isolation.
+
 ## Step 4 · Origin check and decision store, no screen yet
 
 Base `c77cc1a` (PR #28). Branch `claude/m3-decision-store`. The running dashboard still writes nothing: no page
@@ -28,7 +72,7 @@ scenarios. `bash scripts/check-dashboard.sh` passed on port 5188, now with a for
 **Not checked:** a computer that stops in the middle of a write, and Decisions 15 and 16, which need the panel
 connected.
 
-**Next.** Santiago reviews this branch. Codex can start step 5 from it or from `main`.
+**Merged in PR #29.** See step 5 above for the panel and remaining integration work.
 
 ## Step 3 · Comparison integrated
 

@@ -1,83 +1,190 @@
-<section aria-labelledby="decision-title">
+<section class="panel" aria-labelledby="decision-title">
   <h2 id="decision-title">Human decision</h2>
   @switch (State)
   {
     case ViewState<DecisionHistory>.Loading:
-      <p role="status">Loading decisions…</p>
+      <p role="status">@Icon(Clock) Loading decisions…</p>
       break;
     case ViewState<DecisionHistory>.Failed failure:
-      <p role="alert">@failure.Message</p>
+      @if (Submit is SubmitState.Saved)
+      {
+        <p role="status">@Icon(Check) Decision saved.</p>
+      }
+      <p role="alert">@Icon(Warning) @failure.Message</p>
       break;
     case ViewState<DecisionHistory>.Ready { Value: var history }:
       var saving = Submit is SubmitState.Saving;
-      <p role="status">@(saving ? "Checking the evidence and saving…" : Submit is SubmitState.Saved ? "Decision saved." : "")</p>
-      @if (history.Decisions.Count == 0 && history.CanApprove)
-      {
-        <p>Human approval pending</p>
-      }
-      @switch (Submit)
-      {
-        case SubmitState.ReasonRejected problem:
-          <p role="alert" tabindex="-1">@problem.Message</p>
-          break;
-        case SubmitState.NoLongerReady problem:
-          <p role="alert" tabindex="-1">
-            The run changed while you were deciding. Nothing was saved.
-            @foreach (var reason in problem.Reasons) { <code>@reason</code> }
-          </p>
-          break;
-        case SubmitState.Failed problem:
-          <p role="alert" tabindex="-1">@problem.Message Nothing was saved.</p>
-          break;
-      }
-      <label for="decision-reason">Reason (required)</label>
-      <textarea id="decision-reason" rows="3" @bind="reason" @bind:event="oninput"></textarea>
-      <button class="btn approve" disabled="@saving"
-              aria-disabled="@(history.CanApprove ? null : "true")"
-              aria-describedby="@(history.CanApprove ? null : "approval-blocked")"
-              @onclick="() => DecideAsync(HumanOutcome.Approved)">Approve</button>
-      <button class="btn reject" disabled="@saving" @onclick="() => DecideAsync(HumanOutcome.Rejected)">Reject</button>
-      @if (!history.CanApprove)
-      {
-        <p id="approval-blocked">
-          Approval is not possible while the run is blocked.
-          @foreach (var code in history.ApprovalBlockedBy) { <code>@(code)</code> }
-        </p>
-      }
-      @foreach (var decision in history.Decisions)
-      {
-        <article class="decision" tabindex="-1">
-          <strong>@(decision.Outcome == HumanOutcome.Approved ? "✓ Approved" : "× Rejected")</strong>
-          <span>@decision.DecidedAtUtc.UtcDateTime.ToString("yyyy-MM-dd HH:mm", System.Globalization.CultureInfo.InvariantCulture) UTC</span>
-          <p>@decision.Reason</p>
-          @if (decision.Standing == DecisionStanding.Superseded)
+      var invalid = Submit is SubmitState.ReasonRejected;
+      <div class="columns">
+        <div>
+          @if (history.CanApprove && Submit is not SubmitState.NoLongerReady)
           {
-            <p>Replaced by a newer decision</p>
+            <div class="summary-line">
+              <span class="badge ok">@Icon(Check) Tool · Ready for review</span>
+              @if (history.Decisions.Count == 0)
+              {
+                <span class="pending">@Icon(Clock) Human approval pending</span>
+              }
+            </div>
           }
-          @if (decision.Standing == DecisionStanding.NoLongerApplies)
+          else if (!history.CanApprove)
           {
-            <p>
-              ⚠ No longer applies
-              @foreach (var code in decision.BlockedBy) { <code>@(code)</code> }
-            </p>
+            <div id="approval-blocked" class="notice warn">
+              <strong>@Icon(Warning) Tool · Review blocked</strong>
+              <div>You can reject this run. Approval is unavailable.</div>
+              @foreach (var code in history.ApprovalBlockedBy) { <code>@(code)</code> }
+            </div>
           }
-        </article>
-      }
+          <div class="field">
+            <label for="decision-reason">Reason (required)</label>
+            <span id="reason-limit">Up to 1,000 characters</span>
+          </div>
+          @if (Submit is SubmitState.ReasonRejected or SubmitState.NoLongerReady or SubmitState.Failed)
+          {
+            <div role="alert" id="decision-problem" tabindex="-1" @ref="problemMessage">
+              @Icon(Warning)
+              @switch (Submit)
+              {
+                case SubmitState.ReasonRejected problem:
+                  @problem.Message
+                  break;
+                case SubmitState.NoLongerReady problem:
+                  <text>The run changed while you were deciding. Nothing was saved.</text>
+                  @foreach (var reasonCode in problem.Reasons) { <code>@reasonCode</code> }
+                  break;
+                case SubmitState.Failed problem:
+                  <text>@problem.Message Nothing was saved.</text>
+                  break;
+              }
+            </div>
+          }
+          <textarea id="decision-reason" rows="3" required aria-invalid="@(invalid ? "true" : null)"
+                    aria-describedby="@(invalid ? "reason-limit decision-problem" : "reason-limit")"
+                    @bind="reason" @bind:event="oninput"></textarea>
+          <div class="actions">
+            <button type="button" class="btn approve" disabled="@saving"
+                    aria-disabled="@(history.CanApprove ? null : "true")"
+                    aria-describedby="@(history.CanApprove ? null : "approval-blocked")"
+                    @onclick="() => DecideAsync(HumanOutcome.Approved)">@Icon(Check) Approve</button>
+            <button type="button" class="btn reject" disabled="@saving"
+                    @onclick="() => DecideAsync(HumanOutcome.Rejected)">@Icon(Cross) Reject</button>
+          </div>
+          <div role="status" tabindex="-1" @ref="statusMessage">
+            @if (saving)
+            {
+              @Icon(Clock) <text>Checking the evidence and saving…</text>
+            }
+            else if (Submit is SubmitState.Saved)
+            {
+              @Icon(Check) <text>Decision saved.</text>
+            }
+          </div>
+        </div>
+        @if (history.Decisions.Count > 0)
+        {
+          <div>
+            <h3>Decision history <span>· @history.Decisions.Count</span></h3>
+            @foreach (var decision in history.Decisions)
+            {
+              var approved = decision.Outcome == HumanOutcome.Approved;
+              var tone = decision.Standing switch
+              {
+                  DecisionStanding.Superseded => "previous",
+                  DecisionStanding.NoLongerApplies => "warn",
+                  _ => approved ? "ok" : "bad"
+              };
+              <article @key="decision.Id" class="decision @tone" tabindex="-1" @ref="rows[decision.Id]">
+                <div class="summary-line">
+                  @if (decision.Standing == DecisionStanding.NoLongerApplies)
+                  {
+                    <strong>@Icon(Warning) No longer applies · Approved</strong>
+                  }
+                  else
+                  {
+                    <strong>@Icon(approved ? Check : Cross) @decision.Outcome</strong>
+                  }
+                  <time datetime="@decision.DecidedAtUtc.UtcDateTime.ToString("O")">@decision.DecidedAtUtc.UtcDateTime.ToString("yyyy-MM-dd HH:mm", System.Globalization.CultureInfo.InvariantCulture) UTC</time>
+                </div>
+                @if (decision.Standing == DecisionStanding.Superseded)
+                {
+                  <div class="replaced">@Icon(Clock) Replaced by a newer decision</div>
+                }
+                @if (decision.Standing == DecisionStanding.NoLongerApplies)
+                {
+                  @foreach (var code in decision.BlockedBy) { <code>@(code)</code> }
+                }
+                <p>@decision.Reason</p>
+              </article>
+            }
+          </div>
+        }
+      </div>
       break;
   }
 </section>
 @code {
+    private const string Check = "M5 12l5 5L20 7";
+    private const string Cross = "M6 6l12 12M18 6L6 18";
+    private const string Warning = "M12 7v6m0 3v.5";
+    private const string Clock = "M12 6v6l4 2";
+
+    private static RenderFragment Icon(string path) => @<svg aria-hidden="true" viewBox="0 0 24 24"
+        fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      @if (path == Warning || path == Clock) { <circle cx="12" cy="12" r="10" /> }
+      <path d="@path" />
+    </svg>;
+
     private string reason = "";
     private string? submitted;
     private long? savedId;
+    private readonly Dictionary<long, ElementReference> rows = [];
+    private ElementReference statusMessage, problemMessage;
+    private SubmitState? previous;
+    private bool focusPending;
+    private bool retryingProblem;
 
     protected override void OnParametersSet()
     {
+        // Records compare lists by reference, but a refresh may rebuild the same result.
+        var sameResult = (previous, Submit) switch
+        {
+            (SubmitState.Saved before, SubmitState.Saved after) => before.Decision.Id == after.Decision.Id,
+            (SubmitState.NoLongerReady before, SubmitState.NoLongerReady after) =>
+                before.Reasons.SequenceEqual(after.Reasons),
+            _ => previous == Submit
+        };
+        if (!sameResult || retryingProblem)
+        {
+            retryingProblem = false;
+            focusPending = previous is not null && Submit is not SubmitState.Idle;
+            previous = Submit;
+        }
+
         // Each saved decision clears its own text once. Anything typed since then is the next draft.
         if (Submit is not SubmitState.Saved { Decision.Id: var id } || id == savedId) return;
         savedId = id;
         if (reason == submitted) reason = "";
         submitted = null;
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!focusPending || State is not ViewState<DecisionHistory>.Ready { Value: var history }) return;
+
+        ElementReference target;
+        if (Submit is SubmitState.Saved saved)
+        {
+            // The page can supply the result before it reloads history.
+            if (!history.Decisions.Any(row => row.Id == saved.Decision.Id)) return;
+            target = rows[saved.Decision.Id];
+        }
+        else
+        {
+            target = Submit is SubmitState.Saving ? statusMessage : problemMessage;
+        }
+
+        focusPending = false;
+        await target.FocusAsync();
     }
 
     // The page validates and checks the evidence again: this only avoids a pointless request.
@@ -87,6 +194,8 @@
             (outcome == HumanOutcome.Approved && State is not ViewState<DecisionHistory>.Ready { Value.CanApprove: true }))
             return Task.CompletedTask;
 
+        // Synchronous validation can skip the Saving render and repeat the same error.
+        retryingProblem = Submit is SubmitState.ReasonRejected or SubmitState.NoLongerReady or SubmitState.Failed;
         submitted = reason;
         return OnDecide.InvokeAsync(new DecisionRequest(outcome, reason));
     }

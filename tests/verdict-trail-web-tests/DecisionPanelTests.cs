@@ -156,6 +156,98 @@ public class DecisionPanelTests : BunitContext
         Assert.Equal("", view.Find("textarea").GetAttribute("value"));
     }
 
+    // Decisions 15, Keyboard 4: a reload can race the save and include a newer row.
+    [Fact]
+    public void FocusWaitsForTheSavedIdAndMovesOnlyOnce()
+    {
+        var view = Show(DecisionExamples.Rejected);
+        var status = Assert.Single(view.FindAll("[role=status]"));
+        JSInterop.VerifyNotInvoke("Blazor._internal.domWrapper.focus");
+        view.Render(p => p.Add(v => v.Submit, new SubmitState.Saving()));
+        JSInterop.VerifyFocusAsyncInvoke().Arguments[0].ShouldBeElementReferenceTo(status);
+
+        var saved = new SubmitState.Saved(DecisionExamples.Approval);
+        view.Render(p => p.Add(v => v.Submit, saved));
+        JSInterop.VerifyFocusAsyncInvoke(1);
+        view.Render(p => p.Add(v => v.State, new ViewState<DecisionHistory>.Loading()));
+        view.Render(p => p.Add(v => v.State, new ViewState<DecisionHistory>.Ready(DecisionExamples.Superseded)));
+        JSInterop.VerifyFocusAsyncInvoke(2);
+        JSInterop.Invocations.Last().Arguments[0].ShouldBeElementReferenceTo(view.FindAll(".decision")[1]);
+        view.Find("textarea").Input("Next draft");
+        view.Render(p => p.Add(v => v.Submit, saved));
+        JSInterop.VerifyFocusAsyncInvoke(2);
+        Assert.Equal("Next draft", view.Find("textarea").GetAttribute("value"));
+        Assert.False(view.Find("h3").HasAttribute("tabindex"));
+    }
+
+    // Keyboard 4
+    [Fact]
+    public void RetryingWithoutAnIntermediateSavingRenderRefocusesTheSameProblem()
+    {
+        var view = Show(DecisionExamples.Ready);
+        for (var attempt = 1; attempt <= 2; attempt++)
+        {
+            view.Find("button.approve").Click();
+            var problem = new SubmitState.ReasonRejected("Write a reason.");
+            view.Render(p => p.Add(v => v.Submit, problem));
+            JSInterop.VerifyFocusAsyncInvoke(attempt);
+            if (attempt == 1)
+                JSInterop.Invocations.First().Arguments[0].ShouldBeElementReferenceTo(view.Find("[role=alert]"));
+            else
+                Assert.Equal(JSInterop.Invocations.First().Arguments[0], JSInterop.Invocations.Last().Arguments[0]);
+            view.Render(p => p.Add(v => v.Submit, problem));
+            JSInterop.VerifyFocusAsyncInvoke(attempt);
+        }
+    }
+
+    // Keyboard 4
+    [Theory]
+    [MemberData(nameof(Problems), DisableDiscoveryEnumeration = true)]
+    public void EachProblemTakesFocusOnce(SubmitState problem, string expected)
+    {
+        var view = Show(DecisionExamples.Ready);
+        view.Render(p => p.Add(v => v.Submit, problem));
+        var alert = view.Find("[role=alert]");
+        Assert.Contains(expected, alert.TextContent);
+        JSInterop.VerifyFocusAsyncInvoke().Arguments[0].ShouldBeElementReferenceTo(alert);
+        view.Render(p => p.Add(v => v.Submit, problem));
+        JSInterop.VerifyFocusAsyncInvoke(1);
+        if (problem is SubmitState.ReasonRejected)
+        {
+            Assert.Equal("true", view.Find("textarea").GetAttribute("aria-invalid"));
+            Assert.Contains(alert.Id, view.Find("textarea").GetAttribute("aria-describedby")!.Split());
+        }
+    }
+
+    [Fact]
+    public void RebuildingListsForTheSameResultDoesNotRefocusIt()
+    {
+        var view = Show(DecisionExamples.Ready);
+        for (var i = 0; i < 2; i++)
+            view.Render(p => p.Add(v => v.Submit, new SubmitState.NoLongerReady(["evidence-stale"])));
+        JSInterop.VerifyFocusAsyncInvoke(1);
+
+        for (var i = 0; i < 2; i++)
+        {
+            var saved = DecisionExamples.Approval with { BlockedBy = new List<string>() };
+            view.Render(p => p.Add(v => v.State, new ViewState<DecisionHistory>.Ready(DecisionExamples.Approved))
+                .Add(v => v.Submit, new SubmitState.Saved(saved)));
+        }
+        JSInterop.VerifyFocusAsyncInvoke(2);
+    }
+
+    // Decisions 10 and 15
+    [Fact]
+    public void FailedHistoryRefreshKeepsTheSaveConfirmation()
+    {
+        var view = Show(DecisionExamples.Ready);
+        view.Render(p => p.Add(v => v.Submit, new SubmitState.Saved(DecisionExamples.Approval))
+            .Add(v => v.State, new ViewState<DecisionHistory>.Failed("History unavailable.")));
+        Assert.Contains("History unavailable.", view.Find("[role=alert]").TextContent);
+        Assert.Contains("Decision saved.", view.Find("[role=status]").TextContent);
+        Assert.Empty(view.FindAll("button"));
+    }
+
     // Decisions 10
     [Fact]
     public void UnavailableHistoryHasNoButtons()
