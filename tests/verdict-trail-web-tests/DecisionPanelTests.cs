@@ -156,6 +156,48 @@ public class DecisionPanelTests : BunitContext
         Assert.Equal("", view.Find("textarea").GetAttribute("value"));
     }
 
+    // Decisions 15, Keyboard 4: a reload can race the save and include a newer row.
+    [Fact]
+    public void FocusWaitsForTheSavedIdAndMovesOnlyOnce()
+    {
+        var view = Show(DecisionExamples.Rejected);
+        JSInterop.VerifyNotInvoke("Blazor._internal.domWrapper.focus");
+        view.Render(p => p.Add(v => v.Submit, new SubmitState.Saving()));
+        JSInterop.VerifyFocusAsyncInvoke().Arguments[0].ShouldBeElementReferenceTo(view.Find("[role=status]"));
+
+        var saved = new SubmitState.Saved(DecisionExamples.Approval);
+        view.Render(p => p.Add(v => v.Submit, saved));
+        JSInterop.VerifyFocusAsyncInvoke(1);
+        view.Render(p => p.Add(v => v.State, new ViewState<DecisionHistory>.Loading()));
+        view.Render(p => p.Add(v => v.State, new ViewState<DecisionHistory>.Ready(DecisionExamples.Superseded)));
+        JSInterop.VerifyFocusAsyncInvoke(2);
+        JSInterop.Invocations.Last().Arguments[0].ShouldBeElementReferenceTo(view.FindAll(".decision")[1]);
+        view.Find("textarea").Input("Next draft");
+        view.Render(p => p.Add(v => v.Submit, saved));
+        JSInterop.VerifyFocusAsyncInvoke(2);
+        Assert.Equal("Next draft", view.Find("textarea").GetAttribute("value"));
+        Assert.Equal("0", view.Find("h3").GetAttribute("tabindex"));
+    }
+
+    // Keyboard 4
+    [Theory]
+    [MemberData(nameof(Problems), DisableDiscoveryEnumeration = true)]
+    public void EachProblemTakesFocusOnce(SubmitState problem, string expected)
+    {
+        var view = Show(DecisionExamples.Ready);
+        view.Render(p => p.Add(v => v.Submit, problem));
+        var alert = view.Find("[role=alert]");
+        Assert.Contains(expected, alert.TextContent);
+        JSInterop.VerifyFocusAsyncInvoke().Arguments[0].ShouldBeElementReferenceTo(alert);
+        view.Render(p => p.Add(v => v.Submit, problem));
+        JSInterop.VerifyFocusAsyncInvoke(1);
+        if (problem is SubmitState.ReasonRejected)
+        {
+            Assert.Equal("true", view.Find("textarea").GetAttribute("aria-invalid"));
+            Assert.Contains(alert.Id, view.Find("textarea").GetAttribute("aria-describedby")!.Split());
+        }
+    }
+
     // Decisions 10
     [Fact]
     public void UnavailableHistoryHasNoButtons()
