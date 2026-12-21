@@ -132,7 +132,7 @@ Messages never show an absolute path, SQL or an exception's own text. A reason i
 
 Opening a run leaves focus to the run view. Re-rendering a result without a new submission never moves focus.
 
-1. Tab order in the panel is reason, Approve, Reject, then the history heading if present. The reason has a visible label.
+1. Tab order in the panel is reason, Approve, then Reject. The history heading is outside the Tab order. The reason has a visible label.
 2. Enter in the reason adds a line. Only a button submits.
 3. When approving is not possible the button stays reachable, marked `aria-disabled` and described by the
    blocking reasons. Activating it does nothing, and the server would refuse it too.

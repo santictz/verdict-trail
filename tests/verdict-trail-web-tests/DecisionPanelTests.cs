@@ -177,7 +177,7 @@ public class DecisionPanelTests : BunitContext
         view.Render(p => p.Add(v => v.Submit, saved));
         JSInterop.VerifyFocusAsyncInvoke(2);
         Assert.Equal("Next draft", view.Find("textarea").GetAttribute("value"));
-        Assert.Equal("0", view.Find("h3").GetAttribute("tabindex"));
+        Assert.False(view.Find("h3").HasAttribute("tabindex"));
     }
 
     // Keyboard 4
