@@ -1,0 +1,161 @@
+# Human decisions · Technical contract
+
+**Status.** Proposed, 2026-12-20. Third dashboard slice and the first that writes. Do not implement it before
+Santiago accepts [ADR-006](../../docs/decisions.md#adr-006--let-the-dashboard-record-human-decisions-and-nothing-else).
+Covers [walkthrough step 5](../../ROADMAP.md#m3-blazor-review).
+
+## Rules
+
+- **The reason is required** to approve and to reject. After trimming it has 1 to 1,000 characters. The server
+  checks it, whatever the form does.
+- **Approve** only when the current decision is `ReadyForReview`. On submit the server takes a new snapshot,
+  finds the evidence again by its key and checks it. If it is blocked, nothing is saved.
+- **Reject** any readable evidence, blocked or not. A rejection cannot make anything acceptable.
+- **Imported evidence** can never be approved.
+- **History only grows.** Changing your mind adds a row. There is no edit or delete.
+- **Two separate facts.** The tool's decision and the person's are shown side by side. Neither changes the other.
+- **Independent review** still says "none recorded" until M4. A human approval does not fill it.
+
+## Does an approval still apply?
+
+Worked out on every load for each row of one evidence file. Never stored.
+
+| Standing | When | Must show |
+| --- | --- | --- |
+| `Superseded` | A later row exists for the same evidence | That a newer decision replaced it |
+| `NoLongerApplies` | It is the latest row, an approval, and the evidence is now blocked | The approval, its reason and every current blocking reason |
+| `Applies` | Any other latest row | The outcome, reason and time |
+
+Undoing the edit restores the tree hash, so the approval applies again. This follows
+[ADR-003](../../docs/decisions.md#adr-003--bind-review-evidence-to-working-tree-content): content decides, not
+time. A new run creates a new file, which starts without decisions.
+
+## Storage
+
+`artifacts/decisions.db`, outside the tree hash and ignored by Git.
+
+```sql
+CREATE TABLE decisions (
+    id              INTEGER PRIMARY KEY AUTOINCREMENT,
+    decided_at_utc  TEXT NOT NULL,
+    evidence_sha256 TEXT NOT NULL CHECK (length(evidence_sha256) = 64),
+    run_id          TEXT NOT NULL,
+    outcome         TEXT NOT NULL CHECK (outcome IN ('approved', 'rejected')),
+    reason          TEXT NOT NULL CHECK (length(trim(reason)) BETWEEN 1 AND 1000)
+) STRICT;
+CREATE INDEX decisions_by_evidence ON decisions (evidence_sha256, id);
+CREATE TRIGGER decisions_no_update BEFORE UPDATE ON decisions
+BEGIN SELECT RAISE(ABORT, 'decisions are insert-only'); END;
+CREATE TRIGGER decisions_no_delete BEFORE DELETE ON decisions
+BEGIN SELECT RAISE(ABORT, 'decisions are insert-only'); END;
+CREATE TRIGGER decisions_no_replace BEFORE INSERT ON decisions
+WHEN EXISTS (SELECT 1 FROM decisions WHERE id = NEW.id)
+BEGIN SELECT RAISE(ABORT, 'decisions are insert-only'); END;
+PRAGMA user_version = 1;
+```
+
+- The third trigger is needed because `INSERT OR REPLACE` skips delete triggers by default.
+- Viewing never creates the file. A missing file means no decisions. The first decision creates it, with the
+  schema and the row in one transaction.
+- The path is fixed. If `artifacts` or the file is a symbolic link, refuse to read and write.
+- Any other `user_version` is refused, not migrated.
+- `id` gives the order. The clock is UTC, from `TimeProvider`, and only informs.
+- Queries are constant and use parameters.
+- If an evidence file is deleted or rewritten, its rows stay in the database but no screen shows them. The key
+  no longer matches any file.
+
+## Model
+
+`VerdictTrail.Web.Decisions`.
+
+```csharp
+public enum HumanOutcome { Approved, Rejected }
+
+public enum DecisionStanding { Applies, NoLongerApplies, Superseded }
+
+public sealed record HumanDecision(
+    long Id, DateTimeOffset DecidedAtUtc, HumanOutcome Outcome, string Reason,
+    DecisionStanding Standing, IReadOnlyList<string> BlockedBy);
+
+/// <summary>Newest first. ApprovalBlockedBy is empty only when approving is possible.</summary>
+public sealed record DecisionHistory(
+    IReadOnlyList<HumanDecision> Decisions, bool CanApprove, IReadOnlyList<string> ApprovalBlockedBy);
+
+public sealed record DecisionRequest(HumanOutcome Outcome, string Reason);
+
+public abstract record SubmitState
+{
+    public sealed record Idle : SubmitState;
+    public sealed record Saving : SubmitState;
+    public sealed record Saved(HumanDecision Decision) : SubmitState;
+    public sealed record ReasonRejected(string Message) : SubmitState;
+    public sealed record NoLongerReady(IReadOnlyList<string> Reasons) : SubmitState;
+    public sealed record Failed(string Message) : SubmitState;
+}
+```
+
+## Component
+
+| Component | Parameters | Event |
+| --- | --- | --- |
+| `DecisionPanel` | `ViewState<DecisionHistory> State`, `SubmitState Submit` | `EventCallback<DecisionRequest> OnDecide` |
+
+`RunDetailView` gains a `RenderFragment? Decisions` slot, so it stays free of services. The event carries no
+key: the page uses the one it loaded. There is no HTTP endpoint for decisions.
+
+## States to cover
+
+| State | Synthetic example | Must show |
+| --- | --- | --- |
+| No decisions, ready | Corrected run | "Human approval pending", the reason field, Approve and Reject |
+| No decisions, blocked | Boundary defect, missing link | Why approving is not possible. Reject still works |
+| Imported | `evaluate` output | The same, with `evidence-not-bound-to-code` |
+| Saving | | Both buttons disabled, and that the evidence is being checked |
+| Approved | | The outcome, reason and time in UTC |
+| Rejected | | The same. The tool's decision does not change |
+| No longer applies | Approved, then a file edited | The earlier approval next to `evidence-stale` |
+| Superseded | Approved, then rejected | Both, newest first |
+| Reason missing or too long | Spaces only, 1,001 characters | The message next to the field, with the text kept |
+| Changed while deciding | A file edited before submitting | The new reasons, that nothing was saved, and the text kept |
+| History unavailable | A damaged, locked or newer database | The run as usual, the problem in the panel and no buttons |
+| Save failed | A database that cannot be written | That nothing was saved, and the text kept |
+
+Messages never show an absolute path, SQL or an exception's own text. A reason is shown as plain text.
+
+## Keyboard
+
+Proposed here. Codex confirms it in the rendered page.
+
+1. Tab order in the panel is reason, Approve, Reject, then history. The reason has a visible label.
+2. Enter in the reason adds a line. Only a button submits.
+3. When approving is not possible the button stays reachable, marked `aria-disabled` and described by the
+   blocking reasons. Activating it does nothing, and the server would refuse it too.
+4. After saving, focus moves to the new decision. After any problem it moves to the message, and the next Tab
+   reaches the reason.
+5. Results are announced through a live region.
+
+## Acceptance checks
+
+Tests cite these as `Decisions N`.
+
+1. Opening the list and a run without a database creates no file.
+2. Approving the corrected run adds one row and shows it as `Applies`. The evidence files keep their hashes and
+   a new check gives the same tree hash.
+3. Empty, blank and 1,001-character reasons are refused by the server for both outcomes, and no row is added.
+4. Approving blocked, stale, tampered or imported evidence is refused by the server even if the event is raised
+   directly.
+5. A file edited between opening the run and approving it gives `NoLongerReady`, and no row is added.
+6. Editing a tracked file after approving gives `NoLongerApplies` with `evidence-stale`. The row is unchanged.
+   Undoing the edit gives `Applies`.
+7. Approving and then rejecting keeps both rows. Only the newest one applies.
+8. Two evidence files with the same run ID keep separate histories.
+9. `UPDATE`, `DELETE` and `INSERT OR REPLACE` over an existing row fail in the database itself.
+10. A damaged, locked or newer database leaves the run visible and the panel disabled.
+11. A linked `artifacts` folder or database file is refused.
+12. `/_blazor` refuses a foreign `Origin` on the WebSocket and on every fallback transport. The dashboard's own
+    address still connects. Checked on a real socket.
+13. The dashboard still references neither the CLI nor the sample, and cannot reach `ChildProcess`. Core and
+    Workspace reference neither SQLite nor Dapper.
+14. A reason with HTML, quotes or SQL is stored and shown as typed, apart from trimmed ends.
+15. bUnit covers every row in the states table and the event. A second activation while `Saving` raises nothing.
+16. The whole walkthrough, steps 1 to 5, works in a browser with only the keyboard.

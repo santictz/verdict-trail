@@ -1,0 +1,129 @@
+# Run comparison · Technical contract
+
+**Status.** Proposed, 2026-12-20. Second dashboard slice, still read only.
+Covers [walkthrough steps 3 and 4](../../ROADMAP.md#m3-blazor-review). Extends the
+[run review contract](run-review.md): its rules on snapshots, paths, isolation and focus apply here.
+
+## Routes
+
+| Route | Screen |
+| --- | --- |
+| `/runs/{key}/compare` | Choose the other run |
+| `/compare/{before}/{after}` | Both runs side by side |
+
+`key`, `before` and `after` are evidence file hashes, looked up among the files found. A run ID never
+identifies a side: the corrected run and the one without the AC-01 link share it.
+
+The list of runs links to the older run as `before`. When both have the same creation time, as those two do,
+the run the reader came from is `before`. A typed URL keeps its own order. **Swap** links to the
+opposite one.
+
+## What is compared
+
+Both sides come from one load, so they share a tree snapshot. Values are the recorded ones. Each side also
+shows its current decision.
+
+| Value | `Same` or `Different` when | `Unknown` when |
+| --- | --- | --- |
+| Code | The recorded tree hashes match or not | A side is imported |
+| Variant | The recorded variants match or not | A side is imported |
+| Criteria, mapping | The recorded hashes match or not | Never |
+| Test report | The recorded TRX hashes match or not | A side has no report, or its file no longer matches its hash |
+
+A criterion is `Changed` when its status, linked tests, outcomes, expected or observed values or unlisted
+cases differ. The failure message does not count: it can carry timings. When the criteria differ, the
+screen says that the same ID may stand for different rules.
+
+A side with `evidence-tampered-or-corrupt` stays visible, with a warning that its recorded values cannot be
+trusted. The comparison adds no verdict of its own.
+
+## Read model
+
+`VerdictTrail.Web.Runs`. The list and detail types do not change.
+
+```csharp
+public enum Likeness { Same, Different, Unknown }
+
+public enum CriterionChange { Same, Changed, OnlyBefore, OnlyAfter }
+
+public sealed record InputLikeness(
+    Likeness Code, Likeness Variant, Likeness Criteria, Likeness Mapping, Likeness Report);
+
+public sealed record CriterionComparison(
+    string Id, CriterionView? Before, CriterionView? After, CriterionChange Change);
+
+/// <summary>A null side was not found. Inputs is null and Criteria is empty in that case.</summary>
+public sealed record RunComparison(
+    RunSummary? Before, RunSummary? After, InputLikeness? Inputs, IReadOnlyList<CriterionComparison> Criteria);
+
+/// <summary>SameReport: same verified test report, another mapping.</summary>
+public sealed record ComparisonChoice(RunSummary Run, bool SameReport, string Href);
+
+public sealed record ComparisonChoices(RunSummary From, IReadOnlyList<ComparisonChoice> Others);
+```
+
+Criteria follow the order of `after`, then those that exist only in `before`. Choices with the same report
+come first, then newest first.
+
+## Components
+
+| Component | Parameters | Event |
+| --- | --- | --- |
+| `CompareChoiceView` | `ViewState<ComparisonChoices?> State` | `EventCallback OnRefresh` |
+| `CompareView` | `ViewState<RunComparison> State` | `EventCallback OnRefresh` |
+
+Both are presentational. `RunDetailView` gains one plain link, **Compare**, to `/runs/{key}/compare`.
+
+## States to cover
+
+| State | Synthetic example | Must show |
+| --- | --- | --- |
+| Loading, failed | As in run review | The same sentences and the same single Refresh or Retry |
+| Nothing to compare | One run | That another run is needed, and the `demo` command |
+| Unknown key | Before, after, both, or the choice screen | Which side is missing, and a link to all runs |
+| Same file twice | `before` equals `after` | That both sides are the same evidence |
+| Fixed defect | Boundary defect, corrected run | AC-01 Failed to Passed, observed 409 to 201, expected 201. The other four as unchanged |
+| Missing link | Corrected run, run without the link | Same report, different mapping. AC-01 Passed to Unverified, no linked test. Blocked |
+| No differences | Two corrected runs | That no criterion changed, with all five visible |
+| Criterion on one side | A criteria file with one more rule | Which side has it. Never "Failed" |
+| Imported side | `evaluate` output | Code and variant unknown, and its blocking reason |
+| Stale side | A file edited after the run | Recorded values, and the current decision with `evidence-stale` |
+| Damaged side | A report changed after the run | The warning, and the report as unknown |
+
+Change is text plus an icon, never color alone.
+
+## The missing link, without touching evidence
+
+`demo` already saves both files from one passing report: `evidence.json` and `evidence-missing-link.json`.
+"Removing" the link means opening the second one. "Restoring" it means opening the first one, or using Swap.
+The dashboard has no simulate button and writes nothing: composing evidence stays in the CLI. If the
+files are missing or stale, running `demo` creates a new pair in a new folder and leaves the old ones alone.
+
+## Keyboard
+
+Proposed here. Codex confirms it in the rendered page.
+
+1. In a run, Tab reaches **Compare**. Enter opens the choices with focus on their heading.
+2. Each choice is one link and one stop. Enter opens the comparison with focus on its heading.
+3. Tab goes through All runs, Refresh, Swap, both run titles and then the criteria, in reading order.
+4. Each criterion links to the same criterion in each run, where it exists. The link names the side, such
+   as "AC-01 in the later run".
+5. Back returns to the comparison with focus on a heading or control, never on the page body.
+
+## Acceptance checks
+
+Tests cite these as `Comparison N`.
+
+1. The three `demo` files can be compared in any pair, including the two that share a run ID.
+2. Boundary defect to corrected run: only AC-01 is `Changed`, from 409 to 201. All five are visible. Code is
+   the same and the variant is different.
+3. Corrected run to missing link: same report, different mapping. AC-01 is `Unverified` and the current
+   decision stays `Blocked`.
+4. Comparing, swapping and going back leave the hash of every file in `artifacts/runs` as it was.
+5. A key that is not in the discovered set reads no file and shows which side is missing.
+6. Changing only a failure message leaves the criterion as `Same`.
+7. A changed report file gives `Unknown`, never `Same`, for the report.
+8. One comparison reads the tree once.
+9. bUnit covers every row in the states table, both events and the link targets.
+10. No value shows the repository root or the home folder.
+11. The keyboard steps above work in a browser at 360 and 1440 px.
