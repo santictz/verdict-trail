@@ -1,25 +1,31 @@
 # VerdictTrail design
 
-Santiago chose **Switchback (01)** and the second-round dashboard for M3. The dark
-navigation rail keeps run history visible while the light reading area gives the
-evidence room. Light is the default. The dark theme keeps the same hierarchy.
+Santiago selected **A · Header** for M3. The run list is the only history.
+A shared navy header holds Switchback, local context, Refresh or Retry and
+the theme control. Light is the default. Dark mode keeps the same hierarchy.
 
-![Boundary defect with AC-01 selected](docs/design/verdict-trail-review-1440.png)
+**Proposed A** describes the next implementation. The current Blazor viewer
+still uses a history rail. These synthetic captures show the
+[prototype](docs/design/run-navigation/index.html) with layout A selected.
 
-[Run list](docs/design/verdict-trail-runs.png) ·
-[Dark theme](docs/design/verdict-trail-dark.png) ·
-[1024 px](docs/design/verdict-trail-review-1024.png) ·
-[360 px](docs/design/verdict-trail-review-360.png)
+![Run summary with criteria beside Human decision at 1440 px](docs/design/run-navigation/captures/run.png)
 
-These are synthetic prototype captures. Use them for visual acceptance alongside
-the [run review contract](specs/dashboard/run-review.md), which governs data,
-states, routes and behavior. The Blazor implementation still needs visual review.
+[Run list · 1440 px](docs/design/run-navigation/captures/list.png) ·
+[Selected criterion · dark · 1024 px](docs/design/run-navigation/captures/selected.png) ·
+[Run summary · 360 px](docs/design/run-navigation/captures/mobile.png)
+
+Use the captures for hierarchy and placement. Sizes and spacing are provisional.
+The [run review contract](specs/dashboard/run-review.md#proposed-a--navigation-contract)
+governs data, states, routes and behavior. In particular, use the recorded variant
+verbatim instead of the study's “Faulty” and “Corrected” labels. Use the contract's
+cause order. [Comparison](specs/dashboard/comparison.md) keeps run IDs.
 
 ## Switchback
 
 The folded V follows the path from a test to a verdict. Use the original 36 × 36
 viewBox and preserve the triangular opening. Choose the file by the background
-directly behind the mark. The rail always uses the dark-background version.
+directly behind the mark. Use the dark-background version on the
+navy header in both themes.
 
 | Surface | SVG | Primary | Fold |
 | --- | --- | --- | --- |
@@ -49,9 +55,8 @@ Use roles throughout the interface. The logo has its own fixed colors above.
 | Failed, foreground and fill | `#B63728` / `#FFF1EE` | `#FF9989` / `#432C30` |
 | Unverified / caution, foreground and fill | `#885108` / `#FFF5DC` | `#FFCF74` / `#433927` |
 
-The rail uses navy `#102032`, text `#F2F7FC`, muted text `#A8B9CC`, dividers
-`#2C4055` and selection `#20354B`. Use a 3 px mint `#64E1C0` selection bar.
-Rail status icons use mint, coral `#FF978B` and amber `#FFD181`.
+Use navy `#102032` for the header, `#F2F7FC` for its text and `#A8B9CC` for
+context. Header buttons use white text on `#20354B` and `#304963` on hover.
 
 ## Type and layout
 
@@ -73,22 +78,35 @@ Separate sections with whitespace and 1 px rules. Use 20–24 px between related
 sections and 34–35 px between major regions. Keep corners modest (6–9 px).
 Reserve tinted surfaces for selected rows, decisions and observed values.
 
-- **Above 1160 px** use a 260 px fixed rail. Cap content at 1340 px with 4%
-  horizontal padding. Give the criteria column 29% (285–365 px) and a 4% gap.
-- **981–1160 px** use a 226 px rail, a 265 px criteria column and a 3% gap.
-- **Up to 980 px** move the brand and Runs link into the header. Keep the
-  variant and evidence origin visible.
-- **Up to 740 px** stack the detail above the criteria and provide a keyboard
-  jump to the selected criterion. Keep expected and observed side by side
-  when they fit. Stack long values before they cause horizontal scrolling.
+- **Above 740 px** center content up to 1180 px wide with at least 4% gutters.
+  Align the header with the content. Place selected evidence and criteria on
+  the left and Human decision on the right. Use a 4% gap above 1100 px and
+  20 px otherwise.
+- **Up to 740 px** use 16 px gutters. Stack the summary, selected evidence
+  (if any), Human decision, criteria and evidence files. Keep expected and
+  observed side by side when they fit. Stack long values before they overflow.
+
+Use the same source order at every width. Position columns with CSS so the
+[decision panel](specs/dashboard/decisions.md#on-the-run-page) stays mounted
+when a criterion opens.
+
+## Finding a run
+
+Group unreadable files in one counted disclosure. Keep search, verdict and
+reason filters above the list. Show 12 runs per page. Each row is one link
+with a visible “Open run” action. Show the title, date, origin, run ID, full
+mapping path, criteria count and current tool verdict. For blocked runs, show
+the primary cause and a count of additional causes. Let paths wrap on mobile.
 
 ## Reading a run
 
-1. Show the current decision beside the run title. Keep the variant, source,
-   revision, working tree state, specification version and test count in view.
-2. Explain the blocker in plain English. Include the supplied reason code,
-   such as `criterion-failed:AC-01`. When the decision changes, show the
-   recorded decision alongside the current one.
+1. Place one “All runs” link above the title. Show the current tool verdict
+   beside the title and follow it with Human decision, View criteria and Compare.
+   Repeat the section jumps beside selected evidence.
+2. Show every current blocker in plain English with its original code, such
+   as `criterion-failed:AC-01`. Show the recorded verdict and reasons when they
+   differ. Follow with origin, revision, working tree state, specification
+   version and test count.
 3. Lead with the selected criterion and its status. Keep expected and observed
    values aligned. Follow with Given, When, Then, the linked test, sanitized
    excerpt and evidence paths. Make the report path easy to find.
@@ -100,18 +118,19 @@ Reserve tinted surfaces for selected rows, decisions and observed values.
 
 ### Prototype boundaries
 
-The logo picker and demo labels belong to the prototype. The booking timeline
-illustrates synthetic data only. Omit it from the generic viewer. Render supplied
-values verbatim, including any units. Never add an HTTP prefix or infer a status
-from a failure message. Use the contract's refresh and retry actions even where
-the captures omit them.
+The study simulates refresh and human decisions. Use the supplied evidence
+verbatim, including units. Never add an HTTP prefix or infer a status from
+a failure message. Follow the contract for saving, retrying and restoring focus.
 
 ## Visual acceptance
 
-- Compare the rendered list and detail against the captures at 1440, 1024 and
-  360 px. Check both themes, long excerpts and unavailable evidence.
-- Navigate with Tab, Enter and Back. Use real links, mark the current item
-  with `aria-current` and move focus to the newly opened heading. Keep focus
+- Check list and detail at 1440, 1024 and 360 px in both themes. Compare the
+  hierarchy with the captures. Include long variants, paths, excerpts and
+  unavailable evidence. Check the panel with and without a selected criterion.
+- Navigate with Tab, Enter and Back. Use real links and mark the current
+  criterion with `aria-current`. Verify [URL and focus](specs/dashboard/run-review.md#url-and-focus)
+  after chained jumps. Check that All runs and Back restore the filtered page
+  and focus the originating row by evidence key. Keep focus
   visible and distinct from selection. Start with a 3 px `#388DED` outline
   and a 2 px offset. Verify contrast on the actual background.
 - Check normal text at 4.5:1 or better and meaningful icons and focus indicators

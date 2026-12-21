@@ -31,7 +31,7 @@ in Chromium and WebKit. The last recorded `bash scripts/check.sh`, in PR #34, pa
 ## Run navigation A
 
 Santiago selected **A · Header** on `35e03bf` (main after PR #33, step 6 complete). Visual refinements and final visual
-acceptance remain open. The current implementation and DESIGN.md still describe the rail.
+acceptance remain open. [DESIGN.md](../DESIGN.md) now shows A. The current viewer still uses the rail.
 
 **Next owner · Santiago**, to give the go-ahead for the implementation. He approved the six decisions below on
 2026-12-21. The [brief](design/run-navigation/claude-code.md) is done as documentation only: no code, test, style or
@@ -78,8 +78,7 @@ All six approved as recommended on 2026-12-21. The specs mark each affected rule
 
 ### For Codex, after the go-ahead
 
-- Align DESIGN.md with A: the opening, the rail colors and mark, the layout bullets and the captures. It still describes
-  the rail and was not touched. Exact sizes, spacing and the study's screenshot positions are provisional.
+- Treat the [synthetic captures](../DESIGN.md) as layout references. Exact sizes and spacing remain provisional.
 - The source order in a run is selected evidence, human decision, criteria, evidence files. Place columns with CSS only.
   Moving the `Decisions` slot in the markup creates a new panel and loses the draft.
 - Titles can be as long as `demo-fault:inclusive-end · 14:32:09 · links`. Check them at 360 px.
@@ -99,7 +98,10 @@ On 2026-12-21: `git diff --check` is clean. A script resolved the relative links
 handoff, the study and the brief. The contract was compared by reading with the current components, reader, decision
 policy and evidence checker.
 
-**Not run:** `scripts/check.sh`, `scripts/check-dashboard.sh`, the browser and a screen reader, because no code changed.
+Codex captured the synthetic prototype in Chrome at 1440 px (list and run), 1024 px (dark selected criterion)
+and 360 px (run). Each document fit its viewport width.
+
+**Not run for this PR:** `scripts/check.sh`, `scripts/check-dashboard.sh`, Blazor or a screen reader.
 The signatures were not compiled. Focus after Back and chained jumps is a requirement, not something tested in Blazor.
 
 ## Open
