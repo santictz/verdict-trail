@@ -3,6 +3,8 @@
     <RootNamespace>VerdictTrail.Web</RootNamespace>
   </PropertyGroup>
   <ItemGroup>
+    <PackageReference Include="Dapper" />
+    <PackageReference Include="Microsoft.Data.Sqlite" />
     <ProjectReference Include="../verdict-trail-workspace/verdict-trail-workspace.csproj" />
   </ItemGroup>
 </Project>
