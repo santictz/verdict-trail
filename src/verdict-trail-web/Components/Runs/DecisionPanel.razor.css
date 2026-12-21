@@ -1,0 +1,90 @@
+.panel {
+  container-type: inline-size;
+  margin-block: 34px;
+  border-top: 1px solid var(--line);
+  padding-top: 24px;
+  overflow-wrap: anywhere;
+}
+
+h2 { margin-bottom: 20px; }
+h3 { font-weight: 600; margin-bottom: 12px; }
+h3 span, time, #reason-limit, .pending, .previous, [role="status"] { color: var(--mut); }
+time, #reason-limit, .replaced, .pending { font-size: 13px; }
+svg { vertical-align: -4px; }
+code { display: block; margin-top: 4px; }
+
+.columns {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
+  gap: 24px 4%;
+}
+
+.summary-line, .actions, .field {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+}
+
+.field, .decision .summary-line { justify-content: space-between; }
+.field { margin: 20px 0 7px; }
+label, strong { font-weight: 600; }
+
+textarea {
+  display: block;
+  width: 100%;
+  resize: vertical;
+  min-height: 92px;
+  border: 1px solid var(--mut);
+  border-radius: 7px;
+  padding: 11px 13px;
+  font: inherit;
+  color: var(--ink);
+  background: var(--paper);
+  overflow-wrap: anywhere;
+}
+
+textarea[aria-invalid] { border-color: var(--red); }
+.actions { margin-top: 12px; }
+.actions button { padding-inline: 17px; }
+.actions .approve { color: var(--paper); background: var(--teal); border-color: var(--teal); }
+.actions .reject { color: var(--red); border-color: var(--red); }
+.actions .reject:hover { background: var(--pink); }
+.actions button:enabled:not([aria-disabled]):hover { text-decoration: underline; text-underline-offset: 3px; }
+.actions button:is(:disabled, [aria-disabled]) {
+  background: var(--soft);
+  color: var(--mut);
+  border-color: var(--mut);
+  border-style: dashed;
+  cursor: not-allowed;
+}
+
+.notice, .decision, [role="alert"] {
+  background: var(--tint);
+  padding: 12px 15px;
+  border-radius: 7px;
+  font-size: 14px;
+}
+
+[role="alert"] {
+  --tint: var(--pink);
+  color: var(--red);
+  margin-bottom: 8px;
+}
+
+[role="status"]:not(:empty) { margin-top: 12px; font-size: 14px; }
+.decision + .decision { margin-top: 12px; }
+.previous { border: 1px solid var(--line); }
+.replaced { margin-top: 4px; }
+.decision p {
+  margin-top: 8px;
+  white-space: pre-wrap;
+  color: var(--ink);
+  font-size: 15px;
+}
+
+@container (max-width: 420px) {
+  .actions button { flex: 1; padding-inline: 8px; }
+}
+
+[role="alert"] svg, [role="status"] svg { margin-right: 4px; }

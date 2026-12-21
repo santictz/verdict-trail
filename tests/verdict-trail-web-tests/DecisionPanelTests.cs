@@ -161,9 +161,10 @@ public class DecisionPanelTests : BunitContext
     public void FocusWaitsForTheSavedIdAndMovesOnlyOnce()
     {
         var view = Show(DecisionExamples.Rejected);
+        var status = Assert.Single(view.FindAll("[role=status]"));
         JSInterop.VerifyNotInvoke("Blazor._internal.domWrapper.focus");
         view.Render(p => p.Add(v => v.Submit, new SubmitState.Saving()));
-        JSInterop.VerifyFocusAsyncInvoke().Arguments[0].ShouldBeElementReferenceTo(view.Find("[role=status]"));
+        JSInterop.VerifyFocusAsyncInvoke().Arguments[0].ShouldBeElementReferenceTo(status);
 
         var saved = new SubmitState.Saved(DecisionExamples.Approval);
         view.Render(p => p.Add(v => v.Submit, saved));
