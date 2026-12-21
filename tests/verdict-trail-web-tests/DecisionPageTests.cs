@@ -147,7 +147,7 @@ public sealed class DecisionPageTests : EvidenceFolder, IAsyncLifetime
         Assert.Contains("Decision saved.", page.Markup);
         Assert.Contains("history was not loaded", page.Markup);
         // The focus moves after the render that shows the text.
-        page.WaitForAssertion(() => context.JSInterop.Invocations.Last().Arguments[0].ShouldBeElementReferenceTo(
+        page.WaitForAssertion(() => context.JSInterop.Invocations.Last(call => call.Arguments.Count > 0).Arguments[0].ShouldBeElementReferenceTo(
             page.FindAll("section[aria-labelledby=human-decision] [role=status]").Single()), Patience);
 
         // Retry recovers from the same button. The old result is gone and nothing takes the focus.
@@ -311,10 +311,11 @@ public sealed class DecisionPageTests : EvidenceFolder, IAsyncLifetime
         page.WaitForElement("#decision-problem", Patience);
         Assert.True(PanelHidden(page));
         Assert.Equal(focused, context.JSInterop.Invocations.Count);
+        var problem = page.Find("#decision-problem").GetAttribute("blazor:elementReference");
 
         reader.ReleaseAll();
-        page.WaitForAssertion(() => context.JSInterop.Invocations.Last().Arguments[0].ShouldBeElementReferenceTo(
-            page.Find("#decision-problem")), Patience);
+        page.WaitForAssertion(() => Assert.Equal(problem,
+            Assert.IsType<ElementReference>(context.JSInterop.Invocations.Last().Arguments[0]).Id), Patience);
         Assert.False(PanelHidden(page));
         Assert.Equal("My reason", Draft(page));
     }

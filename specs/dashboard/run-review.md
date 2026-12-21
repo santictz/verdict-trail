@@ -357,6 +357,8 @@ Known criteria only. An unknown one counts as no selection: the URL stays as typ
   used, also after a browser reload. If that one is not on screen, it uses the first visible one with that
   destination.
 - If the direction of a history step is not known, focus the destination. Focus never falls to the page body.
+- If a check that nobody asked for removes what had the focus, focus the title. Anything else that has it keeps it.
+- Refresh or Retry keeps the focus even if the first load had not ended.
 - Tab order in a run: header, All runs, then after the title Human decision, View criteria and Compare, then the
   page in source order.
 - With a known `Anchor`, `RunDetailView` leaves focus to `RunBrowser`, so two handlers never compete.

@@ -28,6 +28,10 @@ public partial class RunBrowser
     private (string?, string?, RunAnchor?) place;
     private bool returning = true;
     private bool arriving;
+    private bool recovering;
+
+    // Refresh or Retry has the focus until the person goes somewhere else.
+    private bool refreshed;
 
     protected override string? Destination => RunKey;
 
@@ -52,8 +56,9 @@ public partial class RunBrowser
 
     protected override void OnInitialized() => Review.Saved += OnSaved;
 
-    public void Dispose()
+    public override void Dispose()
     {
+        base.Dispose();
         Review.Saved -= OnSaved;
         visit++;
     }
@@ -66,7 +71,14 @@ public partial class RunBrowser
             "#criteria" => RunAnchor.Criteria,
             _ => null,
         };
-        if (place != (RunKey, SelectedCriterion, anchor)) arriving = anchor is not null;
+        if (place != (RunKey, SelectedCriterion, anchor))
+        {
+            // Back from a section to an address that differs only in an unknown criterion. The view sees no change.
+            var (key, criterion, section) = place;
+            var left = section is not null && key == RunKey && Known(criterion) == Known(SelectedCriterion);
+            arriving = anchor is not null || left;
+            refreshed = false;
+        }
         place = (RunKey, SelectedCriterion, anchor);
 
         if (RunKey == decidingOn) return;
@@ -100,9 +112,26 @@ public partial class RunBrowser
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
+        if (recovering)
+        {
+            recovering = false;
+            await Script.InvokeVoidAsync("verdictTrail.recover");
+        }
+
         if (!arriving || DetailState is ViewState<RunDetail?>.Loading) return;
         arriving = false;
         if (DetailState is ViewState<RunDetail?>.Ready { Value: not null }) await Script.InvokeVoidAsync("verdictTrail.arrive");
+    }
+
+    private string? Known(string? criterion) => DetailState is ViewState<RunDetail?>.Ready { Value: { } run } &&
+        run.Criteria.Any(item => item.Id == criterion) ? criterion : null;
+
+    // Nobody asked for this load, so the focus can be on something that its result removes.
+    private async Task ReloadInPlaceAsync()
+    {
+        var here = visit;
+        await ReloadAsync();
+        recovering = here == visit && DetailState is not (ViewState<RunDetail?>.Loading or ViewState<RunDetail?>.Ready { Value: not null });
     }
 
     private void Search(RunQuery next)
@@ -117,7 +146,8 @@ public partial class RunBrowser
 
     private Task RefreshAsync()
     {
-        returning = false;
+        returning = arriving = false;
+        refreshed = true;
         if (submit is not SubmitState.Saving) submit = new SubmitState.Idle();
         return LoadAsync();
     }
@@ -136,16 +166,18 @@ public partial class RunBrowser
         submit = result;
         if (result is not (SubmitState.Saved or SubmitState.NoLongerReady)) return;
         StateHasChanged();
-        await ReloadAsync();
+        await ReloadInPlaceAsync();
     }
 
     // An earlier visit to this run saved a row after it was left. This visit keeps its text, result and focus.
     private void OnSaved(string key, DecisionRequest request)
     {
         if (key != RunKey || ReferenceEquals(request, submitted)) return;
+        var here = visit;
         _ = InvokeAsync(async () =>
         {
-            await ReloadAsync();
+            if (here != visit) return;
+            await ReloadInPlaceAsync();
             StateHasChanged();
         });
     }

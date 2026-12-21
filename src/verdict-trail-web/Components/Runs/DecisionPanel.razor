@@ -172,7 +172,7 @@
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        if (!focusPending) return;
+        if (!focusPending || Hidden) return;
 
         ElementReference target;
         if (State is ViewState<DecisionHistory>.Failed && Submit is SubmitState.Saved)
@@ -213,6 +213,8 @@
     }
 
     [Parameter, EditorRequired] public ViewState<DecisionHistory> State { get; set; } = default!;
+    /// <summary>The page hides the panel while it checks the run. A message waits to take the focus until it shows.</summary>
+    [Parameter] public bool Hidden { get; set; }
     [Parameter] public SubmitState Submit { get; set; } = new SubmitState.Idle();
     [Parameter] public EventCallback<DecisionRequest> OnDecide { get; set; }
 }

@@ -59,12 +59,22 @@
     const [before, from] = [page, step];
     settle();
     const inside = page === before;
-    returning = inside && step < from ? history.state.left ?? null : null;
+    // Another query of the same run counts too: the links leave out an unknown criterion.
+    const sameRun = page.split("?")[0] === before.split("?")[0];
+    returning = sameRun && step < from ? history.state.left ?? null : null;
     if (!inside) return;
     event.stopImmediatePropagation();
     // The browser can focus the section after this event.
     requestAnimationFrame(() => setTimeout(arrive));
   }, true);
 
-  window.verdictTrail = { arrive };
+  // A result can remove what had the focus. Anything else that has it keeps it.
+  const recover = () => {
+    const active = document.activeElement;
+    if (active !== document.body && visible(active)) return;
+    const title = document.querySelector("h1");
+    if (title) focus(title, "nearest");
+  };
+
+  window.verdictTrail = { arrive, recover };
 })();

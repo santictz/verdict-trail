@@ -9,7 +9,7 @@
 @switch (State)
 {
   case ViewState<RunDetail?>.Loading:
-    <h1 role="status">Checking runs…</h1>
+    <h1><span role="status">Checking runs…</span></h1>
     break;
   case ViewState<RunDetail?>.Failed failure:
     <h1 @ref="title" tabindex="-1">Unable to check run</h1>
@@ -166,7 +166,7 @@
         if (State is ViewState<RunDetail?>.Loading) return;
         if (State is not ViewState<RunDetail?>.Ready { Value: { } run })
         {
-            focusTitle = !opened;
+            focusTitle = !opened && !KeepFocus;
             opened = unavailable = true;
             return;
         }
@@ -175,7 +175,7 @@
         // which took the focus of this visit. A section in the URL takes it from the page.
         var key = run.Summary.Key;
         var selection = run.Criteria.FirstOrDefault(item => item.Id == SelectedCriterion)?.Id;
-        var arrives = !unavailable && Anchor is null;
+        var arrives = !unavailable && !KeepFocus && Anchor is null;
         focusHeading = arrives && selection is not null && (selection != previousSelection || key != previousKey);
         focusTitle = arrives && selection is null && (key != previousKey || previousSelection is not null);
         opened = true;
@@ -207,6 +207,9 @@
 
     /// <summary>The section in the URL. When it is known, the page moves the focus instead of this view.</summary>
     [Parameter] public RunAnchor? Anchor { get; set; }
+
+    /// <summary>The person pressed Refresh here, so the button keeps the focus.</summary>
+    [Parameter] public bool KeepFocus { get; set; }
 
     /// <summary>Always at the same place in the markup, so the panel and its draft outlive a reload or a selection.</summary>
     [Parameter] public RenderFragment? Decisions { get; set; }

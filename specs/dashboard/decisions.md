@@ -170,7 +170,8 @@ Opening a run leaves focus to the run view. Re-rendering a result without a new 
    blocking reasons. Activating it does nothing, and the server would refuse it too.
 4. When both buttons become disabled, focus the saving status. The reason remains editable.
    After saving, wait for the row with the saved ID, then focus it once, even if history arrived later.
-   On a submission problem focus the message once per attempt, even if a retry returns the same error. The next Tab reaches the reason.
+   On a submission problem focus the message once per attempt, even if a retry returns the same error.
+   While the panel is hidden the message waits. The next Tab reaches the reason.
    Unavailable history has no form and announces the problem without taking initial focus. If it becomes unavailable
    right after saving, focus "Decision saved." once, because the status that had focus is gone.
 5. Results are announced through a live region.

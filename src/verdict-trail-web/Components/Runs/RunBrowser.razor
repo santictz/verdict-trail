@@ -1,5 +1,4 @@
 @inherits RunScreen
-@implements IDisposable
 <RunWorkspace Failed="LoadFailed" OnRefresh="RefreshAsync">
   @if (RunKey is null)
   {
@@ -8,10 +7,10 @@
   }
   else
   {
-    <RunDetailView State="DetailState" Label="label" Causes="Causes" SelectedCriterion="@SelectedCriterion" Anchor="anchor">
+    <RunDetailView State="DetailState" Label="label" Causes="Causes" SelectedCriterion="@SelectedCriterion" Anchor="anchor" KeepFocus="refreshed">
       <Decisions>
         <div hidden="@(!ShowDecisions)">
-          <DecisionPanel @key="RunKey" State="HistoryState" Submit="submit" OnDecide="DecideAsync" />
+          <DecisionPanel @key="RunKey" Hidden="!ShowDecisions" State="HistoryState" Submit="submit" OnDecide="DecideAsync" />
         </div>
       </Decisions>
     </RunDetailView>
