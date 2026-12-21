@@ -2,6 +2,7 @@ using Bunit;
 using Microsoft.Extensions.DependencyInjection;
 using VerdictTrail.Core;
 using VerdictTrail.Web.Components.Pages;
+using VerdictTrail.Web.Components.Runs;
 using VerdictTrail.Web.Decisions;
 using VerdictTrail.Web.Runs;
 using VerdictTrail.Workspace;
@@ -84,7 +85,8 @@ public sealed class DecisionPageTests : EvidenceFolder, IAsyncLifetime
         reader.ReleaseOne();
         page.WaitForAssertion(() => Assert.Contains("Decision saved.", page.Markup), Patience);
 
-        // The second check has not finished: the run and its verdict stay.
+        // The second check has not finished: the run stays, also when something else renders the page.
+        page.FindComponent<RunBrowser>().Render(p => p.Add(v => v.SelectedCriterion, "AC-01"));
         Assert.NotNull(page.Find(".meta"));
         Assert.DoesNotContain("Checking runs", page.Markup);
         Assert.Empty(page.FindAll(".decision"));
@@ -93,8 +95,8 @@ public sealed class DecisionPageTests : EvidenceFolder, IAsyncLifetime
         page.WaitForAssertion(() => Assert.Contains("Checked the boundary.", page.Find(".decision").TextContent), Patience);
         Assert.DoesNotContain("Human approval pending", page.Markup);
         Assert.Equal("", Draft(page));
-        // Run title, saving status, saved row: three elements, each focused once.
-        page.WaitForAssertion(() => Assert.Equal(3, context.JSInterop.VerifyFocusAsyncInvoke(3)
+        // Run title, saving status, criterion heading, saved row: each focused once.
+        page.WaitForAssertion(() => Assert.Equal(4, context.JSInterop.VerifyFocusAsyncInvoke(4)
             .Select(call => call.Arguments[0]).Distinct().Count()), Patience);
     }
 
@@ -191,6 +193,7 @@ public sealed class DecisionPageTests : EvidenceFolder, IAsyncLifetime
         page.WaitForState(() => File.Exists(Database), Patience);
         Assert.Equal("", Draft(page));
         Assert.DoesNotContain("Decision saved.", page.Markup);
+        Assert.False(page.Find("button.reject").HasAttribute("disabled"));
         Assert.Empty(page.FindAll(".decision"));
 
         // It was saved for the run where the person decided.
