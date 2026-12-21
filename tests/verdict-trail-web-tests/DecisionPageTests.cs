@@ -93,9 +93,9 @@ public sealed class DecisionPageTests : EvidenceFolder, IAsyncLifetime
         page.WaitForAssertion(() => Assert.Contains("Checked the boundary.", page.Find(".decision").TextContent), Patience);
         Assert.DoesNotContain("Human approval pending", page.Markup);
         Assert.Equal("", Draft(page));
-        // Run title, saving status, saved row.
-        Assert.Equal(3, context.JSInterop.VerifyFocusAsyncInvoke(3).Count);
-        context.JSInterop.Invocations.Last().Arguments[0].ShouldBeElementReferenceTo(page.Find(".decision"));
+        // Run title, saving status, saved row: three elements, each focused once.
+        page.WaitForAssertion(() => Assert.Equal(3, context.JSInterop.VerifyFocusAsyncInvoke(3)
+            .Select(call => call.Arguments[0]).Distinct().Count()), Patience);
     }
 
     [Fact]

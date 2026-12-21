@@ -1,6 +1,7 @@
 using Bunit;
 using Microsoft.Extensions.DependencyInjection;
 using VerdictTrail.Web.Components.Runs;
+using VerdictTrail.Web.Decisions;
 using VerdictTrail.Web.Runs;
 using VerdictTrail.Workspace;
 using VerdictTrail.Core;
@@ -16,6 +17,8 @@ public class LoadFailureTests : BunitContext
     {
         JSInterop.Mode = JSRuntimeMode.Loose;
         Services.AddScoped<ReviewSession>();
+        Services.AddSingleton(services => new HumanReview(services.GetRequiredService<RunReader>(),
+            new DecisionStore(new Repository("/repository"), TimeProvider.System)));
     }
 
     public static TheoryData<string, string> Causes => new()

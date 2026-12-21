@@ -31,15 +31,26 @@ public abstract class RunScreen : ComponentBase
     protected override Task OnParametersSetAsync() =>
         generation == 0 || Destination != loaded ? LoadAsync() : Task.CompletedTask;
 
-    protected async Task LoadAsync()
+    /// <summary>Called once for each snapshot, before it is shown.</summary>
+    protected virtual void OnLoaded(RunSnapshot result) { }
+
+    protected Task LoadAsync()
+    {
+        snapshot = new ViewState<RunSnapshot>.Loading();
+        return ReloadAsync();
+    }
+
+    /// <summary>Loads again with the current snapshot still on screen. A failure replaces it.</summary>
+    protected async Task ReloadAsync()
     {
         var request = ++generation;
         loaded = Destination;
-        snapshot = new ViewState<RunSnapshot>.Loading();
         try
         {
             var result = await Reader.LoadAsync();
-            if (request == generation) snapshot = new ViewState<RunSnapshot>.Ready(result);
+            if (request != generation) return;
+            OnLoaded(result);
+            snapshot = new ViewState<RunSnapshot>.Ready(result);
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException or
             InvalidInputException or ToolException)
