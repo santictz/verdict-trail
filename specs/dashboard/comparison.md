@@ -31,7 +31,8 @@ shows its current decision.
 | Test report | The recorded TRX hashes match or not | A side has no report, or its file no longer matches its hash |
 
 A criterion is `Changed` when its status, linked tests, outcomes, expected or observed values or unlisted
-cases differ. The failure message does not count: it can carry timings. When the criteria differ, the
+cases differ. The failure message does not count: it can carry timings. Neither does the order of the tests or
+cases. When the criteria differ, the
 screen says that the same ID may stand for different rules.
 
 A side with `evidence-tampered-or-corrupt` stays visible, with a warning that its recorded values cannot be
@@ -73,6 +74,7 @@ come first, then newest first.
 | `CompareView` | `ViewState<RunComparison> State` | `EventCallback OnRefresh` |
 
 Both are presentational. `RunDetailView` gains one plain link, **Compare**, to `/runs/{key}/compare`.
+It follows the run title, which receives focus, so the next Tab reaches it.
 
 ## States to cover
 
