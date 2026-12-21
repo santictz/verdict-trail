@@ -27,7 +27,9 @@ at `a1c45b2` on `codex/m3-viewer-polish`.
 
 ### Opus contracts, 2026-12-20
 
-Base `88ea048` (origin/main). Branch `claude/m3-contracts`, documents only. No code, test or markup changed.
+Base `88ea048` (origin/main). Branch `claude/m3-contracts`, not pushed. It holds the
+accepted documents and PR 1 below: types, synthetic examples, three unstyled views and their tests. No page
+uses the views yet, so the running dashboard is unchanged.
 
 | Document | Status |
 | --- | --- |
@@ -64,6 +66,7 @@ before PR 2 and PR 5.
 Checks run on `88ea048`, on macOS:
 
 - `bash scripts/check.sh`: 235 tests, 3 of 3 demo scenarios match, including the two intentional blocks.
+  With PR 1 on this branch: 264 tests, no skips, 3 of 3.
 - `bash scripts/check-dashboard.sh`: passed on port 5188 against this checkout. This closes the repeat that PR #25 left open.
 - The three alternatives in ADR-005 were tried in disposable repositories.
 - The three `demo` files were compared by script. Only AC-01 differs in each pair checked: 409 to 201 from the
@@ -74,7 +77,21 @@ Checks run on `88ea048`, on macOS:
 Not checked: Safari, and anything in the proposed screens. Still open for Codex: new gallery captures and the PR
 for `codex/m3-visual-audit`.
 
-Next owner: Santiago, for the five questions.
+**PR 1, for whoever takes 2 to 6**
+
+- Types: [comparison](../src/verdict-trail-web/Runs/ComparisonModels.cs) ·
+  [decisions](../src/verdict-trail-web/Decisions/DecisionModels.cs).
+- Views: `CompareChoiceView`, `CompareView` and `DecisionPanel` in
+  [Components/Runs](../src/verdict-trail-web/Components/Runs). From the merge on their markup belongs to Codex.
+- Examples: [comparison](../tests/verdict-trail-web-tests/ComparisonExamples.cs) ·
+  [decisions](../tests/verdict-trail-web-tests/DecisionExamples.cs).
+- The 29 new tests failed before the markup existed. Removing the two guards in `DecisionPanel` makes its tests fail.
+- Left out on purpose: focus after loading and after saving (PRs 2 and 5), and the Compare link and the
+  decisions slot in `RunDetailView`, which arrive with their pages (PRs 3 and 6) so no link is dead.
+- The tests find elements by `data-change`, `data-side` and the classes `choice`, `swap`, `criterion`, `compare`,
+  `approve`, `reject` and `decision`. Keep them or change the tests in the same PR.
+
+Next owner: Santiago, to approve the push and the PR. Then Codex for PR 2 and Claude Code for PR 3, in parallel.
 
 ### Sonnet hardening, 2026-12-20
 
