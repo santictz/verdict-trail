@@ -3,6 +3,8 @@
 **Status.** Accepted, 2026-12-20. Third dashboard slice and the first that writes, within the limits of
 [ADR-006](../../docs/decisions.md#adr-006--let-the-dashboard-record-human-decisions-and-nothing-else).
 Covers [walkthrough step 5](../../ROADMAP.md#m3-blazor-review).
+Implemented, except what is marked **Proposed A**, which ships with the
+[navigation contract](run-review.md#proposed-a--navigation-contract).
 
 ## Rules
 
@@ -107,7 +109,15 @@ key: the page uses the one it loaded. There is no HTTP endpoint for decisions.
 
 ## On the run page
 
-The panel follows the evidence and the criteria, across both columns. Only the panel says that approval is pending.
+**Implemented.** The panel follows the evidence and the criteria, across both columns.
+
+**Proposed A.** The panel sits beside the review on wide screens. On phones it comes before the criteria, and after
+the selected evidence when there is a criterion. A **Human decision** link after the run title, and another beside a
+selected criterion, lead to it. It stays at
+[one place in the component tree](run-review.md#components-and-state), so choosing a criterion, jumping or loading
+again never creates another panel. Its parameters do not change.
+
+In both, only the panel says that approval is pending, and only for a ready run with no decisions.
 
 | Moment | The page |
 | --- | --- |
@@ -118,6 +128,14 @@ The panel follows the evidence and the criteria, across both columns. Only the p
 | Another run is opened | Starts an empty panel. A result that arrives later for the first run is not shown on the other |
 
 The history is read once per check, not on every render.
+
+**Proposed A** adds these rows.
+
+| Moment | The page |
+| --- | --- |
+| A criterion, a jump, or Back between them in the same run | Keeps the panel, the text and the last result. Reads nothing |
+| Leaving for the list or a comparison | Drops the text, without a warning, as today (Nav 5) |
+| A result arrives after leaving a run and opening it again | Does not show it as the result of the new visit or move focus. If it was saved, checks the run and reads the history again |
 
 ## States to cover
 
@@ -156,6 +174,8 @@ Opening a run leaves focus to the run view. Re-rendering a result without a new 
    Unavailable history has no form and announces the problem without taking initial focus. If it becomes unavailable
    right after saving, focus "Decision saved." once, because the status that had focus is gone.
 5. Results are announced through a live region.
+6. **Proposed A.** The "Human decision" heading has the ID `human-decision` and takes focus only from a link or the URL.
+   It is outside the Tab order. The next Tab reaches the reason, or leaves the panel when the history is unavailable.
 
 ## Acceptance checks
 
@@ -183,3 +203,21 @@ Tests cite these as `Decisions N`.
 15. bUnit covers every row in the states table and the event. A second activation while `Saving` raises nothing.
 16. The whole walkthrough, steps 1 to 5, works in a browser with only the keyboard.
 17. Every row in "On the run page" has a test with real evidence files and a real database.
+
+**Proposed A.** Not implemented. Tests will cite the letter, such as `Decisions 18b`.
+
+18. Navigation inside and between runs:
+    - a. The Human decision link focuses the panel's heading, with and without a criterion. The next Tab reaches the
+      reason. Back returns to the link. With a blocked run, Approve is still reachable and explained, and Reject works.
+    - b. Text typed before choosing a criterion, jumping, going Back, refreshing or a failed check is still there.
+      There is one panel throughout.
+    - c. Opening another key gives an empty panel. Going back to the first key does too.
+    - d. A result for the first key changes nothing on the second. After returning to the first key, it does not
+      replace the state of a submission made there, and a saved row appears in its history.
+    - e. With the history unavailable, the link still reaches the heading, the problem is visible and there is no form.
+    - f. When the check fails after saving, "Decision saved." and the history problem are both visible, with a gap
+      between them.
+    - g. Choosing a criterion or jumping takes no snapshot and does not read the history.
+
+    Planned tests: b to g in `DecisionPageTests` with real files and a real database. Back in a and b, and the gap
+    in f, in a browser.

@@ -3,6 +3,8 @@
 **Status.** Accepted, 2026-12-20. Second dashboard slice, still read only.
 Covers [walkthrough steps 3 and 4](../../ROADMAP.md#m3-blazor-review). Extends the
 [run review contract](run-review.md): its rules on snapshots, paths, isolation and focus apply here.
+What is marked **Proposed A** is not implemented. It only adapts this screen to the shared
+[navigation contract](run-review.md#proposed-a--navigation-contract).
 
 ## Routes
 
@@ -74,7 +76,8 @@ come first, then newest first.
 | `CompareView` | `ViewState<RunComparison> State` | `EventCallback OnRefresh` |
 
 Both are presentational. `RunDetailView` gains one plain link, **Compare**, to `/runs/{key}/compare`.
-It follows the run title, which receives focus, so the next Tab reaches it.
+It follows the run title, which receives focus, so the next Tab reaches it. **Proposed A** puts it third, after
+Human decision and View criteria.
 
 ## States to cover
 
@@ -110,6 +113,7 @@ Refresh and Retry share one button and keep focus through loading and recovery.
 1. In a run, Tab reaches **Compare**. Enter opens the choices with focus on their heading.
 2. Each choice is one link and one stop. Enter opens the comparison with focus on its heading.
 3. Tab goes through All runs, Refresh, Swap, both run titles and then the criteria, in reading order.
+   **Proposed A** moves Refresh to the shared header, before the heading. The rest keeps its order.
 4. Each criterion links to the same criterion in each run, where it exists. The link names the side, such
    as "View AC-01 before".
 5. Back returns to the comparison with focus on a heading or control, never on the page body.
