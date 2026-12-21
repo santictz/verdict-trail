@@ -66,7 +66,7 @@ before PR 2 and PR 5.
 Checks run on `88ea048`, on macOS:
 
 - `bash scripts/check.sh`: 235 tests, 3 of 3 demo scenarios match, including the two intentional blocks.
-  With PR 1 on this branch: 264 tests, no skips, 3 of 3.
+  With PR 1 on this branch: 274 tests, no skips, 3 of 3.
 - `bash scripts/check-dashboard.sh`: passed on port 5188 against this checkout. This closes the repeat that PR #25 left open.
 - The three alternatives in ADR-005 were tried in disposable repositories.
 - The three `demo` files were compared by script. Only AC-01 differs in each pair checked: 409 to 201 from the
@@ -85,7 +85,7 @@ for `codex/m3-visual-audit`.
   [Components/Runs](../src/verdict-trail-web/Components/Runs). From the merge on their markup belongs to Codex.
 - Examples: [comparison](../tests/verdict-trail-web-tests/ComparisonExamples.cs) ·
   [decisions](../tests/verdict-trail-web-tests/DecisionExamples.cs).
-- The 29 new tests failed before the markup existed. Removing the two guards in `DecisionPanel` makes its tests fail.
+- The first 29 tests failed before the markup existed. The review of PR #26 added 10 more. Removing the two guards in `DecisionPanel` makes its tests fail.
 - Left out on purpose: focus after loading and after saving (PRs 2 and 5), and the Compare link and the
   decisions slot in `RunDetailView`, which arrive with their pages (PRs 3 and 6) so no link is dead.
 - The tests find elements by `data-change`, `data-side` and the classes `choice`, `swap`, `criterion`, `compare`,
