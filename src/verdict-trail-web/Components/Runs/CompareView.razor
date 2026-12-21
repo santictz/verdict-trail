@@ -35,10 +35,9 @@
         <p class="reason warn">The criteria files differ. The same ID may stand for different rules.</p>
       }
     }
-    var unchanged = comparison.Criteria.Count(item => item.Change == CriterionChange.Same);
     <div class="space wrap overview">
       <h2>Criteria</h2>
-      <p>@(unchanged == comparison.Criteria.Count ? "No criterion changed." : $"{comparison.Criteria.Count - unchanged} changed · {unchanged} unchanged")</p>
+      <p>@Summarize(comparison.Criteria)</p>
     </div>
     @foreach (var item in comparison.Criteria)
     {
@@ -125,6 +124,15 @@
           @if (part.index > 0) { <text>.<wbr /></text> }
           @part.value
         }</text>;
+
+    private static string Summarize(IReadOnlyList<CriterionComparison> criteria)
+    {
+        if (criteria.All(item => item.Change == CriterionChange.Same)) return "No criterion changed.";
+        (CriterionChange Change, string Label)[] kinds = [(CriterionChange.Changed, "changed"),
+            (CriterionChange.OnlyBefore, "only before"), (CriterionChange.OnlyAfter, "only after"), (CriterionChange.Same, "unchanged")];
+        return string.Join(" · ", kinds.Select(kind => (kind.Label, Count: criteria.Count(item => item.Change == kind.Change)))
+            .Where(kind => kind.Count > 0).Select(kind => $"{kind.Count} {kind.Label}"));
+    }
 
     private static string Describe(CriterionChange change) => change switch
     {
