@@ -11,7 +11,7 @@ async (page) => {
     check(await rows.evaluateAll(links => links.every(link =>
       /\d+\/\d+ passed/.test(link.innerText))), "Criteria count at " + width);
     if (width > 740) {
-      const headingX = await page.locator(".runHead").getByText("Decision").evaluate(el => el.offsetLeft);
+      const headingX = await page.locator(".row.head").getByText("Tool verdict").evaluate(el => el.offsetLeft);
       check(await rows.evaluateAll((links, x) =>
         links.every(link => Math.abs(link.querySelector(".badge").offsetLeft - x) <= 1),
         headingX), "Decision column at " + width);
@@ -25,18 +25,19 @@ async (page) => {
   await rows.filter({ hasText: "demo-fault:inclusive-end" }).first().press("Enter");
   await page.locator(".criterion").first().press("Enter");
   await page.locator(".compare").first().waitFor();
-  const heading = page.locator(".detail h2:focus");
+  const heading = page.locator("#selected-criterion:focus");
   await heading.waitFor();
   check(await heading.evaluate(el => el.matches(":focus") &&
     getComputedStyle(el).outlineStyle === "none" &&
     getComputedStyle(el).boxShadow !== "none"), "Heading focus cue");
   const selected = page.locator(".criterion[aria-current]");
   await selected.hover();
-  check(await selected.evaluate(link =>
-    getComputedStyle(link).borderLeftColor === getComputedStyle(link.querySelector(".badge")).color),
-    "Selected criterion changed color on hover");
+  check(await selected.evaluate(link => {
+    const [own, other] = [link, document.querySelector(".criterion:not([aria-current])")].map(el => getComputedStyle(el).backgroundColor);
+    return own !== other;
+  }), "Selected criterion looks like the others on hover");
   check(await page.locator(".summary .badge").evaluate(badge =>
-    getComputedStyle(badge).color === getComputedStyle(document.querySelector(".reason")).color),
+    getComputedStyle(badge).color === getComputedStyle(document.querySelector(".causes")).color),
     "Current decision and explanation disagree");
   for (const width of widths) {
     await page.setViewportSize({ width, height: 900 });
@@ -57,14 +58,15 @@ async (page) => {
     check(result, "Comparison layout at " + width);
   }
   await page.setViewportSize({ width: 360, height: 700 });
-  await page.locator(".jump").press("Enter");
+  const jump = page.locator('.jump[data-place=criterion][data-jump=criteria]');
+  await jump.press("Enter");
   await page.waitForURL(/#criteria$/);
   await page.keyboard.press("Tab");
   check(await page.locator(".criterion").first().evaluate(el => el.matches(":focus")), "Tab after jump");
   await page.goBack();
   await page.waitForURL(url => !url.hash);
   await page.locator(".jump:focus").waitFor({timeout: 2000});
-  check(await page.locator(".jump").evaluate(el => {
+  check(await page.locator(".jump:focus").evaluate(el => {
     const rect = el.getBoundingClientRect();
     return rect.top >= 0 && rect.bottom <= innerHeight;
   }), "Visible focus after Back");
