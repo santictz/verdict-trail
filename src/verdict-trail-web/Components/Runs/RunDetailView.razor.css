@@ -51,7 +51,7 @@
   .summary {
     gap: 6px;
   }
-  .summary > .mut {
+  .summary .mut {
     font-size: 14px;
   }
   .cause {

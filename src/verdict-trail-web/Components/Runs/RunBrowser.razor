@@ -1,4 +1,5 @@
-<RunWorkspace Runs="@(ListState is ViewState<RunList>.Ready state ? state.Value.Runs : [])" CurrentKey="@RunKey">
+@inherits RunScreen
+<RunWorkspace Runs="Runs" CurrentKey="@RunKey">
   @if (RunKey is null)
   {
     <RunListView State="ListState" OnRefresh="LoadAsync" />

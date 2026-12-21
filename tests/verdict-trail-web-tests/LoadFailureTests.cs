@@ -76,7 +76,7 @@ public class LoadFailureTests : BunitContext
     {
         var gitIsBack = false;
         Services.AddSingleton<RunReader>(new ScriptedReader(() =>
-            gitIsBack ? new RunSnapshot(Examples.Details, []) : throw Failure("start")));
+            gitIsBack ? Examples.Snapshot : throw Failure("start")));
         var view = Render<RunBrowser>();
         Assert.Equal("Retry", Assert.Single(view.FindAll("h1 + button")).TextContent);
 
@@ -94,7 +94,7 @@ public class LoadFailureTests : BunitContext
         var run = Examples.Details[4];
         var gitIsBack = false;
         Services.AddSingleton<RunReader>(new ScriptedReader(() =>
-            gitIsBack ? new RunSnapshot(Examples.Details, []) : throw Failure("git-failed")));
+            gitIsBack ? Examples.Snapshot : throw Failure("git-failed")));
         var view = Render<RunBrowser>(p => p.Add(v => v.RunKey, run.Summary.Key).Add(v => v.SelectedCriterion, "AC-01"));
         Assert.Equal("Retry", Assert.Single(view.FindAll(".space > button")).TextContent);
         JSInterop.VerifyFocusAsyncInvoke().Arguments[0].ShouldBeElementReferenceTo(view.Find("h1"));

@@ -23,7 +23,10 @@
         <h1 @ref="title" tabindex="-1">@run.RunId</h1>
         <RunStatus Decision="run.Current" />
       </div>
-      <span class="mut">@(run.Variant ?? "Unknown") variant · @run.Source</span>
+      <div class="flex wrap">
+        <span class="mut">@(run.Variant ?? "Unknown") variant · @run.Source</span>
+        <a class="btn" href="@($"/runs/{run.Key}/compare")">Compare</a>
+      </div>
     </div>
     <div class="meta flex wrap">
       <span>@run.CreatedAtUtc.UtcDateTime.ToString("yyyy-MM-dd HH:mm") UTC</span>

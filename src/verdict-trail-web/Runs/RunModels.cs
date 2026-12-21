@@ -25,3 +25,8 @@ public sealed record CriterionView(
 
 public sealed record RunDetail(
     RunSummary Summary, string? TrxPath, IReadOnlyList<CriterionView> Criteria);
+
+/// <summary>Recorded hashes. They only tell whether two runs share an input and are never shown.</summary>
+/// <param name="TreeSha256">Null when the evidence is imported.</param>
+/// <param name="ReportSha256">Null without a report, or when the file no longer matches its hash.</param>
+public sealed record RunInputs(string? TreeSha256, string CriteriaSha256, string LinksSha256, string? ReportSha256);

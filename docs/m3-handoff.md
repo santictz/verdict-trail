@@ -2,28 +2,38 @@
 
 [Ownership](../AGENTS.md) · [Acceptance walkthrough](../ROADMAP.md#m3-blazor-review) · [Architecture](decisions.md)
 
-## Step 2 · Comparison views ready for integration
+## Step 3 · Comparison integrated, ready for review
 
-Start step 3 from `db2a62c` (PR #26). The visual branch `codex/m3-comparison-ui`
-has the keyboard contract in `3f370ad` and the views in `e0ab536`. The running dashboard
-remains read-only. The new screens need step 3 routes and data.
+Base `8b523ee` (PR #27). Branch `claude/m3-comparison-reader`. The dashboard stays read-only.
 
-- **Claude Code** owns the reader, pages, routes, loading states, real-file tests and the Compare
-  link in `RunDetailView.razor`. Keep both views mounted across loading, failure and recovery.
-  Pass the existing `State` and `OnRefresh` parameters inside `RunWorkspace`.
-- **Codex** owns `CompareChoiceView`, `CompareView`, the shared `ComparisonHeader` and their
-  scoped styles. The header focuses its stable heading on a URL change, including Swap.
-  Retry and Refresh share one button. Avoid a second focus handler in the pages.
-- **Together after integration** run the [comparison checks](../specs/dashboard/comparison.md#acceptance-checks)
-  with demo files. Verify both mappings of the same run, preserved hashes, Swap, criterion links,
-  Back, errors and focus at 360 and 1440 px. Santiago owns visual acceptance.
+| Surface | What it does |
+| --- | --- |
+| [`RunComparer`](../src/verdict-trail-web/Runs/RunComparer.cs) | Pure. Builds the choices and the comparison from one loaded snapshot |
+| [`RunScreen`](../src/verdict-trail-web/Components/Runs/RunScreen.cs) | The load, retry and late-response rules that `RunBrowser` had, now shared by the four screens |
+| `CompareChoicePage`, `ComparePage` | The two routes. They mount Codex's views once and add no focus handler |
+| `RunSnapshot.Inputs` | The recorded hashes a comparison needs. Never shown. List and detail types did not change |
 
-Local checks passed on `e0ab536`. All 274 tests passed without skips, all three demo outcomes
-matched and the dashboard smoke check passed on 5188. An isolated Chrome preview on 5296
-used the synthetic comparison examples with temporary routes outside the branch. All 14 states
-fit at both widths in both themes. Keyboard checks covered choice activation, Swap, Back,
-criterion links and Refresh through failure and recovery. Safari and live comparison routes
-remain unverified. No preview routes or fixtures ship in the web project.
+**Shared markup touched, for Codex.** `RunDetailView.razor` has the Compare link after the run title, and one
+selector in its styles went from `.summary > .mut` to `.summary .mut`. In PR #27, `CompareView.razor` now
+counts criteria that exist on one side apart from the changed ones ("1 only after · 4 unchanged").
+
+**Checked on 2026-12-20, on macOS:**
+
+- `bash scripts/check.sh`: 293 tests, no skips, 3 of 3 demo scenarios match, including the two intentional blocks.
+- `bash scripts/check-dashboard.sh`: passed on port 5188.
+- In the built-in Chromium browser with fresh `demo` files, using the keyboard. At 1440 px: Compare, choice and
+  Swap for the two mappings that share a run ID. At 360 px: Compare, choice, a criterion link, Back, and a real
+  failure (a nested checkout) followed by Retry. Focus was on a heading or on the same button each time.
+- Boundary defect to corrected run: only AC-01 changed, 409 to 201. An unknown key named its side.
+- All 226 files in `artifacts/runs` had the same SHA-256 before and after the 360 px session.
+
+**Not checked:** Safari, a screen reader, and the live routes in the dark theme.
+
+**Open, not blocking:** the choice screen lists every other run. With 40 or more it gets long. The same report
+and the newest runs come first, so the demo pairs are at the top.
+
+**Next.** Santiago reviews and accepts the screens. Then step 4 (Claude Code: `Origin` check, then the
+decision store) and step 5 (Codex: `DecisionPanel`) can run in parallel. See the PR table below.
 
 ## First slice · history
 
@@ -109,7 +119,7 @@ for `codex/m3-visual-audit`.
 - The tests find elements by `data-change`, `data-side` and the classes `choice`, `swap`, `criterion`, `compare`,
   `approve`, `reject` and `decision`. Keep them or change the tests in the same PR.
 
-Next owner is Claude Code for step 3, followed by integration with Codex.
+PRs 1 and 2 are merged (#26, #27). Step 3 is described at the top.
 
 ### Sonnet hardening, 2026-12-20
 

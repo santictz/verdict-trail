@@ -156,6 +156,20 @@ public class RunViewTests : BunitContext
         Assert.Contains("dark", Render<RunWorkspace>().Find(".shell").ClassList);
     }
 
+    // Comparison, Components: one plain link, only where there is a run to compare.
+    [Fact]
+    public void ARunLinksToItsComparisonChoices()
+    {
+        JSInterop.Mode = JSRuntimeMode.Loose;
+        var view = Render<RunDetailView>(p => p.Add(v => v.State, new ViewState<RunDetail?>.Ready(Examples.Details[4])));
+        Assert.Equal("Compare", view.Find($"a[href='/runs/{Examples.Details[4].Summary.Key}/compare']").TextContent);
+        // Focus lands on the title, so the next Tab must reach the link.
+        var stops = view.FindAll("h1, a, button").ToList();
+        Assert.Equal("Compare", stops[stops.FindIndex(item => item.TagName == "H1") + 1].TextContent);
+        view.Render(p => p.Add(v => v.State, new ViewState<RunDetail?>.Ready(null)));
+        Assert.Empty(view.FindAll("a[href$='/compare']"));
+    }
+
     // The first response arrives last and must not replace the newer one.
     [Theory]
     [InlineData(false)]
@@ -170,12 +184,12 @@ public class RunViewTests : BunitContext
         view.Render(p => p.Add(v => v.RunKey, second.Summary.Key));
         Assert.Equal(2, reader.Requests.Count);
 
-        await view.InvokeAsync(() => reader.Requests[1].SetResult(new([second], [])));
+        await view.InvokeAsync(() => reader.Requests[1].SetResult(Examples.Snapshot with { Runs = [second] }));
         view.WaitForAssertion(() => Assert.Equal(second.Summary.RunId, view.Find("h1").TextContent));
         await view.InvokeAsync(() =>
         {
             if (fails) reader.Requests[0].SetException(new ToolException("late failure"));
-            else reader.Requests[0].SetResult(new([first], []));
+            else reader.Requests[0].SetResult(Examples.Snapshot with { Runs = [first] });
         });
 
         Assert.Equal(second.Summary.RunId, view.Find("h1").TextContent);
