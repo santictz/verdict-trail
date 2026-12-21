@@ -1,6 +1,12 @@
 @page "/compare/{Before}/{After}"
+@inherits RunScreen
+
+<RunWorkspace Runs="Runs">
+  <CompareView State="Show(snapshot => RunComparer.Compare(snapshot, Before, After))" OnRefresh="LoadAsync" />
+</RunWorkspace>
 
 @code {
     [Parameter] public string Before { get; set; } = "";
     [Parameter] public string After { get; set; } = "";
+    protected override string Destination => $"{Before}/{After}";
 }

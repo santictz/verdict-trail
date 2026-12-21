@@ -26,6 +26,10 @@
   }
 }
 
+.compare-runs {
+  margin-left: auto;
+}
+
 .summary {
   margin-top: 24px;
 }

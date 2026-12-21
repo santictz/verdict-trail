@@ -14,6 +14,7 @@ public class RunReader(Repository repository)
     {
         var checker = await EvidenceChecker.CaptureAsync(repository);
         var runs = new Dictionary<string, RunDetail>();
+        var inputs = new Dictionary<string, RunInputs>();
         var unreadable = new List<UnreadableRun>();
         foreach (var (path, problem) in repository.EvidencePaths())
         {
@@ -28,7 +29,7 @@ public class RunReader(Repository repository)
                 var file = repository.Read(path);
                 if (!runs.ContainsKey(file.Sha256))
                 {
-                    runs.Add(file.Sha256, ReadDetail(file, checker));
+                    (runs[file.Sha256], inputs[file.Sha256]) = ReadRun(file, checker);
                 }
             }
             catch (InvalidInputException error)
@@ -42,10 +43,10 @@ public class RunReader(Repository repository)
         }
 
         return new([.. runs.Values.OrderByDescending(run => run.Summary.CreatedAtUtc)
-            .ThenBy(run => run.Summary.Key, StringComparer.Ordinal)], unreadable, new Dictionary<string, RunInputs>());
+            .ThenBy(run => run.Summary.Key, StringComparer.Ordinal)], unreadable, inputs);
     }
 
-    private RunDetail ReadDetail(SourceFile file, EvidenceChecker checker)
+    private (RunDetail Detail, RunInputs Inputs) ReadRun(SourceFile file, EvidenceChecker checker)
     {
         var evidence = Evidence.Parse(file.Text);
         if (evidence.Decision.Reasons.Any(string.IsNullOrWhiteSpace) ||
@@ -82,7 +83,8 @@ public class RunReader(Repository repository)
             Observed = test.Observed is null ? null : HidePaths(test.Observed, repository.Root),
         };
 
-        return new(summary, evidence.Inputs.TrxPath, [.. evidence.Criteria.Select(Project)]);
+        return (new(summary, evidence.Inputs.TrxPath, [.. evidence.Criteria.Select(Project)]),
+            new(subject?.TreeSha256, evidence.Inputs.CriteriaSha256, evidence.Inputs.LinksSha256, check.Report?.Sha256));
     }
 
     private const int MaxExcerptLength = 500;

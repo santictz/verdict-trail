@@ -1,5 +1,9 @@
 <div class="space">
   <a class="btn back" href="/">← All runs</a>
+  @if (State is ViewState<RunDetail?>.Ready { Value.Summary.Key: var comparable })
+  {
+    <a class="btn compare-runs" href="@($"/runs/{comparable}/compare")">Compare</a>
+  }
   <button class="btn icon" @onclick="OnRefresh">@(State is ViewState<RunDetail?>.Failed ? "Retry" : "↻ Refresh")</button>
 </div>
 @switch (State)

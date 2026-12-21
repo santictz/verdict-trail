@@ -1,5 +1,11 @@
 @page "/runs/{Key}/compare"
+@inherits RunScreen
+
+<RunWorkspace Runs="Runs">
+  <CompareChoiceView State="Show(snapshot => RunComparer.Choices(snapshot, Key))" OnRefresh="LoadAsync" />
+</RunWorkspace>
 
 @code {
     [Parameter] public string Key { get; set; } = "";
+    protected override string Destination => Key;
 }
