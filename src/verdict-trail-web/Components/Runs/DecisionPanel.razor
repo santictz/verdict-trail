@@ -68,21 +68,28 @@
 </section>
 @code {
     private string reason = "";
-    private SubmitState? previousSubmit;
+    private string? submitted;
+    private long? savedId;
 
     protected override void OnParametersSet()
     {
-        // Every other outcome keeps what the person typed.
-        if (Submit is SubmitState.Saved && !ReferenceEquals(Submit, previousSubmit)) reason = "";
-        previousSubmit = Submit;
+        // Each saved decision clears its own text once. Anything typed since then is the next draft.
+        if (Submit is not SubmitState.Saved { Decision.Id: var id } || id == savedId) return;
+        savedId = id;
+        if (reason == submitted) reason = "";
+        submitted = null;
     }
 
     // The page validates and checks the evidence again: this only avoids a pointless request.
-    private Task DecideAsync(HumanOutcome outcome) =>
-        Submit is SubmitState.Saving ||
-        (outcome == HumanOutcome.Approved && State is not ViewState<DecisionHistory>.Ready { Value.CanApprove: true })
-            ? Task.CompletedTask
-            : OnDecide.InvokeAsync(new DecisionRequest(outcome, reason));
+    private Task DecideAsync(HumanOutcome outcome)
+    {
+        if (Submit is SubmitState.Saving ||
+            (outcome == HumanOutcome.Approved && State is not ViewState<DecisionHistory>.Ready { Value.CanApprove: true }))
+            return Task.CompletedTask;
+
+        submitted = reason;
+        return OnDecide.InvokeAsync(new DecisionRequest(outcome, reason));
+    }
 
     [Parameter, EditorRequired] public ViewState<DecisionHistory> State { get; set; } = default!;
     [Parameter] public SubmitState Submit { get; set; } = new SubmitState.Idle();
