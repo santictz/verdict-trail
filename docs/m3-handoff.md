@@ -2,10 +2,48 @@
 
 [Ownership](../AGENTS.md) · [Acceptance walkthrough](../ROADMAP.md#m3-blazor-review) · [Architecture](decisions.md)
 
+## Step 6 · Decisions recorded from the run page
+
+Base `b6b219e` (PR #31). Branch `claude/m3-decision-integration`. The dashboard now writes one thing: rows in
+`artifacts/decisions.db` (ADR-006).
+
+| Surface | What it does |
+| --- | --- |
+| [`RunBrowser`](../src/verdict-trail-web/Components/Runs/RunBrowser.razor.cs) | Reads the history once per check, submits, and discards a result that belongs to another run |
+| [`RunScreen`](../src/verdict-trail-web/Components/Runs/RunScreen.cs) | `ReloadAsync` checks again with the run still on screen. `LoadAsync` still shows Loading |
+| `DashboardHost` | Registers `TimeProvider.System`, `DecisionStore` and `HumanReview` |
+
+**Shared markup touched, for Codex.** `RunDetailView.razor` has the `Decisions` slot after all its states and no
+longer says "Human approval pending". `RunWorkspace.razor` says "Local review". In `DecisionPanel.razor`,
+"Decision saved." takes focus when the history fails right after saving. No styles changed. That line sits too
+close to the alert below it.
+
+**Checked on 2026-12-21, on macOS**
+
+- 344 tests passed with no skips, 3 of 3 demo scenarios matched and `bash scripts/check-dashboard.sh` passed.
+  I ran the steps of `check.sh` separately to run the test projects in parallel.
+- Nine new tests use the run page with real evidence files and a real database. All failed before the change.
+  Six deliberate faults in the new code each make at least one of them fail.
+- The walkthrough in a disposable copy, in the built-in Chromium browser: failed run, AC-01, both comparisons, a
+  blocked approval that saved nothing, an approval, an edit that made it stop applying, and the edit undone.
+  Tab, Shift+Tab and Enter, except the browser's Back button once and the last Refresh, which a script focused.
+- The files in `artifacts/runs` had the same SHA-256 before and after the approval.
+- The stale approval at 360 px in the dark theme, with no horizontal scroll.
+
+**Not checked:** Safari, a screen reader, the integrated page at 1024 px, and a computer that stops in the middle of a write.
+
+**Known.** `HostBindingTests` failed once with "address already in use" while two test processes ran at the same
+time. It passed alone three times. `FreePort` releases the port before the host takes it. Not fixed.
+
+**Next.** Santiago accepts the integrated page and reviews this branch. Then Codex does the visual check of step 6.
+
 ## Step 5 · Human decision panel
 
+Merged in PR #31. Santiago gave visual acceptance of the panel on 2026-12-21.
+
+
 Base `c4810ab` on `origin/main`, after the step 4 merge in PR #29. Branch
-`codex/m3-decision-panel`. The dashboard remains read-only. No page mounts the panel yet.
+`codex/m3-decision-panel`. It left the dashboard read-only, with no page using the panel.
 
 - Updated [Keyboard](../specs/dashboard/decisions.md#keyboard), [DecisionPanel.razor](../src/verdict-trail-web/Components/Runs/DecisionPanel.razor),
   its new scoped CSS, [DecisionPanelTests.cs](../tests/verdict-trail-web-tests/DecisionPanelTests.cs)
@@ -42,9 +80,7 @@ approval and working rejection, multiline input, 1,001 characters, multiple code
 rows with 1,000-character reasons. Minimum sampled contrast from computed colors was
 5.34:1 or better for text and icons and 4.73:1 or better for focus against the page.
 
-**Still open.** Santiago's visual acceptance, screen reader announcement checks and the
-integrated keyboard walkthrough (Decisions 16), including real persistence, refresh and
-navigation between evidence keys. The synthetic checks cover the panel in isolation.
+**Still open.** Screen reader announcement checks. Step 6 covers the integrated walkthrough.
 
 ## Step 4 · Origin check and decision store, no screen yet
 
@@ -293,7 +329,7 @@ decision remains visible. Check the CLI and host boundaries, malformed evidence,
 per-load tree capture, path redaction and link traversal. The path checks assume
 a local working tree without concurrent adversarial filesystem mutations.
 
-The shipped scope is read-only. Comparison, missing-link simulation and decision
+The first slice was read-only. Comparison, missing-link simulation and decision
 history remain separate synthetic prototypes. Do not port their fixtures or
 session state into the viewer. The contracts above were accepted in PR #26.
 
