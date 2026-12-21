@@ -191,7 +191,10 @@ public class DecisionPanelTests : BunitContext
             var problem = new SubmitState.ReasonRejected("Write a reason.");
             view.Render(p => p.Add(v => v.Submit, problem));
             JSInterop.VerifyFocusAsyncInvoke(attempt);
-            JSInterop.Invocations.Last().Arguments[0].ShouldBeElementReferenceTo(view.Find("[role=alert]"));
+            if (attempt == 1)
+                JSInterop.Invocations.First().Arguments[0].ShouldBeElementReferenceTo(view.Find("[role=alert]"));
+            else
+                Assert.Equal(JSInterop.Invocations.First().Arguments[0], JSInterop.Invocations.Last().Arguments[0]);
             view.Render(p => p.Add(v => v.Submit, problem));
             JSInterop.VerifyFocusAsyncInvoke(attempt);
         }

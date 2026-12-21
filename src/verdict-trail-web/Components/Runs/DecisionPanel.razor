@@ -137,6 +137,7 @@
     private ElementReference statusMessage, problemMessage;
     private SubmitState? previous;
     private bool focusPending;
+    private bool retryingProblem;
 
     protected override void OnParametersSet()
     {
@@ -148,8 +149,9 @@
                 before.Reasons.SequenceEqual(after.Reasons),
             _ => previous == Submit
         };
-        if (!sameResult)
+        if (!sameResult || retryingProblem)
         {
+            retryingProblem = false;
             focusPending = previous is not null && Submit is not SubmitState.Idle;
             previous = Submit;
         }
@@ -188,6 +190,8 @@
             (outcome == HumanOutcome.Approved && State is not ViewState<DecisionHistory>.Ready { Value.CanApprove: true }))
             return Task.CompletedTask;
 
+        // Synchronous validation can skip the Saving render and repeat the same error.
+        retryingProblem = Submit is SubmitState.ReasonRejected or SubmitState.NoLongerReady or SubmitState.Failed;
         submitted = reason;
         return OnDecide.InvokeAsync(new DecisionRequest(outcome, reason));
     }
