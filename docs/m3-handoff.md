@@ -69,7 +69,7 @@ Merge in this order. Each branch starts at the end of the one before, and each o
 | --- | --- | --- | --- | --- |
 | 1 | `claude/m3-nav-a-contracts` | `7d031f1` (main) | `bd23bf4` | Pure functions for labels, causes, filters and pages, with the 69-run example. No screen changes |
 | 2 | `claude/m3-nav-a-screens` | `bd23bf4` | `7f14856` | Shared header, list, detail, panel and comparison screens, all styles, no rail. Its specs and DESIGN.md are updated in 3 |
-| 3 | `claude/m3-nav-a-behavior` | `7f14856` | Last code commit `9454121`, then documentation | Return to the row, sections, history, late results, browser scripts, specs and this handoff |
+| 3 | `claude/m3-nav-a-behavior` | `7f14856` | Last code commit `8a006f3`, then documentation | Return to the row, sections, history, late results, browser scripts, specs and this handoff |
 
 | Check | Tests |
 | --- | --- |
@@ -95,7 +95,7 @@ to run the browser checks. Captures of the implementation are in [design](design
 
 **Checked on 2026-12-21, on macOS**
 
-- `bash scripts/check.sh` in a clean clone of each branch. At `9454121`, 445 tests passed and 3 of 3 demo scenarios
+- `bash scripts/check.sh` in a clean clone of each branch. At `8a006f3`, 454 tests passed and 3 of 3 demo scenarios
   matched. `bash scripts/check-dashboard.sh` passed.
 - The navigation script, keyboard only, in Chromium and WebKit at 360, 1024 and 1440 px. The visual script in both at
   its three widths.
@@ -105,6 +105,12 @@ to run the browser checks. Captures of the implementation are in [design](design
   save that could not be checked, no runs, only unreadable files and two identical-looking files.
 - Deliberate faults in the new code make at least one test fail. One survived because the line was redundant, so the
   line was removed.
+
+**First review.** The `agy` command-line reviewer read the source and the tests on 2026-12-21, without running the
+app. It reported 20 points. 19 led to a change in code, tests or DESIGN.md: focus when loads overlap or fail, a screen
+that was left still changing the filters, Back to an unknown criterion, the border of the verdict filters, long values
+and IDs, headings, and tests that were missing. One was declined: the selected criterion keeps the fill of the approved
+prototype. This does not replace the review by Codex.
 
 **Differences from the prototype, on purpose**
 
