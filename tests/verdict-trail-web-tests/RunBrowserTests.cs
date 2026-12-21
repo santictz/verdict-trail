@@ -97,6 +97,7 @@ public class RunBrowserTests : BunitContext
         var session = Services.GetRequiredService<ReviewSession>();
         foreach (var filtered in (bool[])[false, true])
         {
+            session.LastOpened = null;
             session.Query = new(filtered ? VerdictFilter.Blocked : VerdictFilter.All);
             var key = RunListExamples.Row41.Key;
             var view = Render<RunBrowser>();

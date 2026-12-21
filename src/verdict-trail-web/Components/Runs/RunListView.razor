@@ -1,5 +1,5 @@
 @using System.Globalization
-<h1 tabindex="-1">Verification runs</h1>
+<h1 @ref="heading" tabindex="-1">Verification runs</h1>
 @switch (State)
 {
   case ViewState<RunListPage>.Loading:
@@ -45,7 +45,7 @@
           @Verdict(VerdictFilter.Blocked, list.Blocked)
           @Verdict(VerdictFilter.Ready, list.Ready)
         </div>
-        <input type="search" aria-label="Search ID, mapping, date or variant" placeholder="Search ID, mapping, date or variant"
+        <input @ref="search" type="search" aria-label="Search ID, mapping, date or variant" placeholder="Search ID, mapping, date or variant"
                autocomplete="off" @bind:get="Query.Search" @bind:set="Search" @bind:event="oninput" />
         <select aria-label="Blocking reason" @bind:get="@(Query.Reason ?? "")" @bind:set="ChooseReason">
           <option value="">All reasons</option>
@@ -60,7 +60,7 @@
       {
         <div class="empty">
           <h2>No matching runs</h2>
-          <button type="button" class="btn clear" @onclick="() => OnQuery.InvokeAsync(new())">Clear filters</button>
+          <button type="button" class="btn clear" @onclick="Clear">Clear filters</button>
         </div>
       }
       else
@@ -69,7 +69,7 @@
         @foreach (var row in list.Rows)
         {
           var run = row.Run;
-          <a class="row run" @key="run.Key" href="@($"/runs/{run.Key}")">
+          <a class="row run" @key="run.Key" @ref="rows[run.Key]" href="@($"/runs/{run.Key}")" @onclick="() => OnOpen.InvokeAsync(run.Key)">
             <div class="identity">
               <strong>@row.Label.Title</strong>
               <small>@run.CreatedAtUtc.UtcDateTime.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) UTC · @run.Source</small>
@@ -108,6 +108,13 @@
 
     private Task ChooseReason(string? code) => OnQuery.InvokeAsync(Query with { Reason = string.IsNullOrEmpty(code) ? null : code });
 
+    // The button goes away with the empty state.
+    private Task Clear()
+    {
+        focusSearch = true;
+        return OnQuery.InvokeAsync(new());
+    }
+
     private Task GoTo(int page) => OnQuery.InvokeAsync(Query with { Page = page });
 
     private static string Total(RunListPage list)
@@ -118,6 +125,26 @@
     }
 
     private static string Count(int number, string noun) => $"{number} {noun}{(number == 1 ? "" : "s")}";
+
+    private readonly Dictionary<string, ElementReference> rows = [];
+    private ElementReference heading, search;
+    private ListFocus? focused;
+    private bool focusSearch;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (State is not ViewState<RunListPage>.Ready { Value: var list }) return;
+        if (focusSearch && list.All > 0)
+        {
+            focusSearch = false;
+            await search.FocusAsync();
+        }
+        else if (Focus is not null && Focus != focused)
+        {
+            focused = Focus;
+            await (Focus.Key is { } key && list.Rows.Any(row => row.Run.Key == key) ? rows[key] : heading).FocusAsync();
+        }
+    }
 
     [Parameter, EditorRequired] public ViewState<RunListPage> State { get; set; } = default!;
     [Parameter] public RunQuery Query { get; set; } = new();

@@ -1,5 +1,4 @@
 .panel { container-type: inline-size; padding: 20px; border-radius: 9px; background: var(--soft); }
-h2 { scroll-margin-top: 20px; }
 h3 { margin-bottom: 12px; }
 h3 span, time, #reason-limit, .independent, .pending, .previous, [role="status"] { color: var(--mut); }
 time, #reason-limit, .replaced { font-size: 13px; }

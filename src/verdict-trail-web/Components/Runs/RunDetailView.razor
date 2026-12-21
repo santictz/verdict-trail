@@ -156,6 +156,7 @@
     private string? previousSelection;
     private string? previousKey;
     private bool opened;
+    private bool unavailable;
     private bool focusTitle;
     private bool focusHeading;
 
@@ -166,16 +167,19 @@
         if (State is not ViewState<RunDetail?>.Ready { Value: { } run })
         {
             focusTitle = !opened;
-            opened = true;
+            opened = unavailable = true;
             return;
         }
 
-        // Refreshing the same run and criterion, even after a failure, leaves focus where it is.
+        // Refreshing the same run and criterion leaves focus where it is. So does recovering from a failure,
+        // which took the focus of this visit. A section in the URL takes it from the page.
         var key = run.Summary.Key;
         var selection = run.Criteria.FirstOrDefault(item => item.Id == SelectedCriterion)?.Id;
-        focusHeading = selection is not null && (selection != previousSelection || key != previousKey);
-        focusTitle = selection is null && (key != previousKey || previousSelection is not null);
+        var arrives = !unavailable && Anchor is null;
+        focusHeading = arrives && selection is not null && (selection != previousSelection || key != previousKey);
+        focusTitle = arrives && selection is null && (key != previousKey || previousSelection is not null);
         opened = true;
+        unavailable = false;
         previousKey = key;
         previousSelection = selection;
     }

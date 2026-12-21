@@ -254,11 +254,10 @@ public sealed class DecisionPageTests : EvidenceFolder, IAsyncLifetime
         else page = context.Render<RunPage>(p => p.Add(v => v.Key, ready));
         page.WaitForElement(".meta", Patience);
         page.Find("button.reject").Click();
-        page.WaitForElement("#decision-problem", Patience);
-        page.Find("textarea").Input("My next reason");
         // The problem takes focus after the render that shows it.
-        var problem = page.Find("#decision-problem");
-        page.WaitForAssertion(() => context.JSInterop.Invocations.Last().Arguments[0].ShouldBeElementReferenceTo(problem), Patience);
+        page.WaitForAssertion(() => context.JSInterop.Invocations.Last().Arguments[0].ShouldBeElementReferenceTo(
+            page.Find("#decision-problem")), Patience);
+        page.Find("textarea").Input("My next reason");
         var focused = context.JSInterop.Invocations.Count;
 
         reader.ReleaseAll();

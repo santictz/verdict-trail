@@ -1,4 +1,6 @@
+using AngleSharp.Dom;
 using Bunit;
+using Microsoft.AspNetCore.Components;
 using VerdictTrail.Core;
 using VerdictTrail.Web.Components.Runs;
 using VerdictTrail.Web.Runs;
@@ -10,6 +12,9 @@ public class RunListViewTests : BunitContext
 {
     private const string Focused = "Blazor._internal.domWrapper.focus";
     private readonly List<RunQuery> queries = [];
+
+    // bUnit forgets the reference of an element when its component renders again.
+    private static string? Reference(IElement element) => element.GetAttribute("blazor:elementReference");
 
     private IRenderedComponent<RunListView> Show(
         IReadOnlyList<RunSummary> runs, IReadOnlyList<UnreadableRun>? unreadable = null, RunQuery? query = null) =>
@@ -64,8 +69,9 @@ public class RunListViewTests : BunitContext
         JSInterop.Mode = JSRuntimeMode.Loose;
         var view = Show(RunListExamples.Runs, query: new(Search: "nothing"));
         JSInterop.VerifyNotInvoke(Focused);
+        var search = Reference(view.Find("input"));
         view.Find(".clear").Click();
-        JSInterop.VerifyFocusAsyncInvoke().Arguments[0].ShouldBeElementReferenceTo(view.Find("input"));
+        Assert.Equal(search, ((ElementReference)JSInterop.VerifyFocusAsyncInvoke().Arguments[0]!).Id);
     }
 
     // Run review 23b and 23c
@@ -78,6 +84,7 @@ public class RunListViewTests : BunitContext
         var row = new ListFocus(key);
         var view = Render<RunListView>(p => p.Add(v => v.State, new ViewState<RunListPage>.Loading()).Add(v => v.Focus, row));
         JSInterop.VerifyNotInvoke(Focused);
+        var heading = Reference(view.Find("h1"));
 
         view.Render(p => p.Add(v => v.State, ready));
         JSInterop.VerifyFocusAsyncInvoke().Arguments[0].ShouldBeElementReferenceTo(view.Find($"a[href='/runs/{key}']"));
@@ -85,8 +92,7 @@ public class RunListViewTests : BunitContext
         JSInterop.VerifyFocusAsyncInvoke(1);
 
         view.Render(p => p.Add(v => v.Focus, new ListFocus(null)));
-        JSInterop.VerifyFocusAsyncInvoke(2);
-        JSInterop.Invocations.Last().Arguments[0].ShouldBeElementReferenceTo(view.Find("h1"));
+        Assert.Equal(heading, ((ElementReference)JSInterop.VerifyFocusAsyncInvoke(2)[1].Arguments[0]!).Id);
     }
 
     // Run review 23b

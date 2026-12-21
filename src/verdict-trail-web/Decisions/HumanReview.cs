@@ -10,6 +10,9 @@ public sealed class HumanReview(RunReader reader, DecisionStore store)
 {
     public const int MaxReasonLength = 1000;
 
+    /// <summary>A row was added: its evidence key and the request that asked for it.</summary>
+    public event Action<string, DecisionRequest>? Saved;
+
     /// <param name="run">From the snapshot on screen, so both show the same current decision.</param>
     public ViewState<DecisionHistory> Load(RunSummary run)
     {
@@ -42,7 +45,9 @@ public sealed class HumanReview(RunReader reader, DecisionStore store)
             if (request.Outcome != HumanOutcome.Rejected && !CanApprove(run.Current))
                 return new SubmitState.NoLongerReady(run.Current.Reasons);
 
-            return new SubmitState.Saved(Judge(store.Add(run.Key, run.RunId, request.Outcome, reason), isLatest: true, run.Current));
+            var saved = Judge(store.Add(run.Key, run.RunId, request.Outcome, reason), isLatest: true, run.Current);
+            Saved?.Invoke(run.Key, request);
+            return new SubmitState.Saved(saved);
         }
         catch (DecisionStoreException error)
         {
