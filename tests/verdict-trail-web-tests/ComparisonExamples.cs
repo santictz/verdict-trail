@@ -31,9 +31,14 @@ internal static class ComparisonExamples
         AllSame with { Code = Likeness.Different, Report = Likeness.Different });
     public static readonly RunComparison DamagedSide = Compare(Corrected, Damaged,
         AllSame with { Report = Likeness.Unknown });
-    public static readonly RunComparison OneSidedCriterion = FixedDefect with
+    // The earlier criteria file had no AC-05, so its mapping could not link it either.
+    public static readonly RunComparison OneSidedCriterion = NoDifferences with
     {
-        Inputs = AllSame with { Criteria = Likeness.Different },
+        Before = Corrected.Summary with { SpecVersion = "1.0", PassedCriteria = 4, TotalCriteria = 4 },
+        Inputs = AllSame with
+        {
+            Criteria = Likeness.Different, Mapping = Likeness.Different, Report = Likeness.Different,
+        },
         Criteria = [.. NoDifferences.Criteria.Take(4),
             NoDifferences.Criteria[4] with { Before = null, Change = CriterionChange.OnlyAfter }],
     };
