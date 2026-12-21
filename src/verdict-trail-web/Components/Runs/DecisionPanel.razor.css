@@ -73,6 +73,7 @@ textarea[aria-invalid] { border-color: var(--red); }
 }
 
 [role="status"]:not(:empty) { margin-top: 12px; font-size: 14px; }
+[role="status"] + [role="alert"] { margin-top: 12px; }
 .decision + .decision { margin-top: 12px; }
 .previous { border: 1px solid var(--line); }
 .replaced { margin-top: 4px; }
