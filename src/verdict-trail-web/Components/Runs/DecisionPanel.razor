@@ -1,0 +1,5 @@
+@code {
+    [Parameter, EditorRequired] public ViewState<DecisionHistory> State { get; set; } = default!;
+    [Parameter] public SubmitState Submit { get; set; } = new SubmitState.Idle();
+    [Parameter] public EventCallback<DecisionRequest> OnDecide { get; set; }
+}

@@ -1,0 +1,4 @@
+@code {
+    [Parameter, EditorRequired] public ViewState<ComparisonChoices?> State { get; set; } = default!;
+    [Parameter] public EventCallback OnRefresh { get; set; }
+}
