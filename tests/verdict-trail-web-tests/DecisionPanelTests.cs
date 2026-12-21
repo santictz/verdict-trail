@@ -1,0 +1,135 @@
+using Bunit;
+using VerdictTrail.Web.Components.Runs;
+using VerdictTrail.Web.Decisions;
+using VerdictTrail.Web.Runs;
+
+namespace VerdictTrail.Web.Tests;
+
+// Decisions 15: every row of the states table and the event.
+public class DecisionPanelTests : BunitContext
+{
+    private readonly List<DecisionRequest> _requests = [];
+
+    private IRenderedComponent<DecisionPanel> Show(DecisionHistory history, SubmitState? submit = null) =>
+        Render<DecisionPanel>(p => p.Add(v => v.State, new ViewState<DecisionHistory>.Ready(history))
+            .Add(v => v.Submit, submit ?? new SubmitState.Idle())
+            .Add(v => v.OnDecide, request => _requests.Add(request)));
+
+    [Fact]
+    public void ReadyRunCanBeApprovedOrRejectedWithTheTypedReason()
+    {
+        var view = Show(DecisionExamples.Ready);
+        Assert.Contains("Human approval pending", view.Markup);
+        view.Find("textarea").Input("Covers the boundary.");
+        view.Find("button.approve").Click();
+        view.Find("button.reject").Click();
+        Assert.Equal([new(HumanOutcome.Approved, "Covers the boundary."), new(HumanOutcome.Rejected, "Covers the boundary.")],
+            _requests);
+        Assert.Equal(view.Find("textarea").Id, view.Find("label").GetAttribute("for"));
+    }
+
+    [Theory]
+    [InlineData(false, "criterion-unverified:AC-01")]
+    [InlineData(true, "evidence-not-bound-to-code")]
+    public void BlockedRunCanOnlyBeRejected(bool imported, string reason)
+    {
+        var view = Show(imported ? DecisionExamples.Imported : DecisionExamples.MissingLink);
+        var approve = view.Find("button.approve");
+        Assert.Equal("true", approve.GetAttribute("aria-disabled"));
+        Assert.False(approve.HasAttribute("disabled"));
+        Assert.Contains(reason, view.Find($"#{approve.GetAttribute("aria-describedby")}").TextContent);
+        approve.Click();
+        Assert.Empty(_requests);
+        view.Find("button.reject").Click();
+        Assert.Equal(HumanOutcome.Rejected, Assert.Single(_requests).Outcome);
+    }
+
+    [Fact]
+    public void SavingDisablesBothButtonsAndRaisesNothing()
+    {
+        var view = Show(DecisionExamples.Ready, new SubmitState.Saving());
+        Assert.Contains("Checking the evidence", view.Find("[role=status]").TextContent);
+        Assert.All(view.FindAll("button"), button => Assert.True(button.HasAttribute("disabled")));
+        foreach (var name in (string[])["approve", "reject"])
+        {
+            try { view.Find($"button.{name}").Click(); }
+            catch (Exception error) when (error is InvalidOperationException or MissingEventHandlerException) { }
+        }
+
+        Assert.Empty(_requests);
+    }
+
+    [Fact]
+    public void ApprovalShowsOutcomeReasonAndTime()
+    {
+        var entry = Show(DecisionExamples.Approved).Find(".decision").TextContent;
+        Assert.Contains("Approved", entry);
+        Assert.Contains("The boundary case is covered.", entry);
+        Assert.Contains("2026-12-19 10:00 UTC", entry);
+    }
+
+    // Decisions 14
+    [Fact]
+    public void RejectionShowsItsReasonAsPlainText()
+    {
+        var view = Show(DecisionExamples.Rejected);
+        Assert.Contains("Rejected", view.Find(".decision").TextContent);
+        Assert.Contains("The assertion ignores <b>time zones</b>.", view.Find(".decision").TextContent);
+        Assert.Empty(view.FindAll(".decision b"));
+    }
+
+    // Decisions 6
+    [Fact]
+    public void AnApprovalThatNoLongerAppliesSaysWhy()
+    {
+        var entry = Show(DecisionExamples.NoLongerApplies).Find(".decision").TextContent;
+        Assert.Contains("Approved", entry);
+        Assert.Contains("No longer applies", entry);
+        Assert.Contains("evidence-stale", entry);
+    }
+
+    // Decisions 7
+    [Fact]
+    public void SupersededApprovalStaysBelowTheNewerDecision()
+    {
+        var entries = Show(DecisionExamples.Superseded).FindAll(".decision");
+        Assert.Equal(2, entries.Count);
+        Assert.Contains("Rejected", entries[0].TextContent);
+        Assert.Contains("Replaced by a newer decision", entries[1].TextContent);
+    }
+
+    public static TheoryData<SubmitState, string> Problems => new()
+    {
+        { new SubmitState.ReasonRejected("Write a reason."), "Write a reason." },
+        { new SubmitState.NoLongerReady(["evidence-stale"]), "evidence-stale" },
+        { new SubmitState.Failed("The database cannot be written."), "The database cannot be written." },
+    };
+
+    [Theory]
+    [MemberData(nameof(Problems), DisableDiscoveryEnumeration = true)]
+    public void AProblemKeepsTheTypedReasonAndASaveClearsIt(SubmitState problem, string expected)
+    {
+        var view = Show(DecisionExamples.Ready);
+        view.Find("textarea").Input("My reason");
+        view.Render(p => p.Add(v => v.Submit, problem));
+        Assert.Contains(expected, view.Find("[role=alert]").TextContent);
+        if (problem is not SubmitState.ReasonRejected)
+            Assert.Contains("Nothing was saved", view.Find("[role=alert]").TextContent);
+        Assert.Equal("My reason", view.Find("textarea").GetAttribute("value"));
+
+        view.Render(p => p.Add(v => v.Submit, new SubmitState.Saved(DecisionExamples.Approval)));
+        Assert.Contains("Decision saved", view.Find("[role=status]").TextContent);
+        Assert.Equal("", view.Find("textarea").GetAttribute("value"));
+    }
+
+    // Decisions 10
+    [Fact]
+    public void UnavailableHistoryHasNoButtons()
+    {
+        var view = Render<DecisionPanel>(p => p.Add(v => v.State, new ViewState<DecisionHistory>.Loading()));
+        Assert.Contains("Loading decisions", view.Markup);
+        view.Render(p => p.Add(v => v.State, new ViewState<DecisionHistory>.Failed("The decision history is damaged.")));
+        Assert.Contains("The decision history is damaged.", view.Find("[role=alert]").TextContent);
+        Assert.Empty(view.FindAll("button"));
+    }
+}
