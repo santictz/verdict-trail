@@ -40,16 +40,17 @@ public abstract class EvidenceFolder : IDisposable
             "commit", "--allow-empty", "--quiet", "-m", "empty");
     }
 
-    protected static Evidence Make(SourceFile criteria, SourceFile links, SourceFile report)
+    protected static Evidence Make(SourceFile criteria, SourceFile links, SourceFile report,
+        SourceFile? observations = null, string variant = "Corrected", int exitCode = 0)
     {
         var results = TrxReader.Read(new MemoryStream(report.Content));
         var spec = Specification.Parse(criteria.Text, links.Text);
-        var items = CriterionEvaluator.Evaluate(spec, results, ObservationsReader.Read(""));
+        var items = CriterionEvaluator.Evaluate(spec, results, ObservationsReader.Read(observations?.Text ?? ""));
         return new("same-id", DateTimeOffset.UnixEpoch, EvidenceSource.Generated,
-            new("abc123", false, Convert.ToHexStringLower(SHA256.HashData(Array.Empty<byte>())), "Corrected"),
+            new("abc123", false, Convert.ToHexStringLower(SHA256.HashData(Array.Empty<byte>())), variant),
             new(DateTimeOffset.UnixEpoch, DateTimeOffset.UnixEpoch, "10", "1", "demo", null),
             new(spec.SpecVersion, criteria.RelativePath, criteria.Sha256, links.RelativePath, links.Sha256,
-                Report, report.Sha256, null, null, 0), items,
-            DecisionPolicy.Decide(items, results.Count, 0, EvidenceSource.Generated, false));
+                report.RelativePath, report.Sha256, observations?.RelativePath, observations?.Sha256, exitCode), items,
+            DecisionPolicy.Decide(items, results.Count, exitCode, EvidenceSource.Generated, false));
     }
 }

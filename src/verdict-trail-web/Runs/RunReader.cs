@@ -4,7 +4,9 @@ using VerdictTrail.Workspace;
 
 namespace VerdictTrail.Web.Runs;
 
-public sealed record RunSnapshot(IReadOnlyList<RunDetail> Runs, IReadOnlyList<UnreadableRun> Unreadable);
+/// <param name="Inputs">What each run used, by evidence key.</param>
+public sealed record RunSnapshot(IReadOnlyList<RunDetail> Runs, IReadOnlyList<UnreadableRun> Unreadable,
+    IReadOnlyDictionary<string, RunInputs> Inputs);
 
 public class RunReader(Repository repository)
 {
@@ -40,7 +42,7 @@ public class RunReader(Repository repository)
         }
 
         return new([.. runs.Values.OrderByDescending(run => run.Summary.CreatedAtUtc)
-            .ThenBy(run => run.Summary.Key, StringComparer.Ordinal)], unreadable);
+            .ThenBy(run => run.Summary.Key, StringComparer.Ordinal)], unreadable, new Dictionary<string, RunInputs>());
     }
 
     private RunDetail ReadDetail(SourceFile file, EvidenceChecker checker)
