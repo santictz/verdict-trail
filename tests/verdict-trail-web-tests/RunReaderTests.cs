@@ -1,60 +1,12 @@
-using System.Diagnostics;
-using System.Security.Cryptography;
-using System.Text;
 using VerdictTrail.Core;
 using VerdictTrail.Web.Runs;
 using VerdictTrail.Workspace;
 
 namespace VerdictTrail.Web.Tests;
 
-// Run review 1–10. Only artifacts exist alongside an empty commit.
-public sealed class RunReaderTests : IDisposable
+// Run review 1–10.
+public sealed class RunReaderTests : EvidenceFolder
 {
-    private readonly string root = Directory.CreateTempSubdirectory("verdict-trail-").FullName;
-    private const string Folder = "artifacts/runs/test";
-    private const string Report = Folder + "/results.trx";
-
-    public void Dispose() => Directory.Delete(root, true);
-
-    private void Git(params string[] arguments)
-    {
-        var start = new ProcessStartInfo("git") { WorkingDirectory = root };
-        foreach (var argument in arguments) start.ArgumentList.Add(argument);
-        using var process = Process.Start(start)!;
-        process.WaitForExit();
-        Assert.Equal(0, process.ExitCode);
-    }
-
-    private SourceFile Write(string path, string value)
-    {
-        Directory.CreateDirectory(Path.GetDirectoryName(Path.Combine(root, path))!);
-        File.WriteAllText(Path.Combine(root, path), value);
-        return new Repository(root).Read(path);
-    }
-
-    private SourceFile Copy(string path) =>
-        Write("artifacts/" + path, File.ReadAllText(Path.Combine(AppContext.BaseDirectory, path)));
-
-    private void CommitNothing()
-    {
-        Git("init", "--quiet");
-        Git("-c", "user.email=test@example.invalid", "-c", "user.name=Test", "-c", "commit.gpgsign=false",
-            "commit", "--allow-empty", "--quiet", "-m", "empty");
-    }
-
-    private static Evidence Make(SourceFile criteria, SourceFile links, SourceFile report)
-    {
-        var results = TrxReader.Read(new MemoryStream(report.Content));
-        var spec = Specification.Parse(criteria.Text, links.Text);
-        var items = CriterionEvaluator.Evaluate(spec, results, ObservationsReader.Read(""));
-        return new("same-id", DateTimeOffset.UnixEpoch, EvidenceSource.Generated,
-            new("abc123", false, Convert.ToHexStringLower(SHA256.HashData(Array.Empty<byte>())), "Corrected"),
-            new(DateTimeOffset.UnixEpoch, DateTimeOffset.UnixEpoch, "10", "1", "demo", null),
-            new(spec.SpecVersion, criteria.RelativePath, criteria.Sha256, links.RelativePath, links.Sha256,
-                Report, report.Sha256, null, null, 0), items,
-            DecisionPolicy.Decide(items, results.Count, 0, EvidenceSource.Generated, false));
-    }
-
     [Fact]
     public async Task SharedRunIdDifferentMappingsAndIndependentDamage()
     {
