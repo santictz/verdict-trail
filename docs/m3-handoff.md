@@ -14,7 +14,7 @@ results in imported or stale evidence, focus after loading, personal paths, line
 excerpts, theme continuity and the untested limits. Still open, in order of owner:
 
 - Sonnet: done, merged in PR #25 (see "Sonnet hardening" below).
-- Opus: drafted, waiting for Santiago (see "Opus contracts" below).
+- Contracts for comparison, missing link and decisions: accepted (see "Opus contracts" below).
 
 **Viewer follow-up on f74fc68.** Codex integrated the narrow layout and status
 fixes from the visual audit. Back from the criteria fragment focuses the jump
@@ -31,32 +31,32 @@ Base `88ea048` (origin/main). Branch `claude/m3-contracts`, documents only. No c
 
 | Document | Status |
 | --- | --- |
-| [ADR-005](decisions.md#adr-005--refuse-a-nested-checkout-instead-of-hashing-it), nested checkouts | Proposed |
-| [ADR-006](decisions.md#adr-006--let-the-dashboard-record-human-decisions-and-nothing-else), recording decisions | Proposed. Blocks PRs 4 to 6 |
-| [Comparison and missing link](../specs/dashboard/comparison.md) | Proposed. Read only, so ADR-004 already allows it |
-| [Human decisions](../specs/dashboard/decisions.md) | Proposed. Depends on ADR-006 |
+| [ADR-005](decisions.md#adr-005--refuse-a-nested-checkout-instead-of-hashing-it), nested checkouts | Accepted. Already how `check` works |
+| [ADR-006](decisions.md#adr-006--let-the-dashboard-record-human-decisions-and-nothing-else), recording decisions | Accepted |
+| [Comparison and missing link](../specs/dashboard/comparison.md) | Accepted. Read only |
+| [Human decisions](../specs/dashboard/decisions.md) | Accepted |
 
 Already approved, so not reopened: evidence identified by SHA-256, SQLite with Dapper in `artifacts/decisions.db`,
 insert only, a reason to approve or reject, a recheck before approving, imported evidence blocked, and
 "Independent review: none recorded" until M4.
 
-**Questions for Santiago**, with the drafted answer:
+**Accepted by Santiago on 2026-12-20:**
 
-1. Keep refusing nested checkouts? Yes (ADR-005).
-2. Let the dashboard write that one table? Yes (ADR-006). After approval, change "read-only" in `CLAUDE.md`,
+1. Keep refusing nested checkouts (ADR-005).
+2. Let the dashboard write that one table (ADR-006). Change "read-only" in `CLAUDE.md`,
    `README.md` and the rail in the PR that ships the first write, not before.
-3. Can a person reject blocked or imported evidence? Yes. Only approving needs a ready run.
-4. Does an approval apply again if the edit is undone? Yes, because content decides (ADR-003).
-5. Store who decided? No. Without a login a name would prove nothing.
+3. A person can reject blocked or imported evidence. Only approving needs a ready run.
+4. An approval applies again if the edit is undone, because content decides (ADR-003).
+5. Do not store who decided. Without a login a name would prove nothing.
 
 | PR | Owner | Contents |
 | --- | --- | --- |
-| 1 | Sonnet | Shared contract commit: the comparison types, synthetic examples for each state and minimal unstyled markup. Also the decision types if ADR-006 is accepted by then |
+| 1 | Claude Code | Shared contract commit: the comparison and decision types, synthetic examples for each state and minimal unstyled markup |
 | 2 | Codex | Comparison markup, styles and focus, from the commit of PR 1 |
-| 3 | Sonnet | Comparison reader, pages and tests against real files, in parallel with PR 2. Then integration |
-| 4 | Sonnet | `Origin` check on `/_blazor`, then the decision store and its tests. No screen yet |
+| 3 | Claude Code | Comparison reader, pages and tests against real files, in parallel with PR 2. Then integration |
+| 4 | Claude Code | `Origin` check on `/_blazor`, then the decision store and its tests. No screen yet |
 | 5 | Codex | `DecisionPanel` markup, styles and focus, in parallel with PR 4 |
-| 6 | Sonnet, then Codex | Integration, then the full walkthrough with the keyboard in a browser |
+| 6 | Claude Code, then Codex | Integration, then the full walkthrough with the keyboard in a browser |
 
 Each implementation PR starts with its `(red)` tests. Codex confirms or changes the Keyboard sections
 before PR 2 and PR 5.
@@ -126,7 +126,7 @@ Risks and open decisions (for Opus and Santiago):
 4. Focus after recovering from a cold failure goes to the selected criterion heading, as for any new
    destination. If Codex prefers the Retry button to keep focus, only `RunDetailView.razor` changes.
 
-Item 1 is answered in ADR-005, proposed.
+Item 1 is answered in ADR-005.
 
 At e66ef1c, `bash scripts/check.sh` passed 203 tests and all three demo cases.
 The dashboard smoke check and Chrome checks used a disposable copy on local

@@ -1,7 +1,7 @@
 # Architecture decision records
 
-Accepted records describe decisions implemented since M2 and point to the code and tests that define
-the behavior. A `Proposed` record waits for Santiago's approval. Nothing may be implemented from it yet.
+These records describe decisions made since M2. Each one points to the code and tests that define the
+behavior, or to its contract while the implementation is pending.
 
 ## ADR-001 · Keep verdicts independent of the test runner
 
@@ -103,7 +103,7 @@ about the same evidence. Referencing the CLI would put suite execution within th
 
 ## ADR-005 · Refuse a nested checkout instead of hashing it
 
-**Status** — Proposed, 2026-12-20
+**Status** — Accepted, 2026-12-20
 
 **Context.** Git lists a worktree or clone inside the tree as one folder, without its files. `check`
 stops there and names it. The hash contract never said what that folder should contribute.
@@ -131,7 +131,7 @@ existing evidence stays valid and `schemaVersion` stays at 2.
 
 ## ADR-006 · Let the dashboard record human decisions, and nothing else
 
-**Status** — Proposed, 2026-12-20. Extends ADR-004 once accepted
+**Status** — Accepted, 2026-12-20. Extends ADR-004. Implementation pending
 
 **Context.** ADR-004 gives the dashboard a check and no control over processes. The first slice is read
 only. Step 5 of the M3 walkthrough needs a person to approve a run and later see why that approval

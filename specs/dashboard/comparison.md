@@ -1,6 +1,6 @@
 # Run comparison · Technical contract
 
-**Status.** Proposed, 2026-12-20. Second dashboard slice, still read only.
+**Status.** Accepted, 2026-12-20. Second dashboard slice, still read only.
 Covers [walkthrough steps 3 and 4](../../ROADMAP.md#m3-blazor-review). Extends the
 [run review contract](run-review.md): its rules on snapshots, paths, isolation and focus apply here.
 
@@ -107,7 +107,7 @@ Proposed here. Codex confirms it in the rendered page.
 2. Each choice is one link and one stop. Enter opens the comparison with focus on its heading.
 3. Tab goes through All runs, Refresh, Swap, both run titles and then the criteria, in reading order.
 4. Each criterion links to the same criterion in each run, where it exists. The link names the side, such
-   as "AC-01 in the later run".
+   as "View AC-01 before".
 5. Back returns to the comparison with focus on a heading or control, never on the page body.
 
 ## Acceptance checks

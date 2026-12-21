@@ -1,7 +1,7 @@
 # Human decisions · Technical contract
 
-**Status.** Proposed, 2026-12-20. Third dashboard slice and the first that writes. Do not implement it before
-Santiago accepts [ADR-006](../../docs/decisions.md#adr-006--let-the-dashboard-record-human-decisions-and-nothing-else).
+**Status.** Accepted, 2026-12-20. Third dashboard slice and the first that writes, within the limits of
+[ADR-006](../../docs/decisions.md#adr-006--let-the-dashboard-record-human-decisions-and-nothing-else).
 Covers [walkthrough step 5](../../ROADMAP.md#m3-blazor-review).
 
 ## Rules
