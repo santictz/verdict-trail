@@ -216,6 +216,54 @@ public class RunBrowserTests : BunitContext
         Assert.Single(JSInterop.Invocations);
     }
 
+    // Run review 23d
+    [Fact]
+    public void LoadingFilteringAndPagingNeverChangeTheUrl()
+    {
+        var navigation = Services.GetRequiredService<NavigationManager>();
+        var list = navigation.Uri;
+        var view = Render<RunBrowser>();
+        view.Find("input").Input("production");
+        view.FindAll(".pages button")[1].Click();
+        Assert.Equal(list, navigation.Uri);
+
+        var run = OpenAt($"/runs/{RunListExamples.Runs[0].Key}");
+        Assert.EndsWith($"/runs/{RunListExamples.Runs[0].Key}", navigation.Uri, StringComparison.Ordinal);
+        Assert.Empty(run.FindAll("#selected-criterion, .criterion[aria-current]"));
+    }
+
+    // Run review 23e: pressing Refresh before the first load ends means that focus is already on it.
+    [Theory]
+    [InlineData("")]
+    [InlineData("#criteria")]
+    public async Task RefreshDuringTheFirstLoadKeepsTheFocus(string end)
+    {
+        reader.Gate = new();
+        var view = OpenAt($"/runs/{RunListExamples.Runs[0].Key}{end}");
+        var refresh = view.Find(".refresh").ClickAsync();
+        reader.Gate.SetResult();
+        await refresh;
+        view.WaitForElement(".meta");
+        Assert.Empty(JSInterop.Invocations);
+    }
+
+    // The query belongs to the visit, so a screen that was left must not change it.
+    [Fact]
+    public async Task ALoadThatEndsAfterLeavingTheListChangesNothing()
+    {
+        var session = Services.GetRequiredService<ReviewSession>();
+        session.LastOpened = RunListExamples.Row41.Key;
+        reader.Gate = new();
+        Render<RunBrowser>();
+        var load = reader.Last!;
+        await DisposeComponentsAsync();
+        session.Query = new(Page: 3);
+        reader.Gate.SetResult();
+        await load;
+        await Renderer.Dispatcher.InvokeAsync(() => { });
+        Assert.Equal(new RunQuery(Page: 3), session.Query);
+    }
+
     // Run review 21a
     [Fact]
     public void TheListAndTheDetailGiveARunTheSameTitle()
@@ -234,11 +282,24 @@ public class RunBrowserTests : BunitContext
         public Exception? Failure { get; set; }
         public IReadOnlyList<RunSummary> Runs { get; set; } = RunListExamples.Runs;
 
+        /// <summary>When set, every load waits for it.</summary>
+        public TaskCompletionSource? Gate { get; set; }
+        public Task<RunSnapshot>? Last { get; private set; }
+
         public override Task<RunSnapshot> LoadAsync()
         {
             Loads++;
-            return Failure is null ? Task.FromResult(RunListExamples.Snapshot(Runs, RunListExamples.Unreadable))
-                : Task.FromException<RunSnapshot>(Failure);
+            return Last = Gate is null ? Load() : Wait(Gate.Task);
         }
+
+        private async Task<RunSnapshot> Wait(Task gate)
+        {
+            await gate;
+            return await Load();
+        }
+
+        private Task<RunSnapshot> Load() => Failure is null
+            ? Task.FromResult(RunListExamples.Snapshot(Runs, RunListExamples.Unreadable))
+            : Task.FromException<RunSnapshot>(Failure);
     }
 }

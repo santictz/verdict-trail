@@ -33,7 +33,8 @@ public class RunListViewTests : BunitContext
         Assert.Equal(13, disclosure.QuerySelectorAll("li").Length);
         Assert.All(RunListExamples.Unreadable, issue => Assert.Contains(issue.Path, disclosure.TextContent));
         Assert.Contains("Unsupported schemaVersion 1.", disclosure.TextContent);
-        Assert.Contains("1 unreadable file", Show(RunListExamples.Runs, RunListExamples.Unreadable.Take(1).ToArray()).Find("summary").TextContent.TrimEnd());
+        Assert.EndsWith("1 unreadable file", Show(RunListExamples.Runs, RunListExamples.Unreadable.Take(1).ToArray())
+            .Find("summary").TextContent.TrimEnd(), StringComparison.Ordinal);
         Assert.Empty(Show(RunListExamples.Runs).FindAll("details"));
     }
 

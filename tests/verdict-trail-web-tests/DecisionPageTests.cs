@@ -1,4 +1,5 @@
 using Bunit;
+using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.DependencyInjection;
 using VerdictTrail.Core;
 using VerdictTrail.Web.Components.Pages;
@@ -28,6 +29,8 @@ public sealed class DecisionPageTests : EvidenceFolder, IAsyncLifetime
         blocked = Save("evidence-missing-link", Make(criteria, Copy("fixtures/demo/links-missing-ac01.json"), report));
         reader = new HeldReader(repository);
         context.Services.AddScoped<ReviewSession>();
+        context.JSInterop.SetupVoid("verdictTrail.arrive").SetVoidResult();
+        context.JSInterop.SetupVoid("verdictTrail.recover").SetVoidResult();
         context.Services.AddSingleton<RunReader>(reader);
         context.Services.AddSingleton(new HumanReview(reader, new DecisionStore(repository, TimeProvider.System)));
     }
@@ -217,6 +220,15 @@ public sealed class DecisionPageTests : EvidenceFolder, IAsyncLifetime
             Assert.Equal("Half a rea", Draft(page));
         }
 
+        // A section in the URL, for the jumps that reach the page.
+        foreach (var end in (string[])["#human-decision", "?criterion=AC-01#criteria"])
+        {
+            context.Services.GetRequiredService<NavigationManager>().NavigateTo($"/runs/{ready}{end}");
+            page.FindComponent<RunBrowser>().Render(p => p.Add(v => v.SelectedCriterion, end[0] == '?' ? "AC-01" : null));
+            Assert.Same(panel, page.FindComponent<DecisionPanel>().Instance);
+            Assert.Equal("Half a rea", Draft(page));
+        }
+
         Assert.Equal(loads, reader.Loads);
         Assert.Empty(page.FindAll("section[aria-labelledby=human-decision] [role=alert]"));
     }
@@ -266,6 +278,45 @@ public sealed class DecisionPageTests : EvidenceFolder, IAsyncLifetime
         Assert.Contains("Write a reason.", page.Find("#decision-problem").TextContent);
         Assert.Equal("My next reason", Draft(page));
         Assert.Equal(focused, context.JSInterop.Invocations.Count);
+    }
+
+    // Run review, URL and focus: the panel had the focus and is hidden, so the script finds it another place.
+    [Fact]
+    public void AFailedCheckAfterAProblemRecoversTheFocus()
+    {
+        var page = Open(ready);
+        File.WriteAllText(Path.Combine(root, "code.txt"), "edited");
+        reader.FailAfter = 1;
+        Decide(page, "approve", "My reason");
+        page.WaitForAssertion(() => Assert.Contains("Unable to check run", page.Markup), Patience);
+        Assert.True(PanelHidden(page));
+        page.WaitForAssertion(() => context.JSInterop.VerifyInvoke("verdictTrail.recover"), Patience);
+    }
+
+    // Decisions, Keyboard 4: the message waits until it can take the focus.
+    [Fact]
+    public void AProblemThatArrivesDuringARefreshTakesFocusWhenThePanelIsBack()
+    {
+        var page = Open(ready);
+        reader.Hold();
+        var loads = reader.Loads;
+        Decide(page, "approve", "My reason");
+        page.WaitForAssertion(() => Assert.Equal(loads + 1, reader.Loads), Patience);
+        page.Find(".refresh").Click();
+        File.WriteAllText(Path.Combine(root, "code.txt"), "edited");
+        var focused = context.JSInterop.Invocations.Count;
+
+        // The submission ends first and asks for another check. The run is still loading.
+        reader.ReleaseOne();
+        page.WaitForElement("#decision-problem", Patience);
+        Assert.True(PanelHidden(page));
+        Assert.Equal(focused, context.JSInterop.Invocations.Count);
+
+        reader.ReleaseAll();
+        page.WaitForAssertion(() => context.JSInterop.Invocations.Last().Arguments[0].ShouldBeElementReferenceTo(
+            page.Find("#decision-problem")), Patience);
+        Assert.False(PanelHidden(page));
+        Assert.Equal("My reason", Draft(page));
     }
 
     [Fact]

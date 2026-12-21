@@ -106,6 +106,29 @@ public class RunViewTests : BunitContext
         JSInterop.VerifyFocusAsyncInvoke(3);
     }
 
+    // Run review 23a: Back over a choice of criterion, to the run without one.
+    [Fact]
+    public void LeavingACriterionFocusesTheTitle()
+    {
+        JSInterop.Mode = JSRuntimeMode.Loose;
+        var view = Render<RunDetailView>(p => p.Add(v => v.State, new ViewState<RunDetail?>.Loading()));
+        var run = new ViewState<RunDetail?>.Ready(Examples.Details[4]);
+        view.Render(p => p.Add(v => v.State, run));
+        var title = JSInterop.VerifyFocusAsyncInvoke().Arguments[0];
+        view.Render(p => p.Add(v => v.SelectedCriterion, "AC-01"));
+        view.Render(p => p.Add(v => v.SelectedCriterion, null));
+        Assert.Equal(title, JSInterop.VerifyFocusAsyncInvoke(3)[2].Arguments[0]);
+    }
+
+    // The heading keeps its role while the run loads.
+    [Fact]
+    public void TheLoadingHeadingAnnouncesItselfFromInside()
+    {
+        var view = Render<RunDetailView>(p => p.Add(v => v.State, new ViewState<RunDetail?>.Loading()));
+        Assert.False(view.Find("h1").HasAttribute("role"));
+        Assert.NotNull(view.Find("h1 [role=status]"));
+    }
+
     // Run review 23a: two handlers never compete.
     [Theory]
     [InlineData(null)]

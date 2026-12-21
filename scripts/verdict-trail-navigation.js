@@ -52,26 +52,31 @@ async (page) => {
 
   // 19b, 20f. The list.
   await page.locator("a.run").first().waitFor();
+  await page.locator("summary").press("Space");
+  const open = async label => check(await page.locator("details[open] li").count() === 13, label);
+  await open("Space opens the unreadable files");
   await search.focus();
   await search.pressSequentially("production");
   await page.waitForFunction(() => !/of 69/.test(document.querySelector(".total").innerText));
   await focused(search, "Typing keeps focus in the search");
+  await open("Typing closed the unreadable files");
   await search.fill("no run has this");
   await enter(page.locator(".clear"));
   await focused(search, "Clear filters");
-  await page.locator("summary").press("Space");
-  check(await page.locator("details[open] li").count() === 13, "Space opens the unreadable files");
   await enter(page.locator(".filter").nth(1));
   await page.locator(".filter[aria-pressed=true]", { hasText: "Blocked" }).waitFor();
-  check(await page.locator("details[open]").count() === 1, "Filtering closed the unreadable files");
+  await open("Filtering closed the unreadable files");
   await focused(page.locator(".filter").nth(1), "Filtering keeps focus on the filter");
   await goToPage(4);
   await focused(page.locator("a.run").first(), "A page change focuses the first row");
+  await open("Paging closed the unreadable files");
+  check(path() === "/", "The list changed the address");
 
   // Jumps, chained, and back over each one.
   const key = (await page.locator("a.run").nth(4).getAttribute("href")).slice("/runs/".length);
   await openRow(row(key));
   await focused(title, "Open run");
+  check(path() === `/runs/${key}` && await selected.count() === 0, "Opening a run selects nothing");
   await tab();
   await focused(jump("human-decision", "title"), "First stop after the title");
   await tab();
@@ -124,6 +129,10 @@ async (page) => {
 
   await enter(criterion(0));
   await focused(selected, "Choose a criterion again");
+  await page.goBack();
+  await focused(title, "Back over a criterion, to the run");
+  await page.goForward();
+  await focused(selected, "Forward to the criterion");
   await enter(criterion(0));
   await focused(selected, "Choose the open criterion");
   await enter(criterion(1));
@@ -154,6 +163,7 @@ async (page) => {
   // 23b. Row 41 through a comparison, All runs and the logo.
   await page.goto(home);
   await page.locator("a.run").first().waitFor();
+  await focused(title, "The list with nothing to return to");
   await goToPage(4);
   const row41 = (await page.locator("a.run").nth(4).getAttribute("href")).slice("/runs/".length);
   await openRow(row(row41));
@@ -192,6 +202,10 @@ async (page) => {
   check(path().endsWith("?criterion=unknown#criteria"), "The typed address changed");
   check(await selected.count() === 0, "An unknown criterion was selected");
   check(!(await jump("criteria", "title").getAttribute("href")).includes("unknown"), "A jump keeps an unknown criterion");
+  await enter(jump("human-decision", "title"));
+  await focused(decision, "A jump that leaves out an unknown criterion");
+  await page.goBack();
+  await focused(jump("human-decision", "title"), "Back to an unknown criterion");
   await page.goto(`${home}runs/unknown#criteria`);
   await page.getByText("Run not found").waitFor();
   await focused(title, "Unknown run");
