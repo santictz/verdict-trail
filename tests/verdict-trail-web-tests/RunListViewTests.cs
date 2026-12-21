@@ -8,6 +8,7 @@ namespace VerdictTrail.Web.Tests;
 // Run review 19 to 22, as the list shows them
 public class RunListViewTests : BunitContext
 {
+    private const string Focused = "Blazor._internal.domWrapper.focus";
     private readonly List<RunQuery> queries = [];
 
     private IRenderedComponent<RunListView> Show(
@@ -54,6 +55,49 @@ public class RunListViewTests : BunitContext
         Assert.DoesNotContain(demo, none.Markup);
         none.Find(".clear").Click();
         Assert.Equal(new RunQuery(), Assert.Single(queries));
+    }
+
+    // Run review 20f: the button disappears, so focus goes to the search instead of the page body.
+    [Fact]
+    public void ClearFiltersMovesFocusToTheSearch()
+    {
+        JSInterop.Mode = JSRuntimeMode.Loose;
+        var view = Show(RunListExamples.Runs, query: new(Search: "nothing"));
+        JSInterop.VerifyNotInvoke(Focused);
+        view.Find(".clear").Click();
+        JSInterop.VerifyFocusAsyncInvoke().Arguments[0].ShouldBeElementReferenceTo(view.Find("input"));
+    }
+
+    // Run review 23b and 23c
+    [Fact]
+    public void EachFocusRequestMovesFocusOnceAndWaitsForTheRuns()
+    {
+        JSInterop.Mode = JSRuntimeMode.Loose;
+        var key = RunListExamples.Runs[3].Key;
+        var ready = new ViewState<RunListPage>.Ready(RunListing.Show(RunListExamples.Runs, [], new()));
+        var row = new ListFocus(key);
+        var view = Render<RunListView>(p => p.Add(v => v.State, new ViewState<RunListPage>.Loading()).Add(v => v.Focus, row));
+        JSInterop.VerifyNotInvoke(Focused);
+
+        view.Render(p => p.Add(v => v.State, ready));
+        JSInterop.VerifyFocusAsyncInvoke().Arguments[0].ShouldBeElementReferenceTo(view.Find($"a[href='/runs/{key}']"));
+        view.Render(p => p.Add(v => v.State, ready).Add(v => v.Focus, row));
+        JSInterop.VerifyFocusAsyncInvoke(1);
+
+        view.Render(p => p.Add(v => v.Focus, new ListFocus(null)));
+        JSInterop.VerifyFocusAsyncInvoke(2);
+        JSInterop.Invocations.Last().Arguments[0].ShouldBeElementReferenceTo(view.Find("h1"));
+    }
+
+    // Run review 23b
+    [Fact]
+    public void OpeningARowTellsThePageWhichOne()
+    {
+        var opened = new List<string>();
+        var view = Show(RunListExamples.Runs);
+        view.Render(p => p.Add(v => v.OnOpen, opened.Add));
+        view.FindAll("a.run")[2].Click();
+        Assert.Equal([RunListExamples.Runs[2].Key], opened);
     }
 
     [Fact]

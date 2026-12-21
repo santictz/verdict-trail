@@ -106,6 +106,25 @@ public class RunViewTests : BunitContext
         JSInterop.VerifyFocusAsyncInvoke(3);
     }
 
+    // Run review 23a: two handlers never compete.
+    [Theory]
+    [InlineData(null)]
+    [InlineData("AC-01")]
+    public void AKnownSectionLeavesTheFocusToThePage(string? criterion)
+    {
+        JSInterop.Mode = JSRuntimeMode.Loose;
+        var run = new ViewState<RunDetail?>.Ready(Examples.Details[4]);
+        var view = Render<RunDetailView>(p => p.Add(v => v.State, run)
+            .Add(v => v.SelectedCriterion, criterion).Add(v => v.Anchor, RunAnchor.HumanDecision));
+        JSInterop.VerifyNotInvoke("Blazor._internal.domWrapper.focus");
+
+        // Without the run there is no section, so its heading explains why.
+        view.Render(p => p.Add(v => v.Anchor, null).Add(v => v.SelectedCriterion, "AC-02"));
+        JSInterop.VerifyFocusAsyncInvoke(1);
+        Render<RunDetailView>(p => p.Add(v => v.State, new ViewState<RunDetail?>.Ready(null)).Add(v => v.Anchor, RunAnchor.Criteria));
+        JSInterop.VerifyFocusAsyncInvoke(2);
+    }
+
     // Run review 11 and 13
     [Fact]
     public void DetailLoadingAndFailedStates()

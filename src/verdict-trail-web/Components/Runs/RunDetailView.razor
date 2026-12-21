@@ -201,6 +201,9 @@
     [Parameter] public IReadOnlyList<RunCause> Causes { get; set; } = [];
     [Parameter] public string? SelectedCriterion { get; set; }
 
+    /// <summary>The section in the URL. When it is known, the page moves the focus instead of this view.</summary>
+    [Parameter] public RunAnchor? Anchor { get; set; }
+
     /// <summary>Always at the same place in the markup, so the panel and its draft outlive a reload or a selection.</summary>
     [Parameter] public RenderFragment? Decisions { get; set; }
 }

@@ -199,6 +199,86 @@ public sealed class DecisionPageTests : EvidenceFolder, IAsyncLifetime
         page.WaitForAssertion(() => Assert.Contains("For the first run", page.Find(".decision").TextContent), Patience);
     }
 
+    // Decisions 18b and 18g
+    [Fact]
+    public void ChoosingACriterionKeepsTheOnePanelAndReadsNothing()
+    {
+        var page = Open(ready);
+        page.Find("textarea").Input("Half a rea");
+        var panel = page.FindComponent<DecisionPanel>().Instance;
+        var loads = reader.Loads;
+        // Reading a damaged history would show a problem.
+        File.WriteAllText(Database, new string('x', 5000));
+
+        foreach (var criterion in (string?[])["AC-01", "AC-02", null])
+        {
+            page.FindComponent<RunBrowser>().Render(p => p.Add(v => v.SelectedCriterion, criterion));
+            Assert.Same(panel, page.FindComponent<DecisionPanel>().Instance);
+            Assert.Equal("Half a rea", Draft(page));
+        }
+
+        Assert.Equal(loads, reader.Loads);
+        Assert.Empty(page.FindAll("section[aria-labelledby=human-decision] [role=alert]"));
+    }
+
+    // Decisions 18c
+    [Fact]
+    public void EachVisitStartsWithAnEmptyPanel()
+    {
+        var page = Open(ready);
+        page.Find("textarea").Input("Half a rea");
+        foreach (var key in (string[])[blocked, ready])
+        {
+            page.Render(p => p.Add(v => v.Key, key));
+            page.WaitForElement(".meta", Patience);
+            Assert.Equal("", Draft(page) ?? "");
+        }
+    }
+
+    // Decisions 18d
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task ALateResultAddsItsRowWithoutTouchingTheNewVisit(bool samePage)
+    {
+        var page = Open(ready);
+        reader.Hold();
+        Decide(page, "approve", "From the first visit");
+        page.WaitForAssertion(() => Assert.Contains("Checking the evidence and saving", page.Markup), Patience);
+
+        if (samePage) page.Render(p => p.Add(v => v.Key, blocked));
+        else await context.DisposeComponentsAsync();
+        // The first check is still waiting. The new visit does its own.
+        reader.Pass();
+        if (samePage) page.Render(p => p.Add(v => v.Key, ready));
+        else page = context.Render<RunPage>(p => p.Add(v => v.Key, ready));
+        page.WaitForElement(".meta", Patience);
+        page.Find("button.reject").Click();
+        page.WaitForElement("#decision-problem", Patience);
+        page.Find("textarea").Input("My next reason");
+        // The problem takes focus after the render that shows it.
+        var problem = page.Find("#decision-problem");
+        page.WaitForAssertion(() => context.JSInterop.Invocations.Last().Arguments[0].ShouldBeElementReferenceTo(problem), Patience);
+        var focused = context.JSInterop.Invocations.Count;
+
+        reader.ReleaseAll();
+        page.WaitForAssertion(() => Assert.Contains("From the first visit", page.Find(".decision").TextContent), Patience);
+        Assert.DoesNotContain("Decision saved.", page.Markup);
+        Assert.Contains("Write a reason.", page.Find("#decision-problem").TextContent);
+        Assert.Equal("My next reason", Draft(page));
+        Assert.Equal(focused, context.JSInterop.Invocations.Count);
+    }
+
+    [Fact]
+    public void OneSubmissionTakesOneCheckBeforeSavingAndOneAfter()
+    {
+        var page = Open(ready);
+        var loads = reader.Loads;
+        Decide(page, "reject", "Not enough.");
+        page.WaitForElement(".decision", Patience);
+        Assert.Equal(loads + 2, reader.Loads);
+    }
+
     [Fact]
     public void ADamagedHistoryLeavesTheRunVisible()
     {
@@ -207,6 +287,8 @@ public sealed class DecisionPageTests : EvidenceFolder, IAsyncLifetime
         Assert.NotNull(page.Find(".meta"));
         Assert.Contains("artifacts/decisions.db", page.Find("section[aria-labelledby=human-decision] [role=alert]").TextContent);
         Assert.Empty(page.FindAll("button.approve, button.reject"));
+        // Decisions 18e: the link still has a destination.
+        Assert.NotNull(page.Find("#human-decision"));
         Assert.DoesNotContain(root, page.Markup);
     }
 
@@ -227,7 +309,11 @@ public sealed class DecisionPageTests : EvidenceFolder, IAsyncLifetime
         /// <summary>How many more loads work before every load fails.</summary>
         public int? FailAfter { get; set; }
 
+        public int Loads { get; private set; }
+
         public void Hold() => held = true;
+        /// <summary>Loads that start from now on do not wait. The ones that already wait still do.</summary>
+        public void Pass() => held = false;
         public void ReleaseOne() => gate.Release();
         public void ReleaseAll()
         {
@@ -237,6 +323,7 @@ public sealed class DecisionPageTests : EvidenceFolder, IAsyncLifetime
 
         public override async Task<RunSnapshot> LoadAsync()
         {
+            Loads++;
             if (FailAfter is { } left)
             {
                 if (left == 0) throw new ToolException("private", failure: ToolFailure.GitUnavailable);

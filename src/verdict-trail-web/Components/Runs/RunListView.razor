@@ -122,4 +122,10 @@
     [Parameter, EditorRequired] public ViewState<RunListPage> State { get; set; } = default!;
     [Parameter] public RunQuery Query { get; set; } = new();
     [Parameter] public EventCallback<RunQuery> OnQuery { get; set; }
+
+    /// <summary>Each new instance moves focus once, when the runs are on screen.</summary>
+    [Parameter] public ListFocus? Focus { get; set; }
+
+    /// <summary>Raised with the evidence key. The row stays a normal link.</summary>
+    [Parameter] public EventCallback<string> OnOpen { get; set; }
 }
