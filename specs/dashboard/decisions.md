@@ -135,7 +135,7 @@ Between visits and inside a run:
 | Closing or reloading the tab with unsent text | The browser asks first, because that text would be lost |
 | A decision is saved | Drops the text of that run from the visit, unless a newer one was typed. If nothing is saved, the text stays |
 | A decision is still being saved and its run is opened again | Shows the same Saving state. Both buttons stay disabled until that save ends, and the reason can be edited |
-| That save ends | Does not show its result as the one of the new visit or move focus. The buttons are available again. If it was saved, checks the run and reads the history again |
+| That save ends | Does not show its result as the one of the new visit or move focus. The buttons are available again. After `Saved` or `NoLongerReady`, checks the run and reads the history again, so nothing on screen vouches for evidence that the server found blocked |
 | It ends on the list or a comparison | The text it dropped no longer makes the browser ask |
 
 **One submission at a time for each evidence file.** `HumanReview` keeps the ones that have not ended, for the browser
@@ -229,7 +229,8 @@ Tests cite the letter, such as `Decisions 18b`.
     - d. A result for the first key changes nothing on the second. After returning to the first key while it is being
       saved, nothing else can be submitted for it, the second key can be decided, and new text is kept. When the save
       ends, its row appears in the history without its result or a focus change, and deciding is possible again. The
-      same after a save that fails, with the text kept.
+      same after a save that fails, with the text kept. If the evidence was blocked, the verdict, the earlier approval and
+      Approve show it without a Refresh.
     - e. With the history unavailable, the link still reaches the heading, the problem is visible and there is no form.
     - f. When the check fails after saving, "Decision saved." and the history problem are both visible, with a gap
       between them.
