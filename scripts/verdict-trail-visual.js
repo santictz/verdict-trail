@@ -22,10 +22,10 @@ async (page) => {
     const [low, high] = [light(back), light(over(parse(getComputedStyle(el).color), back))].sort((a, b) => a - b);
     return (high + 0.05) / (low + 0.05);
   });
-  // Runs the check only where the engine applies forced colors. WebKit does not.
+  // Chromium replaces the colors. WebKit only answers the media query, so there it checks our own rules.
   const withForcedColors = async work => {
     await page.emulateMedia({ forcedColors: "active" });
-    if (await page.evaluate(() => matchMedia("(forced-colors: active)").matches)) await work();
+    await work();
     await page.emulateMedia({ forcedColors: "none" });
   };
   for (const width of widths) {

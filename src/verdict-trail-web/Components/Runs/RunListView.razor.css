@@ -15,6 +15,9 @@ summary { font-weight: 600; cursor: pointer; }
 .filters { margin: 20px 0 12px; }
 .filter { font-weight: 550; }
 .filter[aria-pressed="true"] { background: var(--teal); border-color: var(--teal); color: var(--paper); }
+@media (forced-colors: active) {
+  .filter[aria-pressed="true"] { forced-color-adjust: none; background: ButtonText; border-color: ButtonText; color: ButtonFace; }
+}
 input { flex: 1; min-width: min(220px, 100%); }
 select { flex: 0 1 275px; min-width: 0; text-overflow: ellipsis; }
 .total { font-size: 14px; color: var(--mut); }
