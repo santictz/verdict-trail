@@ -5,7 +5,7 @@
 ## Current state
 
 As of 2026-12-21, main at `7d031f1`. The six steps of M3 are merged and PR #36 specifies navigation A.
-[Navigation A](#run-navigation-a) is implemented in three stacked branches that wait for independent review.
+[Navigation A](#run-navigation-a) is implemented in four stacked branches that wait for independent review.
 M3 stays open.
 
 | Step | Pull requests |
@@ -47,10 +47,11 @@ requests independently. The usual ownership applies again after navigation A.
 | 1 | `claude/m3-nav-a-contracts` | Types, synthetic examples, labels, causes, filters and pages. No screen changes |
 | 2 | `claude/m3-nav-a-screens` | Shared header, run list, run detail and comparison screens |
 | 3 | `claude/m3-nav-a-behavior` | Focus, history, late results, regression checks and the review handoff |
+| 4 | `claude/m3-nav-a-followups` | Four improvements that Santiago asked for after seeing the captures |
 
 ### Decisions approved by Santiago for navigation A
 
-All six approved as recommended on 2026-12-21. The specs mark each affected rule with its number.
+All six approved as recommended on 2026-12-21. Later that day, after using it, Santiago changed Nav 5 and Nav 6. The specs mark each affected rule with its number.
 
 | | Question | Approved | Not chosen |
 | --- | --- | --- | --- |
@@ -58,8 +59,8 @@ All six approved as recommended on 2026-12-21. The specs mark each affected rule
 | Nav 2 | Which cause goes first? | The study's order, with timeout and no tests before unverified criteria, because they cause them | The study's order as it is |
 | Nav 3 | Where is Refresh? | In the shared header on all four screens, as in prototype A. It also moves in the comparison | In each screen, as today. The header then differs from A |
 | Nav 4 | List defaults | 12 per page. Filters last for the visit and are not in the URL. Verdict counts ignore the other filters | Filters in the URL survive a reload, but a search can contain a path |
-| Nav 5 | What happens to an unsent reason when leaving the run, also to compare? | It is lost without a warning, as today | Keep it for the visit, by evidence key |
-| Nav 6 | Do the comparison screens use the new titles? | Not in this change. They keep run IDs, so a run has another name there | Use the same titles, with a change to the comparison contract |
+| Nav 5 | What happens to an unsent reason when leaving the run, also to compare? | Changed: it is kept for the visit, by evidence key. The browser asks before the tab closes | First approved: it is lost without a warning |
+| Nav 6 | Do the comparison screens use the new titles? | Changed: yes, with the run ID below | First approved: they keep run IDs |
 
 ### Review handoff
 
@@ -70,6 +71,7 @@ Merge in this order. Each branch starts at the end of the one before, and each o
 | 1 | `claude/m3-nav-a-contracts` | `7d031f1` (main) | `bd23bf4` | Pure functions for labels, causes, filters and pages, with the 69-run example. No screen changes |
 | 2 | `claude/m3-nav-a-screens` | `bd23bf4` | `7f14856` | Shared header, list, detail, panel and comparison screens, all styles, no rail. Its specs and DESIGN.md are updated in 3 |
 | 3 | `claude/m3-nav-a-behavior` | `7f14856` | Last code commit `06ac04d`, then documentation | Return to the row, sections, history, late results, browser scripts, specs and this handoff |
+| 4 | `claude/m3-nav-a-followups` | `25c862d` | Last code commit `c569792`, then documentation | Human decisions in the list, unsent reasons kept, titles in the comparison and a count instead of repeated codes |
 
 | Check | Tests |
 | --- | --- |
@@ -96,7 +98,9 @@ to run the browser checks. Captures of the implementation are in [design](design
 **Checked on 2026-12-21, on macOS**
 
 - `bash scripts/check.sh` in a clean clone of each branch. At `06ac04d`, 460 tests passed and 3 of 3 demo scenarios
-  matched. `bash scripts/check-dashboard.sh` passed.
+  matched. At `c569792`, 466 tests passed and 3 of 3 matched. `bash scripts/check-dashboard.sh` passed.
+- At `c569792`, both browser scripts again in both browsers at the three widths. Also in both browsers: a reason that
+  survives the list and the comparison, and the browser's question before a reload, only when there is unsent text.
 - The navigation script, keyboard only, in Chromium and WebKit at 360, 1024 and 1440 px. The visual script in both at
   its three widths.
 - In Chromium, both themes and three widths: no horizontal scroll, text at 4.5:1 or better, icons, field borders and
@@ -115,7 +119,9 @@ Santiago saw the captures. This does not replace the review by Codex.
 **Differences from the prototype, on purpose**
 
 - Titles use the recorded variant, and causes use the order of the contract. Both are approved decisions.
-- The blocking codes also appear inside the decision panel, because they describe the disabled Approve button.
+- The decision panel counts the blocking reasons and the summary above lists them. Both describe the disabled Approve
+  button.
+- The list shows the latest human decision under the tool's verdict, so the column is called "Verdict".
 - Compare is not repeated beside a selected criterion. DESIGN.md asks only for the section jumps.
 - The selected criterion is neutral instead of green, and text that needs attention takes a tone. Santiago asked for
   both. [DESIGN.md](../DESIGN.md#color) has the rule.
@@ -128,6 +134,8 @@ Santiago saw the captures. This does not replace the review by Codex.
 - `scrollRestoration` is manual. The focused element decides the scroll after Back, not the browser.
 - The script handles steps inside one path and query before Blazor. Blazor's own history index is not updated there. It
   matters only for `NavigationLock` and location-changing handlers, which the dashboard does not use.
+- Leaving while a decision is being saved and coming straight back shows its text until the save ends. Sending it
+  again in that moment would add a second row.
 - A save that arrives while the first load of the new visit is running starts one more check.
 - **Not checked:** Safari itself, Firefox, a screen reader, a real phone and forced colors.
 

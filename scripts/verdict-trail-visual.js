@@ -11,7 +11,7 @@ async (page) => {
     check(await rows.evaluateAll(links => links.every(link =>
       /\d+\/\d+ passed/.test(link.innerText))), "Criteria count at " + width);
     if (width > 740) {
-      const headingX = await page.locator(".row.head").getByText("Tool verdict").evaluate(el => el.offsetLeft);
+      const headingX = await page.locator(".row.head").getByText("Verdict").evaluate(el => el.offsetLeft);
       check(await rows.evaluateAll((links, x) =>
         links.every(link => Math.abs(link.querySelector(".badge").offsetLeft - x) <= 1),
         headingX), "Decision column at " + width);
