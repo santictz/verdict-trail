@@ -388,7 +388,7 @@ public sealed class DecisionPageTests : EvidenceFolder, IAsyncLifetime
 
         page.WaitForElement(".meta", Patience);
         // The title takes focus after the render that shows it.
-        await Until(() => Task.FromResult(context.JSInterop.Invocations.Last(call => call.Arguments.Count > 0).Arguments[0]
+        await Until(() => page.InvokeAsync(() => context.JSInterop.Invocations.Last(call => call.Arguments.Count > 0).Arguments[0]
             is ElementReference target && target.Id == page.Find("h1").GetAttribute("blazor:elementReference")));
         return page;
     }
