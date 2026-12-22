@@ -63,6 +63,10 @@ public sealed class DecisionPageTests : EvidenceFolder, IAsyncLifetime
     private static bool PanelHidden(IRenderedComponent<RunPage> page) =>
         page.Find("section[aria-labelledby=human-decision]").ParentElement!.HasAttribute("hidden");
 
+    /// <summary>What it says about a decision from an earlier visit. The live region is always there, so that it is announced.</summary>
+    private static string Notice(IRenderedComponent<RunPage> page) =>
+        page.Find("#earlier-decision[aria-live=polite]").TextContent.Trim();
+
     private static string? Draft(IRenderedComponent<RunPage> page) => page.Find("textarea").GetAttribute("value");
 
     [Fact]
@@ -440,6 +444,7 @@ public sealed class DecisionPageTests : EvidenceFolder, IAsyncLifetime
         var page = await ReturnWhileSaving(HumanOutcome.Approved, "Try this");
         Assert.True(Saving(page));
         var loads = reader.Loads;
+        var focused = context.JSInterop.Invocations.Count;
         File.WriteAllText(Database, new string('x', 5000));
 
         reader.ReleaseAll();
@@ -447,10 +452,20 @@ public sealed class DecisionPageTests : EvidenceFolder, IAsyncLifetime
         Assert.Equal("Try this", Draft(page));
         Assert.NotNull(page.Find("[data-unsent]"));
         Assert.Equal(loads, reader.Loads);
+        // It says so and why, without passing for a problem of this visit or taking the focus.
+        page.WaitForAssertion(() => Assert.Contains("The earlier decision was not saved.", Notice(page)), Patience);
+        Assert.Contains("artifacts/decisions.db", Notice(page));
+        Assert.DoesNotContain(root, page.Markup);
+        Assert.Empty(page.FindAll("#decision-problem"));
+        Assert.Equal(focused, context.JSInterop.Invocations.Count);
+        page.FindComponent<RunBrowser>().Render(p => p.Add(v => v.SelectedCriterion, "AC-01"));
+        Assert.NotEqual("", Notice(page));
 
         File.Delete(Database);
         page.Find("button.approve").Click();
+        Assert.Equal("", Notice(page));
         page.WaitForElement(".decision", Patience);
+        Assert.Equal("", Notice(page));
         Assert.Equal([(HumanOutcome.Approved, "Try this")], Rows(ready));
     }
 
@@ -480,6 +495,8 @@ public sealed class DecisionPageTests : EvidenceFolder, IAsyncLifetime
         }, Patience);
         Assert.False(Saving(page));
         Assert.Equal([(HumanOutcome.Approved, "Earlier approval")], Rows(ready));
+        Assert.Contains("The earlier decision was not saved.", Notice(page));
+        Assert.Contains(Reasons.Stale, Notice(page));
         // Nothing of the first visit is shown as a result of this one.
         Assert.Empty(page.FindAll("#decision-problem"));
         Assert.Equal("My next reason", Draft(page));
@@ -489,9 +506,66 @@ public sealed class DecisionPageTests : EvidenceFolder, IAsyncLifetime
         File.Delete(code);
         page.Find(".refresh").Click();
         page.WaitForAssertion(() => Assert.False(page.Find("button.approve").HasAttribute("aria-disabled")), Patience);
+        Assert.Equal("", Notice(page));
         page.Find("button.approve").Click();
         page.WaitForAssertion(() => Assert.Equal(2, page.FindAll(".decision").Count), Patience);
         Assert.Equal([(HumanOutcome.Approved, "My next reason"), (HumanOutcome.Approved, "Earlier approval")], Rows(ready));
+    }
+
+    // Decisions 18d: nobody was looking at the run when its save failed.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task ASaveThatFailsOnAnotherScreenIsToldOnceWhenItsRunIsOpened(bool edited)
+    {
+        var page = Open(ready);
+        reader.Hold();
+        Decide(page, "approve", "Sent and left");
+        page.WaitForAssertion(() => Assert.True(Saving(page)), Patience);
+        await context.DisposeComponentsAsync();
+        reader.Pass();
+        var list = List();
+        File.WriteAllText(edited ? Path.Combine(root, "code.txt") : Database, new string('x', 5000));
+        reader.ReleaseAll();
+        await Until(() => Task.FromResult(!Review.IsSaving(ready)));
+        Assert.DoesNotContain("not saved", list.Markup);
+        await context.DisposeComponentsAsync();
+
+        // Another run says nothing. A failed check hides the panel, so Retry does not lose what nobody saw.
+        page = Open(blocked);
+        Assert.Equal("", Notice(page));
+        reader.FailAfter = 0;
+        page.Render(p => p.Add(v => v.Key, ready));
+        page.WaitForAssertion(() => Assert.Contains("Unable to check run", page.Markup), Patience);
+        Assert.True(PanelHidden(page));
+        reader.FailAfter = null;
+        page.Find(".refresh").Click();
+        page.WaitForElement(".meta", Patience);
+        Assert.False(PanelHidden(page));
+        // The damaged database also leaves the history unavailable.
+        Assert.Contains("The earlier decision was not saved.", Notice(page));
+        Assert.Contains(edited ? Reasons.Stale : "artifacts/decisions.db", Notice(page));
+
+        foreach (var key in (string[])[blocked, ready])
+        {
+            page.Render(p => p.Add(v => v.Key, key));
+            page.WaitForElement(".meta", Patience);
+            Assert.Equal("", Notice(page));
+        }
+    }
+
+    // Decisions 18d: this visit already showed the problem as its own.
+    [Fact]
+    public async Task AProblemAlreadyShownIsNotToldAgain()
+    {
+        var page = Open(ready);
+        File.WriteAllText(Path.Combine(root, "code.txt"), "edited");
+        Decide(page, "approve", "My reason");
+        page.WaitForElement("#decision-problem", Patience);
+        Assert.Equal("", Notice(page));
+        page.WaitForElement("#approval-blocked", Patience);
+        await context.DisposeComponentsAsync();
+        Assert.Equal("", Notice(Open(ready)));
     }
 
     // Decisions 18d
