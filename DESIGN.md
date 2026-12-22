@@ -56,6 +56,17 @@ Use roles throughout the interface. The logo has its own fixed colors above.
 | Failed, foreground and fill | `#B63728` / `#FFF1EE` | `#FF9989` / `#432C30` |
 | Unverified / caution, foreground and fill | `#885108` / `#FFF5DC` | `#FFCF74` / `#433927` |
 
+Text that needs attention takes a tone. It also has an icon or words that say why.
+
+- **Failed:** errors, failed values and the causes of a run whose badge has this tone.
+- **Caution:** an unavailable approval, a pending human approval, stale or missing data,
+  uncommitted changes and a run that was not found.
+- **Passed / ready:** confirmations, such as “Decision saved.”
+- **Neutral:** plain facts, counts, “Changed” in a comparison and “Independent review: none
+  recorded”, which every run shows. A tone that is always there stops meaning something.
+
+The selected criterion uses the subtle surface with a neutral bar. Its badge carries the status.
+
 Use navy `#102032` for the header, `#F2F7FC` for its text and `#A8B9CC` for
 context. Header buttons use white text on `#20354B` and `#304963` on hover.
 
