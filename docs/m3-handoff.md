@@ -6,7 +6,8 @@
 
 As of 2026-12-21, main at `7d031f1`. The six steps of M3 are merged and PR #36 specifies navigation A.
 [Navigation A](#run-navigation-a) is implemented in four stacked branches. Codex reviewed them on 2026-12-21 and its
-five findings are [fixed](#review-by-codex). The fixes wait for a second review.
+five findings are [fixed](#review-by-codex). The second review confirmed them and found one more, also fixed. Its fix
+waits for a check.
 M3 stays open.
 
 | Step | Pull requests |
@@ -26,7 +27,7 @@ in Chromium and WebKit. The last recorded `bash scripts/check.sh`, in PR #34, pa
 
 | Owner | Work |
 | --- | --- |
-| Codex | Second independent review, of the [five fixes](#review-by-codex) |
+| Codex | Check of the fix for the [second review](#review-by-codex) |
 | Santiago | Final visual acceptance and merge, in order. Then decide whether M3 is complete. The [roadmap](../ROADMAP.md) still says "In progress" |
 | Claude Code | Fixes that the review asks for. After M3 closes, the [M4 verification plan](m4-verification.md) |
 
@@ -72,7 +73,7 @@ Merge in this order. Each branch starts at the end of the one before, and each o
 | 1 | `claude/m3-nav-a-contracts` | `7d031f1` (main) | `bd23bf4` | Pure functions for labels, causes, filters and pages, with the 69-run example. No screen changes |
 | 2 | `claude/m3-nav-a-screens` | `bd23bf4` | `7f14856` | Shared header, list, detail, panel and comparison screens, all styles, no rail. Its specs and DESIGN.md are updated in 3 |
 | 3 | `claude/m3-nav-a-behavior` | `7f14856` | Last code commit `06ac04d`, then documentation | Return to the row, sections, history, late results, browser scripts, specs and this handoff |
-| 4 | `claude/m3-nav-a-followups` | `25c862d` | `66d4ea1` when reviewed. Last code commit `54c0311`, then documentation | Human decisions in the list, unsent reasons kept, titles in the comparison and a count instead of repeated codes. Then the fixes for the review of all four |
+| 4 | `claude/m3-nav-a-followups` | `25c862d` | `66d4ea1` when reviewed. Last code commit `b941fb0`, then documentation | Human decisions in the list, unsent reasons kept, titles in the comparison and a count instead of repeated codes. Then the fixes for the review of all four |
 
 | Check | Tests |
 | --- | --- |
@@ -136,6 +137,16 @@ branches below it keep the commits that were reviewed.
   in Chromium, gave the approval after the rejection and the extra question.
 - `TheUnsentReasonOutlivesTheScreenUntilItIsSaved` failed now and then under load, also at `66d4ea1`. It now waits for the
   attribute. The exact cause was not found.
+
+**Second review**, at `005b22a`. The five fixes were confirmed. One new finding: when the save of an earlier visit found the
+evidence blocked, the open run still showed it as ready, with its earlier approval in force. It now checks the run again,
+as it does for a submission of its own, without the earlier message, a focus change or losing the text.
+
+- `DecisionPageTests.AnEditFoundAfterReturningUpdatesTheRunAndTheEarlierApproval` failed before the fix. A save that the
+  database refuses has its own test and reads nothing again.
+- `bash scripts/check.sh` in a clean clone at `b941fb0`: 481 tests passed, none skipped, and 3 of 3 scenarios matched.
+- The steps of the finding in Chromium and WebKit: the same state before and after Refresh, and no new row.
+- The two browser scripts were not run again, because no style, markup or navigation changed.
 
 **Differences from the prototype, on purpose**
 
