@@ -52,6 +52,26 @@ public class ComparePageTests : BunitContext
         Assert.Contains("Faulty", page.Find(".source-run").TextContent);
     }
 
+    // Run review, Labels: a run has one name on every screen.
+    [Fact]
+    public void ARunHasTheTitleItHasInTheListAndKeepsItsIdBelow()
+    {
+        var labels = RunLabels.For([.. Examples.Snapshot.Runs.Select(run => run.Summary)]);
+        var run = Examples.Details[4].Summary;
+        var side = Compare(Faulty, Corrected).Find("[data-side=before]");
+        Assert.Equal(labels[Faulty].Title, side.QuerySelector("h2")!.TextContent);
+
+        var choices = Render<CompareChoicePage>(p => p.Add(v => v.Key, Faulty));
+        Assert.Equal(labels[Faulty].Title, choices.Find(".source-run strong").TextContent);
+        Assert.All(choices.FindAll("a.choice"), link => Assert.Contains(link.QuerySelector("strong")!.TextContent,
+            labels.Values.Select(label => label.Title)));
+        foreach (var text in (string[])[run.CreatedAtUtc.UtcDateTime.ToString("yyyy-MM-dd"), run.Source.ToString(), run.RunId, run.LinksPath])
+        {
+            Assert.Contains(text, side.TextContent);
+            Assert.Contains(text, choices.Find(".source-run").TextContent);
+        }
+    }
+
     // Comparison 5
     [Fact]
     public void UnknownKeysSayWhatIsMissing()

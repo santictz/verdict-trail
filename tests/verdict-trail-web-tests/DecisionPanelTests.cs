@@ -28,6 +28,7 @@ public class DecisionPanelTests : BunitContext
         Assert.Equal(view.Find("textarea").Id, view.Find("label").GetAttribute("for"));
     }
 
+    // The summary above the panel lists the codes, so the panel only counts them.
     [Theory]
     [InlineData(false, "criterion-unverified:AC-01")]
     [InlineData(true, "evidence-not-bound-to-code")]
@@ -37,7 +38,9 @@ public class DecisionPanelTests : BunitContext
         var approve = view.Find("button.approve");
         Assert.Equal("true", approve.GetAttribute("aria-disabled"));
         Assert.False(approve.HasAttribute("disabled"));
-        Assert.Contains(reason, view.Find($"#{approve.GetAttribute("aria-describedby")}").TextContent);
+        Assert.Equal("approval-blocked blocking-reasons", approve.GetAttribute("aria-describedby"));
+        Assert.Contains("1 reason, listed above", view.Find("#approval-blocked").TextContent);
+        Assert.DoesNotContain(reason, view.Markup);
         approve.Click();
         Assert.Empty(_requests);
         view.Find("button.reject").Click();

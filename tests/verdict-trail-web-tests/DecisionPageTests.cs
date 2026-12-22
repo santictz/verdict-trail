@@ -68,7 +68,7 @@ public sealed class DecisionPageTests : EvidenceFolder, IAsyncLifetime
     {
         var page = Open(ready);
         Assert.False(PanelHidden(page));
-        // Only the panel says it.
+        // Only the panel says it on this screen.
         Assert.Equal(2, page.Markup.Split("Human approval pending").Length);
         Assert.Contains("Human approval pending", page.Find("section[aria-labelledby=human-decision]").TextContent);
         Assert.Contains("Independent review: none recorded", page.Markup);
@@ -109,7 +109,7 @@ public sealed class DecisionPageTests : EvidenceFolder, IAsyncLifetime
         page.WaitForAssertion(() =>
         {
             Assert.Contains("Nothing was saved", page.Find("#decision-problem").TextContent);
-            Assert.Contains(Reasons.Stale, page.Find("#approval-blocked").TextContent);
+            Assert.Contains("1 reason, listed above", page.Find("#approval-blocked").TextContent);
             Assert.Contains(Reasons.Stale, page.Find(".causes").TextContent);
         }, Patience);
         Assert.Equal("My reason", Draft(page));
@@ -190,7 +190,7 @@ public sealed class DecisionPageTests : EvidenceFolder, IAsyncLifetime
 
         page.Render(p => p.Add(v => v.Key, blocked));
         reader.ReleaseAll();
-        page.WaitForAssertion(() => Assert.Contains("criterion-unverified:AC-01", page.Find("#approval-blocked").TextContent), Patience);
+        page.WaitForAssertion(() => Assert.Contains("criterion-unverified:AC-01", page.Find("#blocking-reasons").TextContent), Patience);
         page.WaitForState(() => File.Exists(Database), Patience);
         Assert.Equal("", Draft(page));
         Assert.DoesNotContain("Decision saved.", page.Markup);
@@ -235,7 +235,7 @@ public sealed class DecisionPageTests : EvidenceFolder, IAsyncLifetime
 
     // Decisions 18c
     [Fact]
-    public void EachVisitStartsWithAnEmptyPanel()
+    public void TheUnsentReasonWaitsForItsOwnRun()
     {
         var page = Open(ready);
         page.Find("textarea").Input("Half a rea");
@@ -243,8 +243,104 @@ public sealed class DecisionPageTests : EvidenceFolder, IAsyncLifetime
         {
             page.Render(p => p.Add(v => v.Key, key));
             page.WaitForElement(".meta", Patience);
-            Assert.Equal("", Draft(page) ?? "");
+            Assert.Equal(key == ready ? "Half a rea" : "", Draft(page) ?? "");
         }
+    }
+
+    // Decisions 18c, and closing the tab: the script asks while the attribute is there.
+    [Fact]
+    public async Task TheUnsentReasonOutlivesTheScreenUntilItIsSaved()
+    {
+        var page = Open(ready);
+        Assert.Empty(page.FindAll("[data-unsent]"));
+        page.Find("textarea").Input("Half a rea");
+        Assert.NotNull(page.Find("[data-unsent]"));
+        await context.DisposeComponentsAsync();
+
+        var list = context.Render<RunsPage>();
+        list.WaitForElement("a.run", Patience);
+        Assert.NotNull(list.Find("[data-unsent]"));
+
+        page = Open(ready);
+        Assert.Equal("Half a rea", Draft(page));
+        page.Find("button.reject").Click();
+        page.WaitForElement(".decision", Patience);
+        Assert.Empty(page.FindAll("[data-unsent]"));
+        await context.DisposeComponentsAsync();
+        Assert.Equal("", Draft(Open(ready)) ?? "");
+    }
+
+    // Decisions 18c: the person left before the result.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task AResultThatArrivesAfterLeavingDropsTheReasonOnlyIfItWasSaved(bool saved)
+    {
+        var page = Open(ready);
+        reader.Hold();
+        if (!saved) File.WriteAllText(Path.Combine(root, "code.txt"), "edited");
+        Decide(page, "approve", "Sent and left");
+        page.WaitForAssertion(() => Assert.Contains("Checking the evidence and saving", page.Markup), Patience);
+        await context.DisposeComponentsAsync();
+
+        reader.ReleaseAll();
+        if (saved) SpinWait.SpinUntil(() => File.Exists(Database), Patience);
+        page = Open(ready);
+        page.WaitForAssertion(() => Assert.Equal(saved ? "" : "Sent and left", Draft(page) ?? ""), Patience);
+        Assert.Equal(saved, File.Exists(Database));
+    }
+
+    private IRenderedComponent<RunsPage> List()
+    {
+        var list = context.Render<RunsPage>();
+        list.WaitForElement("a.run", Patience);
+        return list;
+    }
+
+    private static string Row(IRenderedComponent<RunsPage> list, string key) =>
+        list.Find($"a.run[href='/runs/{key}']").TextContent;
+
+    // Run review 20g and 21f, Decisions 19
+    [Fact]
+    public async Task TheListShowsTheLatestHumanDecisionOfEachRun()
+    {
+        var list = List();
+        Assert.Contains("Human approval pending", Row(list, ready));
+        Assert.DoesNotContain("Human", Row(list, blocked));
+        Assert.False(File.Exists(Database));
+
+        var review = context.Services.GetRequiredService<HumanReview>();
+        await review.SubmitAsync(ready, new(HumanOutcome.Rejected, "First thought."));
+        await review.SubmitAsync(ready, new(HumanOutcome.Approved, "Checked the boundary."));
+        await review.SubmitAsync(blocked, new(HumanOutcome.Rejected, "Not enough."));
+        // The open list hears about each saved row.
+        list.WaitForAssertion(() =>
+        {
+            Assert.Contains("Human · Approved", Row(list, ready));
+            Assert.Contains("Human · Rejected", Row(list, blocked));
+        }, Patience);
+        Assert.Contains("Blocked", Row(list, blocked));
+
+        File.WriteAllText(Path.Combine(root, "code.txt"), "edited");
+        list.Find(".refresh").Click();
+        list.WaitForAssertion(() => Assert.Contains("Human · Approval no longer applies", Row(list, ready)), Patience);
+        Assert.Contains("Human · Rejected", Row(list, blocked));
+    }
+
+    // Run review 20g and 21g
+    [Fact]
+    public void ADamagedHistoryLeavesTheListVisibleAndSaysNothingAboutApproval()
+    {
+        var list = List();
+        File.WriteAllText(Database, new string('x', 5000));
+        list.Find("input").Input("production");
+        Assert.DoesNotContain("decisions.db", list.Markup);
+
+        list.Find(".refresh").Click();
+        list.WaitForAssertion(() => Assert.Contains("artifacts/decisions.db", list.Find(".banner").TextContent), Patience);
+        Assert.Equal(2, list.FindAll("a.run").Count);
+        Assert.DoesNotContain("Human", Row(list, ready));
+        Assert.DoesNotContain(root, list.Markup);
     }
 
     // Decisions 18d
