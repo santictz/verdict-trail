@@ -69,7 +69,7 @@ Merge in this order. Each branch starts at the end of the one before, and each o
 | --- | --- | --- | --- | --- |
 | 1 | `claude/m3-nav-a-contracts` | `7d031f1` (main) | `bd23bf4` | Pure functions for labels, causes, filters and pages, with the 69-run example. No screen changes |
 | 2 | `claude/m3-nav-a-screens` | `bd23bf4` | `7f14856` | Shared header, list, detail, panel and comparison screens, all styles, no rail. Its specs and DESIGN.md are updated in 3 |
-| 3 | `claude/m3-nav-a-behavior` | `7f14856` | Last code commit `8a006f3`, then documentation | Return to the row, sections, history, late results, browser scripts, specs and this handoff |
+| 3 | `claude/m3-nav-a-behavior` | `7f14856` | Last code commit `06ac04d`, then documentation | Return to the row, sections, history, late results, browser scripts, specs and this handoff |
 
 | Check | Tests |
 | --- | --- |
@@ -95,7 +95,7 @@ to run the browser checks. Captures of the implementation are in [design](design
 
 **Checked on 2026-12-21, on macOS**
 
-- `bash scripts/check.sh` in a clean clone of each branch. At `8a006f3`, 454 tests passed and 3 of 3 demo scenarios
+- `bash scripts/check.sh` in a clean clone of each branch. At `06ac04d`, 460 tests passed and 3 of 3 demo scenarios
   matched. `bash scripts/check-dashboard.sh` passed.
 - The navigation script, keyboard only, in Chromium and WebKit at 360, 1024 and 1440 px. The visual script in both at
   its three widths.
@@ -109,14 +109,16 @@ to run the browser checks. Captures of the implementation are in [design](design
 **First review.** The `agy` command-line reviewer read the source and the tests on 2026-12-21, without running the
 app. It reported 20 points. 19 led to a change in code, tests or DESIGN.md: focus when loads overlap or fail, a screen
 that was left still changing the filters, Back to an unknown criterion, the border of the verdict filters, long values
-and IDs, headings, and tests that were missing. One was declined: the selected criterion keeps the fill of the approved
-prototype. This does not replace the review by Codex.
+and IDs, headings, and tests that were missing. The last one, the green fill of the selected criterion, changed after
+Santiago saw the captures. This does not replace the review by Codex.
 
 **Differences from the prototype, on purpose**
 
 - Titles use the recorded variant, and causes use the order of the contract. Both are approved decisions.
 - The blocking codes also appear inside the decision panel, because they describe the disabled Approve button.
 - Compare is not repeated beside a selected criterion. DESIGN.md asks only for the section jumps.
+- The selected criterion is neutral instead of green, and text that needs attention takes a tone. Santiago asked for
+  both. [DESIGN.md](../DESIGN.md#color) has the rule.
 - The observed value has the tone of its result, and icons are SVG.
 - With a criterion open on a phone, the order is evidence, decision, criteria and files, as the contract says.
 - A heading that takes focus shows a short bar in the gutter instead of a frame.
