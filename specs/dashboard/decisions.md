@@ -101,10 +101,12 @@ public abstract record SubmitState
 
 | Component | Parameters | Event |
 | --- | --- | --- |
-| `DecisionPanel` | `ViewState<DecisionHistory> State`, `SubmitState Submit`, `bool Hidden`, `string Draft` | `EventCallback<DecisionRequest> OnDecide`, `EventCallback<string> OnDraft` |
+| `DecisionPanel` | `ViewState<DecisionHistory> State`, `SubmitState Submit`, `SubmitState? Earlier`, `bool Hidden`, `string Draft` | `EventCallback<DecisionRequest> OnDecide`, `EventCallback<string> OnDraft` |
 
 `RunDetailView` gains a `RenderFragment? Decisions` slot, so it stays free of services. The event carries no
 key: the page uses the one it loaded. There is no HTTP endpoint for decisions.
+
+`Earlier` is a `Failed` or `NoLongerReady` from a visit that the person had left. Otherwise it is null.
 
 ## On the run page
 
@@ -121,7 +123,7 @@ The panel and the [list](run-review.md#acceptance-checks) say that approval is p
 | First load, unknown key or a run that cannot be checked | Hides the panel |
 | `Saved` or `NoLongerReady` | Checks the run and reads the history again, with the run still on screen |
 | That check fails after `Saved` | Says why the run cannot be checked. The panel keeps "Decision saved." and says that the history was not loaded |
-| Refresh or Retry | Drops the last result and keeps the text typed, also when the check fails |
+| Refresh or Retry | Drops the last result and the notice about an earlier decision, and keeps the text typed, also when the check fails. A notice that was still hidden stays |
 | Another run is opened | Starts a panel with the text of that run, if any. A result that arrives later for the first run is not shown on the other |
 
 The history is read once per check, not on every render.
@@ -135,8 +137,14 @@ Between visits and inside a run:
 | Closing or reloading the tab with unsent text | The browser asks first, because that text would be lost |
 | A decision is saved | Drops the text of that run from the visit, unless a newer one was typed. If nothing is saved, the text stays |
 | A decision is still being saved and its run is opened again | Shows the same Saving state. Both buttons stay disabled until that save ends, and the reason can be edited |
-| That save ends | Does not show its result as the one of the new visit or move focus. The buttons are available again. After `Saved` or `NoLongerReady`, checks the run and reads the history again, so nothing on screen vouches for evidence that the server found blocked |
-| It ends on the list or a comparison | The text it dropped no longer makes the browser ask |
+| That save ends | Does not show its result as the one of the new visit or move focus. If nothing was saved, a notice says so. The buttons are available again. After `Saved` or `NoLongerReady`, checks the run and reads the history again, so nothing on screen vouches for evidence that the server found blocked |
+| It ends on the list, a comparison or another run | The text it dropped no longer makes the browser ask. If nothing was saved, the notice waits until its run is opened again. The other screens do not show it |
+
+**A decision that was not saved is never silent.** The notice reads "The earlier decision was not saved." and gives the
+cause: the message of `Failed`, or the reasons of `NoLongerReady`. It is neutral, sits under the panel's heading and is
+announced through a live region without taking focus. It is separate from a problem with the decision of this visit, and it
+also shows when the history is unavailable. It appears in one visit to the run. Submitting again, Refresh or leaving the run
+removes it. Choosing a criterion or jumping does not.
 
 **One submission at a time for each evidence file.** `HumanReview` keeps the ones that have not ended, for the browser
 visit and not for the screen. Without that, an approval sent first could be written after a later rejection and replace it.
@@ -164,6 +172,7 @@ uses it to show each new row.
 | History unavailable | A damaged, locked or newer database | The run as usual, the problem in the panel and no buttons |
 | Saved but history unavailable | A failed refresh after a successful write | “Decision saved.” alongside the history problem, with no buttons |
 | Save failed | A database that cannot be written | That nothing was saved, and the text kept |
+| Earlier decision not saved | Leaving while it is saved, then a failed write or an edit | The notice and its cause, with the text kept and no focus change |
 
 The reason stays editable while saving. A save clears the field once, and only if it still holds the text that was
 submitted. Anything typed since then is kept, also when the same saved decision is rendered again.
@@ -229,7 +238,7 @@ Tests cite the letter, such as `Decisions 18b`.
     - d. A result for the first key changes nothing on the second. After returning to the first key while it is being
       saved, nothing else can be submitted for it, the second key can be decided, and new text is kept. When the save
       ends, its row appears in the history without its result or a focus change, and deciding is possible again. The
-      same after a save that fails, with the text kept. If the evidence was blocked, the verdict, the earlier approval and
+      same after a save that fails, with the text kept and the notice that it was not saved, also when it failed on another screen. If the evidence was blocked, the verdict, the earlier approval and
       Approve show it without a Refresh.
     - e. With the history unavailable, the link still reaches the heading, the problem is visible and there is no form.
     - f. When the check fails after saving, "Decision saved." and the history problem are both visible, with a gap
