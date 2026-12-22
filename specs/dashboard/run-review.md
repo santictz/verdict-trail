@@ -180,7 +180,8 @@ Tests cite the letter, such as `Run review 20c`.
     - e. Changing the verdict clears the reason. Choosing a reason while on Ready changes the verdict to All.
     - f. A filter edit returns to page 1, announces the new total and leaves focus in the control.
       Changing page focuses the first row of that page.
-    - g. Filtering, paging and returning focus read no file and no human decision. The list never opens the database.
+    - g. Filtering, paging and returning focus read no file and no human decision. The list reads the latest human
+      decisions once for each check, and again when one is saved.
     - h. Refresh and Retry keep the filters. If there are fewer pages, the last one is shown. A chosen reason
       that no run has any more stays chosen and gives no matches.
 21. **Labels and rows**
@@ -190,7 +191,9 @@ Tests cite the letter, such as `Run review 20c`.
     - d. Two files equal in all of those show a key prefix that differs. The link still uses the full key.
     - e. A row is one link and one Tab stop. It shows **Open run**, the criteria count, the tool's verdict and,
       when blocked, the primary cause and "+N more".
-    - f. A ready row says nothing about human approval.
+    - f. A row shows the latest human decision apart from the tool's verdict: approved, rejected, or an approval that
+      no longer applies. A ready row without one says that approval is pending. A blocked row without one says nothing.
+    - g. If the history cannot be read, the runs stay, one message says why and no row says anything about approval.
 22. **Causes and verdicts**
     - a. The primary cause follows [Causes](#causes) for each pair of neighboring ranks. Ties keep the supplied order.
     - b. An unknown code is shown verbatim, alone or as one of several.
@@ -243,13 +246,13 @@ public enum RunAnchor { HumanDecision, Criteria }
 | Component | Parameters | Events |
 | --- | --- | --- |
 | `RunWorkspace` | `RenderFragment? ChildContent`, `bool Failed` | `EventCallback OnRefresh` |
-| `RunListView` | `ViewState<RunListPage> State`, `RunQuery Query`, `ListFocus? Focus` | `EventCallback<RunQuery> OnQuery`, `EventCallback<string> OnOpen` with the evidence key |
-| `RunDetailView` | `ViewState<RunDetail?> State`, `RunLabel? Label`, `IReadOnlyList<RunCause> Causes`, `string? SelectedCriterion`, `RunAnchor? Anchor`, `RenderFragment? Decisions` | None. Links do the navigation |
-| `DecisionPanel` | Unchanged: `ViewState<DecisionHistory> State`, `SubmitState Submit` | Unchanged: `EventCallback<DecisionRequest> OnDecide` |
+| `RunListView` | `ViewState<RunListPage> State`, `RunQuery Query`, `ListFocus? Focus`, `ViewState<IReadOnlyDictionary<string, HumanDecision>> Decisions` by evidence key | `EventCallback<RunQuery> OnQuery`, `EventCallback<string> OnOpen` with the evidence key |
+| `RunDetailView` | `ViewState<RunDetail?> State`, `RunLabel? Label`, `IReadOnlyList<RunCause> Causes`, `string? SelectedCriterion`, `RunAnchor? Anchor`, `bool KeepFocus`, `RenderFragment? Decisions` | None. Links do the navigation |
+| `DecisionPanel` | `ViewState<DecisionHistory> State`, `SubmitState Submit`, `bool Hidden`, `string Draft` | `EventCallback<DecisionRequest> OnDecide`, `EventCallback<string> OnDraft` |
 
 | Owner | Keeps | Does |
 | --- | --- | --- |
-| `ReviewSession`, one per visit | Theme, `RunQuery`, key of the last row opened | Nothing else. A browser reload starts over |
+| `ReviewSession`, one per visit | Theme, `RunQuery`, key of the last row opened, unsent reasons by evidence key | Nothing else. A browser reload starts over |
 | `RunScreen` | The snapshot and the request number | Loads, retries and drops late responses, as today. Tells the header whether the load failed |
 | `RunBrowser` | History, submission and focus requests | Builds the page, label and causes with pure functions, corrects the query, reads the anchor and handles focus on fragments |
 | Pages | Nothing | Pass the key and criterion. The two comparison pages also connect the header's Refresh |
@@ -268,7 +271,7 @@ public enum RunAnchor { HumanDecision, Criteria }
   `RunStatus.Compact`, `RunDetailView.Describe` and `RunList`. The script in `App.razor` that restores focus after
   `#criteria` is replaced by one that covers both anchors.
 - **Reads.** One repository snapshot for each load, Refresh or Retry, and one for each submission, as today.
-  One history read for each check of an open run. Nothing else on these screens reads files.
+  One history read for each check of an open run or of the list. Nothing else on these screens reads files.
 
 Example values, all synthetic:
 
@@ -305,7 +308,7 @@ Example values, all synthetic:
    the key, or as many as it takes to tell them apart.
 
 Labels come from the whole snapshot, so a filter or page never changes them. A new or deleted file can. They are
-only text: links, the return key and decisions always use the full key. The comparison keeps run IDs **(Nav 6)**.
+only text: links, the return key and decisions always use the full key. The comparison uses the same titles.
 
 ### Causes
 
@@ -382,7 +385,7 @@ Known criteria only. An unknown one counts as no selection: the URL stays as typ
 | No tests, five unverified | "No tests were discovered +N more" | 22a |
 | Only an unknown code | That code verbatim | 22b |
 | Imported | "Imported report", no commit, its blocking cause, approval blocked | 21a, 22c |
-| Stale approval | Blocked in the list. The earlier approval only in the panel | 20c, 21f, Decisions 6 |
+| Stale approval | Blocked in the list, and that the approval no longer applies | 20c, 21f, Decisions 6 |
 | Two files equal except for their key | Different key prefixes and separate histories | 21d, Decisions 8 |
 | Unknown criterion with a fragment | No selection, and focus on that section | 23a |
 
@@ -445,6 +448,10 @@ reach a criterion link without returning to the list.
 - Hovering a selected criterion preserves its status color. The current
   decision badge and the explanatory panel use the same tone, including
   when a failed run also has stale evidence. Keep every supplied reason.
+- The selected criterion is marked before any hover, and its status stays legible
+  during it. Check the two separately, in both themes.
+- With forced colors, the active verdict filter and the selected criterion stay
+  marked after focus moves away. System colors replace the fill and the bar.
 - Tampered or corrupt evidence takes the failure tone even when stale or
   imported. Stale evidence alone remains a warning.
 - After View criteria and Tab, Back returns focus to the visible jump link.

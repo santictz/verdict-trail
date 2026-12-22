@@ -3,7 +3,8 @@
 **Status.** Accepted, 2026-12-20. Second dashboard slice, still read only.
 Covers [walkthrough steps 3 and 4](../../ROADMAP.md#m3-blazor-review). Extends the
 [run review contract](run-review.md): its rules on snapshots, paths, isolation and focus apply here.
-The shared [navigation contract](run-review.md#navigation-contract) only moves Refresh and the Compare link.
+The shared [navigation contract](run-review.md#navigation-contract) moves Refresh and the Compare link, and gives runs
+their titles.
 
 ## Routes
 
@@ -71,10 +72,12 @@ come first, then newest first.
 
 | Component | Parameters | Event |
 | --- | --- | --- |
-| `CompareChoiceView` | `ViewState<ComparisonChoices?> State` | None |
-| `CompareView` | `ViewState<RunComparison> State` | None |
+| `CompareChoiceView` | `ViewState<ComparisonChoices?> State`, `IReadOnlyDictionary<string, RunLabel> Labels` | None |
+| `CompareView` | `ViewState<RunComparison> State`, `IReadOnlyDictionary<string, RunLabel> Labels` | None |
 
-Both are presentational. The pages connect Refresh, in the shared header. `RunDetailView` gains one plain link, **Compare**, to `/runs/{key}/compare`.
+Both are presentational. A run has the [title](run-review.md#labels) it has in the list, worked out from the same
+snapshot, with its date, origin, run ID and mapping path below. The title already carries the variant. The pages
+connect Refresh, in the shared header. `RunDetailView` gains one plain link, **Compare**, to `/runs/{key}/compare`.
 It is the third stop after the run title, after Human decision and View criteria.
 
 ## States to cover

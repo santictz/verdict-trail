@@ -20,7 +20,7 @@ public class RunBrowserTests : BunitContext
         JSInterop.Mode = JSRuntimeMode.Loose;
         Services.AddScoped<ReviewSession>();
         Services.AddSingleton<RunReader>(reader);
-        // Any use of this store fails: the folder does not exist and the clock is null.
+        // There are no decisions here: the folder does not exist. Adding one fails, because the clock is null.
         Services.AddSingleton(new HumanReview(reader, new DecisionStore(new Repository("/repository"), null!)));
     }
 

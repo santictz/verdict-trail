@@ -174,7 +174,7 @@ public class RunListViewTests : BunitContext
 
     // Run review 21f
     [Fact]
-    public void AReadyRowSaysNothingAboutApproval()
+    public void ARowSaysNothingAboutApprovalUntilTheDecisionsAreKnown()
     {
         var row = Show(RunListExamples.Runs).FindAll("a.run")[2].TextContent;
         Assert.Contains("Ready for review", row);

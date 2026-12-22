@@ -5,7 +5,9 @@
 ## Current state
 
 As of 2026-12-21, main at `7d031f1`. The six steps of M3 are merged and PR #36 specifies navigation A.
-[Navigation A](#run-navigation-a) is implemented in three stacked branches that wait for independent review.
+[Navigation A](#run-navigation-a) is implemented in four stacked branches. Codex reviewed them on 2026-12-21 and its
+five findings are [fixed](#review-by-codex). The second review confirmed them and found one more, also fixed. Its fix
+waits for a check.
 M3 stays open.
 
 | Step | Pull requests |
@@ -25,7 +27,7 @@ in Chromium and WebKit. The last recorded `bash scripts/check.sh`, in PR #34, pa
 
 | Owner | Work |
 | --- | --- |
-| Codex | Independent review of navigation A, visual and functional, from the [review handoff](#review-handoff) |
+| Codex | Check of the fix for the [second review](#review-by-codex) |
 | Santiago | Final visual acceptance and merge, in order. Then decide whether M3 is complete. The [roadmap](../ROADMAP.md) still says "In progress" |
 | Claude Code | Fixes that the review asks for. After M3 closes, the [M4 verification plan](m4-verification.md) |
 
@@ -47,10 +49,11 @@ requests independently. The usual ownership applies again after navigation A.
 | 1 | `claude/m3-nav-a-contracts` | Types, synthetic examples, labels, causes, filters and pages. No screen changes |
 | 2 | `claude/m3-nav-a-screens` | Shared header, run list, run detail and comparison screens |
 | 3 | `claude/m3-nav-a-behavior` | Focus, history, late results, regression checks and the review handoff |
+| 4 | `claude/m3-nav-a-followups` | Four improvements that Santiago asked for after seeing the captures |
 
 ### Decisions approved by Santiago for navigation A
 
-All six approved as recommended on 2026-12-21. The specs mark each affected rule with its number.
+All six approved as recommended on 2026-12-21. Later that day, after using it, Santiago changed Nav 5 and Nav 6. The specs mark each affected rule with its number.
 
 | | Question | Approved | Not chosen |
 | --- | --- | --- | --- |
@@ -58,8 +61,8 @@ All six approved as recommended on 2026-12-21. The specs mark each affected rule
 | Nav 2 | Which cause goes first? | The study's order, with timeout and no tests before unverified criteria, because they cause them | The study's order as it is |
 | Nav 3 | Where is Refresh? | In the shared header on all four screens, as in prototype A. It also moves in the comparison | In each screen, as today. The header then differs from A |
 | Nav 4 | List defaults | 12 per page. Filters last for the visit and are not in the URL. Verdict counts ignore the other filters | Filters in the URL survive a reload, but a search can contain a path |
-| Nav 5 | What happens to an unsent reason when leaving the run, also to compare? | It is lost without a warning, as today | Keep it for the visit, by evidence key |
-| Nav 6 | Do the comparison screens use the new titles? | Not in this change. They keep run IDs, so a run has another name there | Use the same titles, with a change to the comparison contract |
+| Nav 5 | What happens to an unsent reason when leaving the run, also to compare? | Changed: it is kept for the visit, by evidence key. The browser asks before the tab closes | First approved: it is lost without a warning |
+| Nav 6 | Do the comparison screens use the new titles? | Changed: yes, with the run ID below | First approved: they keep run IDs |
 
 ### Review handoff
 
@@ -70,6 +73,7 @@ Merge in this order. Each branch starts at the end of the one before, and each o
 | 1 | `claude/m3-nav-a-contracts` | `7d031f1` (main) | `bd23bf4` | Pure functions for labels, causes, filters and pages, with the 69-run example. No screen changes |
 | 2 | `claude/m3-nav-a-screens` | `bd23bf4` | `7f14856` | Shared header, list, detail, panel and comparison screens, all styles, no rail. Its specs and DESIGN.md are updated in 3 |
 | 3 | `claude/m3-nav-a-behavior` | `7f14856` | Last code commit `06ac04d`, then documentation | Return to the row, sections, history, late results, browser scripts, specs and this handoff |
+| 4 | `claude/m3-nav-a-followups` | `25c862d` | `66d4ea1` when reviewed. Last code commit `b941fb0`, then documentation | Human decisions in the list, unsent reasons kept, titles in the comparison and a count instead of repeated codes. Then the fixes for the review of all four |
 
 | Check | Tests |
 | --- | --- |
@@ -96,7 +100,9 @@ to run the browser checks. Captures of the implementation are in [design](design
 **Checked on 2026-12-21, on macOS**
 
 - `bash scripts/check.sh` in a clean clone of each branch. At `06ac04d`, 460 tests passed and 3 of 3 demo scenarios
-  matched. `bash scripts/check-dashboard.sh` passed.
+  matched. At `c569792`, 466 tests passed and 3 of 3 matched. `bash scripts/check-dashboard.sh` passed.
+- At `c569792`, both browser scripts again in both browsers at the three widths. Also in both browsers: a reason that
+  survives the list and the comparison, and the browser's question before a reload, only when there is unsent text.
 - The navigation script, keyboard only, in Chromium and WebKit at 360, 1024 and 1440 px. The visual script in both at
   its three widths.
 - In Chromium, both themes and three widths: no horizontal scroll, text at 4.5:1 or better, icons, field borders and
@@ -112,10 +118,42 @@ that was left still changing the filters, Back to an unknown criterion, the bord
 and IDs, headings, and tests that were missing. The last one, the green fill of the selected criterion, changed after
 Santiago saw the captures. This does not replace the review by Codex.
 
+### Review by Codex
+
+Reviewed at `66d4ea1`, with comments in PRs #37 to #40. All the fixes are at the end of the last branch, so that the
+branches below it keep the commits that were reviewed.
+
+| Finding | Fix | Check |
+| --- | --- | --- |
+| Blocking. Two submissions for one evidence file could run at once, and an approval could replace a later rejection | `HumanReview` accepts one at a time for each key, for the visit. Opening the run again shows it as still saving | `DecisionPageTests.ASecondDecisionWaitsUntilTheFirstIsSaved`, `ASaveThatFailsAfterReturningLeavesTheTextAndTheButtons`, `AnotherRunCanBeDecidedWhileTheFirstIsSaved` |
+| The browser still asked about a reason after a late save | `RunWorkspace` draws again on any screen when a saved reason is dropped | `DecisionPageTests.ALateSaveStopsTheQuestionOnTheScreenThatIsOpen` |
+| Forced colors hid the active filter and the selected criterion | System colors swapped in the filter, and a border for the criterion | `scripts/verdict-trail-visual.js` |
+| The visual check passed without the mark at rest | It checks the mark at rest and the status on hover separately, in both themes | The script fails with either one removed |
+
+- `bash scripts/check.sh` in a clean clone at `54c0311`: 480 tests passed, none skipped, and 3 of 3 scenarios matched.
+- Both browser scripts passed in Chromium and WebKit, and `bash scripts/check-dashboard.sh` passed.
+- In both browsers, with only the first `git status` of the save delayed: approve then reject and the reverse left one
+  row until the first save ended. The browser's own question appeared only with unsent text. The same walk at `66d4ea1`,
+  in Chromium, gave the approval after the rejection and the extra question.
+- `TheUnsentReasonOutlivesTheScreenUntilItIsSaved` failed now and then under load, also at `66d4ea1`. It now waits for the
+  attribute. The exact cause was not found.
+
+**Second review**, at `005b22a`. The five fixes were confirmed. One new finding: when the save of an earlier visit found the
+evidence blocked, the open run still showed it as ready, with its earlier approval in force. It now checks the run again,
+as it does for a submission of its own, without the earlier message, a focus change or losing the text.
+
+- `DecisionPageTests.AnEditFoundAfterReturningUpdatesTheRunAndTheEarlierApproval` failed before the fix. A save that the
+  database refuses has its own test and reads nothing again.
+- `bash scripts/check.sh` in a clean clone at `b941fb0`: 481 tests passed, none skipped, and 3 of 3 scenarios matched.
+- The steps of the finding in Chromium and WebKit: the same state before and after Refresh, and no new row.
+- The two browser scripts were not run again, because no style, markup or navigation changed.
+
 **Differences from the prototype, on purpose**
 
 - Titles use the recorded variant, and causes use the order of the contract. Both are approved decisions.
-- The blocking codes also appear inside the decision panel, because they describe the disabled Approve button.
+- The decision panel counts the blocking reasons and the summary above lists them. Both describe the disabled Approve
+  button.
+- The list shows the latest human decision under the tool's verdict, so the column is called "Verdict".
 - Compare is not repeated beside a selected criterion. DESIGN.md asks only for the section jumps.
 - The selected criterion is neutral instead of green, and text that needs attention takes a tone. Santiago asked for
   both. [DESIGN.md](../DESIGN.md#color) has the rule.
@@ -128,8 +166,11 @@ Santiago saw the captures. This does not replace the review by Codex.
 - `scrollRestoration` is manual. The focused element decides the scroll after Back, not the browser.
 - The script handles steps inside one path and query before Blazor. Blazor's own history index is not updated there. It
   matters only for `NavigationLock` and location-changing handlers, which the dashboard does not use.
+- One submission at a time holds inside one visit. Two tabs are two visits, and the order of the rows decides.
+- If a save fails after the person left and came back, the buttons and the text are available again but no message says
+  why. Decisions 18d asks not to show an earlier result.
 - A save that arrives while the first load of the new visit is running starts one more check.
-- **Not checked:** Safari itself, Firefox, a screen reader, a real phone and forced colors.
+- **Not checked:** Safari itself, Firefox, a screen reader, a real phone and forced colors on Windows. Chromium emulated them.
 
 ## Open
 

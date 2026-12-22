@@ -30,7 +30,7 @@
     </nav>
     @if (run.Current.Status == DecisionStatus.Blocked)
     {
-      <div class="banner causes @RunStatus.DecisionTone(run.Current)">
+      <div id="blocking-reasons" class="banner causes @RunStatus.DecisionTone(run.Current)">
         @foreach (var cause in Causes)
         {
           <div class="space wrap cause"><strong>@cause.Text</strong><code>@cause.Code</code></div>

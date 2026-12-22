@@ -16,6 +16,7 @@ public sealed class DecisionPageTests : EvidenceFolder, IAsyncLifetime
     private static readonly TimeSpan Patience = TimeSpan.FromSeconds(10);
     private readonly BunitContext context = new();
     private readonly HeldReader reader;
+    private readonly DecisionStore store;
     private readonly string ready;
     private readonly string blocked;
 
@@ -32,7 +33,8 @@ public sealed class DecisionPageTests : EvidenceFolder, IAsyncLifetime
         context.JSInterop.SetupVoid("verdictTrail.arrive").SetVoidResult();
         context.JSInterop.SetupVoid("verdictTrail.recover").SetVoidResult();
         context.Services.AddSingleton<RunReader>(reader);
-        context.Services.AddSingleton(new HumanReview(reader, new DecisionStore(repository, TimeProvider.System)));
+        store = new DecisionStore(repository, TimeProvider.System);
+        context.Services.AddSingleton(new HumanReview(reader, store));
     }
 
     public ValueTask InitializeAsync() => ValueTask.CompletedTask;
@@ -68,7 +70,7 @@ public sealed class DecisionPageTests : EvidenceFolder, IAsyncLifetime
     {
         var page = Open(ready);
         Assert.False(PanelHidden(page));
-        // Only the panel says it.
+        // Only the panel says it on this screen.
         Assert.Equal(2, page.Markup.Split("Human approval pending").Length);
         Assert.Contains("Human approval pending", page.Find("section[aria-labelledby=human-decision]").TextContent);
         Assert.Contains("Independent review: none recorded", page.Markup);
@@ -109,7 +111,7 @@ public sealed class DecisionPageTests : EvidenceFolder, IAsyncLifetime
         page.WaitForAssertion(() =>
         {
             Assert.Contains("Nothing was saved", page.Find("#decision-problem").TextContent);
-            Assert.Contains(Reasons.Stale, page.Find("#approval-blocked").TextContent);
+            Assert.Contains("1 reason, listed above", page.Find("#approval-blocked").TextContent);
             Assert.Contains(Reasons.Stale, page.Find(".causes").TextContent);
         }, Patience);
         Assert.Equal("My reason", Draft(page));
@@ -190,7 +192,7 @@ public sealed class DecisionPageTests : EvidenceFolder, IAsyncLifetime
 
         page.Render(p => p.Add(v => v.Key, blocked));
         reader.ReleaseAll();
-        page.WaitForAssertion(() => Assert.Contains("criterion-unverified:AC-01", page.Find("#approval-blocked").TextContent), Patience);
+        page.WaitForAssertion(() => Assert.Contains("criterion-unverified:AC-01", page.Find("#blocking-reasons").TextContent), Patience);
         page.WaitForState(() => File.Exists(Database), Patience);
         Assert.Equal("", Draft(page));
         Assert.DoesNotContain("Decision saved.", page.Markup);
@@ -235,7 +237,7 @@ public sealed class DecisionPageTests : EvidenceFolder, IAsyncLifetime
 
     // Decisions 18c
     [Fact]
-    public void EachVisitStartsWithAnEmptyPanel()
+    public void TheUnsentReasonWaitsForItsOwnRun()
     {
         var page = Open(ready);
         page.Find("textarea").Input("Half a rea");
@@ -243,41 +245,329 @@ public sealed class DecisionPageTests : EvidenceFolder, IAsyncLifetime
         {
             page.Render(p => p.Add(v => v.Key, key));
             page.WaitForElement(".meta", Patience);
-            Assert.Equal("", Draft(page) ?? "");
+            Assert.Equal(key == ready ? "Half a rea" : "", Draft(page) ?? "");
         }
     }
 
-    // Decisions 18d
+    // Decisions 18c, and closing the tab: the script asks while the attribute is there.
+    [Fact]
+    public async Task TheUnsentReasonOutlivesTheScreenUntilItIsSaved()
+    {
+        var page = Open(ready);
+        Assert.Empty(page.FindAll("[data-unsent]"));
+        page.Find("textarea").Input("Half a rea");
+        // The event waits its turn if the page is still finishing its first render.
+        page.WaitForElement("[data-unsent]", Patience);
+        await context.DisposeComponentsAsync();
+
+        var list = context.Render<RunsPage>();
+        list.WaitForElement("a.run", Patience);
+        Assert.NotNull(list.Find("[data-unsent]"));
+
+        page = Open(ready);
+        Assert.Equal("Half a rea", Draft(page));
+        page.Find("button.reject").Click();
+        page.WaitForElement(".decision", Patience);
+        Assert.Empty(page.FindAll("[data-unsent]"));
+        await context.DisposeComponentsAsync();
+        Assert.Equal("", Draft(Open(ready)) ?? "");
+    }
+
+    // Decisions 18c: the person left before the result.
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
-    public async Task ALateResultAddsItsRowWithoutTouchingTheNewVisit(bool samePage)
+    public async Task AResultThatArrivesAfterLeavingDropsTheReasonOnlyIfItWasSaved(bool saved)
     {
         var page = Open(ready);
         reader.Hold();
-        Decide(page, "approve", "From the first visit");
+        if (!saved) File.WriteAllText(Path.Combine(root, "code.txt"), "edited");
+        Decide(page, "approve", "Sent and left");
         page.WaitForAssertion(() => Assert.Contains("Checking the evidence and saving", page.Markup), Patience);
+        await context.DisposeComponentsAsync();
 
-        if (samePage) page.Render(p => p.Add(v => v.Key, blocked));
-        else await context.DisposeComponentsAsync();
-        // The first check is still waiting. The new visit does its own.
+        reader.ReleaseAll();
+        if (saved) SpinWait.SpinUntil(() => File.Exists(Database), Patience);
+        page = Open(ready);
+        page.WaitForAssertion(() => Assert.Equal(saved ? "" : "Sent and left", Draft(page) ?? ""), Patience);
+        Assert.Equal(saved, File.Exists(Database));
+    }
+
+    private IRenderedComponent<RunsPage> List()
+    {
+        var list = context.Render<RunsPage>();
+        list.WaitForElement("a.run", Patience);
+        return list;
+    }
+
+    private static string Row(IRenderedComponent<RunsPage> list, string key) =>
+        list.Find($"a.run[href='/runs/{key}']").TextContent;
+
+    // Run review 20g and 21f, Decisions 19
+    [Fact]
+    public async Task TheListShowsTheLatestHumanDecisionOfEachRun()
+    {
+        var list = List();
+        Assert.Contains("Human approval pending", Row(list, ready));
+        Assert.DoesNotContain("Human", Row(list, blocked));
+        Assert.False(File.Exists(Database));
+
+        var review = context.Services.GetRequiredService<HumanReview>();
+        await review.SubmitAsync(ready, new(HumanOutcome.Rejected, "First thought."));
+        await review.SubmitAsync(ready, new(HumanOutcome.Approved, "Checked the boundary."));
+        await review.SubmitAsync(blocked, new(HumanOutcome.Rejected, "Not enough."));
+        // The open list hears about each saved row.
+        list.WaitForAssertion(() =>
+        {
+            Assert.Contains("Human · Approved", Row(list, ready));
+            Assert.Contains("Human · Rejected", Row(list, blocked));
+        }, Patience);
+        Assert.Contains("Blocked", Row(list, blocked));
+
+        File.WriteAllText(Path.Combine(root, "code.txt"), "edited");
+        list.Find(".refresh").Click();
+        list.WaitForAssertion(() => Assert.Contains("Human · Approval no longer applies", Row(list, ready)), Patience);
+        Assert.Contains("Human · Rejected", Row(list, blocked));
+    }
+
+    // Run review 20g and 21g
+    [Fact]
+    public void ADamagedHistoryLeavesTheListVisibleAndSaysNothingAboutApproval()
+    {
+        var list = List();
+        File.WriteAllText(Database, new string('x', 5000));
+        list.Find("input").Input("production");
+        Assert.DoesNotContain("decisions.db", list.Markup);
+        list.Find("input").Input("");
+
+        list.Find(".refresh").Click();
+        list.WaitForAssertion(() => Assert.Contains("artifacts/decisions.db", list.Find(".banner").TextContent), Patience);
+        Assert.Equal(2, list.FindAll("a.run").Count);
+        Assert.DoesNotContain("Human", Row(list, ready));
+        Assert.DoesNotContain(root, list.Markup);
+    }
+
+    private HumanReview Review => context.Services.GetRequiredService<HumanReview>();
+
+    private IEnumerable<(HumanOutcome, string)> Rows(string key) => store.Read(key).Select(row => (row.Outcome, row.Reason));
+
+    /// <summary>For what no render announces.</summary>
+    private static async Task Until(Func<Task<bool>> done)
+    {
+        using var patience = new CancellationTokenSource(Patience);
+        while (!await done()) await Task.Delay(20, patience.Token);
+    }
+
+    // What a click would raise, without the button that could stop it.
+    private static Task Raise(IRenderedComponent<RunPage> page, HumanOutcome outcome, string reason) => page.InvokeAsync(() =>
+        page.FindComponent<DecisionPanel>().Instance.OnDecide.InvokeAsync(new DecisionRequest(outcome, reason)));
+
+    private static bool Saving(IRenderedComponent<RunPage> page) => page.Markup.Contains("Checking the evidence and saving") &&
+        page.FindAll("button.approve[disabled], button.reject[disabled]").Count == 2;
+
+    /// <summary>Decides on the ready run, leaves while its check waits and opens it again.</summary>
+    private async Task<IRenderedComponent<RunPage>> ReturnWhileSaving(HumanOutcome outcome, string reason, bool samePage = false)
+    {
+        var page = Open(ready);
+        reader.Hold();
+        Decide(page, outcome == HumanOutcome.Approved ? "approve" : "reject", reason);
+        page.WaitForAssertion(() => Assert.True(Saving(page)), Patience);
+
+        // The first check is still waiting. Every other screen does its own.
         reader.Pass();
-        if (samePage) page.Render(p => p.Add(v => v.Key, ready));
-        else page = context.Render<RunPage>(p => p.Add(v => v.Key, ready));
+        if (samePage)
+        {
+            page.Render(p => p.Add(v => v.Key, blocked));
+            page.WaitForElement(".meta", Patience);
+            page.Render(p => p.Add(v => v.Key, ready));
+        }
+        else
+        {
+            await context.DisposeComponentsAsync();
+            page = context.Render<RunPage>(p => p.Add(v => v.Key, ready));
+        }
+
         page.WaitForElement(".meta", Patience);
-        page.Find("button.reject").Click();
-        // The problem takes focus after the render that shows it.
-        page.WaitForAssertion(() => context.JSInterop.Invocations.Last().Arguments[0].ShouldBeElementReferenceTo(
-            page.Find("#decision-problem")), Patience);
-        page.Find("textarea").Input("My next reason");
+        // The title takes focus after the render that shows it.
+        await Until(() => page.InvokeAsync(() => context.JSInterop.Invocations.Last(call => call.Arguments.Count > 0).Arguments[0]
+            is ElementReference target && target.Id == page.Find("h1").GetAttribute("blazor:elementReference")));
+        return page;
+    }
+
+    // Decisions 15 and 18d: whichever ends first, the evidence gets one row for one decision at a time.
+    [Theory]
+    [InlineData(HumanOutcome.Approved, HumanOutcome.Rejected, true)]
+    [InlineData(HumanOutcome.Approved, HumanOutcome.Rejected, false)]
+    [InlineData(HumanOutcome.Approved, HumanOutcome.Approved, false)]
+    [InlineData(HumanOutcome.Rejected, HumanOutcome.Approved, true)]
+    [InlineData(HumanOutcome.Rejected, HumanOutcome.Approved, false)]
+    [InlineData(HumanOutcome.Rejected, HumanOutcome.Rejected, false)]
+    public async Task ASecondDecisionWaitsUntilTheFirstIsSaved(HumanOutcome first, HumanOutcome second, bool samePage)
+    {
+        var page = await ReturnWhileSaving(first, "From the first visit", samePage);
         var focused = context.JSInterop.Invocations.Count;
+        // Not saved yet, so the text is still here and can be edited.
+        Assert.Equal("From the first visit", Draft(page));
+
+        // Neither the page nor the server takes the same or the opposite decision meanwhile.
+        await Raise(page, second, "From the first visit");
+        Assert.IsNotType<SubmitState.Saved>(await Review.SubmitAsync(ready, new(second, "From the first visit")));
+        Assert.Empty(Rows(ready));
+        Assert.True(Saving(page));
+        page.Find("textarea").Input("My next reason");
 
         reader.ReleaseAll();
         page.WaitForAssertion(() => Assert.Contains("From the first visit", page.Find(".decision").TextContent), Patience);
+        Assert.Equal([(first, "From the first visit")], Rows(ready));
         Assert.DoesNotContain("Decision saved.", page.Markup);
-        Assert.Contains("Write a reason.", page.Find("#decision-problem").TextContent);
+        Assert.Empty(page.FindAll("#decision-problem"));
         Assert.Equal("My next reason", Draft(page));
         Assert.Equal(focused, context.JSInterop.Invocations.Count);
+
+        // It ended, so the person can change their mind.
+        Assert.False(Saving(page));
+        page.Find(second == HumanOutcome.Approved ? "button.approve" : "button.reject").Click();
+        page.WaitForAssertion(() => Assert.Equal(2, page.FindAll(".decision").Count), Patience);
+        Assert.Equal([(second, "My next reason"), (first, "From the first visit")], Rows(ready));
+        await context.DisposeComponentsAsync();
+        Assert.Contains($"Human · {second}", Row(List(), ready));
+    }
+
+    // Decisions 18d: the database refused the row, so the evidence on screen is still right.
+    [Fact]
+    public async Task ASaveThatFailsAfterReturningLeavesTheTextAndTheButtons()
+    {
+        var page = await ReturnWhileSaving(HumanOutcome.Approved, "Try this");
+        Assert.True(Saving(page));
+        var loads = reader.Loads;
+        File.WriteAllText(Database, new string('x', 5000));
+
+        reader.ReleaseAll();
+        page.WaitForAssertion(() => Assert.False(Saving(page)), Patience);
+        Assert.Equal("Try this", Draft(page));
+        Assert.NotNull(page.Find("[data-unsent]"));
+        Assert.Equal(loads, reader.Loads);
+
+        File.Delete(Database);
+        page.Find("button.approve").Click();
+        page.WaitForElement(".decision", Patience);
+        Assert.Equal([(HumanOutcome.Approved, "Try this")], Rows(ready));
+    }
+
+    // Decisions 5, 6 and 18d: the check of the first visit found the edit, so this one cannot keep vouching for the run.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task AnEditFoundAfterReturningUpdatesTheRunAndTheEarlierApproval(bool samePage)
+    {
+        await Review.SubmitAsync(ready, new(HumanOutcome.Approved, "Earlier approval"));
+        var page = await ReturnWhileSaving(HumanOutcome.Approved, "From the first visit", samePage);
+        Assert.Contains("Ready for review", page.Find(".summary .badge").TextContent);
+        Assert.DoesNotContain("No longer applies", page.Find(".decision").TextContent);
+        page.Find("textarea").Input("My next reason");
+        var focused = context.JSInterop.Invocations.Count;
+        var code = Path.Combine(root, "code.txt");
+        File.WriteAllText(code, "edited");
+
+        // The edit stays, and nobody presses Refresh.
+        reader.ReleaseAll();
+        page.WaitForAssertion(() =>
+        {
+            Assert.Contains("Blocked", page.Find(".summary .badge").TextContent);
+            Assert.Contains(Reasons.Stale, page.Find(".causes").TextContent);
+            Assert.Contains("No longer applies", page.Find(".decision").TextContent);
+            Assert.Equal("true", page.Find("button.approve").GetAttribute("aria-disabled"));
+        }, Patience);
+        Assert.False(Saving(page));
+        Assert.Equal([(HumanOutcome.Approved, "Earlier approval")], Rows(ready));
+        // Nothing of the first visit is shown as a result of this one.
+        Assert.Empty(page.FindAll("#decision-problem"));
+        Assert.Equal("My next reason", Draft(page));
+        Assert.NotNull(page.Find("[data-unsent]"));
+        Assert.Equal(focused, context.JSInterop.Invocations.Count);
+
+        File.Delete(code);
+        page.Find(".refresh").Click();
+        page.WaitForAssertion(() => Assert.False(page.Find("button.approve").HasAttribute("aria-disabled")), Patience);
+        page.Find("button.approve").Click();
+        page.WaitForAssertion(() => Assert.Equal(2, page.FindAll(".decision").Count), Patience);
+        Assert.Equal([(HumanOutcome.Approved, "My next reason"), (HumanOutcome.Approved, "Earlier approval")], Rows(ready));
+    }
+
+    // Decisions 18d
+    [Fact]
+    public async Task AnotherRunCanBeDecidedWhileTheFirstIsSaved()
+    {
+        var page = await ReturnWhileSaving(HumanOutcome.Approved, "For the first run");
+        page.Render(p => p.Add(v => v.Key, blocked));
+        page.WaitForElement(".meta", Patience);
+        Assert.False(Saving(page));
+        Decide(page, "reject", "For the second run");
+        page.WaitForElement(".decision", Patience);
+        Assert.Equal([(HumanOutcome.Rejected, "For the second run")], Rows(blocked));
+        Assert.Empty(Rows(ready));
+
+        reader.ReleaseAll();
+        await Until(() => Task.FromResult(Rows(ready).Any()));
+        Assert.Equal([(HumanOutcome.Approved, "For the first run")], Rows(ready));
+        Assert.Contains("Decision saved.", page.Markup);
+        Assert.Single(page.FindAll(".decision"));
+    }
+
+    public enum Elsewhere { List, Choices, Comparison }
+
+    // Decisions 18c: the script asks while the attribute is there, and nobody touches the screen after the save.
+    [Theory]
+    [InlineData(Elsewhere.List, "saved")]
+    [InlineData(Elsewhere.Choices, "saved")]
+    [InlineData(Elsewhere.Comparison, "saved")]
+    [InlineData(Elsewhere.List, "another draft")]
+    [InlineData(Elsewhere.Choices, "another draft")]
+    [InlineData(Elsewhere.List, "refused")]
+    [InlineData(Elsewhere.Choices, "refused")]
+    public async Task ALateSaveStopsTheQuestionOnTheScreenThatIsOpen(Elsewhere screen, string end)
+    {
+        var session = context.Services.GetRequiredService<ReviewSession>();
+        var page = Open(ready);
+        if (end == "another draft") session.KeepUnsent(blocked, "For the other run");
+        reader.Hold();
+        Decide(page, "approve", "Sent and left");
+        page.WaitForAssertion(() => Assert.True(Saving(page)), Patience);
+        await context.DisposeComponentsAsync();
+        reader.Pass();
+
+        IRenderedComponent<IComponent> open = screen switch
+        {
+            Elsewhere.List => context.Render<RunsPage>(),
+            Elsewhere.Choices => context.Render<CompareChoicePage>(p => p.Add(v => v.Key, ready)),
+            _ => context.Render<ComparePage>(p => p.Add(v => v.Before, ready).Add(v => v.After, blocked)),
+        };
+        open.WaitForAssertion(() => Assert.DoesNotContain("Checking", open.Markup), Patience);
+        Assert.NotNull(open.Find("[data-unsent]"));
+
+        if (end == "refused") File.WriteAllText(Path.Combine(root, "code.txt"), "edited");
+        reader.ReleaseAll();
+        if (end == "saved")
+        {
+            open.WaitForAssertion(() => Assert.Empty(open.FindAll("[data-unsent]")), Patience);
+            Assert.Single(Rows(ready));
+            return;
+        }
+
+        // Another submission is accepted only after the first one ended.
+        if (end == "refused")
+        {
+            await Until(async () => await Review.SubmitAsync(ready, new(HumanOutcome.Approved, "Probe")) is SubmitState.NoLongerReady);
+            Assert.Equal("Sent and left", session.Unsent(ready));
+            Assert.Empty(Rows(ready));
+        }
+        else
+        {
+            await Until(() => Task.FromResult(session.Unsent(ready).Length == 0));
+            Assert.Single(Rows(ready));
+        }
+
+        Assert.NotNull(open.Find("[data-unsent]"));
     }
 
     // Run review, URL and focus: the panel had the focus and is hidden, so the script finds it another place.

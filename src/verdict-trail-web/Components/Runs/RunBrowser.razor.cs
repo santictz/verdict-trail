@@ -16,6 +16,7 @@ public partial class RunBrowser
     [Parameter] public string? SelectedCriterion { get; set; }
 
     private ViewState<DecisionHistory> history = new ViewState<DecisionHistory>.Loading();
+    private ViewState<IReadOnlyDictionary<string, HumanDecision>> latest = new ViewState<IReadOnlyDictionary<string, HumanDecision>>.Loading();
     private SubmitState submit = new SubmitState.Idle();
     private DecisionRequest? submitted;
     private string? decidingOn;
@@ -50,16 +51,20 @@ public partial class RunBrowser
 
     private bool SavedButNotChecked => submit is SubmitState.Saved && DetailState is ViewState<RunDetail?>.Failed;
 
+    // A decision that an earlier visit to this run submitted keeps the buttons disabled until it ends.
+    private SubmitState Submission => submit is not SubmitState.Saving && RunKey is { } key && Review.IsSaving(key)
+        ? new SubmitState.Saving() : submit;
+
     private ViewState<DecisionHistory> HistoryState => SavedButNotChecked
         ? new ViewState<DecisionHistory>.Failed("The history was not loaded because the run could not be checked.")
         : history;
 
-    protected override void OnInitialized() => Review.Saved += OnSaved;
+    protected override void OnInitialized() => Review.Ended += OnEnded;
 
     public override void Dispose()
     {
         base.Dispose();
-        Review.Saved -= OnSaved;
+        Review.Ended -= OnEnded;
         visit++;
     }
 
@@ -94,6 +99,7 @@ public partial class RunBrowser
         runs = [.. result.Runs.Select(run => run.Summary)];
         if (RunKey is null)
         {
+            latest = Review.Latest(runs);
             if (returning && Session.LastOpened is { } key)
             {
                 var page = RunListing.PageOf(runs, Session.Query, key);
@@ -106,7 +112,7 @@ public partial class RunBrowser
             return;
         }
 
-        label = RunLabels.For(runs).GetValueOrDefault(RunKey);
+        label = Labels.GetValueOrDefault(RunKey);
         if (result.Runs.FirstOrDefault(run => run.Summary.Key == RunKey) is { } run) history = Review.Load(run.Summary);
     }
 
@@ -154,29 +160,49 @@ public partial class RunBrowser
 
     private async Task DecideAsync(DecisionRequest request)
     {
-        if (RunKey is not { } key || submit is SubmitState.Saving) return;
+        if (RunKey is not { } key || Review.IsSaving(key)) return;
         var here = visit;
         submit = new SubmitState.Saving();
         submitted = request;
         StateHasChanged();
         var result = await Review.SubmitAsync(key, request);
 
+        if (result is SubmitState.Saved) Session.DropSaved(key, request.Reason);
+
         // The row belongs to the visit where the person decided, even if another one is open now.
         if (here != visit) return;
         submit = result;
-        if (result is not (SubmitState.Saved or SubmitState.NoLongerReady)) return;
+        if (!ChangesTheRun(result)) return;
         StateHasChanged();
         await ReloadInPlaceAsync();
     }
 
-    // An earlier visit to this run saved a row after it was left. This visit keeps its text, result and focus.
-    private void OnSaved(string key, DecisionRequest request)
+    // There is a new row, or the server found the evidence blocked: what is on screen is out of date.
+    private static bool ChangesTheRun(SubmitState result) => result is SubmitState.Saved or SubmitState.NoLongerReady;
+
+    // The list shows the new row. A submission from an earlier visit to this run can also end here: this visit keeps its text and
+    // focus, and can decide again.
+    private void OnEnded(string key, DecisionRequest request, SubmitState result)
     {
+        if (RunKey is null)
+        {
+            if (result is not SubmitState.Saved) return;
+            _ = InvokeAsync(() =>
+            {
+                if (RunKey is not null || runs.Count == 0) return;
+                latest = Review.Latest(runs);
+                StateHasChanged();
+            });
+            return;
+        }
+
         if (key != RunKey || ReferenceEquals(request, submitted)) return;
         var here = visit;
         _ = InvokeAsync(async () =>
         {
             if (here != visit) return;
+            StateHasChanged();
+            if (!ChangesTheRun(result)) return;
             await ReloadInPlaceAsync();
             StateHasChanged();
         });

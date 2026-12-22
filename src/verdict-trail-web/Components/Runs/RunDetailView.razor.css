@@ -47,6 +47,10 @@ dd { margin: 0; }
 .criterion:hover { background: var(--soft); text-decoration: none; }
 /* Selection is neutral. The badge has the status. */
 .criterion[aria-current] { padding-inline: 12px; background: var(--soft); box-shadow: inset 3px 0 var(--mut); }
+/* Forced colors drop the fill and the shadow. The border takes its width from the padding, so nothing moves. */
+@media (forced-colors: active) {
+  .criterion[aria-current] { padding-left: 6px; border-left: 6px solid CanvasText; }
+}
 .criterion code { color: var(--mut); }
 .criterion strong, .criterion > small { display: block; margin-top: 2px; }
 .criterion:hover > small { text-decoration: underline; text-underline-offset: 3px; }

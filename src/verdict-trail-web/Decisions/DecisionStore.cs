@@ -40,22 +40,31 @@ public sealed class DecisionStore(Repository repository, TimeProvider clock)
         PRAGMA user_version = 1;
         """;
 
-    private sealed record Row(long Id, string DecidedAtUtc, string Outcome, string Reason);
+    private const string Columns = "id AS Id, evidence_sha256 AS EvidenceKey, decided_at_utc AS DecidedAtUtc, outcome AS Outcome, reason AS Reason";
+
+    private sealed record Row(long Id, string EvidenceKey, string DecidedAtUtc, string Outcome, string Reason);
 
     /// <summary>Newest first. Never creates the file: without one there are no decisions.</summary>
     /// <exception cref="DecisionStoreException">The history cannot be read.</exception>
-    public IReadOnlyList<SavedDecision> Read(string evidenceKey) => Guard("read", () =>
+    public IReadOnlyList<SavedDecision> Read(string evidenceKey) =>
+        [.. Query($"SELECT {Columns} FROM decisions WHERE evidence_sha256 = @evidenceKey ORDER BY id DESC", new { evidenceKey })
+            .Select(item => item.Decision)];
+
+    /// <summary>The newest row of each evidence file, by its key. It never creates the file either.</summary>
+    /// <exception cref="DecisionStoreException">The history cannot be read.</exception>
+    public IReadOnlyDictionary<string, SavedDecision> ReadLatest() =>
+        Query($"SELECT {Columns} FROM decisions WHERE id IN (SELECT max(id) FROM decisions GROUP BY evidence_sha256)")
+            .ToDictionary(item => item.EvidenceKey, item => item.Decision);
+
+    private IReadOnlyList<(string EvidenceKey, SavedDecision Decision)> Query(string sql, object? values = null) => Guard("read", () =>
     {
         var path = FindPath();
-        if (!File.Exists(path)) return (IReadOnlyList<SavedDecision>)[];
+        if (!File.Exists(path)) return (IReadOnlyList<(string, SavedDecision)>)[];
 
         using var connection = Open(path, SqliteOpenMode.ReadWrite);
         connection.Execute("PRAGMA query_only = ON");
         if (IsEmpty(connection, null)) return [];
-        return [.. connection.Query<Row>("""
-            SELECT id AS Id, decided_at_utc AS DecidedAtUtc, outcome AS Outcome, reason AS Reason
-            FROM decisions WHERE evidence_sha256 = @evidenceKey ORDER BY id DESC
-            """, new { evidenceKey }).Select(ToDecision)];
+        return [.. connection.Query<Row>(sql, values).Select(row => (row.EvidenceKey, ToDecision(row)))];
     });
 
     /// <summary>Adds one row, creating the file with it when it is the first.</summary>
