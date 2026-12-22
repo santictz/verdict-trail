@@ -1,16 +1,3 @@
-.heading {
-  margin-bottom: 24px;
-  gap: 18px;
-}
-.actions { gap: 8px; }
-.swap {
-  background: var(--ink);
-  color: var(--paper);
-  padding: 10px 14px;
-}
-.swap:is(:hover, :focus-visible) { background: var(--teal); color: var(--paper); }
-@media (max-width: 550px) {
-  .actions { gap: 5px; }
-  .back { padding-inline: 7px; }
-  .swap { padding-inline: 10px; }
-}
+.heading { gap: 14px 18px; margin-bottom: 24px; }
+.actions { gap: 18px; }
+.back { margin: 0; }

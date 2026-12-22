@@ -21,7 +21,6 @@ internal static class Examples
         Make('b', "run-0918", 18, Ready),
         Make('a', "run-0910", 10, Blocked("criterion-failed:AC-01")),
     ];
-    public static readonly RunList List = new(Details.Select(x => x.Summary).ToArray(), []);
     // One tree and one report for all, except the imported run and the one with the defect.
     public static readonly RunSnapshot Snapshot = new(Details, [], Details.ToDictionary(x => x.Summary.Key, x =>
         new RunInputs(x.Summary.Source == EvidenceSource.Imported ? null : "tree", "criteria", x.Summary.LinksPath,

@@ -8,12 +8,11 @@
     };
     var label = Criterion?.ToString() ?? (ready ? "Ready for review" : "Blocked");
 }
-<span class="@(Compact ? "flex status" : "badge") @tone">
-  <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-    <circle cx="12" cy="12" r="10" />
-    <path d="@(tone == "ok" ? "M7 12l3 3 7-7" : tone == "warn" ? "M12 7v6m0 3v.5" : "M9 9l6 6M15 9l-6 6")" />
+<span class="badge @tone">
+  <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="@(tone == "ok" ? "M5 12.5l5 5L20 7" : tone == "warn" ? "M12 4v10m0 5v.5" : "M6 6l12 12M18 6L6 18")" />
   </svg>
-  <span class="@(Compact ? "sr" : "")">@label</span>
+  <span>@label</span>
 </span>
 @code {
     internal static string DecisionTone(Decision decision)
@@ -28,5 +27,4 @@
 
     [Parameter] public Decision? Decision { get; set; }
     [Parameter] public CriterionStatus? Criterion { get; set; }
-    [Parameter] public bool Compact { get; set; }
 }

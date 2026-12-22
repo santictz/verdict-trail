@@ -7,6 +7,7 @@ namespace VerdictTrail.Web.Components.Runs;
 public partial class RunBrowser
 {
     [Inject] private HumanReview Review { get; set; } = default!;
+    [Inject] private ReviewSession Session { get; set; } = default!;
 
     [Parameter] public string? RunKey { get; set; }
     [Parameter] public string? SelectedCriterion { get; set; }
@@ -17,9 +18,15 @@ public partial class RunBrowser
 
     protected override string? Destination => RunKey;
 
-    private ViewState<RunList> ListState => Show(snapshot => new RunList(Runs, snapshot.Unreadable));
+    private IReadOnlyList<RunSummary> runs = [];
+    private RunLabel? label;
+
+    private ViewState<RunListPage> ListState => Show(snapshot => RunListing.Show(runs, snapshot.Unreadable, Session.Query));
     private ViewState<RunDetail?> DetailState => Show(snapshot =>
         snapshot.Runs.FirstOrDefault(run => run.Summary.Key == RunKey));
+
+    private IReadOnlyList<RunCause> Causes =>
+        DetailState is ViewState<RunDetail?>.Ready { Value: { } run } ? RunCauses.For(run.Summary.Current) : [];
 
     // The panel stays mounted while hidden, so a reload never loses the text typed.
     private bool ShowDecisions => DetailState is ViewState<RunDetail?>.Ready { Value: not null } || SavedButNotChecked;
@@ -40,8 +47,19 @@ public partial class RunBrowser
 
     protected override void OnLoaded(RunSnapshot result)
     {
+        runs = [.. result.Runs.Select(run => run.Summary)];
+        if (RunKey is null)
+        {
+            // A new snapshot can have fewer pages.
+            Session.Query = Session.Query with { Page = RunListing.Show(runs, [], Session.Query).Page };
+            return;
+        }
+
+        label = RunLabels.For(runs).GetValueOrDefault(RunKey);
         if (result.Runs.FirstOrDefault(run => run.Summary.Key == RunKey) is { } run) history = Review.Load(run.Summary);
     }
+
+    private void Search(RunQuery next) => Session.Query = RunListing.Correct(Session.Query, next);
 
     private Task RefreshAsync()
     {

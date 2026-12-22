@@ -1,9 +1,10 @@
-<section class="panel" aria-labelledby="decision-title">
-  <h2 id="decision-title">Human decision</h2>
+<section class="panel" aria-labelledby="human-decision">
+  <h2 id="human-decision" tabindex="-1">Human decision</h2>
   @switch (State)
   {
     case ViewState<DecisionHistory>.Loading:
       <p role="status">@Icon(Clock) Loading decisions…</p>
+      @IndependentReview
       break;
     case ViewState<DecisionHistory>.Failed failure:
       @if (Submit is SubmitState.Saved)
@@ -11,12 +12,12 @@
         <p role="status" tabindex="-1" @ref="statusMessage">@Icon(Check) Decision saved.</p>
       }
       <p role="alert">@Icon(Warning) @failure.Message</p>
+      @IndependentReview
       break;
     case ViewState<DecisionHistory>.Ready { Value: var history }:
       var saving = Submit is SubmitState.Saving;
       var invalid = Submit is SubmitState.ReasonRejected;
-      <div class="columns">
-        <div>
+      <div>
           @if (history.CanApprove && Submit is not SubmitState.NoLongerReady)
           {
             <div class="summary-line">
@@ -29,12 +30,12 @@
           }
           else if (!history.CanApprove)
           {
-            <div id="approval-blocked" class="notice warn">
-              <strong>@Icon(Warning) Tool · Review blocked</strong>
-              <div>You can reject this run. Approval is unavailable.</div>
+            <div id="approval-blocked" class="blocked">
+              @Icon(Warning) Approval unavailable. You can reject this run.
               @foreach (var code in history.ApprovalBlockedBy) { <code>@(code)</code> }
             </div>
           }
+          @IndependentReview
           <div class="field">
             <label for="decision-reason">Reason (required)</label>
             <span id="reason-limit">Up to 1,000 characters</span>
@@ -82,7 +83,7 @@
         </div>
         @if (history.Decisions.Count > 0)
         {
-          <div>
+          <div class="history">
             <h3>Decision history <span>· @history.Decisions.Count</span></h3>
             @foreach (var decision in history.Decisions)
             {
@@ -118,7 +119,6 @@
             }
           </div>
         }
-      </div>
       break;
   }
 </section>
@@ -127,6 +127,9 @@
     private const string Cross = "M6 6l12 12M18 6L6 18";
     private const string Warning = "M12 7v6m0 3v.5";
     private const string Clock = "M12 6v6l4 2";
+
+    // Until the product has an actual review. A human decision never fills it.
+    private static readonly RenderFragment IndependentReview = @<p class="independent">Independent review: none recorded</p>;
 
     private static RenderFragment Icon(string path) => @<svg aria-hidden="true" viewBox="0 0 24 24"
         fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">

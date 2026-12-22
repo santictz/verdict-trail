@@ -1,8 +1,8 @@
 @page "/compare/{Before}/{After}"
 @inherits RunScreen
 
-<RunWorkspace Runs="Runs">
-  <CompareView State="Show(snapshot => RunComparer.Compare(snapshot, Before, After))" OnRefresh="LoadAsync" />
+<RunWorkspace Failed="LoadFailed" OnRefresh="LoadAsync">
+  <CompareView State="Show(snapshot => RunComparer.Compare(snapshot, Before, After))" />
 </RunWorkspace>
 
 @code {

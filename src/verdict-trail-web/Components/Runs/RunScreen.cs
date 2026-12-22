@@ -17,8 +17,8 @@ public abstract class RunScreen : ComponentBase
     /// <summary>The evidence keys in the URL. Changing them loads again. Changing anything else does not.</summary>
     protected abstract string? Destination { get; }
 
-    protected IReadOnlyList<RunSummary> Runs => snapshot is ViewState<RunSnapshot>.Ready { Value: var value }
-        ? [.. value.Runs.Select(run => run.Summary)] : [];
+    /// <summary>The header offers Retry instead of Refresh.</summary>
+    protected bool LoadFailed => snapshot is ViewState<RunSnapshot>.Failed;
 
     /// <summary>What a view shows of the snapshot. Every part of the screen comes from the same one.</summary>
     protected ViewState<T> Show<T>(Func<RunSnapshot, T> select) => snapshot switch

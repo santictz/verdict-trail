@@ -2,13 +2,7 @@
 <div class="space wrap heading">
   <h1 @ref="heading" tabindex="-1">@Title</h1>
   <div class="flex wrap actions">
-    <a class="btn back" href="/"><span aria-hidden="true">←</span> All runs</a>
-    <button class="btn icon" @onclick="OnRefresh">
-      <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-        <path d="M20 10a8 8 0 1 0-1 7M20 4v6h-6" />
-      </svg>
-      @(Failed ? "Retry" : "Refresh")
-    </button>
+    <a class="back" href="/"><span aria-hidden="true">←</span> All runs</a>
     @if (SwapHref is not null)
     {
       <a class="btn swap" href="@SwapHref" aria-label="Swap before and after">
@@ -27,14 +21,12 @@
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        // Swap can reuse the same page. Refresh and Retry stay on the current URL.
+        // Swap can reuse the same page. A new check stays on the current URL.
         if (focusedUri == Navigation.Uri) return;
         focusedUri = Navigation.Uri;
         await heading.FocusAsync();
     }
 
     [Parameter, EditorRequired] public string Title { get; set; } = "";
-    [Parameter] public bool Failed { get; set; }
     [Parameter] public string? SwapHref { get; set; }
-    [Parameter] public EventCallback OnRefresh { get; set; }
 }

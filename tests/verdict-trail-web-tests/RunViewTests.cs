@@ -21,50 +21,37 @@ public class RunViewTests : BunitContext
     {
         var run = Examples.Make('e', "Mixed reasons", 24,
             new Decision(DecisionStatus.Blocked, [warning, Reasons.TamperedOrCorrupt]));
-        var view = Render<RunDetailView>(p => p.Add(v => v.State, new ViewState<RunDetail?>.Ready(run)));
+        var view = Show(run);
         Assert.Contains("bad", view.Find(".summary .badge").ClassList);
-        Assert.Contains("bad", view.Find(".reason").ClassList);
+        Assert.Contains("bad", view.Find(".causes").ClassList);
     }
 
-    [Fact]
-    public void ListStatesAndRetry()
+    /// <summary>The page supplies the label and the causes. The view only shows them.</summary>
+    private IRenderedComponent<RunDetailView> Show(RunDetail run, string? criterion = null)
     {
-        var retries = 0;
-        var view = Render<RunListView>(p => p.Add(v => v.State, new ViewState<RunList>.Loading()));
-        Assert.Contains("Checking runs", view.Markup);
-        view.Render(p => p.Add(v => v.State, new ViewState<RunList>.Failed("Git unavailable"))
-            .Add(v => v.OnRefresh, () => { retries++; }));
-        Assert.Contains("Git unavailable", view.Markup);
-        view.Find("button").Click();
-        Assert.Equal(1, retries);
-        view.Render(p => p.Add(v => v.State, new ViewState<RunList>.Ready(new([], []))));
-        Assert.Contains("dotnet run --project src/verdict-trail-cli -- demo", view.Markup);
-        var list = Examples.List with { Unreadable = [new("old.json", "unsupported schemaVersion 1")] };
-        view.Render(p => p.Add(v => v.State, new ViewState<RunList>.Ready(list)));
-        Assert.Contains("old.json", view.Markup);
-        Assert.Contains("unsupported schemaVersion 1", view.Markup);
-        Assert.All(view.FindAll("a"), link => Assert.Contains("Open run", link.TextContent));
-        Assert.Equal(5, view.FindAll("a").Select(a => a.GetAttribute("href")).Distinct().Count());
+        JSInterop.Mode = JSRuntimeMode.Loose;
+        return Render<RunDetailView>(p => p.Add(v => v.State, new ViewState<RunDetail?>.Ready(run))
+            .Add(v => v.Label, RunLabels.For([run.Summary])[run.Summary.Key])
+            .Add(v => v.Causes, RunCauses.For(run.Summary.Current)).Add(v => v.SelectedCriterion, criterion));
     }
 
     [Theory]
     [InlineData(0, "evidence-stale", "Recorded", "Ready for review")]
-    [InlineData(1, "Imported", "evidence-not-bound-to-code", "Blocked")]
+    [InlineData(1, "Imported report · 09:21:00", "No commit", "evidence-not-bound-to-code", "Blocked")]
     [InlineData(2, "Unverified", "No linked test", "Blocked")]
     [InlineData(3, "5 of 5 passed", "Ready for review")]
     [InlineData(4, "criterion-failed:AC-01", "Expected 201, observed 409", "Faulty")]
     public void SelectedCriterion(int index, params string[] expected)
     {
-        JSInterop.Mode = JSRuntimeMode.Loose;
         var run = Examples.Details[index];
-        var view = Render<RunDetailView>(p => p.Add(v => v.State, new ViewState<RunDetail?>.Ready(run))
-            .Add(v => v.SelectedCriterion, "AC-01"));
+        var view = Show(run, "AC-01");
         foreach (var text in expected) Assert.Contains(text, view.Markup);
-        Assert.Equal($"/runs/{run.Summary.Key}?criterion=AC-01#criteria",
-            view.Find(".jump").GetAttribute("href"));
+        // Both jumps after the title and again beside the criterion. They keep the criterion.
+        foreach (var place in (string[])["title", "criterion"])
+            Assert.Equal([$"/runs/{run.Summary.Key}?criterion=AC-01#human-decision", $"/runs/{run.Summary.Key}?criterion=AC-01#criteria"],
+                view.FindAll($"a.jump[data-place={place}]").Select(link => link.GetAttribute("href")!));
         Assert.Contains("View criterion", view.Find("a.criterion:not([aria-current])").TextContent);
         Assert.Contains(run.TrxPath!, view.Markup);
-        Assert.Contains("Independent review: none recorded", view.Markup);
         if (index == 4)
         {
             Assert.Contains(">201<", view.Markup);
@@ -124,29 +111,89 @@ public class RunViewTests : BunitContext
     public void DetailLoadingAndFailedStates()
     {
         JSInterop.Mode = JSRuntimeMode.Loose;
-        var retries = 0;
-        var view = Render<RunDetailView>(p => p.Add(v => v.State, new ViewState<RunDetail?>.Loading())
-            .Add(v => v.OnRefresh, () => { retries++; }));
+        var view = Render<RunDetailView>(p => p.Add(v => v.State, new ViewState<RunDetail?>.Loading()));
         Assert.Contains("Checking runs", view.Find("[role=status]").TextContent);
         view.Render(p => p.Add(v => v.State, new ViewState<RunDetail?>.Failed("Git unavailable")));
         Assert.Contains("Git unavailable", view.Find("[role=alert]").TextContent);
         JSInterop.VerifyFocusAsyncInvoke().Arguments[0].ShouldBeElementReferenceTo(view.Find("h1"));
-        view.Find("button").Click();
-        Assert.Equal(1, retries);
+        Assert.Empty(view.FindAll("button"));
     }
 
-    // Run review 13
+    // Run review 23e
     [Fact]
-    public void TheListKeepsItsRefreshButtonInEveryState()
+    public void TheHeaderHasTheOnlyRefreshAndItSaysRetryAfterAFailure()
     {
-        var view = Render<RunListView>(p => p.Add(v => v.State, new ViewState<RunList>.Ready(Examples.List)));
-        foreach (var state in new ViewState<RunList>[]
-            { new ViewState<RunList>.Loading(), new ViewState<RunList>.Failed("Git unavailable"), new ViewState<RunList>.Ready(Examples.List) })
-        {
-            view.Render(p => p.Add(v => v.State, state));
-            Assert.Equal(state is ViewState<RunList>.Failed ? "Retry" : "↻ Refresh",
-                Assert.Single(view.FindAll("h1 + button")).TextContent);
-        }
+        var clicks = 0;
+        var view = Render<RunWorkspace>(p => p.Add(v => v.OnRefresh, () => { clicks++; }));
+        Assert.Equal("Refresh", view.Find("header .refresh").TextContent.Trim());
+        view.Render(p => p.Add(v => v.Failed, true));
+        Assert.Equal("Retry", Assert.Single(view.FindAll(".refresh")).TextContent.Trim());
+        view.Find(".refresh").Click();
+        Assert.Equal(1, clicks);
+    }
+
+    // The rail is gone. The logo and one link lead to the list.
+    [Fact]
+    public void ARunHasOneAllRunsLinkAboveItsTitle()
+    {
+        var view = Show(Examples.Details[4]);
+        Assert.Equal("← All runs", Assert.Single(view.FindAll("a[href='/']")).TextContent);
+        var stops = view.FindAll("h1, a").Select(item => item.TextContent.Trim()).ToArray();
+        // Run review, URL and focus: the order of the Tab stops around the title.
+        Assert.Equal(["← All runs", "Faulty · 09:10:00", "Human decision ↓", "View criteria ↓", "Compare"], stops[..5]);
+        Assert.Empty(Render<RunWorkspace>().FindAll("aside"));
+    }
+
+    // Decisions, On the run page: columns come from CSS, so the order of the source is the order of reading.
+    [Theory]
+    [InlineData(null)]
+    [InlineData("AC-01")]
+    public void TheSourceOrderIsEvidenceDecisionCriteriaAndFiles(string? criterion)
+    {
+        JSInterop.Mode = JSRuntimeMode.Loose;
+        var view = Render<RunDetailView>(p => p.Add(v => v.State, new ViewState<RunDetail?>.Ready(Examples.Details[4]))
+            .Add(v => v.SelectedCriterion, criterion).Add(v => v.Decisions, "<p id='slot'></p>"));
+        var order = view.FindAll("#selected-criterion, #slot, #criteria, .files h3").Select(item => string.IsNullOrEmpty(item.Id) ? "files" : item.Id).ToArray();
+        Assert.Equal(criterion is null ? ["slot", "criteria", "files"] : ["selected-criterion", "slot", "criteria", "files"], order);
+    }
+
+    // Run review 22c
+    [Fact]
+    public void ARunShowsEveryCauseWithItsCodeAndWhatWasRecorded()
+    {
+        var run = Examples.Details[4] with { Summary = RunListExamples.Runs[0] };
+        var view = Show(run);
+        Assert.Equal(["AC-01 failed", "The test process exited with code 1", "Code or specification inputs changed after the run"],
+            view.FindAll(".cause strong").Select(item => item.TextContent));
+        Assert.Equal(["criterion-failed:AC-01", "test-process-exit-code:1", "evidence-stale"],
+            view.FindAll(".cause code").Select(item => item.TextContent));
+        Assert.Equal(["criterion-failed:AC-01", "test-process-exit-code:1"],
+            view.FindAll(".recorded code").Select(item => item.TextContent));
+
+        view = Show(run with { Summary = run.Summary with { Current = RunListExamples.Blocked(), Recorded = RunListExamples.Blocked() } });
+        Assert.Contains("No reason supplied", view.Find(".causes").TextContent);
+        Assert.Empty(view.FindAll(".recorded"));
+    }
+
+    // Run review 22d
+    [Fact]
+    public void OnlyTheOpenedCriterionSaysThatItHasNoLinkedTest()
+    {
+        Assert.DoesNotContain("No linked test", Show(Examples.Details[2]).Markup);
+        Assert.DoesNotContain("No linked test", Show(Examples.Details[2], "AC-02").Markup);
+        Assert.Contains("No linked test", Show(Examples.Details[2], "AC-01").Find(".detail").TextContent);
+    }
+
+    // With one result its values lead. With several, each pair stays with its test.
+    [Fact]
+    public void EachPairOfValuesBelongsToItsTest()
+    {
+        Assert.NotNull(Show(Examples.Details[4], "AC-01").Find(".detail > .compare"));
+        var run = Examples.Details[4];
+        var two = run.Criteria[0] with { Tests = [run.Criteria[0].Tests[0], run.Criteria[0].Tests[0] with { TestId = "Other", Observed = "500" }] };
+        var view = Show(run with { Criteria = [two] }, "AC-01");
+        Assert.Empty(view.FindAll(".detail > .compare"));
+        Assert.Contains("500", view.FindAll(".section").Single(section => section.TextContent.Contains("Other", StringComparison.Ordinal)).TextContent);
     }
 
     // Run review 14. Each route renders its own workspace.
@@ -161,12 +208,8 @@ public class RunViewTests : BunitContext
     [Fact]
     public void ARunLinksToItsComparisonChoices()
     {
-        JSInterop.Mode = JSRuntimeMode.Loose;
-        var view = Render<RunDetailView>(p => p.Add(v => v.State, new ViewState<RunDetail?>.Ready(Examples.Details[4])));
+        var view = Show(Examples.Details[4]);
         Assert.Equal("Compare", view.Find($"a[href='/runs/{Examples.Details[4].Summary.Key}/compare']").TextContent);
-        // Focus lands on the title, so the next Tab must reach the link.
-        var stops = view.FindAll("h1, a, button").ToList();
-        Assert.Equal("Compare", stops[stops.FindIndex(item => item.TagName == "H1") + 1].TextContent);
         view.Render(p => p.Add(v => v.State, new ViewState<RunDetail?>.Ready(null)));
         Assert.Empty(view.FindAll("a[href$='/compare']"));
     }
@@ -187,14 +230,14 @@ public class RunViewTests : BunitContext
         Assert.Equal(2, reader.Requests.Count);
 
         await view.InvokeAsync(() => reader.Requests[1].SetResult(Examples.Snapshot with { Runs = [second] }));
-        view.WaitForAssertion(() => Assert.Equal(second.Summary.RunId, view.Find("h1").TextContent));
+        view.WaitForAssertion(() => Assert.StartsWith("Faulty", view.Find("h1").TextContent, StringComparison.Ordinal));
         await view.InvokeAsync(() =>
         {
             if (fails) reader.Requests[0].SetException(new ToolException("late failure"));
             else reader.Requests[0].SetResult(Examples.Snapshot with { Runs = [first] });
         });
 
-        Assert.Equal(second.Summary.RunId, view.Find("h1").TextContent);
+        Assert.StartsWith("Faulty", view.Find("h1").TextContent, StringComparison.Ordinal);
     }
 
     private sealed class ControlledReader() : RunReader(new Repository("/repository"))
@@ -235,8 +278,9 @@ public class RunViewTests : BunitContext
         var run = Examples.Details[0];
         var state = new ViewState<RunDetail?>.Ready(run with { Criteria = [run.Criteria[0] with { Text = null }] });
         view.Render(p => p.Add(v => v.State, state).Add(v => v.SelectedCriterion, "unknown"));
-        Assert.Contains("Select a criterion", view.Markup);
-        Assert.Equal($"/runs/{run.Summary.Key}#criteria", view.Find(".jump").GetAttribute("href"));
+        Assert.Empty(view.FindAll("#selected-criterion, .criterion[aria-current]"));
+        Assert.Equal([$"/runs/{run.Summary.Key}#human-decision", $"/runs/{run.Summary.Key}#criteria"],
+            view.FindAll(".jump").Select(link => link.GetAttribute("href")!));
         view.Render(p => p.Add(v => v.State, state).Add(v => v.SelectedCriterion, "AC-01"));
         Assert.Contains("original specification", view.Markup);
         Assert.DoesNotContain("Adjacent booking is accepted", view.Markup);

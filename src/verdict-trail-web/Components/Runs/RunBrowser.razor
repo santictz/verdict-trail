@@ -1,12 +1,12 @@
 @inherits RunScreen
-<RunWorkspace Runs="Runs" CurrentKey="@RunKey">
+<RunWorkspace Failed="LoadFailed" OnRefresh="RefreshAsync">
   @if (RunKey is null)
   {
-    <RunListView State="ListState" OnRefresh="LoadAsync" />
+    <RunListView State="ListState" Query="Session.Query" OnQuery="Search" />
   }
   else
   {
-    <RunDetailView State="DetailState" SelectedCriterion="@SelectedCriterion" OnRefresh="RefreshAsync">
+    <RunDetailView State="DetailState" Label="label" Causes="Causes" SelectedCriterion="@SelectedCriterion">
       <Decisions>
         <div hidden="@(!ShowDecisions)">
           <DecisionPanel @key="RunKey" State="HistoryState" Submit="submit" OnDecide="DecideAsync" />

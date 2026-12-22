@@ -1,11 +1,11 @@
-<ComparisonHeader Title="Choose a run" Failed="@(State is ViewState<ComparisonChoices?>.Failed)" OnRefresh="OnRefresh" />
+<ComparisonHeader Title="Choose a run" />
 @switch (State)
 {
   case ViewState<ComparisonChoices?>.Loading:
     <p role="status">Checking runs…</p>
     break;
   case ViewState<ComparisonChoices?>.Failed failure:
-    <div class="reason warn" role="alert">
+    <div class="banner bad" role="alert">
       <strong>Unable to check runs</strong>
       <p>@failure.Message</p>
     </div>
@@ -60,5 +60,4 @@
       </div>;
 
     [Parameter, EditorRequired] public ViewState<ComparisonChoices?> State { get; set; } = default!;
-    [Parameter] public EventCallback OnRefresh { get; set; }
 }

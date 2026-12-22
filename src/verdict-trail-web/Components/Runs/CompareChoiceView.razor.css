@@ -1,14 +1,13 @@
 .source-run {
-  border-left: 3px solid var(--teal);
   background: var(--soft);
-  border-radius: 7px;
+  border-radius: 9px;
   padding: 18px 20px;
   margin-bottom: 34px;
 }
 .entry {
   display: grid;
   align-items: center;
-  grid-template-columns: minmax(0, 1fr) 160px;
+  grid-template-columns: minmax(0, 1fr) auto;
   gap: 12px;
   justify-items: start;
   overflow-wrap: anywhere;
@@ -31,12 +30,14 @@ ul {
   border-top: 1px solid var(--line);
 }
 .choice {
+  color: inherit;
+  font-weight: 400;
   grid-template-columns: minmax(0, 1fr) 160px auto;
   padding: 20px 12px;
   margin: 0;
   border-bottom: 1px solid var(--line);
 }
-.choice:hover, .choice:focus-visible { background: var(--soft); }
+.choice:hover { background: var(--soft); text-decoration: none; }
 .go, .match {
   color: var(--teal);
   font-size: 14px;
