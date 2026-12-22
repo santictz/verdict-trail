@@ -31,8 +31,12 @@
           else if (!history.CanApprove)
           {
             <div id="approval-blocked" class="banner warn">
-              @Icon(Warning) Approval unavailable. You can reject this run.
-              @foreach (var code in history.ApprovalBlockedBy) { <code>@(code)</code> }
+              @Icon(Warning) Approval unavailable@(history.ApprovalBlockedBy.Count switch
+              {
+                  0 => "",
+                  1 => ": 1 reason, listed above",
+                  var count => $": {count} reasons, listed above"
+              }). You can reject this run.
             </div>
           }
           @IndependentReview
@@ -61,11 +65,11 @@
           }
           <textarea id="decision-reason" rows="3" required aria-invalid="@(invalid ? "true" : null)"
                     aria-describedby="@(invalid ? "reason-limit decision-problem" : "reason-limit")"
-                    @bind="reason" @bind:event="oninput"></textarea>
+                    @bind:get="reason" @bind:set="TypeAsync" @bind:event="oninput"></textarea>
           <div class="actions">
             <button type="button" class="btn approve" disabled="@saving"
                     aria-disabled="@(history.CanApprove ? null : "true")"
-                    aria-describedby="@(history.CanApprove ? null : "approval-blocked")"
+                    aria-describedby="@(history.CanApprove ? null : "approval-blocked blocking-reasons")"
                     @onclick="() => DecideAsync(HumanOutcome.Approved)">@Icon(Check) Approve</button>
             <button type="button" class="btn reject" disabled="@saving"
                     @onclick="() => DecideAsync(HumanOutcome.Rejected)">@Icon(Cross) Reject</button>
@@ -138,6 +142,7 @@
     </svg>;
 
     private string reason = "";
+    private string given = "";
     private string? submitted;
     private long? savedId;
     private readonly Dictionary<long, ElementReference> rows = [];
@@ -148,6 +153,9 @@
 
     protected override void OnParametersSet()
     {
+        // What this visit already had, or a text that the page dropped because it was saved.
+        if (Draft != given) reason = given = Draft;
+
         // Records compare lists by reference, but a refresh may rebuild the same result.
         var sameResult = (previous, Submit) switch
         {
@@ -199,6 +207,12 @@
         await target.FocusAsync();
     }
 
+    private Task TypeAsync(string? text)
+    {
+        reason = text ?? "";
+        return OnDraft.InvokeAsync(reason);
+    }
+
     // The page validates and checks the evidence again: this only avoids a pointless request.
     private Task DecideAsync(HumanOutcome outcome)
     {
@@ -217,4 +231,8 @@
     [Parameter] public bool Hidden { get; set; }
     [Parameter] public SubmitState Submit { get; set; } = new SubmitState.Idle();
     [Parameter] public EventCallback<DecisionRequest> OnDecide { get; set; }
+
+    /// <summary>The unsent reason that the visit keeps for this run.</summary>
+    [Parameter] public string Draft { get; set; } = "";
+    [Parameter] public EventCallback<string> OnDraft { get; set; }
 }

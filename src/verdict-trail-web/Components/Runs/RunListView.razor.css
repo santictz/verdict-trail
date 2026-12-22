@@ -35,6 +35,7 @@ select { flex: 0 1 275px; min-width: 0; text-overflow: ellipsis; }
 .identity > * { display: block; margin-top: 3px; }
 .identity code { color: var(--mut); }
 .why { display: block; margin-top: 4px; font-weight: 550; }
+.human { display: block; margin-top: 4px; font-size: 14px; font-weight: 550; }
 .count { font-variant-numeric: tabular-nums; }
 .open { justify-self: end; color: var(--teal); font-size: 14px; font-weight: 600; white-space: nowrap; }
 .run:hover .open { text-decoration: underline; text-underline-offset: 3px; }

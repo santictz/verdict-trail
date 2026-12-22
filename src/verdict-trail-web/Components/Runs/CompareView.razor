@@ -71,9 +71,10 @@
           <span class="eyebrow">@label</span>
           <RunStatus Decision="run.Current" />
         </div>
-        <h2><a href="@($"/runs/{run.Key}")">@run.RunId</a></h2>
-        <p>@(run.Variant ?? "Unknown") variant · @run.Source · @run.PassedCriteria/@run.TotalCriteria passed</p>
-        <code class="mut">@run.LinksPath</code>
+        <h2><a href="@($"/runs/{run.Key}")">@(Labels.GetValueOrDefault(run.Key)?.Title ?? run.RunId)</a></h2>
+        <p>@run.CreatedAtUtc.UtcDateTime.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture) UTC · @run.Source · @run.PassedCriteria/@run.TotalCriteria passed</p>
+        <code class="mut">@run.RunId · @run.LinksPath</code>
+        @if (Labels.GetValueOrDefault(run.Key)?.KeyPrefix is { } prefix) { <code class="mut">Evidence @prefix…</code> }
         @foreach (var reason in run.Current.Reasons) { <code class="blocker @RunStatus.DecisionTone(run.Current)">@reason</code> }
         @if (run.Current.Reasons.Contains(Reasons.TamperedOrCorrupt))
         {
@@ -142,4 +143,7 @@
     };
 
     [Parameter, EditorRequired] public ViewState<RunComparison> State { get; set; } = default!;
+
+    /// <summary>The titles of the list, by evidence key.</summary>
+    [Parameter] public IReadOnlyDictionary<string, RunLabel> Labels { get; set; } = new Dictionary<string, RunLabel>();
 }

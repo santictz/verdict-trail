@@ -54,10 +54,14 @@
 @code {
     private RenderFragment Identity(RunSummary run) =>
       @<div class="identity">
-        <strong>@run.RunId</strong>
-        <span>@run.CreatedAtUtc.UtcDateTime.ToString("yyyy-MM-dd HH:mm:ss", System.Globalization.CultureInfo.InvariantCulture) UTC · @(run.Variant ?? "Unknown") variant · @run.Source</span>
-        <code>@run.LinksPath</code>
+        <strong>@(Labels.GetValueOrDefault(run.Key)?.Title ?? run.RunId)</strong>
+        <span>@run.CreatedAtUtc.UtcDateTime.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture) UTC · @run.Source</span>
+        <code>@run.RunId · @run.LinksPath</code>
+        @if (Labels.GetValueOrDefault(run.Key)?.KeyPrefix is { } prefix) { <code>Evidence @prefix…</code> }
       </div>;
 
     [Parameter, EditorRequired] public ViewState<ComparisonChoices?> State { get; set; } = default!;
+
+    /// <summary>The titles of the list, by evidence key.</summary>
+    [Parameter] public IReadOnlyDictionary<string, RunLabel> Labels { get; set; } = new Dictionary<string, RunLabel>();
 }

@@ -1,5 +1,5 @@
 @inject ReviewSession Session
-<div class="shell @(Session.Dark ? "dark" : "")">
+<div class="shell @(Session.Dark ? "dark" : "")" data-unsent="@Session.HasUnsent">
   <header>
     <a href="/" class="brand">
       <img src="/verdict-trail-switchback-dark.svg" alt="" />

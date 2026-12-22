@@ -1,4 +1,4 @@
-// Focus for steps inside one path and query: section links, and Back or Forward over them.
+// Focus for steps inside one path and query: section links, and Back or Forward over them. Also asks before an unsent reason is lost.
 // Blazor scrolls on those steps, moves no focus and tells C# only about some of them.
 // Any other step is a Blazor navigation: the components move the focus, and RunBrowser calls arrive().
 // See "URL and focus" in specs/dashboard/run-review.md.
@@ -75,6 +75,11 @@
     const title = document.querySelector("h1");
     if (title) focus(title, "nearest");
   };
+
+  // An unsent reason lives in this visit, which ends with the tab. The browser asks in its own words.
+  addEventListener("beforeunload", event => {
+    if (document.querySelector("[data-unsent]")) event.preventDefault();
+  });
 
   window.verdictTrail = { arrive, recover };
 })();

@@ -28,6 +28,9 @@ public abstract class RunScreen : ComponentBase, IDisposable
         _ => new ViewState<T>.Loading(),
     };
 
+    /// <summary>The titles of the runs on screen, by evidence key.</summary>
+    protected IReadOnlyDictionary<string, RunLabel> Labels { get; private set; } = new Dictionary<string, RunLabel>();
+
     /// <summary>A load that ends after the person left the screen is a late one.</summary>
     public virtual void Dispose()
     {
@@ -56,6 +59,7 @@ public abstract class RunScreen : ComponentBase, IDisposable
         {
             var result = await Reader.LoadAsync();
             if (request != generation) return;
+            Labels = RunLabels.For([.. result.Runs.Select(run => run.Summary)]);
             OnLoaded(result);
             snapshot = new ViewState<RunSnapshot>.Ready(result);
         }

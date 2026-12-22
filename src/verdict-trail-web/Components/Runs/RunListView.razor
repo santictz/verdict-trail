@@ -21,6 +21,10 @@
         </ul>
       </details>
     }
+    @if (list.All > 0 && Decisions is ViewState<IReadOnlyDictionary<string, HumanDecision>>.Failed history)
+    {
+      <p class="banner warn" role="status">Human decisions are not shown. @history.Message</p>
+    }
     @if (list.All == 0)
     {
       <div class="empty">
@@ -65,7 +69,7 @@
       }
       else
       {
-        <div class="row head eyebrow" aria-hidden="true"><span>Run &amp; mapping</span><span>Tool verdict</span><span>Criteria</span></div>
+        <div class="row head eyebrow" aria-hidden="true"><span>Run &amp; mapping</span><span>Verdict</span><span>Criteria</span></div>
         @foreach (var row in list.Rows)
         {
           var run = row.Run;
@@ -82,6 +86,7 @@
               {
                 <span class="why @RunStatus.DecisionTone(run.Current)">@(row.Primary?.Text ?? "No reason supplied")@if (row.MoreCauses > 0) {@(" ")<small>+@row.MoreCauses more</small> }</span>
               }
+              @Human(run)
             </div>
             <small class="count">@run.PassedCriteria/@run.TotalCriteria passed</small>
             <span class="open">Open run <span aria-hidden="true">→</span></span>
@@ -103,6 +108,21 @@
     private RenderFragment Verdict(VerdictFilter filter, int count) =>
       @<button type="button" class="btn filter" aria-pressed="@(Query.Verdict == filter ? "true" : "false")"
                @onclick="() => OnQuery.InvokeAsync(Query with { Verdict = filter })">@filter @count</button>;
+
+    // The person's decision, apart from the tool's. The panel says the rest.
+    private RenderFragment? Human(RunSummary run)
+    {
+        if (Decisions is not ViewState<IReadOnlyDictionary<string, HumanDecision>>.Ready { Value: var decisions }) return null;
+        (string Tone, string Text)? line = decisions.GetValueOrDefault(run.Key) switch
+        {
+            null when run.Current.Status == DecisionStatus.ReadyForReview => ("warn", "Human approval pending"),
+            null => null,
+            { Standing: DecisionStanding.NoLongerApplies } => ("warn", "Human · Approval no longer applies"),
+            { Outcome: HumanOutcome.Approved } => ("ok", "Human · Approved"),
+            _ => ("bad", "Human · Rejected"),
+        };
+        return line is null ? null : @<span class="human @line.Value.Tone">@line.Value.Text</span>;
+    }
 
     private Task Search(string? text) => OnQuery.InvokeAsync(Query with { Search = text ?? "" });
 
@@ -152,6 +172,10 @@
 
     /// <summary>Each new instance moves focus once, when the runs are on screen.</summary>
     [Parameter] public ListFocus? Focus { get; set; }
+
+    /// <summary>The latest one of each run, by evidence key. Rows say nothing about approval until it is ready.</summary>
+    [Parameter] public ViewState<IReadOnlyDictionary<string, HumanDecision>> Decisions { get; set; } =
+        new ViewState<IReadOnlyDictionary<string, HumanDecision>>.Loading();
 
     /// <summary>Raised with the evidence key. The row stays a normal link.</summary>
     [Parameter] public EventCallback<string> OnOpen { get; set; }

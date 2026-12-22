@@ -335,6 +335,7 @@ public sealed class DecisionPageTests : EvidenceFolder, IAsyncLifetime
         File.WriteAllText(Database, new string('x', 5000));
         list.Find("input").Input("production");
         Assert.DoesNotContain("decisions.db", list.Markup);
+        list.Find("input").Input("");
 
         list.Find(".refresh").Click();
         list.WaitForAssertion(() => Assert.Contains("artifacts/decisions.db", list.Find(".banner").TextContent), Patience);
@@ -361,6 +362,9 @@ public sealed class DecisionPageTests : EvidenceFolder, IAsyncLifetime
         if (samePage) page.Render(p => p.Add(v => v.Key, ready));
         else page = context.Render<RunPage>(p => p.Add(v => v.Key, ready));
         page.WaitForElement(".meta", Patience);
+        // Not saved yet, so the text is still here.
+        Assert.Equal("From the first visit", Draft(page));
+        page.Find("textarea").Input("");
         page.Find("button.reject").Click();
         // The problem takes focus after the render that shows it.
         page.WaitForAssertion(() => context.JSInterop.Invocations.Last().Arguments[0].ShouldBeElementReferenceTo(

@@ -29,6 +29,22 @@ public sealed class HumanReview(RunReader reader, DecisionStore store)
         }
     }
 
+    /// <summary>The newest decision of each run that has one, by evidence key.</summary>
+    /// <param name="runs">From the snapshot on screen, as in <see cref="Load"/>.</param>
+    public ViewState<IReadOnlyDictionary<string, HumanDecision>> Latest(IReadOnlyList<RunSummary> runs)
+    {
+        try
+        {
+            var saved = store.ReadLatest();
+            return new ViewState<IReadOnlyDictionary<string, HumanDecision>>.Ready(runs.Where(run => saved.ContainsKey(run.Key))
+                .ToDictionary(run => run.Key, run => Judge(saved[run.Key], isLatest: true, run.Current)));
+        }
+        catch (DecisionStoreException error)
+        {
+            return new ViewState<IReadOnlyDictionary<string, HumanDecision>>.Failed(error.Message);
+        }
+    }
+
     /// <summary>Checks everything again, whatever the screen showed. Only <c>Saved</c> adds a row.</summary>
     public async Task<SubmitState> SubmitAsync(string evidenceKey, DecisionRequest request)
     {

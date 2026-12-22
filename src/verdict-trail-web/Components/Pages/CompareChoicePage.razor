@@ -2,7 +2,7 @@
 @inherits RunScreen
 
 <RunWorkspace Failed="LoadFailed" OnRefresh="LoadAsync">
-  <CompareChoiceView State="Show(snapshot => RunComparer.Choices(snapshot, Key))" />
+  <CompareChoiceView State="Show(snapshot => RunComparer.Choices(snapshot, Key))" Labels="Labels" />
 </RunWorkspace>
 
 @code {

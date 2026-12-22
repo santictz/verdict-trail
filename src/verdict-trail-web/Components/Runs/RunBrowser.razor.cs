@@ -16,6 +16,7 @@ public partial class RunBrowser
     [Parameter] public string? SelectedCriterion { get; set; }
 
     private ViewState<DecisionHistory> history = new ViewState<DecisionHistory>.Loading();
+    private ViewState<IReadOnlyDictionary<string, HumanDecision>> latest = new ViewState<IReadOnlyDictionary<string, HumanDecision>>.Loading();
     private SubmitState submit = new SubmitState.Idle();
     private DecisionRequest? submitted;
     private string? decidingOn;
@@ -94,6 +95,7 @@ public partial class RunBrowser
         runs = [.. result.Runs.Select(run => run.Summary)];
         if (RunKey is null)
         {
+            latest = Review.Latest(runs);
             if (returning && Session.LastOpened is { } key)
             {
                 var page = RunListing.PageOf(runs, Session.Query, key);
@@ -106,7 +108,7 @@ public partial class RunBrowser
             return;
         }
 
-        label = RunLabels.For(runs).GetValueOrDefault(RunKey);
+        label = Labels.GetValueOrDefault(RunKey);
         if (result.Runs.FirstOrDefault(run => run.Summary.Key == RunKey) is { } run) history = Review.Load(run.Summary);
     }
 
@@ -161,6 +163,8 @@ public partial class RunBrowser
         StateHasChanged();
         var result = await Review.SubmitAsync(key, request);
 
+        if (result is SubmitState.Saved) Session.DropSaved(key, request.Reason);
+
         // The row belongs to the visit where the person decided, even if another one is open now.
         if (here != visit) return;
         submit = result;
@@ -169,9 +173,20 @@ public partial class RunBrowser
         await ReloadInPlaceAsync();
     }
 
-    // An earlier visit to this run saved a row after it was left. This visit keeps its text, result and focus.
+    // The list shows the new row. An earlier visit to this run can also save one after it was left: this visit keeps its text, result and focus.
     private void OnSaved(string key, DecisionRequest request)
     {
+        if (RunKey is null)
+        {
+            _ = InvokeAsync(() =>
+            {
+                if (RunKey is not null || runs.Count == 0) return;
+                latest = Review.Latest(runs);
+                StateHasChanged();
+            });
+            return;
+        }
+
         if (key != RunKey || ReferenceEquals(request, submitted)) return;
         var here = visit;
         _ = InvokeAsync(async () =>

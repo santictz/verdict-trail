@@ -3,14 +3,15 @@
   @if (RunKey is null)
   {
     <RunListView State="ListState" Query="Session.Query" OnQuery="Search"
-                 Focus="focus" OnOpen="key => Session.LastOpened = key" />
+                 Focus="focus" Decisions="latest" OnOpen="key => Session.LastOpened = key" />
   }
   else
   {
     <RunDetailView State="DetailState" Label="label" Causes="Causes" SelectedCriterion="@SelectedCriterion" Anchor="anchor" KeepFocus="refreshed">
       <Decisions>
         <div hidden="@(!ShowDecisions)">
-          <DecisionPanel @key="RunKey" Hidden="!ShowDecisions" State="HistoryState" Submit="submit" OnDecide="DecideAsync" />
+          <DecisionPanel @key="RunKey" Hidden="!ShowDecisions" State="HistoryState" Submit="submit" OnDecide="DecideAsync"
+                         Draft="@Session.Unsent(RunKey)" OnDraft="text => Session.KeepUnsent(RunKey, text)" />
         </div>
       </Decisions>
     </RunDetailView>
