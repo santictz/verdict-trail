@@ -433,27 +433,65 @@ public sealed class DecisionPageTests : EvidenceFolder, IAsyncLifetime
         Assert.Contains($"Human · {second}", Row(List(), ready));
     }
 
-    // Decisions 18d
-    [Theory]
-    [InlineData(true)]
-    [InlineData(false)]
-    public async Task ASaveThatFailsAfterReturningLeavesTheTextAndTheButtons(bool changed)
+    // Decisions 18d: the database refused the row, so the evidence on screen is still right.
+    [Fact]
+    public async Task ASaveThatFailsAfterReturningLeavesTheTextAndTheButtons()
     {
         var page = await ReturnWhileSaving(HumanOutcome.Approved, "Try this");
         Assert.True(Saving(page));
-        // One is refused by the check and the other by the database.
-        var obstacle = changed ? Path.Combine(root, "code.txt") : Database;
-        File.WriteAllText(obstacle, new string('x', 5000));
+        var loads = reader.Loads;
+        File.WriteAllText(Database, new string('x', 5000));
 
         reader.ReleaseAll();
         page.WaitForAssertion(() => Assert.False(Saving(page)), Patience);
         Assert.Equal("Try this", Draft(page));
         Assert.NotNull(page.Find("[data-unsent]"));
+        Assert.Equal(loads, reader.Loads);
 
-        File.Delete(obstacle);
+        File.Delete(Database);
         page.Find("button.approve").Click();
         page.WaitForElement(".decision", Patience);
         Assert.Equal([(HumanOutcome.Approved, "Try this")], Rows(ready));
+    }
+
+    // Decisions 5, 6 and 18d: the check of the first visit found the edit, so this one cannot keep vouching for the run.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task AnEditFoundAfterReturningUpdatesTheRunAndTheEarlierApproval(bool samePage)
+    {
+        await Review.SubmitAsync(ready, new(HumanOutcome.Approved, "Earlier approval"));
+        var page = await ReturnWhileSaving(HumanOutcome.Approved, "From the first visit", samePage);
+        Assert.Contains("Ready for review", page.Find(".summary .badge").TextContent);
+        Assert.DoesNotContain("No longer applies", page.Find(".decision").TextContent);
+        page.Find("textarea").Input("My next reason");
+        var focused = context.JSInterop.Invocations.Count;
+        var code = Path.Combine(root, "code.txt");
+        File.WriteAllText(code, "edited");
+
+        // The edit stays, and nobody presses Refresh.
+        reader.ReleaseAll();
+        page.WaitForAssertion(() =>
+        {
+            Assert.Contains("Blocked", page.Find(".summary .badge").TextContent);
+            Assert.Contains(Reasons.Stale, page.Find(".causes").TextContent);
+            Assert.Contains("No longer applies", page.Find(".decision").TextContent);
+            Assert.Equal("true", page.Find("button.approve").GetAttribute("aria-disabled"));
+        }, Patience);
+        Assert.False(Saving(page));
+        Assert.Equal([(HumanOutcome.Approved, "Earlier approval")], Rows(ready));
+        // Nothing of the first visit is shown as a result of this one.
+        Assert.Empty(page.FindAll("#decision-problem"));
+        Assert.Equal("My next reason", Draft(page));
+        Assert.NotNull(page.Find("[data-unsent]"));
+        Assert.Equal(focused, context.JSInterop.Invocations.Count);
+
+        File.Delete(code);
+        page.Find(".refresh").Click();
+        page.WaitForAssertion(() => Assert.False(page.Find("button.approve").HasAttribute("aria-disabled")), Patience);
+        page.Find("button.approve").Click();
+        page.WaitForAssertion(() => Assert.Equal(2, page.FindAll(".decision").Count), Patience);
+        Assert.Equal([(HumanOutcome.Approved, "My next reason"), (HumanOutcome.Approved, "Earlier approval")], Rows(ready));
     }
 
     // Decisions 18d
