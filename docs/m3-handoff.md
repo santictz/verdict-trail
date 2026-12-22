@@ -39,6 +39,18 @@ prototype changed. See the [study](design/run-navigation/README.md) and its
 [local prototype](design/run-navigation/index.html). B is retained for reference. The study uses synthetic data.
 Its measurements do not describe the integrated dashboard.
 
+### Ownership exception
+
+On 2026-12-21 Santiago gave the go-ahead and, **for navigation A only**, assigned all of its development to
+Claude Code, including the visual work that [AGENTS.md](../AGENTS.md) gives to Codex. Codex reviews the finished pull
+requests independently. The usual ownership applies again after navigation A.
+
+| Pull request | Branch | Contents |
+| --- | --- | --- |
+| 1 | `claude/m3-nav-a-contracts` | Types, synthetic examples, labels, causes, filters and pages. No screen changes |
+| 2 | `claude/m3-nav-a-screens` | Shared header, run list, run detail and comparison screens |
+| 3 | `claude/m3-nav-a-behavior` | Focus, history, late results, regression checks and the review handoff |
+
 ### Selected direction
 
 - One header, no history rail. Search runs in the list. Keep a single All runs return
