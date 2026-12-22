@@ -172,19 +172,21 @@ public partial class RunBrowser
         // The row belongs to the visit where the person decided, even if another one is open now.
         if (here != visit) return;
         submit = result;
-        if (result is not (SubmitState.Saved or SubmitState.NoLongerReady)) return;
+        if (!ChangesTheRun(result)) return;
         StateHasChanged();
         await ReloadInPlaceAsync();
     }
+
+    // There is a new row, or the server found the evidence blocked: what is on screen is out of date.
+    private static bool ChangesTheRun(SubmitState result) => result is SubmitState.Saved or SubmitState.NoLongerReady;
 
     // The list shows the new row. A submission from an earlier visit to this run can also end here: this visit keeps its text and
     // focus, and can decide again.
     private void OnEnded(string key, DecisionRequest request, SubmitState result)
     {
-        var saved = result is SubmitState.Saved;
         if (RunKey is null)
         {
-            if (!saved) return;
+            if (result is not SubmitState.Saved) return;
             _ = InvokeAsync(() =>
             {
                 if (RunKey is not null || runs.Count == 0) return;
@@ -200,7 +202,7 @@ public partial class RunBrowser
         {
             if (here != visit) return;
             StateHasChanged();
-            if (!saved) return;
+            if (!ChangesTheRun(result)) return;
             await ReloadInPlaceAsync();
             StateHasChanged();
         });
