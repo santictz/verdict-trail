@@ -45,6 +45,9 @@ textarea[aria-invalid] { border-color: var(--red); }
 [role="alert"] svg, [role="status"] svg { margin-right: 4px; }
 .decision + .decision { margin-top: 12px; }
 .previous { border: 1px solid var(--line); }
+/* A fact about an earlier visit, not a problem with the decision being written. */
+#earlier-decision p { margin-block: 12px; padding: 12px 15px; border: 1px solid var(--mut); border-radius: 7px; font-size: 14px; }
+#earlier-decision svg { margin-right: 4px; }
 .replaced { margin-top: 4px; }
 .decision p { margin-top: 8px; color: var(--ink); font-size: 15px; white-space: pre-wrap; }
 

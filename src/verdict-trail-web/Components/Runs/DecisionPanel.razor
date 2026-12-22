@@ -1,6 +1,23 @@
 <section class="panel" aria-labelledby="human-decision">
   <h2 id="human-decision" tabindex="-1">Human decision</h2>
-  <div id="earlier-decision" aria-live="polite" aria-atomic="true"></div>
+  <div id="earlier-decision" aria-live="polite" aria-atomic="true">
+    @if (Earlier is SubmitState.Failed or SubmitState.NoLongerReady)
+    {
+      <p>
+        @Icon(Warning) <strong>The earlier decision was not saved.</strong>
+        @switch (Earlier)
+        {
+          case SubmitState.Failed problem:
+            @problem.Message
+            break;
+          case SubmitState.NoLongerReady problem:
+            <text>The run was no longer ready for review.</text>
+            @foreach (var reasonCode in problem.Reasons) { <code>@reasonCode</code> }
+            break;
+        }
+      </p>
+    }
+  </div>
   @switch (State)
   {
     case ViewState<DecisionHistory>.Loading:
@@ -231,6 +248,8 @@
     /// <summary>The page hides the panel while it checks the run. A message waits to take the focus until it shows.</summary>
     [Parameter] public bool Hidden { get; set; }
     [Parameter] public SubmitState Submit { get; set; } = new SubmitState.Idle();
+    /// <summary>A decision from an earlier visit that was not saved. It never takes the focus.</summary>
+    [Parameter] public SubmitState? Earlier { get; set; }
     [Parameter] public EventCallback<DecisionRequest> OnDecide { get; set; }
 
     /// <summary>The unsent reason that the visit keeps for this run.</summary>
