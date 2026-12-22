@@ -19,6 +19,9 @@ public partial class RunBrowser
     private ViewState<IReadOnlyDictionary<string, HumanDecision>> latest = new ViewState<IReadOnlyDictionary<string, HumanDecision>>.Loading();
     private SubmitState submit = new SubmitState.Idle();
     private DecisionRequest? submitted;
+
+    // What an earlier visit submitted and was not saved. It is not the result of this one.
+    private SubmitState? earlier;
     private string? decidingOn;
 
     // Counts the times a run was opened here. A result that belongs to an earlier one is not shown.
@@ -92,6 +95,7 @@ public partial class RunBrowser
         submitted = null;
         history = new ViewState<DecisionHistory>.Loading();
         submit = new SubmitState.Idle();
+        earlier = RunKey is null ? null : Review.TakeUnsaved(RunKey);
     }
 
     protected override void OnLoaded(RunSnapshot result)
@@ -155,6 +159,8 @@ public partial class RunBrowser
         returning = arriving = false;
         refreshed = true;
         if (submit is not SubmitState.Saving) submit = new SubmitState.Idle();
+        // A failed check hid the panel, so nobody has seen it yet.
+        if (ShowDecisions) earlier = null;
         return LoadAsync();
     }
 
@@ -164,6 +170,7 @@ public partial class RunBrowser
         var here = visit;
         submit = new SubmitState.Saving();
         submitted = request;
+        earlier = null;
         StateHasChanged();
         var result = await Review.SubmitAsync(key, request);
 
@@ -172,6 +179,7 @@ public partial class RunBrowser
         // The row belongs to the visit where the person decided, even if another one is open now.
         if (here != visit) return;
         submit = result;
+        Review.TakeUnsaved(key);
         if (!ChangesTheRun(result)) return;
         StateHasChanged();
         await ReloadInPlaceAsync();
@@ -201,6 +209,7 @@ public partial class RunBrowser
         _ = InvokeAsync(async () =>
         {
             if (here != visit) return;
+            earlier = Review.TakeUnsaved(key);
             StateHasChanged();
             if (!ChangesTheRun(result)) return;
             await ReloadInPlaceAsync();

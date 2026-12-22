@@ -14,11 +14,17 @@ public sealed class HumanReview(RunReader reader, DecisionStore store)
     // It lasts as long as the visit, so leaving the screen does not forget a submission that is still running.
     private readonly ConcurrentDictionary<string, DecisionRequest> running = [];
 
+    // Results that added no row, until the page that shows them takes them.
+    private readonly ConcurrentDictionary<string, SubmitState> unsaved = [];
+
     /// <summary>A submission that started has ended: its evidence key, the request and the result.</summary>
     public event Action<string, DecisionRequest, SubmitState>? Ended;
 
     /// <summary>Until it ends, nobody can submit another decision for this evidence.</summary>
     public bool IsSaving(string evidenceKey) => running.ContainsKey(evidenceKey);
+
+    /// <summary>Why the last submission for this evidence added no row, if no page has shown it yet. Asking again gives null.</summary>
+    public SubmitState? TakeUnsaved(string evidenceKey) => unsaved.TryRemove(evidenceKey, out var result) ? result : null;
 
     /// <param name="run">From the snapshot on screen, so both show the same current decision.</param>
     public ViewState<DecisionHistory> Load(RunSummary run)
@@ -71,6 +77,7 @@ public sealed class HumanReview(RunReader reader, DecisionStore store)
         try
         {
             result = await CheckAndSaveAsync(evidenceKey, request.Outcome, reason);
+            if (result is not SubmitState.Saved) unsaved[evidenceKey] = result;
         }
         finally
         {

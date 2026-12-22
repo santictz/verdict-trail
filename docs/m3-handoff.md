@@ -148,6 +148,27 @@ as it does for a submission of its own, without the earlier message, a focus cha
 - The steps of the finding in Chromium and WebKit: the same state before and after Refresh, and no new row.
 - The two browser scripts were not run again, because no style, markup or navigation changed.
 
+### Earlier decision not saved
+
+Santiago accepted navigation A and asked for this on 2026-12-21, after PRs #37 to #40 were merged. Branch
+`claude/m3-earlier-save-notice`, on `b579c73`. He also gave its markup, normally of Codex, to Claude Code.
+
+A decision that fails after the person left its run is now told on that run: when the save ends if the run is open again,
+otherwise when it is opened. The rules are in [Human decisions](../specs/dashboard/decisions.md#on-the-run-page) and 18d.
+
+| Surface | Change |
+| --- | --- |
+| `HumanReview.TakeUnsaved` | Keeps a result that added no row until one page takes it |
+| `RunBrowser` | Takes it when the run opens or the save ends, and drops it on Refresh, on submit and on leaving |
+| `DecisionPanel` | `Earlier` parameter and a neutral notice in a live region under the heading |
+
+- Tests: `DecisionPageTests.ASaveThatFailsAfterReturningLeavesTheTextAndTheButtons`,
+  `AnEditFoundAfterReturningUpdatesTheRunAndTheEarlierApproval`, `ASaveThatFailsOnAnotherScreenIsToldOnceWhenItsRunIsOpened`
+  and `AProblemAlreadyShownIsNotToldAgain`.
+- In Chromium and WebKit, with one `git status` delayed: returning before the failure, and failing while on the list. No
+  focus change or horizontal scroll at 360, 1024 and 1440 px, in both themes.
+- **Not checked:** a screen reader. The two browser scripts were not run again, because navigation did not change.
+
 **Differences from the prototype, on purpose**
 
 - Titles use the recorded variant, and causes use the order of the contract. Both are approved decisions.
@@ -167,8 +188,8 @@ as it does for a submission of its own, without the earlier message, a focus cha
 - The script handles steps inside one path and query before Blazor. Blazor's own history index is not updated there. It
   matters only for `NavigationLock` and location-changing handlers, which the dashboard does not use.
 - One submission at a time holds inside one visit. Two tabs are two visits, and the order of the rows decides.
-- If a save fails after the person left and came back, the buttons and the text are available again but no message says
-  why. Decisions 18d asks not to show an earlier result.
+- A save that fails after the person left is told [on its run](#earlier-decision-not-saved). The list and the comparison
+  do not mention it.
 - A save that arrives while the first load of the new visit is running starts one more check.
 - **Not checked:** Safari itself, Firefox, a screen reader, a real phone and forced colors on Windows. Chromium emulated them.
 
