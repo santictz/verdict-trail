@@ -27,9 +27,14 @@ public sealed class ReviewSession
         else unsent[key] = reason;
     }
 
+    /// <summary>A saved reason was dropped. It can happen on a screen that has nothing else to do with it.</summary>
+    public event Action? Dropped;
+
     /// <summary>A newer text stays.</summary>
     public void DropSaved(string key, string reason)
     {
-        if (Unsent(key) == reason) unsent.Remove(key);
+        if (Unsent(key) != reason) return;
+        unsent.Remove(key);
+        Dropped?.Invoke();
     }
 }

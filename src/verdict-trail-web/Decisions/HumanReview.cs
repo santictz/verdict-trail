@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Globalization;
 using VerdictTrail.Core;
 using VerdictTrail.Web.Runs;
@@ -10,8 +11,14 @@ public sealed class HumanReview(RunReader reader, DecisionStore store)
 {
     public const int MaxReasonLength = 1000;
 
-    /// <summary>A row was added: its evidence key and the request that asked for it.</summary>
-    public event Action<string, DecisionRequest>? Saved;
+    // It lasts as long as the visit, so leaving the screen does not forget a submission that is still running.
+    private readonly ConcurrentDictionary<string, DecisionRequest> running = [];
+
+    /// <summary>A submission that started has ended: its evidence key, the request and the result.</summary>
+    public event Action<string, DecisionRequest, SubmitState>? Ended;
+
+    /// <summary>Until it ends, nobody can submit another decision for this evidence.</summary>
+    public bool IsSaving(string evidenceKey) => running.ContainsKey(evidenceKey);
 
     /// <param name="run">From the snapshot on screen, so both show the same current decision.</param>
     public ViewState<DecisionHistory> Load(RunSummary run)
@@ -45,7 +52,10 @@ public sealed class HumanReview(RunReader reader, DecisionStore store)
         }
     }
 
-    /// <summary>Checks everything again, whatever the screen showed. Only <c>Saved</c> adds a row.</summary>
+    /// <summary>
+    /// Checks everything again, whatever the screen showed. Only <c>Saved</c> adds a row.
+    /// One at a time for each evidence file: otherwise the first decision could be written after a later one and replace it.
+    /// </summary>
     public async Task<SubmitState> SubmitAsync(string evidenceKey, DecisionRequest request)
     {
         var reason = request.Reason.Trim();
@@ -54,16 +64,33 @@ public sealed class HumanReview(RunReader reader, DecisionStore store)
             return new SubmitState.ReasonRejected(string.Create(CultureInfo.InvariantCulture,
                 $"Use at most {MaxReasonLength:N0} characters. This reason has {reason.Length:N0}."));
 
+        if (!running.TryAdd(evidenceKey, request))
+            return new SubmitState.Failed("Another decision for this run is still being saved.");
+
+        SubmitState result;
+        try
+        {
+            result = await CheckAndSaveAsync(evidenceKey, request.Outcome, reason);
+        }
+        finally
+        {
+            running.TryRemove(evidenceKey, out _);
+        }
+
+        Ended?.Invoke(evidenceKey, request, result);
+        return result;
+    }
+
+    private async Task<SubmitState> CheckAndSaveAsync(string evidenceKey, HumanOutcome outcome, string reason)
+    {
         try
         {
             var run = (await reader.LoadAsync()).Runs.FirstOrDefault(item => item.Summary.Key == evidenceKey)?.Summary;
             if (run is null) return new SubmitState.Failed("This evidence file changed or no longer exists.");
-            if (request.Outcome != HumanOutcome.Rejected && !CanApprove(run.Current))
+            if (outcome != HumanOutcome.Rejected && !CanApprove(run.Current))
                 return new SubmitState.NoLongerReady(run.Current.Reasons);
 
-            var saved = Judge(store.Add(run.Key, run.RunId, request.Outcome, reason), isLatest: true, run.Current);
-            Saved?.Invoke(run.Key, request);
-            return new SubmitState.Saved(saved);
+            return new SubmitState.Saved(Judge(store.Add(run.Key, run.RunId, outcome, reason), isLatest: true, run.Current));
         }
         catch (DecisionStoreException error)
         {

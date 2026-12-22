@@ -1,3 +1,4 @@
+@implements IDisposable
 @inject ReviewSession Session
 <div class="shell @(Session.Dark ? "dark" : "")" data-unsent="@Session.HasUnsent">
   <header>
@@ -33,6 +34,11 @@
 </div>
 
 @code {
+    // A save can end on any screen, and the browser must stop asking about its reason there.
+    protected override void OnInitialized() => Session.Dropped += Draw;
+    public void Dispose() => Session.Dropped -= Draw;
+    private void Draw() => _ = InvokeAsync(StateHasChanged);
+
     [Parameter] public RenderFragment? ChildContent { get; set; }
 
     /// <summary>The last check failed, so the same button says Retry.</summary>

@@ -51,16 +51,20 @@ public partial class RunBrowser
 
     private bool SavedButNotChecked => submit is SubmitState.Saved && DetailState is ViewState<RunDetail?>.Failed;
 
+    // A decision that an earlier visit to this run submitted keeps the buttons disabled until it ends.
+    private SubmitState Submission => submit is not SubmitState.Saving && RunKey is { } key && Review.IsSaving(key)
+        ? new SubmitState.Saving() : submit;
+
     private ViewState<DecisionHistory> HistoryState => SavedButNotChecked
         ? new ViewState<DecisionHistory>.Failed("The history was not loaded because the run could not be checked.")
         : history;
 
-    protected override void OnInitialized() => Review.Saved += OnSaved;
+    protected override void OnInitialized() => Review.Ended += OnEnded;
 
     public override void Dispose()
     {
         base.Dispose();
-        Review.Saved -= OnSaved;
+        Review.Ended -= OnEnded;
         visit++;
     }
 
@@ -156,7 +160,7 @@ public partial class RunBrowser
 
     private async Task DecideAsync(DecisionRequest request)
     {
-        if (RunKey is not { } key || submit is SubmitState.Saving) return;
+        if (RunKey is not { } key || Review.IsSaving(key)) return;
         var here = visit;
         submit = new SubmitState.Saving();
         submitted = request;
@@ -173,11 +177,14 @@ public partial class RunBrowser
         await ReloadInPlaceAsync();
     }
 
-    // The list shows the new row. An earlier visit to this run can also save one after it was left: this visit keeps its text, result and focus.
-    private void OnSaved(string key, DecisionRequest request)
+    // The list shows the new row. A submission from an earlier visit to this run can also end here: this visit keeps its text and
+    // focus, and can decide again.
+    private void OnEnded(string key, DecisionRequest request, SubmitState result)
     {
+        var saved = result is SubmitState.Saved;
         if (RunKey is null)
         {
+            if (!saved) return;
             _ = InvokeAsync(() =>
             {
                 if (RunKey is not null || runs.Count == 0) return;
@@ -192,6 +199,8 @@ public partial class RunBrowser
         _ = InvokeAsync(async () =>
         {
             if (here != visit) return;
+            StateHasChanged();
+            if (!saved) return;
             await ReloadInPlaceAsync();
             StateHasChanged();
         });
