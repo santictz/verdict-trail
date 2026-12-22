@@ -4,13 +4,20 @@
 
 **Trace each acceptance criterion to a test result and the code that produced it.**
 
-VerdictTrail is a .NET CLI that links acceptance criteria to tests. It runs the suite, reads the
+A test suite can pass while a requirement has no test behind it. VerdictTrail makes that gap visible
+before a code review.
+
+It is a .NET CLI that links acceptance criteria to tests. It runs the suite, reads the
 TRX report and gives each criterion a verdict: `Passed`, `Failed` or `Unverified`.
 Reviewers get a Markdown report and a JSON evidence file. Run `check` to see whether
-the evidence still matches the working tree before you review a change. A local dashboard
+the evidence still matches the working tree before you review a change. A local Blazor dashboard
 lets you inspect each run, compare two of them and record your own decision.
 
-[Roadmap](ROADMAP.md) · [Interactive example](landing/index.html) · [Local review](#local-review)
+![The Blazor dashboard compares two runs. AC-01 goes from unverified, with no linked test, to failed, with 201 expected and 409 observed.](docs/design/run-navigation/implementation/compare.png)
+
+**Built with** C#, .NET 10, Blazor, SQLite, Dapper, xUnit, bUnit and GitHub Actions.
+
+[Run the demo](#run-the-demo) · [Local review](#local-review) · [Architecture decisions](docs/decisions.md) · [How it was built](#how-it-was-built) · [Roadmap](ROADMAP.md)
 
 ## One booking, three verdicts
 
@@ -101,6 +108,15 @@ flowchart TD
 
 [Architecture decision records](docs/decisions.md) explain the Core/CLI boundary, explicit
 test mappings and evidence freshness.
+
+## How it was built
+
+This is a personal project by Santiago Cortez, built with AI agents. He sets the product scope, makes the
+architecture decisions, accepts the visual design and does the final review and merge of each pull request.
+Claude Code and Codex do most of the implementation within the rules in [AGENTS.md](AGENTS.md): the spec
+changes before the behavior, and a failing test is committed before its fix.
+
+The Blazor dashboard works but its milestone is still open. The [roadmap](ROADMAP.md) shows what is left.
 
 ## Build and test
 
