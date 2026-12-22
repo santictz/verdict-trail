@@ -454,7 +454,7 @@ public sealed class DecisionPageTests : EvidenceFolder, IAsyncLifetime
         Assert.Equal(loads, reader.Loads);
         // It says so and why, without passing for a problem of this visit or taking the focus.
         page.WaitForAssertion(() => Assert.Contains("The earlier decision was not saved.", Notice(page)), Patience);
-        Assert.Contains("artifacts/decisions.db", Notice(page));
+        Assert.Contains("not saved. artifacts/decisions.db", Notice(page));
         Assert.DoesNotContain(root, page.Markup);
         Assert.Empty(page.FindAll("#decision-problem"));
         Assert.Equal(focused, context.JSInterop.Invocations.Count);
@@ -495,7 +495,7 @@ public sealed class DecisionPageTests : EvidenceFolder, IAsyncLifetime
         }, Patience);
         Assert.False(Saving(page));
         Assert.Equal([(HumanOutcome.Approved, "Earlier approval")], Rows(ready));
-        Assert.Contains("The earlier decision was not saved.", Notice(page));
+        Assert.Contains("The earlier decision was not saved. The run was no longer ready for review.", Notice(page));
         Assert.Contains(Reasons.Stale, Notice(page));
         // Nothing of the first visit is shown as a result of this one.
         Assert.Empty(page.FindAll("#decision-problem"));
