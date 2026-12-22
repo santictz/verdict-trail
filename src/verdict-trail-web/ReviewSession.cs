@@ -9,4 +9,7 @@ public sealed class ReviewSession
 
     /// <summary>The filters and the page of the run list.</summary>
     public RunQuery Query { get; set; } = new();
+
+    /// <summary>The evidence key of the row last opened, to return to it.</summary>
+    public string? LastOpened { get; set; }
 }

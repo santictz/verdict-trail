@@ -4,18 +4,19 @@ Santiago selected **A · Header** for M3. The run list is the only history.
 A shared navy header holds Switchback, local context, Refresh or Retry and
 the theme control. Light is the default. Dark mode keeps the same hierarchy.
 
-**Proposed A** describes the next implementation. The current Blazor viewer
-still uses a history rail. These synthetic captures show the
-[prototype](docs/design/run-navigation/index.html) with layout A selected.
+These captures show the Blazor viewer with synthetic evidence. Final visual
+acceptance is pending.
 
-![Run summary with criteria beside Human decision at 1440 px](docs/design/run-navigation/captures/run.png)
+![Run summary with criteria beside Human decision at 1440 px](docs/design/run-navigation/implementation/run.png)
 
-[Run list · 1440 px](docs/design/run-navigation/captures/list.png) ·
-[Selected criterion · dark · 1024 px](docs/design/run-navigation/captures/selected.png) ·
-[Run summary · 360 px](docs/design/run-navigation/captures/mobile.png)
+[Run list · 1440 px](docs/design/run-navigation/implementation/list.png) ·
+[Selected criterion · dark · 1024 px](docs/design/run-navigation/implementation/selected.png) ·
+[Run summary · 360 px](docs/design/run-navigation/implementation/mobile.png) ·
+[Comparison · 1440 px](docs/design/run-navigation/implementation/compare.png)
 
-Use the captures for hierarchy and placement. Sizes and spacing are provisional.
-The [run review contract](specs/dashboard/run-review.md#proposed-a--navigation-contract)
+The [prototype](docs/design/run-navigation/index.html) and its
+[captures](docs/design/run-navigation/captures) set the hierarchy and placement.
+The [run review contract](specs/dashboard/run-review.md#navigation-contract)
 governs data, states, routes and behavior. In particular, use the recorded variant
 verbatim instead of the study's “Faulty” and “Corrected” labels. Use the contract's
 cause order. [Comparison](specs/dashboard/comparison.md) keeps run IDs.
@@ -55,6 +56,17 @@ Use roles throughout the interface. The logo has its own fixed colors above.
 | Failed, foreground and fill | `#B63728` / `#FFF1EE` | `#FF9989` / `#432C30` |
 | Unverified / caution, foreground and fill | `#885108` / `#FFF5DC` | `#FFCF74` / `#433927` |
 
+Text that needs attention takes a tone. It also has an icon or words that say why.
+
+- **Failed:** errors, failed values and the causes of a run whose badge has this tone.
+- **Caution:** an unavailable approval, a pending human approval, stale or missing data,
+  uncommitted changes and a run that was not found.
+- **Passed / ready:** confirmations, such as “Decision saved.”
+- **Neutral:** plain facts, counts, “Changed” in a comparison and “Independent review: none
+  recorded”, which every run shows. A tone that is always there stops meaning something.
+
+The selected criterion uses the subtle surface with a neutral bar. Its badge carries the status.
+
 Use navy `#102032` for the header, `#F2F7FC` for its text and `#A8B9CC` for
 context. Header buttons use white text on `#20354B` and `#304963` on hover.
 
@@ -69,10 +81,13 @@ reason codes and comparison values. Let long strings wrap anywhere.
 | Run title | clamp(29px, 2.5vw, 40px) | 650 |
 | Criterion title | clamp(22px, 1.85vw, 30px) | 610 |
 | Expected and observed values | clamp(22px, 2vw, 31px) | 600 |
+| Region heading | 21 px | 610 |
 | Section heading | 16 px | 600 |
 | Body | 15 px, line height 1.48 | 400 |
-| Navigation and metadata | 14 px | 400–550 |
-| Code and status labels | 13 px | 400–550 |
+| Navigation and actions | 14–15 px | 500–600 |
+| Metadata | 14 px | 400 |
+| Status labels | 13 px | 600 |
+| Codes | 13 px | 400 |
 
 Separate sections with whitespace and 1 px rules. Use 20–24 px between related
 sections and 34–35 px between major regions. Keep corners modest (6–9 px).

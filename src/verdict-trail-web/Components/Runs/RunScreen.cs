@@ -6,7 +6,7 @@ using VerdictTrail.Workspace;
 namespace VerdictTrail.Web.Components.Runs;
 
 /// <summary>Loads one snapshot for each destination and again on request. A late response is discarded.</summary>
-public abstract class RunScreen : ComponentBase
+public abstract class RunScreen : ComponentBase, IDisposable
 {
     [Inject] private RunReader Reader { get; set; } = default!;
 
@@ -27,6 +27,13 @@ public abstract class RunScreen : ComponentBase
         ViewState<RunSnapshot>.Failed failure => new ViewState<T>.Failed(failure.Message),
         _ => new ViewState<T>.Loading(),
     };
+
+    /// <summary>A load that ends after the person left the screen is a late one.</summary>
+    public virtual void Dispose()
+    {
+        generation++;
+        GC.SuppressFinalize(this);
+    }
 
     protected override Task OnParametersSetAsync() =>
         generation == 0 || Destination != loaded ? LoadAsync() : Task.CompletedTask;

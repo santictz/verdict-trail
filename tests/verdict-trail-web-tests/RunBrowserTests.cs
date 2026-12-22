@@ -1,4 +1,6 @@
+using AngleSharp.Dom;
 using Bunit;
+using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.DependencyInjection;
 using VerdictTrail.Core;
 using VerdictTrail.Web.Components.Runs;
@@ -86,6 +88,182 @@ public class RunBrowserTests : BunitContext
         Assert.StartsWith("25–30 of 30", Total(view), StringComparison.Ordinal);
     }
 
+    private IElement Row(IRenderedComponent<RunBrowser> view, string key) => view.Find($"a.run[href='/runs/{key}']");
+
+    // Run review 23b
+    [Fact]
+    public async Task ReturningShowsThePageOfTheRowLastOpenedAndFocusesItOnce()
+    {
+        var session = Services.GetRequiredService<ReviewSession>();
+        foreach (var filtered in (bool[])[false, true])
+        {
+            session.LastOpened = null;
+            session.Query = new(filtered ? VerdictFilter.Blocked : VerdictFilter.All);
+            var key = RunListExamples.Row41.Key;
+            var view = Render<RunBrowser>();
+            for (var i = 0; i < 3; i++) view.FindAll(".pages button")[1].Click();
+            Row(view, key).Click();
+
+            // Another page is where the list would open without the return.
+            session.Query = session.Query with { Page = 1 };
+            var focused = JSInterop.Invocations.Count;
+            var back = Render<RunBrowser>();
+            Assert.Contains("Page 4 of 6", back.Find(".pages").TextContent);
+            Assert.Equal(focused + 1, JSInterop.Invocations.Count);
+            JSInterop.Invocations.Last().Arguments[0].ShouldBeElementReferenceTo(Row(back, key));
+            Assert.Equal(filtered ? "Blocked 66" : "All 69", Pressed(back));
+
+            // Refresh keeps focus on its button and the page where it was used.
+            back.FindAll(".pages button")[1].Click();
+            focused = JSInterop.Invocations.Count;
+            await back.Find(".refresh").ClickAsync();
+            Assert.Contains("Page 5 of 6", back.Find(".pages").TextContent);
+            Assert.Equal(focused, JSInterop.Invocations.Count);
+        }
+    }
+
+    // Run review 23c
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void ARowThatIsNotThereAnyMoreLeavesFocusOnTheHeading(bool deleted)
+    {
+        var session = Services.GetRequiredService<ReviewSession>();
+        session.LastOpened = RunListExamples.Row41.Key;
+        session.Query = new(Search: deleted ? "production" : "nothing-has-this", Page: 2);
+        if (deleted) reader.Runs = [.. RunListExamples.Runs.Where(run => run.Key != session.LastOpened)];
+
+        var view = Render<RunBrowser>();
+        JSInterop.VerifyFocusAsyncInvoke().Arguments[0].ShouldBeElementReferenceTo(view.Find("h1"));
+        Assert.Equal(session.Query.Search, view.Find("input").GetAttribute("value"));
+    }
+
+    // Run review 23e: a return that could not be used does not take the focus from Retry.
+    [Fact]
+    public async Task RetryNeverMovesFocusToTheRow()
+    {
+        Services.GetRequiredService<ReviewSession>().LastOpened = RunListExamples.Row41.Key;
+        reader.Failure = new ToolException("private", failure: ToolFailure.GitUnavailable);
+        var view = Render<RunBrowser>();
+        var focused = JSInterop.Invocations.Count;
+        reader.Failure = null;
+        await view.Find(".refresh").ClickAsync();
+        Assert.NotEmpty(view.FindAll("a.run"));
+        Assert.Equal(focused, JSInterop.Invocations.Count);
+    }
+
+    // Run review 20f
+    [Fact]
+    public void ChangingPageFocusesItsFirstRowAndFilteringLeavesFocusAlone()
+    {
+        var view = Render<RunBrowser>();
+        view.Find("input").Input("production");
+        view.FindAll(".filter")[1].Click();
+        Assert.Empty(JSInterop.Invocations);
+
+        view.FindAll(".pages button")[1].Click();
+        JSInterop.VerifyFocusAsyncInvoke().Arguments[0].ShouldBeElementReferenceTo(view.FindAll("a.run")[0]);
+        view.FindAll(".pages button")[0].Click();
+        JSInterop.VerifyFocusAsyncInvoke(2);
+        JSInterop.Invocations.Last().Arguments[0].ShouldBeElementReferenceTo(view.FindAll("a.run")[0]);
+    }
+
+    private const string Arrive = "verdictTrail.arrive";
+
+    private IRenderedComponent<RunBrowser> OpenAt(string address, string? criterion = null)
+    {
+        Services.GetRequiredService<NavigationManager>().NavigateTo(address);
+        return Render<RunBrowser>(p => p.Add(v => v.RunKey, RunListExamples.Runs[0].Key).Add(v => v.SelectedCriterion, criterion));
+    }
+
+    // Run review 23a
+    [Theory]
+    [InlineData("#human-decision")]
+    [InlineData("#criteria")]
+    [InlineData("?criterion=nothing#criteria", "nothing")]
+    public async Task ASectionInTheUrlTakesTheFocusOnceTheRunIsLoaded(string end, string? criterion = null)
+    {
+        var view = OpenAt($"/runs/{RunListExamples.Runs[0].Key}{end}", criterion);
+        JSInterop.VerifyInvoke(Arrive);
+        Assert.Single(JSInterop.Invocations);
+        Assert.Empty(view.FindAll("#selected-criterion"));
+
+        await view.Find(".refresh").ClickAsync();
+        Assert.Single(JSInterop.Invocations);
+    }
+
+    // Run review 23a
+    [Theory]
+    [InlineData("")]
+    [InlineData("#other")]
+    public void WithoutAKnownSectionTheTitleTakesTheFocus(string end)
+    {
+        var view = OpenAt($"/runs/{RunListExamples.Runs[0].Key}{end}");
+        JSInterop.VerifyNotInvoke(Arrive);
+        JSInterop.VerifyFocusAsyncInvoke().Arguments[0].ShouldBeElementReferenceTo(view.Find("h1"));
+    }
+
+    // Run review 23a and 23e
+    [Fact]
+    public async Task ASectionThatCouldNotLoadGivesWayToTheErrorAndRetryKeepsTheFocus()
+    {
+        reader.Failure = new ToolException("private", failure: ToolFailure.GitUnavailable);
+        var view = OpenAt($"/runs/{RunListExamples.Runs[0].Key}#criteria");
+        JSInterop.VerifyFocusAsyncInvoke().Arguments[0].ShouldBeElementReferenceTo(view.Find("h1"));
+        reader.Failure = null;
+        await view.Find(".refresh").ClickAsync();
+        Assert.NotNull(view.Find("#criteria"));
+        Assert.Single(JSInterop.Invocations);
+    }
+
+    // Run review 23d
+    [Fact]
+    public void LoadingFilteringAndPagingNeverChangeTheUrl()
+    {
+        var navigation = Services.GetRequiredService<NavigationManager>();
+        var list = navigation.Uri;
+        var view = Render<RunBrowser>();
+        view.Find("input").Input("production");
+        view.FindAll(".pages button")[1].Click();
+        Assert.Equal(list, navigation.Uri);
+
+        var run = OpenAt($"/runs/{RunListExamples.Runs[0].Key}");
+        Assert.EndsWith($"/runs/{RunListExamples.Runs[0].Key}", navigation.Uri, StringComparison.Ordinal);
+        Assert.Empty(run.FindAll("#selected-criterion, .criterion[aria-current]"));
+    }
+
+    // Run review 23e: pressing Refresh before the first load ends means that focus is already on it.
+    [Theory]
+    [InlineData("")]
+    [InlineData("#criteria")]
+    public async Task RefreshDuringTheFirstLoadKeepsTheFocus(string end)
+    {
+        reader.Gate = new();
+        var view = OpenAt($"/runs/{RunListExamples.Runs[0].Key}{end}");
+        var refresh = view.Find(".refresh").ClickAsync();
+        reader.Gate.SetResult();
+        await refresh;
+        view.WaitForElement(".meta");
+        Assert.Empty(JSInterop.Invocations);
+    }
+
+    // The query belongs to the visit, so a screen that was left must not change it.
+    [Fact]
+    public async Task ALoadThatEndsAfterLeavingTheListChangesNothing()
+    {
+        var session = Services.GetRequiredService<ReviewSession>();
+        session.LastOpened = RunListExamples.Row41.Key;
+        reader.Gate = new();
+        Render<RunBrowser>();
+        var load = reader.Last!;
+        await DisposeComponentsAsync();
+        session.Query = new(Page: 3);
+        reader.Gate.SetResult();
+        await load;
+        await Renderer.Dispatcher.InvokeAsync(() => { });
+        Assert.Equal(new RunQuery(Page: 3), session.Query);
+    }
+
     // Run review 21a
     [Fact]
     public void TheListAndTheDetailGiveARunTheSameTitle()
@@ -104,11 +282,24 @@ public class RunBrowserTests : BunitContext
         public Exception? Failure { get; set; }
         public IReadOnlyList<RunSummary> Runs { get; set; } = RunListExamples.Runs;
 
+        /// <summary>When set, every load waits for it.</summary>
+        public TaskCompletionSource? Gate { get; set; }
+        public Task<RunSnapshot>? Last { get; private set; }
+
         public override Task<RunSnapshot> LoadAsync()
         {
             Loads++;
-            return Failure is null ? Task.FromResult(RunListExamples.Snapshot(Runs, RunListExamples.Unreadable))
-                : Task.FromException<RunSnapshot>(Failure);
+            return Last = Gate is null ? Load() : Wait(Gate.Task);
         }
+
+        private async Task<RunSnapshot> Wait(Task gate)
+        {
+            await gate;
+            return await Load();
+        }
+
+        private Task<RunSnapshot> Load() => Failure is null
+            ? Task.FromResult(RunListExamples.Snapshot(Runs, RunListExamples.Unreadable))
+            : Task.FromException<RunSnapshot>(Failure);
     }
 }

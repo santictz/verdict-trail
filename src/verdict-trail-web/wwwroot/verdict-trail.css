@@ -105,6 +105,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .btn:hover { background: var(--soft); text-decoration: none; }
 .btn:disabled { color: var(--mut); border-style: dashed; cursor: default; }
 select { cursor: pointer; }
+::placeholder { color: var(--mut); opacity: 1; }
 
 :focus-visible { outline: 3px solid #388ded; outline-offset: 2px; }
 /* A heading that takes focus shows a short bar in the gutter and does not move. */
@@ -115,6 +116,8 @@ select { cursor: pointer; }
   box-shadow: -4px 0 var(--teal);
 }
 #criteria:focus { outline: none; }
+/* What takes focus from a script keeps its focus mark inside the window. */
+:is(h1, h2, .run) { scroll-margin-block: 20px; }
 @media (forced-colors: active) {
   :is(h1, h2):focus-visible, #criteria:focus-visible h2 { outline: 2px solid Highlight; }
 }
@@ -129,6 +132,7 @@ select { cursor: pointer; }
 .bad { color: var(--red); --tint: var(--pink); }
 .warn { color: var(--gold); --tint: var(--sand); }
 .badge {
+  flex: none;
   display: inline-flex;
   align-items: center;
   gap: 5px;
@@ -137,6 +141,7 @@ select { cursor: pointer; }
   background: var(--tint);
   font-size: 13px;
   font-weight: 600;
+  white-space: nowrap;
 }
 .badge svg { width: 13px; height: 13px; }
 .banner {

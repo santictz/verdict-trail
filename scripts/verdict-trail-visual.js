@@ -61,7 +61,10 @@ async (page) => {
   const jump = page.locator('.jump[data-place=criterion][data-jump=criteria]');
   await jump.press("Enter");
   await page.waitForURL(/#criteria$/);
-  await page.keyboard.press("Tab");
+  await page.locator("#criteria:focus").waitFor();
+  // Safari reaches links with Option + Tab.
+  const webkit = page.context().browser()?.browserType().name() === "webkit";
+  await page.keyboard.press(webkit ? "Alt+Tab" : "Tab");
   check(await page.locator(".criterion").first().evaluate(el => el.matches(":focus")), "Tab after jump");
   await page.goBack();
   await page.waitForURL(url => !url.hash);

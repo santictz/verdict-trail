@@ -3,6 +3,12 @@
 Records of merged M3 work, newest first, kept as written at the time. "Next", "Pending" and "Still open"
 describe that moment. For the current state see the [M3 handoff](m3-handoff.md).
 
+## Navigation A · Contract
+
+Merged in PR #36. Branch `claude/m3-run-navigation-contract`, on `6185297`. Documentation only: Run review 19–23,
+Decisions 18 and the position of Refresh and Compare in the comparison. Santiago approved Nav 1–6 as recommended.
+Earlier checks kept their numbers and wording. `scripts/check.sh` was not run and the signatures were not compiled.
+
 ## Step 6 · Decisions recorded from the run page
 
 Base `b6b219e` (PR #31). Branch `claude/m3-decision-integration`. The dashboard now writes one thing: rows in

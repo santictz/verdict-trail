@@ -9,7 +9,7 @@
 @switch (State)
 {
   case ViewState<RunDetail?>.Loading:
-    <h1 role="status">Checking runs…</h1>
+    <h1><span role="status">Checking runs…</span></h1>
     break;
   case ViewState<RunDetail?>.Failed failure:
     <h1 @ref="title" tabindex="-1">Unable to check run</h1>
@@ -17,7 +17,7 @@
     break;
   case ViewState<RunDetail?>.Ready when run is null:
     <h1 @ref="title" tabindex="-1">Run not found</h1>
-    <p class="message">No evidence file has this key. It may have changed or been deleted.</p>
+    <p class="banner warn">No evidence file has this key. It may have changed or been deleted.</p>
     break;
   case ViewState<RunDetail?>.Ready when run is not null:
     <div class="space wrap summary">
@@ -51,13 +51,14 @@
       <div>
         @if (run.Commit is { } commit)
         {
-          <code title="@commit">@(commit.Length > 10 ? commit[..10] : commit)</code>@(run.WorkingTreeDirty ? " · Uncommitted changes" : " · Clean")
+          <code title="@commit">@(commit.Length > 10 ? commit[..10] : commit)</code>
+          @if (run.WorkingTreeDirty) {<text> · <span class="warn">Uncommitted changes</span></text> } else {<text> · Clean</text> }
         }
         else
         {
-          <text>No commit</text>
+          <span class="warn">No commit</span>
         }
-        · Spec @run.SpecVersion · Tests · @(run.TestCount?.ToString(CultureInfo.InvariantCulture) ?? "unknown")
+        · Spec @run.SpecVersion · @if (run.TestCount is { } tests) { <text>Tests · @tests.ToString(CultureInfo.InvariantCulture)</text> } else { <span class="warn">Tests · unknown</span> }
       </div>
     </div>
     break;
@@ -66,12 +67,12 @@
   @if (selected is not null)
   {
     <article class="detail">
-      <div class="flex"><code>@selected.Id</code><RunStatus Criterion="selected.Status" /></div>
+      <div class="flex wrap"><code>@selected.Id</code><RunStatus Criterion="selected.Status" /></div>
       <h2 @ref="heading" id="selected-criterion" tabindex="-1">@(selected.Text?.Title ?? selected.Id)</h2>
       <nav class="jumps" aria-label="This criterion">@Jumps(address, "criterion")</nav>
       @if (selected.Text is null)
       {
-        <p>Criterion text unavailable. The original specification could not be verified.</p>
+        <p class="banner warn">Criterion text unavailable. The original specification could not be verified.</p>
       }
       @if (selected.Tests.Count == 0)
       {
@@ -93,7 +94,7 @@
       @foreach (var test in selected.Tests)
       {
         <section class="section">
-          <h3>Linked test · @(test.Outcome == TestOutcome.Passed ? "✓" : test.Outcome == TestOutcome.Failed ? "×" : "!") @test.Outcome</h3>
+          <h3>Linked test · <span class="@RunStatus.OutcomeTone(test.Outcome)"><span aria-hidden="true">@(test.Outcome == TestOutcome.Passed ? "✓" : test.Outcome == TestOutcome.Failed ? "×" : "!")</span> @test.Outcome</span></h3>
           <code class="source">@test.TestId</code>
           @if (selected.Tests.Count > 1) { @Values(test) }
           @if (test.Message is not null) { <code class="excerpt">@test.Message</code> }
@@ -101,7 +102,7 @@
       }
       @foreach (var item in selected.UnlistedCases)
       {
-        <p class="banner warn">⚠ Unlisted case <code>@item</code></p>
+        <p class="banner warn"><span aria-hidden="true">⚠</span> Unlisted case <code>@item</code></p>
       }
     </article>
   }
@@ -118,15 +119,15 @@
         {
           <a class="criterion" href="@($"/runs/{run.Key}?criterion={Uri.EscapeDataString(item.Id)}")"
              aria-current="@(selected == item ? "page" : null)">
-            <span class="space"><code>@item.Id</code><RunStatus Criterion="item.Status" /></span>
-            <strong>@(item.Text?.Title ?? "Criterion text unavailable")</strong>
+            <span class="space wrap"><code>@item.Id</code><RunStatus Criterion="item.Status" /></span>
+            <strong class="@(item.Text is null ? "warn" : null)">@(item.Text?.Title ?? "Criterion text unavailable")</strong>
             <small>View criterion <span aria-hidden="true">→</span></small>
           </a>
         }
       </nav>
       <section class="files">
-        <h3>Evidence files</h3>
-        <code class="source">@(detail.TrxPath ?? "Report unavailable")</code>
+        <h2>Evidence files</h2>
+        @if (detail.TrxPath is { } report) { <code class="source">@report</code> } else { <p class="warn">Report unavailable</p> }
         <code class="source">@run.LinksPath</code>
       </section>
     </div>
@@ -145,7 +146,7 @@
         {
           <div class="compare">
             <div><small>Expected</small><code>@(test.Expected ?? "Unavailable")</code></div>
-            <div class="@(test.Outcome == TestOutcome.Failed ? "bad" : test.Outcome == TestOutcome.Passed ? "ok" : "warn")">
+            <div class="@RunStatus.OutcomeTone(test.Outcome)">
               <small>Observed</small><code>@(test.Observed ?? "Unavailable")</code>
             </div>
           </div>
@@ -156,6 +157,7 @@
     private string? previousSelection;
     private string? previousKey;
     private bool opened;
+    private bool unavailable;
     private bool focusTitle;
     private bool focusHeading;
 
@@ -165,17 +167,20 @@
         if (State is ViewState<RunDetail?>.Loading) return;
         if (State is not ViewState<RunDetail?>.Ready { Value: { } run })
         {
-            focusTitle = !opened;
-            opened = true;
+            focusTitle = !opened && !KeepFocus;
+            opened = unavailable = true;
             return;
         }
 
-        // Refreshing the same run and criterion, even after a failure, leaves focus where it is.
+        // Refreshing the same run and criterion leaves focus where it is. So does recovering from a failure,
+        // which took the focus of this visit. A section in the URL takes it from the page.
         var key = run.Summary.Key;
         var selection = run.Criteria.FirstOrDefault(item => item.Id == SelectedCriterion)?.Id;
-        focusHeading = selection is not null && (selection != previousSelection || key != previousKey);
-        focusTitle = selection is null && (key != previousKey || previousSelection is not null);
+        var arrives = !unavailable && !KeepFocus && Anchor is null;
+        focusHeading = arrives && selection is not null && (selection != previousSelection || key != previousKey);
+        focusTitle = arrives && selection is null && (key != previousKey || previousSelection is not null);
         opened = true;
+        unavailable = false;
         previousKey = key;
         previousSelection = selection;
     }
@@ -200,6 +205,12 @@
     /// <summary>Every current reason, in the order to show them.</summary>
     [Parameter] public IReadOnlyList<RunCause> Causes { get; set; } = [];
     [Parameter] public string? SelectedCriterion { get; set; }
+
+    /// <summary>The section in the URL. When it is known, the page moves the focus instead of this view.</summary>
+    [Parameter] public RunAnchor? Anchor { get; set; }
+
+    /// <summary>The person pressed Refresh here, so the button keeps the focus.</summary>
+    [Parameter] public bool KeepFocus { get; set; }
 
     /// <summary>Always at the same place in the markup, so the panel and its draft outlive a reload or a selection.</summary>
     [Parameter] public RenderFragment? Decisions { get; set; }

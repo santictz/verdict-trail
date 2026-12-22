@@ -55,6 +55,7 @@ public class RunCausesTests
     [InlineData("something-new:AC-01")]
     [InlineData("criterion-failed")]
     [InlineData("criterion-failed:")]
+    [InlineData("criterion-failed:  ")]
     [InlineData("criterion-failed-twice:AC-01")]
     [InlineData("evidence-stale:extra")]
     [InlineData("Evidence-Stale")]

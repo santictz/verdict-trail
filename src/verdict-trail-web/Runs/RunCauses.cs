@@ -21,7 +21,7 @@ public static class RunCauses
     {
         // Codes with a detail need text after the colon. Without it they are unknown, like any other.
         var colon = code.IndexOf(':');
-        var (name, detail) = colon > 0 && colon < code.Length - 1 ? (code[..(colon + 1)], code[(colon + 1)..]) : (code, "");
+        var (name, detail) = colon > 0 && !string.IsNullOrWhiteSpace(code[(colon + 1)..]) ? (code[..(colon + 1)], code[(colon + 1)..]) : (code, "");
         return name switch
         {
             Reasons.TamperedOrCorrupt => (1, "Evidence does not match its inputs"),

@@ -13,7 +13,7 @@ summary { font-weight: 600; cursor: pointer; }
 
 .filters, .verdicts { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .filters { margin: 20px 0 12px; }
-.filter { border-color: var(--line); font-weight: 550; }
+.filter { font-weight: 550; }
 .filter[aria-pressed="true"] { background: var(--teal); border-color: var(--teal); color: var(--paper); }
 input { flex: 1; min-width: min(220px, 100%); }
 select { flex: 0 1 275px; min-width: 0; text-overflow: ellipsis; }

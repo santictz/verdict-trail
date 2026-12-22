@@ -106,6 +106,48 @@ public class RunViewTests : BunitContext
         JSInterop.VerifyFocusAsyncInvoke(3);
     }
 
+    // Run review 23a: Back over a choice of criterion, to the run without one.
+    [Fact]
+    public void LeavingACriterionFocusesTheTitle()
+    {
+        JSInterop.Mode = JSRuntimeMode.Loose;
+        var view = Render<RunDetailView>(p => p.Add(v => v.State, new ViewState<RunDetail?>.Loading()));
+        var run = new ViewState<RunDetail?>.Ready(Examples.Details[4]);
+        view.Render(p => p.Add(v => v.State, run));
+        var title = JSInterop.VerifyFocusAsyncInvoke().Arguments[0];
+        view.Render(p => p.Add(v => v.SelectedCriterion, "AC-01"));
+        view.Render(p => p.Add(v => v.SelectedCriterion, null));
+        Assert.Equal(title, JSInterop.VerifyFocusAsyncInvoke(3)[2].Arguments[0]);
+    }
+
+    // The heading keeps its role while the run loads.
+    [Fact]
+    public void TheLoadingHeadingAnnouncesItselfFromInside()
+    {
+        var view = Render<RunDetailView>(p => p.Add(v => v.State, new ViewState<RunDetail?>.Loading()));
+        Assert.False(view.Find("h1").HasAttribute("role"));
+        Assert.NotNull(view.Find("h1 [role=status]"));
+    }
+
+    // Run review 23a: two handlers never compete.
+    [Theory]
+    [InlineData(null)]
+    [InlineData("AC-01")]
+    public void AKnownSectionLeavesTheFocusToThePage(string? criterion)
+    {
+        JSInterop.Mode = JSRuntimeMode.Loose;
+        var run = new ViewState<RunDetail?>.Ready(Examples.Details[4]);
+        var view = Render<RunDetailView>(p => p.Add(v => v.State, run)
+            .Add(v => v.SelectedCriterion, criterion).Add(v => v.Anchor, RunAnchor.HumanDecision));
+        JSInterop.VerifyNotInvoke("Blazor._internal.domWrapper.focus");
+
+        // Without the run there is no section, so its heading explains why.
+        view.Render(p => p.Add(v => v.Anchor, null).Add(v => v.SelectedCriterion, "AC-02"));
+        JSInterop.VerifyFocusAsyncInvoke(1);
+        Render<RunDetailView>(p => p.Add(v => v.State, new ViewState<RunDetail?>.Ready(null)).Add(v => v.Anchor, RunAnchor.Criteria));
+        JSInterop.VerifyFocusAsyncInvoke(2);
+    }
+
     // Run review 11 and 13
     [Fact]
     public void DetailLoadingAndFailedStates()
@@ -153,7 +195,7 @@ public class RunViewTests : BunitContext
         JSInterop.Mode = JSRuntimeMode.Loose;
         var view = Render<RunDetailView>(p => p.Add(v => v.State, new ViewState<RunDetail?>.Ready(Examples.Details[4]))
             .Add(v => v.SelectedCriterion, criterion).Add(v => v.Decisions, "<p id='slot'></p>"));
-        var order = view.FindAll("#selected-criterion, #slot, #criteria, .files h3").Select(item => string.IsNullOrEmpty(item.Id) ? "files" : item.Id).ToArray();
+        var order = view.FindAll("#selected-criterion, #slot, #criteria, .files h2").Select(item => string.IsNullOrEmpty(item.Id) ? "files" : item.Id).ToArray();
         Assert.Equal(criterion is null ? ["slot", "criteria", "files"] : ["selected-criterion", "slot", "criteria", "files"], order);
     }
 

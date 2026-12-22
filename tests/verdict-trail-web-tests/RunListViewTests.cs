@@ -1,4 +1,6 @@
+using AngleSharp.Dom;
 using Bunit;
+using Microsoft.AspNetCore.Components;
 using VerdictTrail.Core;
 using VerdictTrail.Web.Components.Runs;
 using VerdictTrail.Web.Runs;
@@ -8,7 +10,11 @@ namespace VerdictTrail.Web.Tests;
 // Run review 19 to 22, as the list shows them
 public class RunListViewTests : BunitContext
 {
+    private const string Focused = "Blazor._internal.domWrapper.focus";
     private readonly List<RunQuery> queries = [];
+
+    // bUnit forgets the reference of an element when its component renders again.
+    private static string? Reference(IElement element) => element.GetAttribute("blazor:elementReference");
 
     private IRenderedComponent<RunListView> Show(
         IReadOnlyList<RunSummary> runs, IReadOnlyList<UnreadableRun>? unreadable = null, RunQuery? query = null) =>
@@ -27,7 +33,8 @@ public class RunListViewTests : BunitContext
         Assert.Equal(13, disclosure.QuerySelectorAll("li").Length);
         Assert.All(RunListExamples.Unreadable, issue => Assert.Contains(issue.Path, disclosure.TextContent));
         Assert.Contains("Unsupported schemaVersion 1.", disclosure.TextContent);
-        Assert.Contains("1 unreadable file", Show(RunListExamples.Runs, RunListExamples.Unreadable.Take(1).ToArray()).Find("summary").TextContent.TrimEnd());
+        Assert.EndsWith("1 unreadable file", Show(RunListExamples.Runs, RunListExamples.Unreadable.Take(1).ToArray())
+            .Find("summary").TextContent.TrimEnd(), StringComparison.Ordinal);
         Assert.Empty(Show(RunListExamples.Runs).FindAll("details"));
     }
 
@@ -54,6 +61,50 @@ public class RunListViewTests : BunitContext
         Assert.DoesNotContain(demo, none.Markup);
         none.Find(".clear").Click();
         Assert.Equal(new RunQuery(), Assert.Single(queries));
+    }
+
+    // Run review 20f: the button disappears, so focus goes to the search instead of the page body.
+    [Fact]
+    public void ClearFiltersMovesFocusToTheSearch()
+    {
+        JSInterop.Mode = JSRuntimeMode.Loose;
+        var view = Show(RunListExamples.Runs, query: new(Search: "nothing"));
+        JSInterop.VerifyNotInvoke(Focused);
+        var search = Reference(view.Find("input"));
+        view.Find(".clear").Click();
+        Assert.Equal(search, ((ElementReference)JSInterop.VerifyFocusAsyncInvoke().Arguments[0]!).Id);
+    }
+
+    // Run review 23b and 23c
+    [Fact]
+    public void EachFocusRequestMovesFocusOnceAndWaitsForTheRuns()
+    {
+        JSInterop.Mode = JSRuntimeMode.Loose;
+        var key = RunListExamples.Runs[3].Key;
+        var ready = new ViewState<RunListPage>.Ready(RunListing.Show(RunListExamples.Runs, [], new()));
+        var row = new ListFocus(key);
+        var view = Render<RunListView>(p => p.Add(v => v.State, new ViewState<RunListPage>.Loading()).Add(v => v.Focus, row));
+        JSInterop.VerifyNotInvoke(Focused);
+        var heading = Reference(view.Find("h1"));
+
+        view.Render(p => p.Add(v => v.State, ready));
+        JSInterop.VerifyFocusAsyncInvoke().Arguments[0].ShouldBeElementReferenceTo(view.Find($"a[href='/runs/{key}']"));
+        view.Render(p => p.Add(v => v.State, ready).Add(v => v.Focus, row));
+        JSInterop.VerifyFocusAsyncInvoke(1);
+
+        view.Render(p => p.Add(v => v.Focus, new ListFocus(null)));
+        Assert.Equal(heading, ((ElementReference)JSInterop.VerifyFocusAsyncInvoke(2)[1].Arguments[0]!).Id);
+    }
+
+    // Run review 23b
+    [Fact]
+    public void OpeningARowTellsThePageWhichOne()
+    {
+        var opened = new List<string>();
+        var view = Show(RunListExamples.Runs);
+        view.Render(p => p.Add(v => v.OnOpen, opened.Add));
+        view.FindAll("a.run")[2].Click();
+        Assert.Equal([RunListExamples.Runs[2].Key], opened);
     }
 
     [Fact]

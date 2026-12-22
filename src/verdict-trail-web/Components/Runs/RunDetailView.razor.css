@@ -28,7 +28,7 @@
 .detail > .flex > code { color: var(--mut); }
 .detail h2 { margin-top: 8px; font-size: clamp(22px, 1.85vw, 30px); }
 .detail p { margin: 12px 0; }
-h2, #criteria { scroll-margin-top: 20px; }
+#criteria { scroll-margin-top: 20px; }
 
 .section { margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--line); }
 dl { display: grid; grid-template-columns: 60px minmax(0, 1fr); gap: 8px 0; margin: 10px 0 0; }
@@ -45,11 +45,13 @@ dd { margin: 0; }
 
 .criterion { display: block; padding: 16px 4px; border-bottom: 1px solid var(--line); color: inherit; font-weight: 400; }
 .criterion:hover { background: var(--soft); text-decoration: none; }
-.criterion[aria-current] { padding-inline: 12px; background: var(--wash); }
+/* Selection is neutral. The badge has the status. */
+.criterion[aria-current] { padding-inline: 12px; background: var(--soft); box-shadow: inset 3px 0 var(--mut); }
 .criterion code { color: var(--mut); }
 .criterion strong, .criterion > small { display: block; margin-top: 2px; }
 .criterion:hover > small { text-decoration: underline; text-underline-offset: 3px; }
 .files { margin-top: 24px; }
+.files h2 { font-size: 16px; font-weight: 600; letter-spacing: -0.25px; }
 
 @media (max-width: 1100px) {
   .review { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 20px; }

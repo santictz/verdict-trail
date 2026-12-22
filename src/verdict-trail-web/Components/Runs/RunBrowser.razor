@@ -2,14 +2,15 @@
 <RunWorkspace Failed="LoadFailed" OnRefresh="RefreshAsync">
   @if (RunKey is null)
   {
-    <RunListView State="ListState" Query="Session.Query" OnQuery="Search" />
+    <RunListView State="ListState" Query="Session.Query" OnQuery="Search"
+                 Focus="focus" OnOpen="key => Session.LastOpened = key" />
   }
   else
   {
-    <RunDetailView State="DetailState" Label="label" Causes="Causes" SelectedCriterion="@SelectedCriterion">
+    <RunDetailView State="DetailState" Label="label" Causes="Causes" SelectedCriterion="@SelectedCriterion" Anchor="anchor" KeepFocus="refreshed">
       <Decisions>
         <div hidden="@(!ShowDecisions)">
-          <DecisionPanel @key="RunKey" State="HistoryState" Submit="submit" OnDecide="DecideAsync" />
+          <DecisionPanel @key="RunKey" Hidden="!ShowDecisions" State="HistoryState" Submit="submit" OnDecide="DecideAsync" />
         </div>
       </Decisions>
     </RunDetailView>

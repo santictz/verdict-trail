@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Components;
+using Microsoft.JSInterop;
 using VerdictTrail.Web.Decisions;
 using VerdictTrail.Web.Runs;
 
@@ -8,13 +9,29 @@ public partial class RunBrowser
 {
     [Inject] private HumanReview Review { get; set; } = default!;
     [Inject] private ReviewSession Session { get; set; } = default!;
+    [Inject] private NavigationManager Navigation { get; set; } = default!;
+    [Inject] private IJSRuntime Script { get; set; } = default!;
 
     [Parameter] public string? RunKey { get; set; }
     [Parameter] public string? SelectedCriterion { get; set; }
 
     private ViewState<DecisionHistory> history = new ViewState<DecisionHistory>.Loading();
     private SubmitState submit = new SubmitState.Idle();
+    private DecisionRequest? submitted;
     private string? decidingOn;
+
+    // Counts the times a run was opened here. A result that belongs to an earlier one is not shown.
+    private int visit;
+
+    private ListFocus? focus;
+    private RunAnchor? anchor;
+    private (string?, string?, RunAnchor?) place;
+    private bool returning = true;
+    private bool arriving;
+    private bool recovering;
+
+    // Refresh or Retry has the focus until the person goes somewhere else.
+    private bool refreshed;
 
     protected override string? Destination => RunKey;
 
@@ -37,10 +54,37 @@ public partial class RunBrowser
         ? new ViewState<DecisionHistory>.Failed("The history was not loaded because the run could not be checked.")
         : history;
 
+    protected override void OnInitialized() => Review.Saved += OnSaved;
+
+    public override void Dispose()
+    {
+        base.Dispose();
+        Review.Saved -= OnSaved;
+        visit++;
+    }
+
     protected override void OnParametersSet()
     {
+        anchor = new Uri(Navigation.Uri).Fragment switch
+        {
+            "#human-decision" => RunAnchor.HumanDecision,
+            "#criteria" => RunAnchor.Criteria,
+            _ => null,
+        };
+        if (place != (RunKey, SelectedCriterion, anchor))
+        {
+            // Back from a section to an address that differs only in an unknown criterion. The view sees no change.
+            var (key, criterion, section) = place;
+            var left = section is not null && key == RunKey && Known(criterion) == Known(SelectedCriterion);
+            arriving = anchor is not null || left;
+            refreshed = false;
+        }
+        place = (RunKey, SelectedCriterion, anchor);
+
         if (RunKey == decidingOn) return;
         decidingOn = RunKey;
+        visit++;
+        submitted = null;
         history = new ViewState<DecisionHistory>.Loading();
         submit = new SubmitState.Idle();
     }
@@ -50,6 +94,13 @@ public partial class RunBrowser
         runs = [.. result.Runs.Select(run => run.Summary)];
         if (RunKey is null)
         {
+            if (returning && Session.LastOpened is { } key)
+            {
+                var page = RunListing.PageOf(runs, Session.Query, key);
+                if (page is not null) Session.Query = Session.Query with { Page = page.Value };
+                focus = new(page is null ? null : key);
+            }
+
             // A new snapshot can have fewer pages.
             Session.Query = Session.Query with { Page = RunListing.Show(runs, [], Session.Query).Page };
             return;
@@ -59,10 +110,44 @@ public partial class RunBrowser
         if (result.Runs.FirstOrDefault(run => run.Summary.Key == RunKey) is { } run) history = Review.Load(run.Summary);
     }
 
-    private void Search(RunQuery next) => Session.Query = RunListing.Correct(Session.Query, next);
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (recovering)
+        {
+            recovering = false;
+            await Script.InvokeVoidAsync("verdictTrail.recover");
+        }
+
+        if (!arriving || DetailState is ViewState<RunDetail?>.Loading) return;
+        arriving = false;
+        if (DetailState is ViewState<RunDetail?>.Ready { Value: not null }) await Script.InvokeVoidAsync("verdictTrail.arrive");
+    }
+
+    private string? Known(string? criterion) => DetailState is ViewState<RunDetail?>.Ready { Value: { } run } &&
+        run.Criteria.Any(item => item.Id == criterion) ? criterion : null;
+
+    // Nobody asked for this load, so the focus can be on something that its result removes.
+    private async Task ReloadInPlaceAsync()
+    {
+        var here = visit;
+        await ReloadAsync();
+        recovering = here == visit && DetailState is not (ViewState<RunDetail?>.Loading or ViewState<RunDetail?>.Ready { Value: not null });
+    }
+
+    private void Search(RunQuery next)
+    {
+        var page = Session.Query.Page;
+        Session.Query = RunListing.Correct(Session.Query, next);
+
+        // Previous and Next ask for a page and nothing else. Their button can be disabled there.
+        if (next.Page != page && Session.Query == next && ListState is ViewState<RunListPage>.Ready { Value.Rows: [var first, ..] })
+            focus = new(first.Run.Key);
+    }
 
     private Task RefreshAsync()
     {
+        returning = arriving = false;
+        refreshed = true;
         if (submit is not SubmitState.Saving) submit = new SubmitState.Idle();
         return LoadAsync();
     }
@@ -70,15 +155,30 @@ public partial class RunBrowser
     private async Task DecideAsync(DecisionRequest request)
     {
         if (RunKey is not { } key || submit is SubmitState.Saving) return;
+        var here = visit;
         submit = new SubmitState.Saving();
+        submitted = request;
         StateHasChanged();
         var result = await Review.SubmitAsync(key, request);
 
-        // The row belongs to the run where the person decided, even if another one is open now.
-        if (key != RunKey) return;
+        // The row belongs to the visit where the person decided, even if another one is open now.
+        if (here != visit) return;
         submit = result;
         if (result is not (SubmitState.Saved or SubmitState.NoLongerReady)) return;
         StateHasChanged();
-        await ReloadAsync();
+        await ReloadInPlaceAsync();
+    }
+
+    // An earlier visit to this run saved a row after it was left. This visit keeps its text, result and focus.
+    private void OnSaved(string key, DecisionRequest request)
+    {
+        if (key != RunKey || ReferenceEquals(request, submitted)) return;
+        var here = visit;
+        _ = InvokeAsync(async () =>
+        {
+            if (here != visit) return;
+            await ReloadInPlaceAsync();
+            StateHasChanged();
+        });
     }
 }

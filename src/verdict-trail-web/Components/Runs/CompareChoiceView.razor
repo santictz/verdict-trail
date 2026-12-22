@@ -11,7 +11,7 @@
     </div>
     break;
   case ViewState<ComparisonChoices?>.Ready { Value: null }:
-    <p role="status">Run not found</p>
+    <p class="banner warn" role="status">Run not found</p>
     break;
   case ViewState<ComparisonChoices?>.Ready { Value: { } choices }:
     <section class="source-run">

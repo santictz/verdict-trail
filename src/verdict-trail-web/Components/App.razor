@@ -12,19 +12,7 @@
 </head>
 <body>
   <Routes @rendermode="new InteractiveServerRenderMode(prerender: false)" />
+  <script src="@Assets["verdict-trail.js"]"></script>
   <script src="@Assets["_framework/blazor.web.js"]"></script>
-  <script>
-    // Fragment history can restore scroll while leaving focus down in the section.
-    window.addEventListener("hashchange", ({ oldURL, newURL }) => {
-      const previous = new URL(oldURL);
-      if (!["#criteria", "#human-decision"].includes(previous.hash)) return;
-      previous.hash = "";
-      if (previous.href !== newURL) return;
-      const jump = [...document.querySelectorAll("a.jump")].find(link => link.href === oldURL && link.getClientRects().length);
-      if (!jump) return;
-      jump.focus({ preventScroll: true });
-      jump.scrollIntoView({ block: "center" });
-    });
-  </script>
 </body>
 </html>

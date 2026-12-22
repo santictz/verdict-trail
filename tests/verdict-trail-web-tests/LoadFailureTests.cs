@@ -108,9 +108,8 @@ public class LoadFailureTests : BunitContext
         view.WaitForAssertion(() => Assert.Equal("Refresh", Button(view)));
         Assert.Contains(run.Criteria[0].Text!.Title, view.Find("#selected-criterion").TextContent);
         Assert.Empty(view.FindAll("[role=alert]"));
-        // The selected heading is the new destination, so focus goes there: one more call, never to the body.
-        JSInterop.VerifyFocusAsyncInvoke(2);
-        JSInterop.Invocations.Last().Arguments[0].ShouldBeElementReferenceTo(view.Find("#selected-criterion"));
+        // Run review 23e: focus stays on the same button, which is still there.
+        JSInterop.VerifyFocusAsyncInvoke(1);
     }
 
     private static string Button(IRenderedComponent<RunBrowser> view) => Assert.Single(view.FindAll(".refresh")).TextContent.Trim();
