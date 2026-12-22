@@ -134,10 +134,18 @@ Between visits and inside a run:
 | Leaving for the list, a comparison or another run | Keeps the text for the visit, by evidence key. Opening that run again shows it, without the last result |
 | Closing or reloading the tab with unsent text | The browser asks first, because that text would be lost |
 | A decision is saved | Drops the text of that run from the visit, unless a newer one was typed. If nothing is saved, the text stays |
-| A result arrives after leaving a run and opening it again | Does not show it as the result of the new visit or move focus. If it was saved, checks the run and reads the history again |
+| A decision is still being saved and its run is opened again | Shows the same Saving state. Both buttons stay disabled until that save ends, and the reason can be edited |
+| That save ends | Does not show its result as the one of the new visit or move focus. The buttons are available again. If it was saved, checks the run and reads the history again |
+| It ends on the list or a comparison | The text it dropped no longer makes the browser ask |
 
-`HumanReview` raises `Saved` with the key and the request, once for each new row. The open run uses it to notice a
-row that another visit submitted. Its own submission already loads again.
+**One submission at a time for each evidence file.** `HumanReview` keeps the ones that have not ended, for the browser
+visit and not for the screen. Without that, an approval sent first could be written after a later rejection and replace it.
+A second one for the same key adds no row, whatever its outcome and even if the event is raised directly. Other keys
+do not wait. Another tab is another visit: the order of the rows decides between them.
+
+`HumanReview` raises `Ended` with the key, the request and the result, once for each submission that started and after
+its key is free. The open run uses it to notice one that another visit submitted. Its own already loads again. The list
+uses it to show each new row.
 
 ## States to cover
 
@@ -204,6 +212,7 @@ Tests cite these as `Decisions N`.
     Workspace reference neither SQLite nor Dapper.
 14. A reason with HTML, quotes or SQL is stored and shown as typed, apart from trimmed ends.
 15. bUnit covers every row in the states table and the event. A second activation while `Saving` raises nothing.
+    A second submission for the same key while the first has not ended adds no row, with the same or the opposite outcome.
 16. The whole walkthrough, steps 1 to 5, works in a browser with only the keyboard.
 17. Every row in "On the run page" has a test with real evidence files and a real database.
 
@@ -215,9 +224,12 @@ Tests cite the letter, such as `Decisions 18b`.
     - b. Text typed before choosing a criterion, jumping, going Back, refreshing or a failed check is still there.
       There is one panel throughout.
     - c. Opening another key never shows the text or result of the first. Going back to the first key shows its
-      unsent text without a result. A reason that was saved never comes back.
-    - d. A result for the first key changes nothing on the second. After returning to the first key, it does not
-      replace the state of a submission made there, and a saved row appears in its history.
+      unsent text without a result. A reason that was saved never comes back, and the browser stops asking about it
+      on any screen, without another action there.
+    - d. A result for the first key changes nothing on the second. After returning to the first key while it is being
+      saved, nothing else can be submitted for it, the second key can be decided, and new text is kept. When the save
+      ends, its row appears in the history without its result or a focus change, and deciding is possible again. The
+      same after a save that fails, with the text kept.
     - e. With the history unavailable, the link still reaches the heading, the problem is visible and there is no form.
     - f. When the check fails after saving, "Decision saved." and the history problem are both visible, with a gap
       between them.

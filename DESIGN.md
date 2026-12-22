@@ -67,6 +67,9 @@ Text that needs attention takes a tone. It also has an icon or words that say wh
 
 The selected criterion uses the subtle surface with a neutral bar. Its badge carries the status.
 
+Forced colors remove fills and shadows. There, `SelectedItem` fills the active filter and draws the
+bar of the selected criterion as a border. Neither depends on focus.
+
 Use navy `#102032` for the header, `#F2F7FC` for its text and `#A8B9CC` for
 context. Header buttons use white text on `#20354B` and `#304963` on hover.
 
