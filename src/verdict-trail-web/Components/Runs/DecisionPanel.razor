@@ -8,10 +8,10 @@
         @switch (Earlier)
         {
           case SubmitState.Failed problem:
-            @problem.Message
+            @($" {problem.Message}")
             break;
           case SubmitState.NoLongerReady problem:
-            <text>The run was no longer ready for review.</text>
+            @(" The run was no longer ready for review.")
             @foreach (var reasonCode in problem.Reasons) { <code>@reasonCode</code> }
             break;
         }
