@@ -2,28 +2,104 @@
 
 [![CI](https://github.com/santictz/verdict-trail/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/santictz/verdict-trail/actions/workflows/ci.yml)
 
-**Trace each acceptance criterion to a test result and the code that produced it.**
+**Your coding agent says it is done. Check that against the requirements you agreed on.**
 
-A test suite can pass while a requirement has no test behind it. VerdictTrail makes that gap visible
-before a code review.
+An agent can finish with a green suite and still leave a requirement untested. It can also skip a
+test, or keep editing after the last run. VerdictTrail makes those gaps visible before you review
+the change.
 
-It is a .NET CLI that links acceptance criteria to tests. It runs the suite, reads the
-TRX report and gives each criterion a verdict: `Passed`, `Failed` or `Unverified`.
-Reviewers get a Markdown report and a JSON evidence file. Run `check` to see whether
-the evidence still matches the working tree before you review a change. A local Blazor dashboard
-lets you inspect each run, compare two of them and record your own decision.
+It is a .NET CLI that links acceptance criteria to tests. It runs the suite itself and gives each
+criterion a verdict: `Passed`, `Failed` or `Unverified`. The agent gets an exit code and reason
+codes to act on. You get a Markdown report, a JSON evidence file and a local Blazor dashboard where
+you inspect runs, compare them and record your own decision.
+
+**No AI decides the verdict.** The rules are deterministic and the tool needs no AI account. Any agent
+that can run a shell command can use it, and the final approval is always yours.
 
 ![The Blazor dashboard compares two runs. AC-01 goes from unverified, with no linked test, to failed, with 201 expected and 409 observed.](docs/design/run-navigation/implementation/compare.png)
 
 **Built with** C#, .NET 10, Blazor, SQLite, Dapper, xUnit, bUnit and GitHub Actions.
 
-[Run the demo](#run-the-demo) · [Local review](#local-review) · [Architecture decisions](docs/decisions.md) · [How it was built](#how-it-was-built) · [Roadmap](ROADMAP.md)
+[Use it with an agent](#use-it-with-a-coding-agent) · [Run the demo](#run-the-demo) · [Local review](#local-review) · [How it was built](#how-it-was-built-with-agents) · [Architecture decisions](docs/decisions.md) · [Roadmap](ROADMAP.md)
+
+## What it catches
+
+| The agent... | What VerdictTrail reports | Decision |
+| --- | --- | --- |
+| Breaks a requirement | `criterion-failed:AC-01`, with 201 expected and 409 observed | Blocked |
+| Skips the test, or leaves the requirement without one | `criterion-unverified:AC-01` | Blocked |
+| Edits the code after the last run | `evidence-stale`, when you run `check` | Blocked |
+| Hands over a test report from somewhere else | `evidence-not-bound-to-code` | Blocked |
+| Rewrites the tests to accept the defect | **Nothing, if every test that covers it changes** | Can be ready for review |
+
+The last row is why a person still reviews the diff, the tests and the links.
+Protecting the agreed checks from the agent is [planned](#planned-agent-workflow).
+
+## Use it with a coding agent
+
+There is no plugin to install. The agent runs the same commands as you and CI:
+
+```mermaid
+flowchart LR
+    A[You agree on criteria and links] --> B[Agent changes the code]
+    B --> C[verify]
+    C -->|Blocked, with reasons| B
+    C -->|Ready for review| D[check, then your review]
+    D --> E[You approve or reject]
+```
+
+To try it in this repository, add instructions like these to your agent's prompt, or to the `AGENTS.md` or
+`CLAUDE.md` of your copy:
+
+```markdown
+Before you say that a change is done, run:
+
+dotnet run --project src/verdict-trail-cli -- verify --criteria specs/reservations/criteria.json --links specs/reservations/links.json
+
+- Exit code 0: report the path of evidence.json. The change is ready for a person to review, not approved.
+- Exit code 1: read the reasons, fix the code and run it again. Stop after two attempts and report what is left.
+- Exit code 2 or 3: report the error. Do not work around it.
+- Do not edit the criteria, the links or the linked tests to get a pass. If one looks wrong, stop and ask.
+- If you edit anything after the last run, run it again.
+```
+
+These are instructions, and nothing enforces them. When the agent finishes, run [`check`](#commands) on its
+evidence yourself and look for changes to the criteria, links and tests in the diff.
+
+When a run is blocked, the agent sees which criterion failed and why:
+
+```text
+  AC-01  FAILED      Adjacent booking is accepted
+         Reservations.Api.Tests.ReservationAcceptanceTests.AdjacentBookingIsAccepted: failed
+         expected 201, observed 409
+  ...
+  Decision:  BLOCKED
+    - criterion-failed:AC-01
+    - test-process-exit-code:2
+```
+
+`evidence.json` holds the same verdicts and [reason codes](#reasons) in a versioned format, together with
+the commit and a [hash of the working tree](#how-a-run-is-tied-to-the-code).
+
+This repository links only its sample API. `verify` runs `dotnet test` with xUnit's TRX report option, so a
+suite of your own needs xUnit v3 on Microsoft.Testing.Platform.
+
+### Planned agent workflow
+
+None of this exists yet. It is milestone [M4](ROADMAP.md#m4-agent-workflow), with its own
+[verification plan](docs/m4-verification.md):
+
+- **Protected checks.** Compare the criteria, links, tests and scripts with a revision that a person approved,
+  kept outside the agent's checkout.
+- **Claude Code Stop hook.** Optionally run the checks when the agent tries to finish, with at most two rounds of
+  corrections.
+- **Independent review.** A separate read-only reviewer reports findings on the diff and the evidence. It cannot
+  edit or approve.
+- **Recorded session.** Replay a real agent session locally, without an AI subscription.
 
 ## One booking, three verdicts
 
 ![AC-01 fails with a boundary defect, passes after the fix, then becomes unverified when its test link is removed.](docs/verdict-trail-demo.gif)
-
-[Run the demo](#run-the-demo) · [View the animation separately](docs/verdict-trail-demo.gif)
 
 A reservation ends at 11:00. Can the next customer book the same equipment starting at 11:00?
 [AC-01](specs/reservations/criteria.json) says yes.
@@ -57,9 +133,8 @@ The demo runs the sample suite twice, then evaluates the second report again usi
 [the incomplete mapping](fixtures/demo/links-missing-ac01.json). Compare `evidence.json`
 and `evidence-missing-link.json` in the second run directory.
 
-**Evidence limits.** The example covers five criteria in a reservations API. VerdictTrail can
-check whether a linked test ran and passed. A reviewer still decides whether the assertions
-capture the requirement and whether to approve the change.
+The example covers five criteria in a reservations API. See the [limits of the evidence](#limits-of-the-evidence)
+before you rely on a verdict.
 
 ## Local review
 
@@ -109,12 +184,21 @@ flowchart TD
 [Architecture decision records](docs/decisions.md) explain the Core/CLI boundary, explicit
 test mappings and evidence freshness.
 
-## How it was built
+## How it was built with agents
 
-This is a personal project by Santiago Cortez, built with AI agents. He sets the product scope, makes the
-architecture decisions, accepts the visual design and does the final review and merge of each pull request.
-Claude Code and Codex do most of the implementation within the rules in [AGENTS.md](AGENTS.md): the spec
-changes before the behavior, and a failing test is committed before its fix.
+VerdictTrail is itself built with AI agents, by Santiago Cortez as a personal project. The rules are in
+[AGENTS.md](AGENTS.md):
+
+| Who | Does |
+| --- | --- |
+| Santiago | Sets the scope, decides the architecture, accepts the visual design and has the final say on each pull request |
+| Claude Code | Specifications, functional code, tests, CI and technical documentation |
+| Codex | Visual design, component markup, styles and visual checks |
+
+- The spec changes before the behavior, and a failing test is committed before its fix.
+- Each agent works on its own branch and records in a [handoff](docs/m3-handoff.md) what it ran, what it skipped
+  and who goes next.
+- The [review guide](REVIEW.md) asks first whether a weakened test or a changed link would let a defect pass.
 
 The Blazor dashboard works but its milestone is still open. The [roadmap](ROADMAP.md) shows what is left.
 
@@ -228,6 +312,7 @@ The commit is informative: committing the same content does not make the evidenc
 ## Limits of the evidence
 
 VerdictTrail proves that the linked tests ran and passed. It does not prove that a test is a good
-check of its criterion: that judgment stays with the reviewer. Evidence files are not signed, so
+check of its criterion: that judgment stays with the reviewer. If an agent weakens every test that
+covers a defect, the run can be ready for review with the defect in place. Evidence files are not signed, so
 `check` detects stale, damaged or inconsistent evidence, not a careful forgery. Ignored files, the
 operating system and installed tools can affect a run and are not part of the tree hash.
