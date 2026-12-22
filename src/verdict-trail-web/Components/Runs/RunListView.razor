@@ -80,7 +80,7 @@
               <RunStatus Decision="run.Current" />
               @if (run.Current.Status == DecisionStatus.Blocked)
               {
-                <span class="why">@(row.Primary?.Text ?? "No reason supplied")@if (row.MoreCauses > 0) {@(" ")<small>+@row.MoreCauses more</small> }</span>
+                <span class="why @RunStatus.DecisionTone(run.Current)">@(row.Primary?.Text ?? "No reason supplied")@if (row.MoreCauses > 0) {@(" ")<small>+@row.MoreCauses more</small> }</span>
               }
             </div>
             <small class="count">@run.PassedCriteria/@run.TotalCriteria passed</small>

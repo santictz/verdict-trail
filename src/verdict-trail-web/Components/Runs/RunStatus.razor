@@ -25,6 +25,13 @@
             code.StartsWith("criterion-unverified:", StringComparison.Ordinal)) ? "warn" : "bad";
     }
 
+    internal static string OutcomeTone(TestOutcome outcome) => outcome switch
+    {
+        TestOutcome.Passed => "ok",
+        TestOutcome.Failed => "bad",
+        _ => "warn"
+    };
+
     [Parameter] public Decision? Decision { get; set; }
     [Parameter] public CriterionStatus? Criterion { get; set; }
 }

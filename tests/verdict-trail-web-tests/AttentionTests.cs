@@ -76,4 +76,12 @@ public class AttentionTests : BunitContext
             new ViewState<RunComparison>.Ready(ComparisonExamples.FixedDefect with { Before = before, After = before })));
         Assert.Contains("the same evidence", same.Find(".banner.warn").TextContent);
     }
+    [Fact]
+    public void AFailedTestHasTheFailureToneInTheDetailAndTheComparison()
+    {
+        Assert.Contains("Failed", Detail(Examples.Details[4], "AC-01").Find(".detail h3 .bad").TextContent);
+        var comparison = Render<CompareView>(p => p.Add(v => v.State, new ViewState<RunComparison>.Ready(ComparisonExamples.FixedDefect)));
+        Assert.Equal("Failed", comparison.Find(".test .bad").TextContent);
+        Assert.Equal("Passed", comparison.Find(".test .ok").TextContent);
+    }
 }

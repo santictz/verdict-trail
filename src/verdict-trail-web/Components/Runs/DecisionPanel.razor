@@ -9,7 +9,7 @@
     case ViewState<DecisionHistory>.Failed failure:
       @if (Submit is SubmitState.Saved)
       {
-        <p role="status" tabindex="-1" @ref="statusMessage">@Icon(Check) Decision saved.</p>
+        <p role="status" tabindex="-1" @ref="statusMessage"><span class="ok">@Icon(Check) Decision saved.</span></p>
       }
       <p role="alert">@Icon(Warning) @failure.Message</p>
       @IndependentReview
@@ -24,13 +24,13 @@
               <span class="badge ok">@Icon(Check) Tool · Ready for review</span>
               @if (history.Decisions.Count == 0)
               {
-                <span class="pending">@Icon(Clock) Human approval pending</span>
+                <span class="warn">@Icon(Clock) Human approval pending</span>
               }
             </div>
           }
           else if (!history.CanApprove)
           {
-            <div id="approval-blocked" class="blocked">
+            <div id="approval-blocked" class="banner warn">
               @Icon(Warning) Approval unavailable. You can reject this run.
               @foreach (var code in history.ApprovalBlockedBy) { <code>@(code)</code> }
             </div>
@@ -77,7 +77,7 @@
             }
             else if (Submit is SubmitState.Saved)
             {
-              @Icon(Check) <text>Decision saved.</text>
+              <span class="ok">@Icon(Check) Decision saved.</span>
             }
           </div>
         </div>

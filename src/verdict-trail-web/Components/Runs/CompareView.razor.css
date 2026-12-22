@@ -15,7 +15,6 @@
 .summaries a { color: inherit; text-decoration: underline; text-underline-offset: 4px; text-decoration-color: var(--mut); }
 .summaries p:not(.banner) { font-size: 14px; color: var(--mut); }
 .summaries code { display: block; margin-top: 4px; }
-.blocker { color: var(--gold); }
 .banner { margin-block: 12px; }
 ul {
   display: flex;

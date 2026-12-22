@@ -17,7 +17,7 @@
     break;
   case ViewState<RunDetail?>.Ready when run is null:
     <h1 @ref="title" tabindex="-1">Run not found</h1>
-    <p class="message">No evidence file has this key. It may have changed or been deleted.</p>
+    <p class="banner warn">No evidence file has this key. It may have changed or been deleted.</p>
     break;
   case ViewState<RunDetail?>.Ready when run is not null:
     <div class="space wrap summary">
@@ -51,13 +51,14 @@
       <div>
         @if (run.Commit is { } commit)
         {
-          <code title="@commit">@(commit.Length > 10 ? commit[..10] : commit)</code>@(run.WorkingTreeDirty ? " · Uncommitted changes" : " · Clean")
+          <code title="@commit">@(commit.Length > 10 ? commit[..10] : commit)</code>
+          @if (run.WorkingTreeDirty) {<text> · <span class="warn">Uncommitted changes</span></text> } else {<text> · Clean</text> }
         }
         else
         {
-          <text>No commit</text>
+          <span class="warn">No commit</span>
         }
-        · Spec @run.SpecVersion · Tests · @(run.TestCount?.ToString(CultureInfo.InvariantCulture) ?? "unknown")
+        · Spec @run.SpecVersion · @if (run.TestCount is { } tests) { <text>Tests · @tests.ToString(CultureInfo.InvariantCulture)</text> } else { <span class="warn">Tests · unknown</span> }
       </div>
     </div>
     break;
@@ -71,7 +72,7 @@
       <nav class="jumps" aria-label="This criterion">@Jumps(address, "criterion")</nav>
       @if (selected.Text is null)
       {
-        <p>Criterion text unavailable. The original specification could not be verified.</p>
+        <p class="banner warn">Criterion text unavailable. The original specification could not be verified.</p>
       }
       @if (selected.Tests.Count == 0)
       {
@@ -93,7 +94,7 @@
       @foreach (var test in selected.Tests)
       {
         <section class="section">
-          <h3>Linked test · <span aria-hidden="true">@(test.Outcome == TestOutcome.Passed ? "✓" : test.Outcome == TestOutcome.Failed ? "×" : "!")</span> @test.Outcome</h3>
+          <h3>Linked test · <span class="@RunStatus.OutcomeTone(test.Outcome)"><span aria-hidden="true">@(test.Outcome == TestOutcome.Passed ? "✓" : test.Outcome == TestOutcome.Failed ? "×" : "!")</span> @test.Outcome</span></h3>
           <code class="source">@test.TestId</code>
           @if (selected.Tests.Count > 1) { @Values(test) }
           @if (test.Message is not null) { <code class="excerpt">@test.Message</code> }
@@ -119,14 +120,14 @@
           <a class="criterion" href="@($"/runs/{run.Key}?criterion={Uri.EscapeDataString(item.Id)}")"
              aria-current="@(selected == item ? "page" : null)">
             <span class="space wrap"><code>@item.Id</code><RunStatus Criterion="item.Status" /></span>
-            <strong>@(item.Text?.Title ?? "Criterion text unavailable")</strong>
+            <strong class="@(item.Text is null ? "warn" : null)">@(item.Text?.Title ?? "Criterion text unavailable")</strong>
             <small>View criterion <span aria-hidden="true">→</span></small>
           </a>
         }
       </nav>
       <section class="files">
         <h2>Evidence files</h2>
-        <code class="source">@(detail.TrxPath ?? "Report unavailable")</code>
+        @if (detail.TrxPath is { } report) { <code class="source">@report</code> } else { <p class="warn">Report unavailable</p> }
         <code class="source">@run.LinksPath</code>
       </section>
     </div>
@@ -145,7 +146,7 @@
         {
           <div class="compare">
             <div><small>Expected</small><code>@(test.Expected ?? "Unavailable")</code></div>
-            <div class="@(test.Outcome == TestOutcome.Failed ? "bad" : test.Outcome == TestOutcome.Passed ? "ok" : "warn")">
+            <div class="@RunStatus.OutcomeTone(test.Outcome)">
               <small>Observed</small><code>@(test.Observed ?? "Unavailable")</code>
             </div>
           </div>

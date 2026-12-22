@@ -13,7 +13,7 @@
   case ViewState<RunComparison>.Ready { Value: { Before: { } before, After: { } after } comparison }:
     @if (before.Key == after.Key)
     {
-      <p role="status">Both sides are the same evidence. <a class="view-link" href="@($"/runs/{after.Key}/compare")">Choose another run</a></p>
+      <p class="banner warn" role="status">Both sides are the same evidence. <a class="view-link" href="@($"/runs/{after.Key}/compare")">Choose another run</a></p>
       break;
     }
     <div class="pair summaries">
@@ -74,7 +74,7 @@
         <h2><a href="@($"/runs/{run.Key}")">@run.RunId</a></h2>
         <p>@(run.Variant ?? "Unknown") variant · @run.Source · @run.PassedCriteria/@run.TotalCriteria passed</p>
         <code class="mut">@run.LinksPath</code>
-        @foreach (var reason in run.Current.Reasons) { <code class="blocker">@reason</code> }
+        @foreach (var reason in run.Current.Reasons) { <code class="blocker @RunStatus.DecisionTone(run.Current)">@reason</code> }
         @if (run.Current.Reasons.Contains(Reasons.TamperedOrCorrupt))
         {
           <p class="banner warn"><span aria-hidden="true">⚠</span> The recorded values on this side cannot be trusted.</p>
@@ -99,11 +99,11 @@
             @foreach (var test in view.Tests)
             {
               <div class="test">
-                <code>@TestName(test.TestId)</code> · @test.Outcome
+                <code>@TestName(test.TestId)</code> · <span class="@RunStatus.OutcomeTone(test.Outcome)">@test.Outcome</span>
               </div>
               @if (test.Expected is not null || test.Observed is not null)
               {
-                <div class="compare @(test.Outcome == TestOutcome.Passed ? "ok" : test.Outcome == TestOutcome.Failed ? "bad" : "warn")">
+                <div class="compare @RunStatus.OutcomeTone(test.Outcome)">
                   <div><small>Expected</small><code>@(test.Expected ?? "Unavailable")</code></div>
                   <div><small>Observed</small><code>@(test.Observed ?? "Unavailable")</code></div>
                 </div>
