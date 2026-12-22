@@ -256,7 +256,8 @@ public sealed class DecisionPageTests : EvidenceFolder, IAsyncLifetime
         var page = Open(ready);
         Assert.Empty(page.FindAll("[data-unsent]"));
         page.Find("textarea").Input("Half a rea");
-        Assert.NotNull(page.Find("[data-unsent]"));
+        // The event waits its turn if the page is still finishing its first render.
+        page.WaitForElement("[data-unsent]", Patience);
         await context.DisposeComponentsAsync();
 
         var list = context.Render<RunsPage>();
