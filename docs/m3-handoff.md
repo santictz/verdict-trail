@@ -304,7 +304,8 @@ active after its field was gone, the search of a run came back after choosing fo
 was remembered, the focus mark was cut at the top, and some criteria had weak tests. In the tests: a host that failed to start
 for another reason was not disposed, and three gaps in the new tests. Neon has not reviewed the fixes.
 
-Santiago accepted the comparison choice screen on 2026-12-23. He also confirmed that the title takes the focus when "Decision saved." goes away, not the new row.
+Santiago accepted the comparison choice screen on 2026-12-23, and confirmed that the title takes the focus when
+"Decision saved." goes away, not the new row.
 
 ## Run and check
 
