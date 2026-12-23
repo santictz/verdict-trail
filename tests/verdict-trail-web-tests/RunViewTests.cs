@@ -174,6 +174,23 @@ public class RunViewTests : BunitContext
         Assert.Equal(1, clicks);
     }
 
+    // Keyboard 4: the script compares it with the last press, to drop a move of the focus that was sent before it.
+    [Fact]
+    public void RefreshShowsHowManyPressesTheServerHasHandled()
+    {
+        var refreshes = 0;
+        var view = Render<RunWorkspace>(p => p.Add(v => v.OnRefresh, () => { refreshes++; }));
+        Assert.Equal("0", Handled());
+        view.Find(".refresh").Click();
+        view.Render(p => p.Add(v => v.Failed, true));
+        Assert.Equal("1", Handled());
+        view.Find(".refresh").Click();
+        Assert.Equal("2", Handled());
+        Assert.Equal(2, refreshes);
+
+        string? Handled() => view.Find(".refresh").GetAttribute("data-handled");
+    }
+
     // The rail is gone. The logo and one link lead to the list.
     [Fact]
     public void ARunHasOneAllRunsLinkAboveItsTitle()

@@ -107,16 +107,19 @@ async function walk(name) {
   page.on("console", message => { if (message.type() === "error") errors.push(message.text()); });
 
   // A slow connection: what the server sends waits, in order, and the page can still send.
-  const wire = { paused: false, queue: [] };
+  // It can also start at the first message that moves the focus to a result, which is then already on its way.
+  const wire = { paused: false, atFocus: false, queue: [] };
+  const movesFocus = data => /domWrapper\.focus|verdictTrail\.focusResult/.test(Buffer.from(data).toString("latin1"));
   await page.routeWebSocket(/\/_blazor(\?|$)/, route => {
     const server = route.connectToServer();
     server.onMessage(data => {
+      wire.paused ||= wire.atFocus && movesFocus(data);
       if (wire.paused) wire.queue.push(() => route.send(data));
       else route.send(data);
     });
   });
   const deliver = () => {
-    wire.paused = false;
+    wire.paused = wire.atFocus = false;
     for (const send of wire.queue.splice(0)) send();
   };
 
@@ -534,6 +537,47 @@ async function walk(name) {
     await movedOnceTo(savedRow);
     await savedBoth(target);
   });
+
+  for (const moved of ["Saving", "the saved row", "a problem", "Decision saved."])
+    await run(`Keyboard 4, slow connection, ${moved === "Decision saved." ? "Retry" : "Refresh"} after the move to ${moved} was sent`, async () => {
+      const target = await approved();
+      const gate = arm();
+      await reason.fill("Late approval");
+      await approve.focus();
+      wire.atFocus = moved === "Saving";
+      await page.keyboard.press("Enter");
+      await gate.held();
+      let follow;
+      if (moved !== "Saving") {
+        await settled(() => has(page.getByRole("status").filter({ hasText: "Checking the evidence and saving" })), "the saving status");
+        if (moved === "Decision saved.") await failRefresh();
+        if (moved === "a problem") fs.appendFileSync(code, "edited\n");
+        // The check after the result comes before the row, and after the other two.
+        if (moved !== "the saved row") follow = arm();
+        wire.atFocus = true;
+        gate.release();
+        await follow?.held();
+      }
+      await settled(() => wire.paused, "the server moved no focus");
+      await refresh.focus();
+      await watch();
+      const manual = arm();
+      await page.keyboard.press("Enter");
+      await manual.held();
+      deliver();
+      await page.getByText("Checking runs").first().waitFor();
+      follow?.release();
+      manual.release();
+      await reason.waitFor();
+      await movedOnceTo(refresh, true);
+      if (moved === "a problem") return that(rows(target.key) === target.before, "the rows changed");
+      if (moved === "Saving") {
+        // The save ends after Refresh, so its result has its own move.
+        gate.release();
+        await movedOnceTo(savedRow);
+      }
+      await savedBoth(target);
+    });
 
   /** Another approval is saved while "Run not found" is on screen, and its evidence is back before the check that follows. */
   const saveWhileGone = async () => {
