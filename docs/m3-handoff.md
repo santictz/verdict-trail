@@ -12,7 +12,9 @@ The last code commit is `0ec7308`. There, `bash scripts/check.sh` passed 535 tes
 CI passed on `6152e30`. Santiago did the keyboard walkthrough of the [roadmap](../ROADMAP.md#m3-blazor-review) and tried the
 dashboard in Safari, as he reported on 2026-12-23. Closing M3 does not mean that everything was checked:
 
-- Astra did not review the last fixes, `5b2ff0d..541032d`. Santiago has the prompt for that review.
+- Astra reviewed the last fixes, `5b2ff0d..541032d`, after the close and found three focus problems. They and a fourth one are
+  fixed in PR #49. Astra reviewed it too and left two findings, fixed there in `d06f79b..d037c66`. Nobody has reviewed those last
+  fixes. See the [third and fourth reviews](#review-of-the-late-results).
 - [Open](#open) lists what else was not checked and the known problems.
 
 | Step | Pull requests |
@@ -31,8 +33,6 @@ in Chromium and WebKit.
 
 | Owner | Work |
 | --- | --- |
-| Santiago | Merge of PRs #47 and #48 |
-| Astra | Review of `5b2ff0d..541032d` |
 | Claude Code | Specification of the first check in the [M4 verification plan](m4-verification.md): freeze the agreed checks |
 | Santiago | Approval of that specification before any code |
 
@@ -178,8 +178,8 @@ otherwise when it is opened. The rules are in [Human decisions](../specs/dashboa
 
 The critical review of `005b22a..f611803` reported six findings on 2026-12-22. All six were reproduced and fixed in branch
 `claude/m3-late-decisions`, on main at `05e6192`, in PR #45. Astra reviewed `59c6cae`, and its five comments are
-[fixed](#review-of-the-late-results). A second review of those fixes left three more, also fixed. Those last fixes had no
-further review. The rules are in
+[fixed](#review-of-the-late-results). A second review of those fixes left three more, also fixed, and a third
+one three more. The rules are in
 [Human decisions](../specs/dashboard/decisions.md#on-the-run-page), 18h to 18l.
 
 | Finding | Cause | Fix |
@@ -260,6 +260,61 @@ Checked in a clean clone at `0ec7308`, the last code commit, on macOS:
 - The navigation script in both browsers at 360, 1024 and 1440 px, and the visual script in both.
 - The seven earlier faults closest to this change and three new ones: each one makes a test fail. The rest were not run again.
 
+**Third review**, of `5b2ff0d..541032d`. The three comments of the second one were resolved. Three new findings, all right and
+reproduced in Chromium and WebKit before the fix:
+
+| Finding | Cause | Fix |
+| --- | --- | --- |
+| P2. A save that ended behind "Run not found" left the focus on the body | `Told` dropped the focus request of any result, and that screen only tells that a decision was not saved | `RunBrowser.ToldWithoutPanel` is true only for a decision that was not saved |
+| P3. On a slow connection the focus went to the title and then to the saved row | `RunBrowser` guessed from the history whether the panel would move the focus. The history can be there before the browser confirms the render that gives the panel its turn | It asks the panel, `DecisionPanel.MovesFocus`, after the render and right before moving |
+| P2, older than PR #45. After "Decision saved." had taken the focus, a run that came back without a history left it on the body | The same guess: the panel had nothing left to ask for | The same question |
+
+Santiago also asked to fix a fourth problem, found during this work and older than PR #45. On a slow connection, Refresh right after
+Approve lost the focus to the saving status, because the request of "Saving" was still waiting. The panel now drops it when it
+is hidden.
+
+The rule is in [One owner for each move](../specs/dashboard/decisions.md#keyboard).
+
+| Check | Where |
+| --- | --- |
+| A save behind "Run not found": everything works, the check fails, the history fails | `ASaveWhileAManualRefreshReportsGoneStillTakesTheFocus`, and in a browser |
+| A slow connection, with a saved row and with a problem | `ASaveWithADelayedRenderDoesNotFocusTheTitleBeforeItsRow`, `AProblemWithADelayedRenderMovesTheFocusOnce`. The saved row also in a browser, with the next reason kept |
+| "Decision saved." already told, and the history fails | `AConsumedSavedStatusDoesNotPreventTitleRecovery`, and in a browser with the focus on the title, All runs, Retry and "Decision saved." |
+| Refresh or Retry during a save, on a slow connection | `ASavingStatusThatRefreshHidDoesNotTakeTheFocusLater`, and in a browser with only the keyboard |
+| The delayed connection of the second review, which was not automated then | In a browser: `18j, slow connection, a check that Retry replaced` |
+
+bUnit confirms every render at once, so the slow connection has its own small renderer, `SlowBrowser`. It uses Blazor types
+that can change between versions, and it silences that warning (`BL0006`) in that file only. The browser script delays the
+messages of `/_blazor` and records every element that takes the focus, not only the last one.
+
+Checked in clean clones at `e4a549a`, the last code commit, on macOS:
+
+- `bash scripts/check.sh`: 544 tests passed, none skipped, and 3 of 3 demo scenarios matched. `bash scripts/check-dashboard.sh` passed.
+- `scripts/late-decisions.mjs`: 35 scenarios in Chromium and WebKit, 610 checks, no failures. The four on a slow connection ran
+  three more times in both. Against `773164a`, five of the first nine new ones fail in both browsers. The two of the fourth
+  problem fail in both against `77ee399`.
+- The navigation script in both browsers at 360, 1024 and 1440 px.
+- `scripts/verdict-trail-visual.js` failed once in Chromium, on "Selected criterion on hover, second theme", while other tests
+  loaded the computer. Then it passed four times in a row in both browsers without that load. See [Open](#open).
+- Deliberate faults: eleven at `74dfb69` and five more at `e4a549a`, in the conditions that the fourth fix changed. Each one makes
+  a test fail. In both browsers, a replaced check that reports its failure breaks only the new scenario for it.
+
+**Fourth review**, of `773164a..325e854` in PR #49. Two findings, both right and reproduced before the fix:
+
+| Finding | Cause | Fix |
+| --- | --- | --- |
+| P2. Refresh lost the focus to a result whose move was already on its way to the browser, and then to the body | The server cannot take back a call that it sent | The button shows how many presses the server has handled (`data-handled`). `focusResult` in `verdict-trail.js` drops a move that arrives while the last press is not handled yet. A save that ends after the press still takes the focus |
+| P3. `scripts/late-decisions.mjs` with a filter that matches no scenario reported a passing run | The check of the console always counts | It counts the scenarios and fails if there are none |
+
+Checked in clean clones at `d037c66`, the last code commit, on macOS:
+
+- `bash scripts/check.sh`: 568 tests passed, none skipped, and 3 of 3 demo scenarios matched. `bash scripts/check-dashboard.sh` passed.
+- `scripts/late-decisions.mjs`: 41 scenarios in each of Chromium and WebKit, 652 checks, no failures. The four of the first finding
+  (the saving status, the saved row, a problem and "Decision saved.") fail in both browsers without the fix. The other two new
+  ones check that a press that never reached the server does not hold the focus after the next Refresh or on the next screen.
+- The navigation script in both browsers at 360, 1024 and 1440 px, and the visual script in both.
+- Three deliberate faults in the new code. Each one makes a test fail, two of them in Chromium and one in bUnit.
+
 **Differences from the prototype, on purpose**
 
 - Titles use the recorded variant, and causes use the order of the contract. Both are approved decisions.
@@ -288,6 +343,11 @@ Checked in a clean clone at `0ec7308`, the last code commit, on macOS:
 
 - **Not checked**, left by Santiago for the next round: Firefox, a screen reader, a real phone, forced colors on Windows, and
   a computer that stops in the middle of a write. Older notes above also list Safari, which he tried later.
+- **Known, not fixed:** when a run opens on a slow connection, Refresh loses the focus if it is pressed while the move to the title
+  is on its way. It ends on the body in Chromium and WebKit. The cause is the one of the fourth review, but the title and the other
+  headings move the focus without `focusResult`.
+- **Known, not fixed:** `scripts/verdict-trail-visual.js` presses the theme button and does not wait for the new colors. That is the
+  likely cause of its one failure under load.
 
 ### After closing M3
 

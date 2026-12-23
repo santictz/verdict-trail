@@ -2,7 +2,9 @@
 // It edits files, so it only accepts a disposable clone where `demo` already ran. It builds and starts the dashboard there,
 // and only that process gets a Git that waits at `git --no-optional-locks status --porcelain` when it is told to.
 //
-//   PLAYWRIGHT=/path/to/node_modules/playwright/index.mjs node scripts/late-decisions.mjs /path/to/clone [chromium|webkit]
+//   PLAYWRIGHT=/path/to/node_modules/playwright/index.mjs node scripts/late-decisions.mjs /path/to/clone [chromium|webkit] [text]
+//
+// With a text, only the scenarios that have it in their name run.
 import { spawn, spawnSync, execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import * as fs from "node:fs";
@@ -12,7 +14,7 @@ import { DatabaseSync } from "node:sqlite";
 import { setTimeout as sleep } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
 
-const [clone, only] = [process.argv[2] && fs.realpathSync(process.argv[2]), process.argv[3]];
+const [clone, only, wanted = ""] = [process.argv[2] && fs.realpathSync(process.argv[2]), process.argv[3], process.argv[4]];
 if (!clone || clone === fs.realpathSync(resolve(fileURLToPath(import.meta.url), "../..")))
   throw Error("Pass a disposable clone, not the checkout that you work in.");
 const playwright = await import(process.env.PLAYWRIGHT ?? "playwright");
@@ -24,6 +26,7 @@ const code = join(clone, "README.md");
 const original = fs.readFileSync(code);
 const failures = [];
 let checks = 0;
+let scenarios = 0;
 const check = (ok, label) => { checks++; if (!ok) failures.push(label); };
 
 const until = async (test, label) => {
@@ -104,6 +107,37 @@ async function walk(name) {
   page.on("pageerror", error => errors.push(error.message));
   page.on("console", message => { if (message.type() === "error") errors.push(message.text()); });
 
+  // A slow connection: what the server sends waits, in order, and the page can still send.
+  // It can also start at the first message that moves the focus to a result, which is then already on its way.
+  const wire = { paused: false, atFocus: false, queue: [] };
+  const movesFocus = data => /domWrapper\.focus|verdictTrail\.focusResult/.test(Buffer.from(data).toString("latin1"));
+  await page.routeWebSocket(/\/_blazor(\?|$)/, route => {
+    const server = route.connectToServer();
+    server.onMessage(data => {
+      wire.paused ||= wire.atFocus && movesFocus(data);
+      if (wire.paused) wire.queue.push(() => route.send(data));
+      else route.send(data);
+    });
+  });
+  const deliver = () => {
+    wire.paused = wire.atFocus = false;
+    for (const send of wire.queue.splice(0)) send();
+  };
+
+  // Where the focus went, also for a moment, and how many times the page asked for it.
+  await page.addInitScript(() => {
+    const name = element => `${element.tagName} ${element.innerText ?? ""}`.replace(/\s+/g, " ").trim();
+    globalThis.focusLog = { moves: [], asked: [] };
+    addEventListener("focusin", event => focusLog.moves.push(name(event.target)), true);
+    const focus = HTMLElement.prototype.focus;
+    HTMLElement.prototype.focus = function (...options) {
+      // Blazor also asks for the element that it has just removed, which moves nothing.
+      if (this.isConnected) focusLog.asked.push(name(this));
+      return focus.apply(this, options);
+    };
+  });
+  const watch = () => page.evaluate(() => { focusLog.moves = []; focusLog.asked = []; });
+
   let scenario = "";
   const that = (ok, label) => check(ok, `${name}, ${scenario}: ${label}`);
   const row = key => page.locator(`a.run[href="/runs/${key}"]`);
@@ -152,10 +186,13 @@ async function walk(name) {
     await setTheme("light");
   };
   const run = async (label, work) => {
+    if (!label.includes(wanted)) return;
+    scenarios++;
     scenario = label;
     try { await work(); } catch (error) {
       failures.push(`${name}, ${scenario}: ${error.message.replace(/\s+/g, " ").slice(0, 900)}`);
     } finally {
+      deliver();
       fs.writeFileSync(code, original);
       for (const file of fs.readdirSync(gates)) if (/^(armed|held)-/.test(file)) fs.rmSync(join(gates, file), { force: true });
       // Nothing of this scenario may end during the next one.
@@ -164,6 +201,42 @@ async function walk(name) {
       // With more than 12 runs the row could be on another page of the list.
       removeCopies();
     }
+  };
+  const status = page.getByRole("status").filter({ hasText: "Decision saved." });
+  const savedRow = page.locator(".decision").filter({ hasText: "Late approval" });
+
+  /** The focus ends on the target after one move, or after none if it was already there. */
+  const movedOnceTo = async (target, wasThere = false) => {
+    await settled(() => has(target), "the focus did not arrive");
+    await sleep(300);
+    const { moves, asked } = await page.evaluate(() => focusLog);
+    const expected = wasThere ? 0 : 1;
+    that(await has(target), "the focus did not stay");
+    that(moves.length === expected && asked.length === expected, `moves: ${JSON.stringify(moves)}, asked: ${JSON.stringify(asked)}`);
+  };
+  /** The newer approval has its row, the earlier one stays, and nothing says that it was not saved. */
+  const savedBoth = async target => {
+    that(/^\d+ approved Earlier approval\n\d+ approved Late approval$/.test(rows(target.key)), `the rows: ${rows(target.key)}`);
+    that(!/not saved|Nothing was saved/.test(await text(page.locator("main"))), "it says that the decision was not saved");
+  };
+  /** Without a history the save is still confirmed, and the problem is told. */
+  const savedWithoutHistory = async problem => {
+    that(await seen(status), "Decision saved. is not visible");
+    that(await seen(page.locator(".decisions").getByRole("alert").filter({ hasText: problem })), "the history problem is not visible");
+  };
+  const breakHistory = async work => {
+    const saved = fs.readFileSync(database);
+    try {
+      fs.writeFileSync(database, "x".repeat(5000));
+      await work();
+    } finally { fs.writeFileSync(database, saved); }
+  };
+  const failRefresh = async () => {
+    const manual = arm();
+    await refresh.click();
+    await manual.held();
+    manual.release({ fail: true });
+    await page.getByText("Unable to check run").waitFor();
   };
   const approved = async () => {
     const target = newRun();
@@ -367,15 +440,10 @@ async function walk(name) {
     const gate = arm();
     await decide("Late approval");
     await gate.held();
-    const manual = arm();
-    await refresh.click();
-    await manual.held();
-    manual.release({ fail: true });
-    await page.getByText("Unable to check run").waitFor();
+    await failRefresh();
     const next = arm();
     gate.release();
     await next.held();
-    const status = page.getByRole("status").filter({ hasText: "Decision saved." });
     await settled(() => has(status), "the saved status did not take the focus");
     if (focusedOn === "back") await page.locator("a.back").focus();
     next.release();
@@ -385,6 +453,188 @@ async function walk(name) {
     await sleep(300);
     that(await has(holder), "the focus did not stay");
     that(rows(target.key).split("\n").length === 2, "the rows");
+  });
+
+  await run("18j, slow connection, a check that Retry replaced", async () => {
+    const target = await approved();
+    const gate = arm();
+    await decide("Late approval");
+    await gate.held();
+    await failRefresh();
+    fs.appendFileSync(code, "edited\n");
+    const older = arm();
+    gate.release();
+    await older.held();
+    await refresh.click();
+    await settled(told, "the notice is not on screen");
+    that(/evidence-stale/.test(await text(notice)), "the cause");
+    // The server hears that the notice was drawn before it hears these clicks.
+    await setTheme("dark");
+    await setTheme("light");
+
+    wire.paused = true;
+    older.release({ fail: true });
+    await settled(() => wire.queue.length > 0, "the older check sent nothing");
+    const newer = arm();
+    await refresh.click();
+    await newer.held();
+    deliver();
+    newer.release();
+    await reason.waitFor();
+    await sleep(300);
+    that(await text(notice) === "", "Refresh dropped it, and it came back");
+    that(rows(target.key) === target.before, "the rows changed");
+  });
+
+  await run("18l, slow connection, the saved row", async () => {
+    const target = await approved();
+    const gate = arm();
+    await decide("Late approval");
+    await gate.held();
+    await reason.fill("My next reason");
+    await failRefresh();
+    await title.focus();
+    await watch();
+
+    const next = arm();
+    wire.paused = true;
+    gate.release();
+    await next.held();
+    await settled(() => wire.queue.length > 0, "the save sent nothing");
+    const sent = wire.queue.length;
+    next.release();
+    await settled(() => wire.queue.length > sent, "the check sent nothing");
+    deliver();
+    await movedOnceTo(savedRow);
+    that(await reason.inputValue() === "My next reason", "the next reason was lost");
+    await savedBoth(target);
+  });
+
+  for (const failed of [false, true]) await run(`Keyboard 4, slow connection, ${failed ? "Retry" : "Refresh"} during a save`, async () => {
+    const target = await approved();
+    const gate = arm();
+    await reason.fill("Late approval");
+    // With the keyboard, because Safari does not focus a button on a click.
+    await approve.focus();
+    wire.paused = true;
+    await page.keyboard.press("Enter");
+    await gate.held();
+    await refresh.focus();
+    await watch();
+    for (const fail of failed ? [true, false] : [false]) {
+      const manual = arm();
+      await page.keyboard.press("Enter");
+      await manual.held();
+      await settled(() => wire.queue.length > 0, "Refresh sent nothing");
+      const sent = wire.queue.length;
+      manual.release({ fail });
+      await settled(() => wire.queue.length > sent, "the check sent nothing");
+    }
+    deliver();
+    await page.getByText("Checking the evidence and saving").waitFor();
+    await movedOnceTo(refresh, true);
+
+    // The result has its own request.
+    gate.release();
+    await movedOnceTo(savedRow);
+    await savedBoth(target);
+  });
+
+  for (const moved of ["Saving", "the saved row", "a problem", "Decision saved."])
+    await run(`Keyboard 4, slow connection, ${moved === "Decision saved." ? "Retry" : "Refresh"} after the move to ${moved} was sent`, async () => {
+      const target = await approved();
+      const gate = arm();
+      await reason.fill("Late approval");
+      await approve.focus();
+      wire.atFocus = moved === "Saving";
+      await page.keyboard.press("Enter");
+      await gate.held();
+      let follow;
+      if (moved !== "Saving") {
+        await settled(() => has(page.getByRole("status").filter({ hasText: "Checking the evidence and saving" })), "the saving status");
+        if (moved === "Decision saved.") await failRefresh();
+        if (moved === "a problem") fs.appendFileSync(code, "edited\n");
+        // The check after the result comes before the row, and after the other two.
+        if (moved !== "the saved row") follow = arm();
+        wire.atFocus = true;
+        gate.release();
+        await follow?.held();
+      }
+      await settled(() => wire.paused, "the server moved no focus");
+      await refresh.focus();
+      await watch();
+      const manual = arm();
+      await page.keyboard.press("Enter");
+      await manual.held();
+      deliver();
+      await page.getByText("Checking runs").first().waitFor();
+      follow?.release();
+      manual.release();
+      await reason.waitFor();
+      await movedOnceTo(refresh, true);
+      if (moved === "a problem") return that(rows(target.key) === target.before, "the rows changed");
+      if (moved === "Saving") {
+        // The save ends after Refresh, so its result has its own move.
+        gate.release();
+        await movedOnceTo(savedRow);
+      }
+      await savedBoth(target);
+    });
+
+  for (const next of ["the next Refresh", "the next screen"]) await run(`Keyboard 4, a press that never reached the server, ${next}`, async () => {
+    const target = await approved();
+    // The script hears this click and Blazor does not, as when the connection is down.
+    await refresh.evaluate(button => button.dispatchEvent(new MouseEvent("click", { bubbles: false })));
+    if (next === "the next Refresh") {
+      const manual = arm();
+      await refresh.click();
+      await manual.held();
+      manual.release();
+      await reason.waitFor();
+    } else {
+      await page.locator("a.back").click();
+      await row(target.key).click();
+      await reason.waitFor();
+      await settled(() => has(title), "the title did not take the focus");
+    }
+    await decide("Late approval");
+    await settled(() => has(savedRow), "the saved row did not take the focus");
+    await savedBoth(target);
+  });
+
+  /** Another approval is saved while "Run not found" is on screen, and its evidence is back before the check that follows. */
+  const saveWhileGone = async () => {
+    const target = await approved();
+    const gate = arm();
+    await decide("Late approval");
+    await gate.held();
+    const evidence = fs.readFileSync(target.file);
+    fs.rmSync(target.file);
+    await refresh.click();
+    await page.getByText("Run not found").waitFor();
+    fs.writeFileSync(target.file, evidence);
+    const next = arm();
+    gate.release();
+    await next.held();
+    await settled(() => rows(target.key).split("\n").length === 2, "the approval was not saved");
+    await title.focus();
+    await watch();
+    return { target, next };
+  };
+
+  await run("18l, saved while the evidence was gone, the row", async () => {
+    const { target, next } = await saveWhileGone();
+    next.release();
+    await movedOnceTo(savedRow);
+    await savedBoth(target);
+  });
+
+  await run("18f, saved while the evidence was gone, failed check", async () => {
+    const { target, next } = await saveWhileGone();
+    next.release({ fail: true });
+    await movedOnceTo(status);
+    await savedWithoutHistory("The history was not loaded");
+    await savedBoth(target);
   });
 
   await run("18l, saved and then gone", async () => {
@@ -445,7 +695,40 @@ async function walk(name) {
     that(/rejected Late rejection$/.test(rows(target.key)) && rows(target.key).startsWith(target.before), "the rows");
   });
 
-  // Last, because it damages the database for a moment.
+  // Last, because they damage the database for a moment.
+  await run("18f, saved while the evidence was gone, failed history", async () => {
+    const { target, next } = await saveWhileGone();
+    await breakHistory(async () => {
+      next.release();
+      await movedOnceTo(status);
+      await savedWithoutHistory("artifacts/decisions.db");
+    });
+    await savedBoth(target);
+  });
+
+  for (const focusedOn of ["title", "back", "retry", "status"]) await run(`18l, saved status already told, failed history, focus on ${focusedOn}`, async () => {
+    const target = await approved();
+    const gate = arm();
+    await decide("Late approval");
+    await gate.held();
+    await failRefresh();
+    const next = arm();
+    gate.release();
+    await next.held();
+    await settled(() => has(status), "the saved status did not take the focus");
+    const holder = { title, back: page.locator("a.back"), retry: refresh, status }[focusedOn];
+    if (focusedOn !== "status") await holder.focus();
+    await watch();
+    await breakHistory(async () => {
+      next.release();
+      await page.locator(".meta").waitFor();
+      await movedOnceTo(holder, focusedOn !== "title");
+      that(await text(title) !== "Unable to check run" && await text(refresh) === "Refresh", "the run did not come back");
+      await savedWithoutHistory("artifacts/decisions.db");
+    });
+    await savedBoth(target);
+  });
+
   for (const focusedOn of ["reason", "back"]) await run(`18l, focus on ${focusedOn}`, async () => {
     const target = await approved();
     const gate = arm();
@@ -460,9 +743,7 @@ async function walk(name) {
     fs.appendFileSync(code, "edited\n");
     gate.release();
     await next.held();
-    const saved = fs.readFileSync(database);
-    try {
-      fs.writeFileSync(database, "x".repeat(5000));
+    await breakHistory(async () => {
       next.release();
       await reason.waitFor({ state: "detached" });
       await settled(() => has(focusedOn === "reason" ? title : holder), "the focus");
@@ -472,7 +753,7 @@ async function walk(name) {
       await look("The notice without a history", notice);
       const main = await text(page.locator("main"));
       that(!main.includes(clone) && !/SQLite|Exception|SELECT/.test(main), "the page shows internals");
-    } finally { fs.writeFileSync(database, saved); }
+    });
     that(rows(target.key) === target.before, "the rows changed");
   });
 
@@ -500,5 +781,7 @@ try {
   removeCopies();
   fs.rmSync(gates, { recursive: true });
 }
-console.log(`${checks} checks, ${failures.length} failures.`);
+// A name that changed must not look like a run that passed.
+if (!scenarios) failures.push(`No scenario has "${wanted}" in its name. Upper and lower case count.`);
+console.log(`${scenarios} scenarios, ${checks} checks, ${failures.length} failures.`);
 if (failures.length) { console.error(failures.join("\n")); process.exit(1); }

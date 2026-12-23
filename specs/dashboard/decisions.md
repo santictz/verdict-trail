@@ -102,7 +102,7 @@ public abstract record SubmitState
 
 | Component | Parameters | Event |
 | --- | --- | --- |
-| `DecisionPanel` | `ViewState<DecisionHistory> State`, `SubmitState Submit`, `SubmitState? Earlier`, `bool Hidden`, `string Draft` | `EventCallback<DecisionRequest> OnDecide`, `EventCallback<string> OnDraft` |
+| `DecisionPanel` | `ViewState<DecisionHistory> State`, `SubmitState Submit`, `SubmitState? Earlier`, `bool Hidden`, `bool Told`, `string Draft` | `EventCallback<DecisionRequest> OnDecide`, `EventCallback<string> OnDraft` |
 
 `RunDetailView` gains a `RenderFragment? Decisions` slot, so it stays free of services. The event carries no
 key: the page uses the one it loaded. There is no HTTP endpoint for decisions.
@@ -215,6 +215,20 @@ Opening a run leaves focus to the run view. Re-rendering a result without a new 
 6. The "Human decision" heading has the ID `human-decision` and takes focus only from a link or the URL.
    It is outside the Tab order. The next Tab reaches the reason, or leaves the panel when the history is unavailable.
 
+**One owner for each move.** A result never makes both the page and the panel move the focus.
+
+- "Saving" and each result of this visit give the panel one request for the focus. It waits until the panel is visible and its target
+  is there: the message, "Decision saved." or the saved row. Then it is spent, also if that target goes away later.
+- A newer result, Refresh or Retry drops a request that still waits, also the one of "Saving", so the button keeps the focus.
+  "Run not found" drops the one of a decision that was not saved, because it tells it. It never tells that one was saved.
+  An earlier visit never gives a request.
+- The server cannot take back a move that it already sent. The browser drops it on arrival if Refresh or Retry was pressed and the
+  server had not handled that press yet. The result of a save that ends after the press still takes the focus.
+- The page recovers the focus only if what had it is gone, and only if the panel has no request that it can make now. A spent
+  request does not stop the recovery.
+- The page asks the panel when the browser has confirmed the render, right before moving. The state of the history does not
+  answer it: on a slow connection a request can still wait when the history is already there.
+
 ## Acceptance checks
 
 Tests cite these as `Decisions N`.
@@ -276,7 +290,8 @@ Tests cite the letter, such as `Decisions 18b`.
       what had the focus is still there, it keeps it. The same holds when such a check brings back a run that was not
       found or could not be checked, because the title that had the focus is replaced. It also holds for "Decision
       saved." when that check replaces it. A problem that "Run not found" already told does not take the focus when the
-      run comes back.
+      run comes back. A save that ended behind "Run not found" does, once, on its row or on "Decision saved.". The
+      title never takes the focus first, also on a slow connection. [One owner for each move](#keyboard) has the rule.
 
     Tests: b to l in `DecisionPageTests` with real files and a real database. Back in a and b, and the gap in f,
     in a browser. h to l also in a browser, with `scripts/late-decisions.mjs`.

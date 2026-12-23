@@ -32,6 +32,7 @@ public sealed partial class DecisionPageTests : EvidenceFolder, IAsyncLifetime
         context.Services.AddScoped<ReviewSession>();
         context.JSInterop.SetupVoid("verdictTrail.arrive").SetVoidResult();
         context.JSInterop.SetupVoid("verdictTrail.recover").SetVoidResult();
+        context.JSInterop.SetupVoid("verdictTrail.focusResult", _ => true).SetVoidResult();
         context.Services.AddSingleton<RunReader>(reader);
         store = new DecisionStore(repository, TimeProvider.System);
         context.Services.AddSingleton(new HumanReview(reader, store));
@@ -111,8 +112,11 @@ public sealed partial class DecisionPageTests : EvidenceFolder, IAsyncLifetime
         Assert.DoesNotContain("Human approval pending", page.Markup);
         Assert.Equal("", Draft(page));
         // Run title, saving status, criterion heading, saved row: each focused once.
-        page.WaitForAssertion(() => Assert.Equal(4, context.JSInterop.VerifyFocusAsyncInvoke(4)
-            .Select(call => call.Arguments[0]).Distinct().Count()), Patience);
+        page.WaitForAssertion(() =>
+        {
+            var focused = context.JSInterop.Invocations.Where(call => call.Arguments.Count > 0).Select(call => call.Arguments[0]).ToList();
+            Assert.Equal((4, 4), (focused.Count, focused.Distinct().Count()));
+        }, Patience);
     }
 
     [Fact]
@@ -162,7 +166,7 @@ public sealed partial class DecisionPageTests : EvidenceFolder, IAsyncLifetime
         Assert.Contains("Decision saved.", page.Markup);
         Assert.Contains("history was not loaded", page.Markup);
         // The focus moves after the render that shows the text.
-        page.WaitForAssertion(() => context.JSInterop.Invocations.Last(call => call.Arguments.Count > 0).Arguments[0].ShouldBeElementReferenceTo(
+        page.WaitForAssertion(() => context.JSInterop.Invocations["verdictTrail.focusResult"].Last().Arguments[0].ShouldBeElementReferenceTo(
             page.FindAll("section[aria-labelledby=human-decision] [role=status]").Single()), Patience);
 
         // Retry recovers from the same button. The old result is gone and nothing takes the focus.
@@ -402,7 +406,7 @@ public sealed partial class DecisionPageTests : EvidenceFolder, IAsyncLifetime
 
         page.WaitForElement(".meta", Patience);
         // The title takes focus after the render that shows it.
-        await Until(() => page.InvokeAsync(() => context.JSInterop.Invocations.Last(call => call.Arguments.Count > 0).Arguments[0]
+        await Until(() => page.InvokeAsync(() => context.JSInterop.Invocations["Blazor._internal.domWrapper.focus"].LastOrDefault().Arguments?[0]
             is ElementReference target && target.Id == page.Find("h1").GetAttribute("blazor:elementReference")));
         return page;
     }

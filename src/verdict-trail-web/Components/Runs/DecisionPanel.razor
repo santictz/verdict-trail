@@ -1,3 +1,5 @@
+@using Microsoft.JSInterop
+@inject IJSRuntime Script
 <section class="panel" aria-labelledby="human-decision">
   <h2 id="human-decision" tabindex="-1">Human decision</h2>
   <div id="earlier-decision" aria-live="polite" aria-atomic="true">
@@ -205,7 +207,8 @@
             focusPending = previous is not null && Submit is not SubmitState.Idle;
             previous = Submit;
         }
-        if (Told) focusPending = false;
+        // "Saving" does not wait for a hidden panel. Refresh or Retry keeps the focus on its button, or the page recovers it.
+        if (Told || (Hidden && Submit is SubmitState.Saving)) focusPending = false;
 
         // Each saved decision clears its own text once. Anything typed since then is the next draft.
         if (Submit is not SubmitState.Saved { Decision.Id: var id } || id == savedId) return;
@@ -214,37 +217,28 @@
         submitted = null;
     }
 
+    /// <summary>A result still waits for the focus and can take it now. False as soon as it has taken it.</summary>
+    public bool MovesFocus => Target is not null;
+
+    private ElementReference? Target => !focusPending || Hidden ? null : (State, Submit) switch
+    {
+        (ViewState<DecisionHistory>.Failed, _) when HasProblem => problemMessage,
+        // There is no row to wait for, and the status that had focus is gone.
+        (ViewState<DecisionHistory>.Failed, SubmitState.Saved) => statusMessage,
+        // The page can supply the result before it reloads history.
+        (ViewState<DecisionHistory>.Ready { Value: var history }, SubmitState.Saved { Decision.Id: var id }) =>
+            history.Decisions.Any(row => row.Id == id) ? rows[id] : null,
+        (ViewState<DecisionHistory>.Ready, SubmitState.Saving) => statusMessage,
+        (ViewState<DecisionHistory>.Ready, _) => problemMessage,
+        _ => null,
+    };
+
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        if (!focusPending || Hidden) return;
-
-        ElementReference target;
-        if (State is ViewState<DecisionHistory>.Failed && HasProblem)
-        {
-            target = problemMessage;
-        }
-        else if (State is ViewState<DecisionHistory>.Failed && Submit is SubmitState.Saved)
-        {
-            // There is no row to wait for, and the status that had focus is gone.
-            target = statusMessage;
-        }
-        else if (State is not ViewState<DecisionHistory>.Ready { Value: var history })
-        {
-            return;
-        }
-        else if (Submit is SubmitState.Saved saved)
-        {
-            // The page can supply the result before it reloads history.
-            if (!history.Decisions.Any(row => row.Id == saved.Decision.Id)) return;
-            target = rows[saved.Decision.Id];
-        }
-        else
-        {
-            target = Submit is SubmitState.Saving ? statusMessage : problemMessage;
-        }
-
+        if (Target is not { } target) return;
         focusPending = false;
-        await target.FocusAsync();
+        // The script drops it if Refresh or Retry was pressed while it was on its way.
+        await Script.InvokeVoidAsync("verdictTrail.focusResult", target);
     }
 
     private Task TypeAsync(string? text)
@@ -269,7 +263,7 @@
     [Parameter, EditorRequired] public ViewState<DecisionHistory> State { get; set; } = default!;
     /// <summary>The page hides the panel while it checks the run. A message waits to take the focus until it shows.</summary>
     [Parameter] public bool Hidden { get; set; }
-    /// <summary>The page says the result itself, without the panel. The message does not take the focus later.</summary>
+    /// <summary>The page says itself that the decision was not saved. The message does not take the focus later.</summary>
     [Parameter] public bool Told { get; set; }
     [Parameter] public SubmitState Submit { get; set; } = new SubmitState.Idle();
     /// <summary>A decision from an earlier visit that was not saved. It never takes the focus.</summary>

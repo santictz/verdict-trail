@@ -248,7 +248,7 @@ public enum RunAnchor { HumanDecision, Criteria }
 | `RunWorkspace` | `RenderFragment? ChildContent`, `bool Failed` | `EventCallback OnRefresh` |
 | `RunListView` | `ViewState<RunListPage> State`, `RunQuery Query`, `ListFocus? Focus`, `ViewState<IReadOnlyDictionary<string, HumanDecision>> Decisions` by evidence key | `EventCallback<RunQuery> OnQuery`, `EventCallback<string> OnOpen` with the evidence key |
 | `RunDetailView` | `ViewState<RunDetail?> State`, `RunLabel? Label`, `IReadOnlyList<RunCause> Causes`, `string? SelectedCriterion`, `RunAnchor? Anchor`, `bool KeepFocus`, `RenderFragment? Decisions` | None. Links do the navigation |
-| `DecisionPanel` | `ViewState<DecisionHistory> State`, `SubmitState Submit`, `bool Hidden`, `string Draft` | `EventCallback<DecisionRequest> OnDecide`, `EventCallback<string> OnDraft` |
+| `DecisionPanel` | `ViewState<DecisionHistory> State`, `SubmitState Submit`, `SubmitState? Earlier`, `bool Hidden`, `bool Told`, `string Draft` | `EventCallback<DecisionRequest> OnDecide`, `EventCallback<string> OnDraft` |
 
 | Owner | Keeps | Does |
 | --- | --- | --- |
@@ -361,7 +361,9 @@ Known criteria only. An unknown one counts as no selection: the URL stays as typ
   destination.
 - If the direction of a history step is not known, focus the destination. Focus never falls to the page body.
 - If a check that nobody asked for removes what had the focus, focus the title, also in the list. Anything else that has it keeps it.
-- Refresh or Retry keeps the focus even if the first load had not ended.
+  If the decision panel is about to focus its own result, only the panel moves it. See [Keyboard](decisions.md#keyboard).
+- Refresh or Retry keeps the focus even if the first load had not ended. The button shows how many presses the server has handled,
+  so that the script can drop a move of the decision panel that was sent before the last one. See [Keyboard](decisions.md#keyboard).
 - Tab order in a run: header, All runs, then after the title Human decision, View criteria and Compare, then the
   page in source order.
 - With a known `Anchor`, `RunDetailView` leaves focus to `RunBrowser`, so two handlers never compete.
