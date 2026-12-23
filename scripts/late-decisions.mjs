@@ -1,0 +1,399 @@
+// specs/dashboard/decisions.md, 18h to 18l: saves that end after the evidence changed, in real browsers.
+// It edits files, so it only accepts a disposable clone where `demo` already ran. It builds and starts the dashboard there,
+// and only that process gets a Git that waits at `git --no-optional-locks status --porcelain` when it is told to.
+//
+//   PLAYWRIGHT=/path/to/node_modules/playwright/index.mjs node scripts/late-decisions.mjs /path/to/clone [chromium|webkit]
+import { spawn, spawnSync, execFileSync } from "node:child_process";
+import { createHash } from "node:crypto";
+import * as fs from "node:fs";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
+import { DatabaseSync } from "node:sqlite";
+import { setTimeout as sleep } from "node:timers/promises";
+import { fileURLToPath } from "node:url";
+
+const [clone, only] = [process.argv[2] && fs.realpathSync(process.argv[2]), process.argv[3]];
+if (!clone || clone === fs.realpathSync(resolve(fileURLToPath(import.meta.url), "../..")))
+  throw Error("Pass a disposable clone, not the checkout that you work in.");
+const playwright = await import(process.env.PLAYWRIGHT ?? "playwright");
+
+const home = "http://127.0.0.1:5188/";
+const runs = join(clone, "artifacts/runs");
+const database = join(clone, "artifacts/decisions.db");
+const code = join(clone, "README.md");
+const original = fs.readFileSync(code);
+const failures = [];
+let checks = 0;
+const check = (ok, label) => { checks++; if (!ok) failures.push(label); };
+
+const until = async (test, label) => {
+  for (let attempt = 0; attempt < 400; attempt++) {
+    if (await test()) return;
+    await sleep(25);
+  }
+  throw Error(`Timed out: ${label}`);
+};
+
+// Each armed gate stops one `status`, in order. The rest of Git is untouched.
+const gates = fs.mkdtempSync(join(tmpdir(), "verdict-trail-gates-"));
+const git = execFileSync("which", ["git"], { encoding: "utf8" }).trim();
+fs.mkdirSync(join(gates, "bin"));
+fs.writeFileSync(join(gates, "bin/git"), `#!/bin/bash
+if [[ "$*" == "--no-optional-locks status --porcelain" ]]; then
+  for gate in "${gates}"/armed-*; do
+    name="\${gate##*/armed-}"
+    mv "$gate" "${gates}/held-$name" 2>/dev/null || continue
+    while [[ -e "${gates}/held-$name" ]]; do sleep 0.02; done
+    [[ -e "${gates}/fail-$name" ]] && { echo "fatal: simulated failure" >&2; exit 128; }
+    break
+  done
+fi
+exec "${git}" "$@"
+`, { mode: 0o755 });
+let last = 100;
+const arm = () => {
+  const name = ++last;
+  fs.writeFileSync(join(gates, `armed-${name}`), "");
+  return {
+    held: () => until(() => fs.existsSync(join(gates, `held-${name}`)), `gate ${name} was not reached`),
+    release: ({ fail = false } = {}) => {
+      if (fail) fs.writeFileSync(join(gates, `fail-${name}`), "");
+      fs.rmSync(join(gates, `held-${name}`));
+    },
+  };
+};
+
+const example = fs.globSync("*/evidence*.json", { cwd: runs }).filter(path => !path.startsWith("late-"))
+  .map(path => ({ path, text: fs.readFileSync(join(runs, path), "utf8") })).find(({ path, text }) => {
+    const evidence = JSON.parse(text);
+    return !path.includes("missing") && evidence.source !== "imported" && !evidence.subject?.variant?.includes("fault");
+  });
+if (!example) throw Error("Run `demo` in the clone first.");
+
+// The same evidence with other white space at the end is another file. Each scenario has its own key, also when the script
+// runs again over the same database.
+const mark = Date.now().toString(2).replaceAll("0", " ").replaceAll("1", "\n");
+let copies = 0;
+const newRun = () => {
+  const folder = join(runs, `late-${++copies}`);
+  fs.mkdirSync(folder, { recursive: true });
+  const text = example.text + mark + "\t".repeat(copies);
+  fs.writeFileSync(join(folder, "evidence.json"), text);
+  return { key: createHash("sha256").update(text).digest("hex"), file: join(folder, "evidence.json"), folder };
+};
+const removeCopies = () =>
+  fs.globSync("late-*", { cwd: runs }).forEach(folder => fs.rmSync(join(runs, folder), { recursive: true }));
+const rows = key => {
+  if (!fs.existsSync(database) || fs.statSync(database).size === 0) return "";
+  const connection = new DatabaseSync(database, { readOnly: true });
+  try {
+    if (!connection.prepare("SELECT 1 FROM sqlite_schema WHERE name = 'decisions'").get()) return "";
+    return connection.prepare("SELECT id, outcome, reason FROM decisions WHERE evidence_sha256 = ? ORDER BY id").all(key)
+      .map(row => `${row.id} ${row.outcome} ${row.reason}`).join("\n");
+  } finally { connection.close(); }
+};
+
+async function walk(name) {
+  const browser = await playwright[name].launch();
+  const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+  const page = await context.newPage();
+  page.setDefaultTimeout(10_000);
+  const errors = [];
+  page.on("pageerror", error => errors.push(error.message));
+  page.on("console", message => { if (message.type() === "error") errors.push(message.text()); });
+
+  let scenario = "";
+  const that = (ok, label) => check(ok, `${name}, ${scenario}: ${label}`);
+  const row = key => page.locator(`a.run[href="/runs/${key}"]`);
+  const notice = page.locator("#earlier-decision");
+  const badge = page.locator(".summary .badge");
+  const reason = page.locator("#decision-reason");
+  const approve = page.locator("button.approve");
+  const refresh = page.locator(".refresh");
+  const title = page.locator("main h1");
+  const text = async target => (await target.innerText()).replace(/\s+/g, " ").trim();
+  // A hidden panel still has its text.
+  const told = async () => await notice.isVisible() && /was not saved/.test(await text(notice));
+  const settled = (test, label) => until(test, `${name}, ${scenario}: ${label}`);
+
+  const open = async (key, wait = "button.approve") => {
+    await page.goto(`${home}runs/${key}`);
+    await page.locator(wait).first().waitFor();
+    await page.waitForFunction(() => globalThis.Blazor !== undefined);
+  };
+  const reject = page.locator("button.reject");
+  const decide = async (value, button = approve) => { await reason.fill(value); await button.click(); };
+  const has = target => target.evaluate(element => element === document.activeElement);
+  const seen = target => target.evaluate(element => element.checkVisibility({ opacityProperty: true, visibilityProperty: true }) &&
+    element.getBoundingClientRect().height > 0);
+
+  // The same state at the three widths and in both themes.
+  const look = async (label, ...targets) => {
+    for (const colorScheme of ["light", "dark"]) {
+      await page.emulateMedia({ colorScheme });
+      for (const width of [360, 1024, 1440]) {
+        await page.setViewportSize({ width, height: 900 });
+        that(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${label} scrolls sideways at ${width} ${colorScheme}`);
+        for (const target of targets) that(await seen(target), `${label} is not visible at ${width} ${colorScheme}`);
+      }
+    }
+  };
+  const run = async (label, work) => {
+    scenario = label;
+    try { await work(); } catch (error) {
+      failures.push(`${name}, ${scenario}: ${error.message.replace(/\s+/g, " ").slice(0, 900)}`);
+    } finally {
+      fs.writeFileSync(code, original);
+      for (const file of fs.readdirSync(gates)) if (/^(armed|held)-/.test(file)) fs.rmSync(join(gates, file), { force: true });
+      // Nothing of this scenario may end during the next one.
+      await page.goto("about:blank");
+      await sleep(300);
+      // With more than 12 runs the row could be on another page of the list.
+      removeCopies();
+    }
+  };
+  const approved = async () => {
+    const target = newRun();
+    await open(target.key);
+    await decide("Earlier approval");
+    await settled(() => rows(target.key) !== "" , "the first approval was not saved");
+    await page.locator(".decision").first().waitFor();
+    return { ...target, before: rows(target.key) };
+  };
+
+  // The list checks everything after the result. That takes one status, which must not be the next one of the scenario.
+  const refuseOnTheList = async (gate, target) => {
+    const next = arm();
+    fs.appendFileSync(code, "edited\n");
+    gate.release();
+    await next.held();
+    await settled(async () => /no longer applies/.test(await text(row(target.key))), "the list did not change");
+    next.release();
+    await sleep(500);
+  };
+
+  for (const filtered of [false, true]) await run(`18h, ${filtered ? "filter on Ready" : "all runs"}`, async () => {
+    const target = await approved();
+    const gate = arm();
+    await decide("Late approval");
+    await gate.held();
+    await page.locator("a.back").click();
+    await row(target.key).waitFor();
+    if (filtered) await page.locator(".filter").nth(2).click();
+    await settled(async () => /Human · Approved/.test(await text(row(target.key))), "the earlier approval is not in the list");
+    await row(target.key).focus();
+    fs.appendFileSync(code, "edited\n");
+    gate.release();
+    if (filtered) {
+      await row(target.key).waitFor({ state: "detached" });
+      await settled(() => has(title), "the title did not take the focus of the row that went away");
+      await look("The empty list", page.getByText("No matching runs"));
+    } else {
+      await settled(async () => /Approval no longer applies/.test(await text(row(target.key))), "the row still vouches for the approval");
+      that(/Blocked/.test(await text(row(target.key))), "the row is not blocked");
+      that(await has(row(target.key)), "the row lost the focus");
+      await look("The row", row(target.key));
+    }
+    that(!/not saved/.test(await text(page.locator("main"))), "the list used up the notice");
+    that(rows(target.key) === target.before, "the rows changed");
+    await page.goBack();
+    await settled(told, "the run does not tell it");
+  });
+
+  for (const change of ["deleted", "rewritten"]) for (const returned of [false, true])
+    await run(`18i, ${change}${returned ? ", later visit" : ""}`, async () => {
+      const target = await approved();
+      const gate = arm();
+      await decide("Late approval");
+      await gate.held();
+      if (returned) {
+        await page.locator("a.back").click();
+        await row(target.key).click();
+        await reason.waitFor();
+        await reason.focus();
+      }
+      if (change === "deleted") fs.rmSync(target.folder, { recursive: true });
+      const next = target.key && fs.existsSync(target.file) ? fs.readFileSync(target.file, "utf8") + "\n".repeat(50) : null;
+      if (next) fs.writeFileSync(target.file, next);
+      gate.release();
+      const alert = page.getByRole("alert").filter({ hasText: "The decision that you sent for it was not saved." });
+      await alert.waitFor();
+      that(await text(title) === "Run not found", "the title");
+      that(await page.locator(".badge, .decision").filter({ visible: true }).count() === 0, "something still vouches for the run");
+      await settled(() => has(title), "the title did not take the focus");
+      that(rows(target.key) === target.before, "the rows changed");
+      await look("The message", alert);
+      if (!next) return;
+      const key = createHash("sha256").update(next).digest("hex");
+      await page.locator("a.back").click();
+      await row(key).click();
+      await reason.waitFor();
+      that(await text(notice) === "" && await page.locator(".decision").count() === 0, "the new file has a notice or a history");
+      that(rows(key) === "", "the new file has rows");
+    });
+
+  await run("18j, failed checks, Retry and one telling", async () => {
+    const target = await approved();
+    const gate = arm();
+    await decide("Late approval");
+    await gate.held();
+    await page.locator("a.back").click();
+    await row(target.key).waitFor();
+    await refuseOnTheList(gate, target);
+    let failing = arm();
+    await row(target.key).click();
+    await failing.held();
+    failing.release({ fail: true });
+    for (let retry = 0; retry < 2; retry++) {
+      await page.getByText("Unable to check run").waitFor();
+      that(!await notice.isVisible(), "a hidden notice is visible");
+      failing = arm();
+      await refresh.click();
+      await failing.held();
+      failing.release({ fail: retry === 0 });
+    }
+    await settled(told, "the notice was lost");
+    that(await notice.getAttribute("aria-live") === "polite" && await notice.getAttribute("aria-atomic") === "true", "no live region");
+    that(!await notice.evaluate(element => element.contains(document.activeElement)), "the notice took the focus");
+    await look("The notice", notice);
+    await page.locator("a.back").click();
+    await row(target.key).click();
+    await reason.waitFor();
+    that(await text(notice) === "", "it was told twice");
+    that(rows(target.key) === target.before, "the rows changed");
+  });
+
+  await run("18j, leaving during the first load", async () => {
+    const target = await approved();
+    const gate = arm();
+    await decide("Late approval");
+    await gate.held();
+    await page.locator("a.back").click();
+    await row(target.key).waitFor();
+    await refuseOnTheList(gate, target);
+    const loading = arm();
+    await row(target.key).click();
+    await loading.held();
+    await page.locator("a.back").click();
+    await page.locator("a.run").first().waitFor();
+    loading.release();
+    await row(target.key).click();
+    await settled(told, "the notice was lost");
+  });
+
+  await run("18j, a failed check right after the result", async () => {
+    const target = await approved();
+    const [gate, next] = [arm(), arm()];
+    await decide("Late approval");
+    await gate.held();
+    fs.appendFileSync(code, "edited\n");
+    gate.release();
+    await next.held();
+    next.release({ fail: true });
+    await page.getByText("Unable to check run").waitFor();
+    await refresh.click();
+    await settled(told, "the reason was lost");
+    await look("The notice", notice);
+  });
+
+  for (const returned of [false, true]) await run(`18k${returned ? ", later visit" : ""}`, async () => {
+    const target = await approved();
+    const [gate, next] = [arm(), arm()];
+    await decide("Late approval");
+    await gate.held();
+    if (returned) {
+      // Opening the list and the run again would use the second gate.
+      fs.rmSync(join(gates, `armed-${last}`));
+      await page.locator("a.back").click();
+      await row(target.key).click();
+      await reason.waitFor();
+      await reason.fill("My next reason");
+      fs.writeFileSync(join(gates, `armed-${last}`), "");
+    }
+    fs.appendFileSync(code, "edited\n");
+    gate.release();
+    await next.held();
+    // The check that follows has not ended.
+    await settled(async () => /Blocked/.test(await text(badge)), "the run still looks ready");
+    that(await approve.getAttribute("aria-disabled") === "true", "Approve is enabled");
+    that(/no longer applies/i.test(await text(page.locator(".decision").first())), "the approval still applies");
+    if (returned) that(await has(reason), "the field lost the focus");
+    await approve.click({ force: true });
+    await sleep(300);
+    that(rows(target.key) === target.before, "Approve added a row");
+    await look("The blocked run", badge, returned ? notice : page.locator("#decision-problem"));
+    next.release();
+    await sleep(500);
+    if (returned) that(await reason.inputValue() === "My next reason", "the next reason was lost");
+    that(rows(target.key) === target.before, "the rows changed");
+  });
+
+  await run("Reject, a list and a detail that nothing changed", async () => {
+    const target = await approved();
+    const gate = arm();
+    await decide("Late rejection", reject);
+    await gate.held();
+    await page.locator("a.back").click();
+    await row(target.key).waitFor();
+    gate.release();
+    await settled(async () => /Human · Rejected/.test(await text(row(target.key))), "the row does not show the rejection");
+    that(/rejected Late rejection$/.test(rows(target.key)) && rows(target.key).startsWith(target.before), "the rows");
+  });
+
+  // Last, because it damages the database for a moment.
+  for (const focusedOn of ["reason", "back"]) await run(`18l, focus on ${focusedOn}`, async () => {
+    const target = await approved();
+    const gate = arm();
+    await decide("Late approval");
+    await gate.held();
+    await page.locator("a.back").click();
+    await row(target.key).click();
+    await reason.waitFor();
+    const holder = focusedOn === "reason" ? reason : page.locator("a.back");
+    await holder.focus();
+    const next = arm();
+    fs.appendFileSync(code, "edited\n");
+    gate.release();
+    await next.held();
+    const saved = fs.readFileSync(database);
+    try {
+      fs.writeFileSync(database, "x".repeat(5000));
+      next.release();
+      await reason.waitFor({ state: "detached" });
+      await settled(() => has(focusedOn === "reason" ? title : holder), "the focus");
+      await sleep(200);
+      that(await has(focusedOn === "reason" ? title : holder), "the focus did not stay");
+      that(await told(), "the notice");
+      await look("The notice without a history", notice);
+      const main = await text(page.locator("main"));
+      that(!main.includes(clone) && !/SQLite|Exception|SELECT/.test(main), "the page shows internals");
+    } finally { fs.writeFileSync(database, saved); }
+    that(rows(target.key) === target.before, "the rows changed");
+  });
+
+  scenario = "console";
+  that(errors.length === 0, errors.slice(0, 3).join(" | "));
+  await browser.close();
+}
+
+const project = join(clone, "src/verdict-trail-web");
+if (spawnSync("dotnet", ["build", project, "-v", "q"], { stdio: ["ignore", "ignore", "inherit"] }).status) throw Error("The build failed.");
+const dashboard = spawn("dotnet", ["run", "--no-build", "--project", project], {
+  cwd: clone, detached: true, stdio: "ignore", env: { ...process.env, PATH: `${join(gates, "bin")}:${process.env.PATH}` },
+});
+try {
+  await until(async () => (await fetch(home).catch(() => null))?.ok, "the dashboard did not start");
+  if (dashboard.exitCode !== null) throw Error("Another process already serves port 5188.");
+  for (const name of only ? [only] : ["chromium", "webkit"]) {
+    const [before, start] = [failures.length, Date.now()];
+    await walk(name);
+    console.log(`${name}: ${failures.length - before} failures in ${Math.round((Date.now() - start) / 1000)} s`);
+  }
+} finally {
+  try { process.kill(-dashboard.pid); } catch { /* It already ended. */ }
+  fs.writeFileSync(code, original);
+  removeCopies();
+  fs.rmSync(gates, { recursive: true });
+}
+console.log(`${checks} checks, ${failures.length} failures.`);
+if (failures.length) { console.error(failures.join("\n")); process.exit(1); }
