@@ -489,6 +489,25 @@ public sealed partial class DecisionPageTests
         Assert.Equal("", Notice(page));
     }
 
+    // Decisions 18j: the save of one run ends while another one is on screen.
+    [Fact]
+    public async Task ALateResultLeavesTheOtherRunOnScreenAlone()
+    {
+        await LeaveWhileSaving();
+        var page = Open(blocked);
+        var loads = reader.Loads;
+        File.WriteAllText(Code, "edited");
+        reader.ReleaseAll();
+        await Until(() => Task.FromResult(!Review.IsSaving(ready)));
+        await Settle();
+        Assert.Equal("", Notice(page));
+        Assert.Equal(loads, reader.Loads);
+
+        page.Render(p => p.Add(v => v.Key, ready));
+        page.WaitForElement(".meta", Patience);
+        Assert.Contains("The earlier decision was not saved.", Notice(page));
+    }
+
     // Decisions 18j: the person decided here and left before the panel could show the problem.
     [Fact]
     public async Task AProblemOfThisVisitThatWasNeverOnScreenIsToldLater()
