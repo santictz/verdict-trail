@@ -117,14 +117,14 @@ async function walk(name) {
     const server = route.connectToServer();
     server.onMessage(data => {
       wire.paused ||= wire.at !== null && wire.at.test(Buffer.from(data).toString("latin1"));
-      if (wire.paused) wire.queue.push(() => route.send(data));
+      if (wire.paused) wire.queue.push({ text: Buffer.from(data).toString("latin1"), send: () => route.send(data) });
       else route.send(data);
     });
   });
   const deliver = () => {
     wire.paused = false;
     wire.at = null;
-    for (const send of wire.queue.splice(0)) send();
+    for (const { send } of wire.queue.splice(0)) send();
   };
 
   // Where the focus went, also for a moment, and how many times the page asked for it.
@@ -624,7 +624,95 @@ async function walk(name) {
     await movedOnceTo(refresh, true);
   });
 
-  for (const next of ["the next Refresh", "the next screen"]) await run(`Keyboard 4, a press that never reached the server, ${next}`, async () => {
+  // The server still has the move when it handles the press, because the browser has not confirmed the render that asks for it.
+  for (const step of ["Swap", "All runs", "Clear filters"])
+    await run(`23e, slow connection, Refresh before the render of ${step} is confirmed`, async () => {
+      const [target, other] = [newRun(), newRun()];
+      if (step === "Swap") {
+        await page.goto(`${home}compare/${target.key}/${other.key}`);
+        await page.locator(".swap").waitFor();
+      } else {
+        await page.goto(home);
+        await row(target.key).waitFor();
+      }
+      await settled(() => has(title), "the title did not take the focus");
+      let first;
+      if (step === "Clear filters") {
+        await page.locator("input[type=search]").fill("no such run");
+        const clear = page.getByRole("button", { name: "Clear filters" });
+        await clear.waitFor();
+        wire.paused = true;
+        await clear.click();
+      } else {
+        if (step === "All runs") {
+          await row(target.key).click();
+          await reason.waitFor();
+          await settled(() => has(title), "the title did not take the focus");
+        }
+        first = arm();
+        wire.paused = step === "Swap";
+        await page.locator(step === "Swap" ? ".swap" : "a.back").click();
+        await first.held();
+      }
+      if (step === "All runs") {
+        // This one asks for the row when the runs are there.
+        await page.getByText("Checking runs").first().waitFor();
+        await settled(() => has(title), "the title did not take the focus");
+        wire.paused = true;
+        first.release();
+        first = null;
+      }
+      await settled(() => wire.queue.length > 0, "the server sent nothing");
+      await sleep(200);
+      await refresh.focus();
+      await watch();
+      const manual = arm();
+      await page.keyboard.press("Enter");
+      await manual.held();
+      deliver();
+      const checking = page.getByText("Checking runs").first();
+      await checking.waitFor();
+      first?.release();
+      manual.release();
+      await checking.waitFor({ state: "hidden" });
+      await movedOnceTo(refresh, true);
+    });
+
+  await run("Keyboard 4, slow connection, a result between two presses of Refresh", async () => {
+    const target = await approved();
+    const gate = arm();
+    await reason.fill("Late approval");
+    await approve.focus();
+    wire.paused = true;
+    await page.keyboard.press("Enter");
+    await gate.held();
+    await settled(() => wire.queue.length > 0, "the server did not send Saving");
+    const saving = wire.queue.length;
+    await refresh.focus();
+    await watch();
+    const manual = arm();
+    await page.keyboard.press("Enter");
+    await manual.held();
+    manual.release();
+    await sleep(500);
+    gate.release();
+    await settled(() => rows(target.key).split("\n").length === 2, "the save did not end");
+    await sleep(500);
+    // The browser confirms only Saving. The panel then moves the focus to the result that it has by now.
+    for (const { send } of wire.queue.splice(0, saving)) send();
+    await settled(() => wire.queue.some(({ text }) => moves.test(text)), "the server moved no focus");
+    const second = arm();
+    await page.keyboard.press("Enter");
+    await second.held();
+    deliver();
+    await page.getByText("Checking runs").first().waitFor();
+    second.release();
+    await reason.waitFor();
+    await movedOnceTo(refresh, true);
+    await savedBoth(target);
+  });
+
+  for (const next of ["the same screen", "the next Refresh", "the next screen"]) await run(`Keyboard 4, a press that never reached the server, ${next}`, async () => {
     const target = await approved();
     // The script hears this click and Blazor does not, as when the connection is down.
     await refresh.evaluate(button => button.dispatchEvent(new MouseEvent("click", { bubbles: false })));
@@ -634,7 +722,7 @@ async function walk(name) {
       await manual.held();
       manual.release();
       await reason.waitFor();
-    } else {
+    } else if (next === "the next screen") {
       await page.locator("a.back").click();
       await row(target.key).click();
       await reason.waitFor();
