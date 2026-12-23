@@ -205,7 +205,8 @@
             focusPending = previous is not null && Submit is not SubmitState.Idle;
             previous = Submit;
         }
-        if (Told) focusPending = false;
+        // "Saving" does not wait for a hidden panel. Refresh or Retry keeps the focus on its button, or the page recovers it.
+        if (Told || (Hidden && Submit is SubmitState.Saving)) focusPending = false;
 
         // Each saved decision clears its own text once. Anything typed since then is the next draft.
         if (Submit is not SubmitState.Saved { Decision.Id: var id } || id == savedId) return;
@@ -259,7 +260,7 @@
     [Parameter, EditorRequired] public ViewState<DecisionHistory> State { get; set; } = default!;
     /// <summary>The page hides the panel while it checks the run. A message waits to take the focus until it shows.</summary>
     [Parameter] public bool Hidden { get; set; }
-    /// <summary>The page says what there is to say without the panel, so nothing here takes the focus later. Never after a save.</summary>
+    /// <summary>The page says itself that the decision was not saved. The message does not take the focus later.</summary>
     [Parameter] public bool Told { get; set; }
     [Parameter] public SubmitState Submit { get; set; } = new SubmitState.Idle();
     /// <summary>A decision from an earlier visit that was not saved. It never takes the focus.</summary>

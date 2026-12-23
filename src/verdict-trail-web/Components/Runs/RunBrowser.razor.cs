@@ -60,7 +60,7 @@ public partial class RunBrowser
     private bool NotSaved => Unsaved(earlier) || Unsaved(submit);
 
     // "Run not found" says that a decision was not saved. It never says that one was, so the panel still has to.
-    private bool ToldWithoutPanel => Gone && submit is not SubmitState.Saved;
+    private bool ToldWithoutPanel => Gone && Unsaved(submit);
 
     private static bool Unsaved(SubmitState? result) =>
         result is SubmitState.Failed or SubmitState.NoLongerReady or SubmitState.EvidenceGone;
