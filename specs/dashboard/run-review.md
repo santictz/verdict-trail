@@ -181,7 +181,7 @@ Tests cite the letter, such as `Run review 20c`.
     - f. A filter edit returns to page 1, announces the new total and leaves focus in the control.
       Changing page focuses the first row of that page.
     - g. Filtering, paging and returning focus read no file and no human decision. The list reads the latest human
-      decisions once for each check, and again when one is saved.
+      decisions once for each check, and again when one is saved or found not to apply.
     - h. Refresh and Retry keep the filters. If there are fewer pages, the last one is shown. A chosen reason
       that no run has any more stays chosen and gives no matches.
 21. **Labels and rows**
@@ -360,7 +360,7 @@ Known criteria only. An unknown one counts as no selection: the URL stays as typ
   used, also after a browser reload. If that one is not on screen, it uses the first visible one with that
   destination.
 - If the direction of a history step is not known, focus the destination. Focus never falls to the page body.
-- If a check that nobody asked for removes what had the focus, focus the title. Anything else that has it keeps it.
+- If a check that nobody asked for removes what had the focus, focus the title, also in the list. Anything else that has it keeps it.
 - Refresh or Retry keeps the focus even if the first load had not ended.
 - Tab order in a run: header, All runs, then after the title Human decision, View criteria and Compare, then the
   page in source order.

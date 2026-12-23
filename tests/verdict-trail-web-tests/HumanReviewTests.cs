@@ -312,10 +312,47 @@ public sealed class HumanReviewTests : EvidenceFolder
     [Fact]
     public async Task EvidenceThatIsGoneCannotBeDecided()
     {
-        Assert.IsType<SubmitState.Failed>(await RejectAsync("../decisions.db"));
+        Assert.IsType<SubmitState.EvidenceGone>(await RejectAsync("../decisions.db"));
         File.Delete(Path.Combine(root, Folder, "evidence.json"));
-        AssertSafe(Assert.IsType<SubmitState.Failed>(await ApproveAsync(ready)).Message);
+        Assert.IsType<SubmitState.EvidenceGone>(await ApproveAsync(ready));
         Assert.False(File.Exists(Database));
+    }
+
+    // Decisions 18j: a screen that tells an older result does not use up the newer one, and cannot put the older one back over it.
+    [Fact]
+    public async Task ANewerUnsavedResultWaitsForItsOwnTelling()
+    {
+        File.WriteAllText(Path.Combine(root, "code.txt"), "edited");
+        var older = await ApproveAsync(ready);
+        Assert.Same(older, review.Untold(ready));
+        File.Delete(Path.Combine(root, Folder, "evidence.json"));
+        var newer = await ApproveAsync(ready);
+
+        review.Told(ready, older);
+        review.TellAgain(ready, older);
+        Assert.Same(newer, review.Untold(ready));
+        review.Told(ready, newer);
+        Assert.Null(review.Untold(ready));
+        review.TellAgain(ready, newer);
+        Assert.Same(newer, review.Untold(ready));
+    }
+
+    // Decisions 18j: two submissions can fail for the same reason, and each one is told.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task EqualUnsavedResultsAreToldSeparately(bool gone)
+    {
+        if (gone) File.Delete(Path.Combine(root, Folder, "evidence.json"));
+        else Directory.Delete(Path.Combine(root, ".git"), true);
+        var older = await ApproveAsync(ready);
+        var newer = await ApproveAsync(ready);
+        Assert.Equal(older, newer);
+
+        review.Told(ready, older);
+        Assert.Same(newer, review.Untold(ready));
+        review.Told(ready, newer);
+        Assert.Null(review.Untold(ready));
     }
 
     [Fact]

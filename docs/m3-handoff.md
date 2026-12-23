@@ -158,7 +158,7 @@ otherwise when it is opened. The rules are in [Human decisions](../specs/dashboa
 
 | Surface | Change |
 | --- | --- |
-| `HumanReview.TakeUnsaved` | Keeps a result that added no row until one page takes it |
+| `HumanReview.TakeUnsaved` | Kept a result that added no row until one page took it. [Replaced later](#late-results) by `Untold` and `Told` |
 | `RunBrowser` | Takes it when the run opens or the save ends, and drops it on Refresh, on submit and on leaving |
 | `DecisionPanel` | `Earlier` parameter and a neutral notice in a live region under the heading |
 
@@ -168,6 +168,92 @@ otherwise when it is opened. The rules are in [Human decisions](../specs/dashboa
 - In Chromium and WebKit, with one `git status` delayed: returning before the failure, and failing while on the list. No
   focus change or horizontal scroll at 360, 1024 and 1440 px, in both themes.
 - **Not checked:** a screen reader. The two browser scripts were not run again, because navigation did not change.
+
+### Late results
+
+The critical review of `005b22a..f611803` reported six findings on 2026-12-22. All six were reproduced and fixed in branch
+`claude/m3-late-decisions`, on main at `05e6192`, in PR #45. Astra reviewed `59c6cae`, and its five comments are
+[fixed](#review-of-the-late-results). A second review of those fixes left three more, also fixed. The last fixes **wait
+for a check**. The rules are in
+[Human decisions](../specs/dashboard/decisions.md#on-the-run-page), 18h to 18l.
+
+| Finding | Cause | Fix |
+| --- | --- | --- |
+| 1. The list kept an approval that stopped applying | The list ignored every late result except `Saved` | It follows the same path as the detail: `RunBrowser.FollowAsync` corrects the run and then checks everything again |
+| 2. Evidence that was deleted or rewritten during a save still looked ready and approved | "Gone" was a `Failed` with a text, so the page could not tell it from a database problem | `SubmitState.EvidenceGone`. "Run not found" also says that the decision was not saved |
+| 3. The notice was used up before anybody saw it | The page took it when its parameters arrived | `HumanReview.Untold` only reads. `Told` runs after a render with the panel, or "Run not found", on screen. If the check after the result fails and hides it, `TellAgain` puts it back |
+| 4. Approve stayed enabled during the check | The page waited for the check to show what the server already knew | `RunScreen.Correct` blocks the run at once, so the verdict, the earlier approval and Approve follow together |
+| 5. The focus fell to the body when the history failed | Recovery only looked at the run, not at its form | It also runs when the form goes away. The script still moves nothing if the focus is somewhere visible |
+| 6. Two deliberate faults survived | The tests read the notice without its visibility, and never ended a save while the panel was hidden | `Notice()` fails under `hidden` or without the live region. New tests end saves during and after a failed check |
+
+Three related problems were fixed too. The list could return to the row last opened again when it loaded by itself. The
+reason of a refused decision disappeared if the history failed right after it. The first version of the fix used up a
+notice that a failed check hid at once.
+
+**Markup changed by Claude Code, normally of Codex:** the problem block of `DecisionPanel.razor` is now a fragment that
+also shows without a history, and `RunDetailView.razor` has one more banner under "Run not found". No new styles.
+
+| Check | Where |
+| --- | --- |
+| 18h | `DecisionPageTests.ALateRefusalChangesTheOpenListWithoutARefresh`, `ALateRefusalKeepsTheFilterOfTheList`, `ALateRefusalKeepsThePageOfTheList`, `ALateFailureToWriteReadsNothingAgainOnTheList` |
+| 18i | `EvidenceThatDisappearsDuringASaveIsNoLongerVouchedFor`, `AnUntoldDecisionIsToldEvenIfItsEvidenceIsGone` |
+| 18j | `TheNoticeWaitsForAPanelOnScreen`, `ASaveThatEndsDuringACheckIsToldAfterIt`, `ASaveThatEndsAfterAFailedCheckIsToldOnRetryOrOnTheNextVisit`, `ANoticeThatAFailedCheckHidAtOnceIsToldAgain`, `EachRunKeepsItsOwnNotice`, `ALateResultLeavesTheOtherRunOnScreenAlone`, `HumanReviewTests.ANewerUnsavedResultWaitsForItsOwnTelling` |
+| 18k | `ApprovingStopsAsSoonAsTheEvidenceIsKnownToBeBlocked`, `AnOlderCheckThatEndsLaterDoesNotBringTheApprovalBack` |
+| 18l | `AFormThatGoesAwayDuringACheckRecoversTheFocus`, `AProblemOfThisVisitIsVisibleWithoutTheHistory` |
+| All, in a browser | `scripts/late-decisions.mjs`. Its header says how to run it |
+
+**Checked on 2026-12-22, in a clean clone at `a9f5ff5`, on macOS**, before the review
+
+- `bash scripts/check.sh`: 522 tests passed, none skipped, and 3 of 3 demo scenarios matched. `bash scripts/check-dashboard.sh` passed.
+- `scripts/late-decisions.mjs`: 14 scenarios in Chromium and WebKit, 408 checks, no failures. Each visual state at 360,
+  1024 and 1440 px, but only in the light theme. The second pass did not switch the theme of the dashboard. Against `05e6192`, 12 of the 14 fail in Chromium.
+- `scripts/verdict-trail-navigation.js` in both browsers at the three widths, and `scripts/verdict-trail-visual.js` in both.
+- 25 deliberate faults in disposable clones: each one makes at least one test fail. Two survived at first, a result shown
+  under another key and an old notice that removed a newer one, and each got a test.
+- **Not checked:** Safari itself, Firefox, a screen reader and a real phone.
+
+**Limits**
+
+- The comparison does not follow late results. It shows no human decision, but its verdicts can be out of date until Refresh.
+- "On screen" means that the page drew the notice, not that a person read it.
+- Leaving during the short check after a result counts as told, because the notice was already visible.
+
+### Review of the late results
+
+Astra reviewed `05e6192..59c6cae` in PR #45 and left five comments. All five were right.
+
+| Comment | Fix | Check |
+| --- | --- | --- |
+| P2. A check that Refresh had replaced brought a dismissed notice back | `RunScreen.ReloadAsync` says whether that load failed on screen. `RunBrowser` puts a notice back only for its own failed check and while its submission still owns the notice | `ACheckThatRefreshReplacedDoesNotBringTheNoticeBack`, `AFailedCheckDoesNotBringBackTheNoticeOfAnOlderSubmission`, and in a browser |
+| P2. The focus was lost when a missing run came back during the check | Recovery also looks at the screen before the check. It covers a run that could not be checked too | `ARunThatComesBackDuringACheckRecoversTheFocus`, and in a browser with the focus on the title and on All runs |
+| P3. Two submissions with equal results shared one telling | `HumanReview` compares the waiting result by identity | `HumanReviewTests.EqualUnsavedResultsAreToldSeparately` |
+| P3. The browser script never used the dark theme | It presses the theme button, waits for `.shell.dark` and checks that the background changed | `scripts/late-decisions.mjs` |
+| P3. The browser script failed on a short SQLite lock | Its read waits up to 5 seconds. A longer lock still fails | The same query against a lock of 0.7 seconds |
+
+Checked in a clean clone at `92560b1`, the last code commit, on macOS:
+
+- `bash scripts/check.sh`: 530 tests passed, none skipped, and 3 of 3 demo scenarios matched. `bash scripts/check-dashboard.sh` passed.
+- `scripts/late-decisions.mjs`: 17 scenarios in Chromium and WebKit, 444 checks, no failures, now in both themes. Against
+  `59c6cae`, the two scenarios that reproduce the P2 comments fail in Chromium.
+- The navigation script in both browsers at 360, 1024 and 1440 px, and the visual script in both.
+- The 25 deliberate faults again, plus five in the new code. 29 made a test fail. This file said that
+  the other one, a replaced check that reports its own failure, had no visible effect. That was wrong, as the second review showed.
+
+**Second review**, of `59c6cae..5b2ff0d`. The five fixes were confirmed for the original steps. Three new comments, all right:
+
+| Comment | Fix | Check |
+| --- | --- | --- |
+| P2. The focus was lost when "Decision saved." went away during the check after a save | `RunBrowser` recovers it after a save too, except when the panel is about to focus "Decision saved." itself. The title takes it, not the new row | `ASavedStatusThatGoesAwayRecoversTheFocus`, `ASaveWhoseCheckFailsMovesTheFocusOnce`, and in a browser |
+| P2. In the visit that decided, a run that came back took the focus from the control that the person had chosen | The panel drops its pending focus when "Run not found" already told the problem (`DecisionPanel.Told`) | `AProblemToldWithoutThePanelDoesNotTakeTheFocusLater`, and in a browser for both visits, with the focus on the title, All runs and Refresh |
+| P3. The surviving fault could repeat a dismissed notice if Refresh arrived before the next render was acknowledged | No change in the product, which was right. The rule that prevents it now has its own test | `OnlyTheCheckOnScreenReportsItsFailure`, which fails with that fault. The delayed connection itself was not automated |
+
+Checked in a clean clone at `0ec7308`, the last code commit, on macOS:
+
+- `bash scripts/check.sh`: 535 tests passed, none skipped, and 3 of 3 demo scenarios matched. `bash scripts/check-dashboard.sh` passed.
+- `scripts/late-decisions.mjs` at `d27f87b`, with the same product code: 24 scenarios in Chromium and WebKit, 482 checks, no
+  failures. Against `5b2ff0d`, five of the new ones fail in Chromium.
+- The navigation script in both browsers at 360, 1024 and 1440 px, and the visual script in both.
+- The seven earlier faults closest to this change and three new ones: each one makes a test fail. The rest were not run again.
 
 **Differences from the prototype, on purpose**
 

@@ -14,8 +14,14 @@ public sealed class HumanReview(RunReader reader, DecisionStore store)
     // It lasts as long as the visit, so leaving the screen does not forget a submission that is still running.
     private readonly ConcurrentDictionary<string, DecisionRequest> running = [];
 
-    // Results that added no row, until the page that shows them takes them.
-    private readonly ConcurrentDictionary<string, SubmitState> unsaved = [];
+    // Results that added no row, until a screen has told them.
+    private readonly ConcurrentDictionary<string, Waiting> unsaved = [];
+
+    // Results are records, so two submissions with the same problem are equal. This one compares by identity.
+    private sealed class Waiting(SubmitState result)
+    {
+        public SubmitState Result => result;
+    }
 
     /// <summary>A submission that started has ended: its evidence key, the request and the result.</summary>
     public event Action<string, DecisionRequest, SubmitState>? Ended;
@@ -23,8 +29,18 @@ public sealed class HumanReview(RunReader reader, DecisionStore store)
     /// <summary>Until it ends, nobody can submit another decision for this evidence.</summary>
     public bool IsSaving(string evidenceKey) => running.ContainsKey(evidenceKey);
 
-    /// <summary>Why the last submission for this evidence added no row, if no page has shown it yet. Asking again gives null.</summary>
-    public SubmitState? TakeUnsaved(string evidenceKey) => unsaved.TryRemove(evidenceKey, out var result) ? result : null;
+    /// <summary>Why the last submission for this evidence added no row, until <see cref="Told"/>.</summary>
+    public SubmitState? Untold(string evidenceKey) => unsaved.GetValueOrDefault(evidenceKey)?.Result;
+
+    /// <summary>This result has been on screen. A newer one still waits.</summary>
+    public void Told(string evidenceKey, SubmitState result)
+    {
+        if (unsaved.TryGetValue(evidenceKey, out var waiting) && ReferenceEquals(waiting.Result, result))
+            unsaved.TryRemove(new(evidenceKey, waiting));
+    }
+
+    /// <summary>It was on screen for a moment only, so it waits again. A newer result keeps its place.</summary>
+    public void TellAgain(string evidenceKey, SubmitState result) => unsaved.TryAdd(evidenceKey, new(result));
 
     /// <param name="run">From the snapshot on screen, so both show the same current decision.</param>
     public ViewState<DecisionHistory> Load(RunSummary run)
@@ -77,7 +93,7 @@ public sealed class HumanReview(RunReader reader, DecisionStore store)
         try
         {
             result = await CheckAndSaveAsync(evidenceKey, request.Outcome, reason);
-            if (result is not SubmitState.Saved) unsaved[evidenceKey] = result;
+            if (result is not SubmitState.Saved) unsaved[evidenceKey] = new(result);
         }
         finally
         {
@@ -93,7 +109,7 @@ public sealed class HumanReview(RunReader reader, DecisionStore store)
         try
         {
             var run = (await reader.LoadAsync()).Runs.FirstOrDefault(item => item.Summary.Key == evidenceKey)?.Summary;
-            if (run is null) return new SubmitState.Failed("This evidence file changed or no longer exists.");
+            if (run is null) return new SubmitState.EvidenceGone();
             if (outcome != HumanOutcome.Rejected && !CanApprove(run.Current))
                 return new SubmitState.NoLongerReady(run.Current.Reasons);
 

@@ -18,6 +18,7 @@
   case ViewState<RunDetail?>.Ready when run is null:
     <h1 @ref="title" tabindex="-1">Run not found</h1>
     <p class="banner warn">No evidence file has this key. It may have changed or been deleted.</p>
+    @if (NotSaved) { <p class="banner warn" role="alert">The decision that you sent for it was not saved.</p> }
     break;
   case ViewState<RunDetail?>.Ready when run is not null:
     <div class="space wrap summary">
@@ -211,6 +212,9 @@
 
     /// <summary>The person pressed Refresh here, so the button keeps the focus.</summary>
     [Parameter] public bool KeepFocus { get; set; }
+
+    /// <summary>The evidence is gone and a decision for it added no row. There is no panel to say it.</summary>
+    [Parameter] public bool NotSaved { get; set; }
 
     /// <summary>Always at the same place in the markup, so the panel and its draft outlive a reload or a selection.</summary>
     [Parameter] public RenderFragment? Decisions { get; set; }

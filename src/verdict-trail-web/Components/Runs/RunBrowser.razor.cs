@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Components;
 using Microsoft.JSInterop;
+using VerdictTrail.Core;
 using VerdictTrail.Web.Decisions;
 using VerdictTrail.Web.Runs;
 
@@ -52,6 +53,14 @@ public partial class RunBrowser
     // The panel stays mounted while hidden, so a reload never loses the text typed.
     private bool ShowDecisions => DetailState is ViewState<RunDetail?>.Ready { Value: not null } || SavedButNotChecked;
 
+    private bool Gone => RunKey is not null && DetailState is ViewState<RunDetail?>.Ready { Value: null };
+
+    // Without evidence there is no panel to say it.
+    private bool NotSaved => Unsaved(earlier) || Unsaved(submit);
+
+    private static bool Unsaved(SubmitState? result) =>
+        result is SubmitState.Failed or SubmitState.NoLongerReady or SubmitState.EvidenceGone;
+
     private bool SavedButNotChecked => submit is SubmitState.Saved && DetailState is ViewState<RunDetail?>.Failed;
 
     // A decision that an earlier visit to this run submitted keeps the buttons disabled until it ends.
@@ -95,7 +104,7 @@ public partial class RunBrowser
         submitted = null;
         history = new ViewState<DecisionHistory>.Loading();
         submit = new SubmitState.Idle();
-        earlier = RunKey is null ? null : Review.TakeUnsaved(RunKey);
+        earlier = RunKey is null ? null : Review.Untold(RunKey);
     }
 
     protected override void OnLoaded(RunSnapshot result)
@@ -104,7 +113,10 @@ public partial class RunBrowser
         if (RunKey is null)
         {
             latest = Review.Latest(runs);
-            if (returning && Session.LastOpened is { } key)
+            // Once, so a check that nobody asked for moves neither the focus nor the page.
+            var returned = returning;
+            returning = false;
+            if (returned && Session.LastOpened is { } key)
             {
                 var page = RunListing.PageOf(runs, Session.Query, key);
                 if (page is not null) Session.Query = Session.Query with { Page = page.Value };
@@ -122,6 +134,13 @@ public partial class RunBrowser
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
+        // Only now has anybody seen them. A page that is left earlier keeps them for the next visit.
+        if (RunKey is { } key && (ShowDecisions || Gone))
+        {
+            if (earlier is not null) Review.Told(key, earlier);
+            Review.Told(key, submit);
+        }
+
         if (recovering)
         {
             recovering = false;
@@ -137,11 +156,43 @@ public partial class RunBrowser
         run.Criteria.Any(item => item.Id == criterion) ? criterion : null;
 
     // Nobody asked for this load, so the focus can be on something that its result removes.
-    private async Task ReloadInPlaceAsync()
+    private async Task<bool> ReloadInPlaceAsync()
     {
         var here = visit;
-        await ReloadAsync();
-        recovering = here == visit && DetailState is not (ViewState<RunDetail?>.Loading or ViewState<RunDetail?>.Ready { Value: not null });
+        // The title of a run that was not found, or could not be checked, goes away when the run comes back.
+        var before = FocusCanBeLost;
+        var failed = await ReloadAsync();
+        // After a save without a history, the panel moves the focus to "Decision saved." itself.
+        var panelMovesIt = submit is SubmitState.Saved && ShowDecisions && HistoryState is ViewState<DecisionHistory>.Failed;
+        recovering |= here == visit && (before || FocusCanBeLost) && !panelMovesIt;
+        return failed;
+    }
+
+    // A row, the panel or its form may have had the focus and be gone. The script moves it only then.
+    private bool FocusCanBeLost => RunKey is null || (DetailState is not ViewState<RunDetail?>.Loading &&
+        (!ShowDecisions || HistoryState is ViewState<DecisionHistory>.Failed));
+
+    /// <summary>Shows at once what a result says about the evidence, and then checks everything again.</summary>
+    private async Task FollowAsync(string key, SubmitState result)
+    {
+        if (result is SubmitState.NoLongerReady { Reasons: var reasons }) Correct(key, new(DecisionStatus.Blocked, reasons));
+        else if (result is SubmitState.EvidenceGone) Correct(key, null);
+
+        // With a result of this visit, the panel moves the focus to its message.
+        if (result is not (SubmitState.Failed or SubmitState.Saved))
+            recovering |= FocusCanBeLost && (submit is SubmitState.Idle || Gone);
+        StateHasChanged();
+
+        // The database refused the row, or the check could not run: what is on screen is still the last known state.
+        if (result is SubmitState.Failed) return;
+        var here = visit;
+        var failed = await ReloadInPlaceAsync();
+
+        // This check hid the panel that had just told it. If the person submitted again, it was already dropped.
+        if (failed && here == visit && result is not SubmitState.Saved &&
+            (ReferenceEquals(result, earlier) || ReferenceEquals(result, submit)))
+            Review.TellAgain(key, result);
+        StateHasChanged();
     }
 
     private void Search(RunQuery next)
@@ -159,8 +210,8 @@ public partial class RunBrowser
         returning = arriving = false;
         refreshed = true;
         if (submit is not SubmitState.Saving) submit = new SubmitState.Idle();
-        // A failed check hid the panel, so nobody has seen it yet.
-        if (ShowDecisions) earlier = null;
+        // Drops what was on screen. A check that hid the panel leaves the rest to be told.
+        earlier = RunKey is { } key ? Review.Untold(key) : null;
         return LoadAsync();
     }
 
@@ -179,41 +230,33 @@ public partial class RunBrowser
         // The row belongs to the visit where the person decided, even if another one is open now.
         if (here != visit) return;
         submit = result;
-        Review.TakeUnsaved(key);
-        if (!ChangesTheRun(result)) return;
-        StateHasChanged();
-        await ReloadInPlaceAsync();
+        if (result is SubmitState.ReasonRejected) return;
+        await FollowAsync(key, result);
     }
 
-    // There is a new row, or the server found the evidence blocked: what is on screen is out of date.
-    private static bool ChangesTheRun(SubmitState result) => result is SubmitState.Saved or SubmitState.NoLongerReady;
-
-    // The list shows the new row. A submission from an earlier visit to this run can also end here: this visit keeps its text and
-    // focus, and can decide again.
+    // The list shows the new row, or that an approval stopped applying. A submission from an earlier visit to this run can also
+    // end here: this visit keeps its text and focus, and can decide again.
     private void OnEnded(string key, DecisionRequest request, SubmitState result)
     {
-        if (RunKey is null)
-        {
-            if (result is not SubmitState.Saved) return;
-            _ = InvokeAsync(() =>
-            {
-                if (RunKey is not null || runs.Count == 0) return;
-                latest = Review.Latest(runs);
-                StateHasChanged();
-            });
-            return;
-        }
-
-        if (key != RunKey || ReferenceEquals(request, submitted)) return;
+        if ((RunKey is not null && key != RunKey) || ReferenceEquals(request, submitted)) return;
         var here = visit;
         _ = InvokeAsync(async () =>
         {
             if (here != visit) return;
-            earlier = Review.TakeUnsaved(key);
-            StateHasChanged();
-            if (!ChangesTheRun(result)) return;
-            await ReloadInPlaceAsync();
-            StateHasChanged();
+            if (RunKey is not null)
+            {
+                earlier = result is SubmitState.Saved ? null : result;
+            }
+            else if (result is SubmitState.Saved)
+            {
+                // The evidence is as it was, so the new row is enough. A load that has not ended reads it too.
+                if (runs.Count == 0) return;
+                latest = Review.Latest(runs);
+                StateHasChanged();
+                return;
+            }
+
+            await FollowAsync(key, result);
         });
     }
 }
