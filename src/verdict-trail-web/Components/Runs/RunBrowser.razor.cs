@@ -156,12 +156,15 @@ public partial class RunBrowser
         run.Criteria.Any(item => item.Id == criterion) ? criterion : null;
 
     // Nobody asked for this load, so the focus can be on something that its result removes.
-    private async Task ReloadInPlaceAsync()
+    private async Task<bool> ReloadInPlaceAsync()
     {
         var here = visit;
-        await ReloadAsync();
+        // The title of a run that was not found, or could not be checked, goes away when the run comes back.
+        var before = FocusCanBeLost;
+        var failed = await ReloadAsync();
         // The panel moves the focus itself after a save.
-        recovering |= here == visit && FocusCanBeLost && submit is not SubmitState.Saved;
+        recovering |= here == visit && (before || FocusCanBeLost) && submit is not SubmitState.Saved;
+        return failed;
     }
 
     // A row, the panel or its form may have had the focus and be gone. The script moves it only then.
@@ -182,10 +185,11 @@ public partial class RunBrowser
         // The database refused the row, or the check could not run: what is on screen is still the last known state.
         if (result is SubmitState.Failed) return;
         var here = visit;
-        await ReloadInPlaceAsync();
+        var failed = await ReloadInPlaceAsync();
 
-        // The check failed and hid the panel that had just told it.
-        if (here == visit && RunKey is not null && result is not SubmitState.Saved && DetailState is ViewState<RunDetail?>.Failed)
+        // This check hid the panel that had just told it. If the person submitted again, it was already dropped.
+        if (failed && here == visit && result is not SubmitState.Saved &&
+            (ReferenceEquals(result, earlier) || ReferenceEquals(result, submit)))
             Review.TellAgain(key, result);
         StateHasChanged();
     }

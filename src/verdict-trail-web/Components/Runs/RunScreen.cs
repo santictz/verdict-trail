@@ -73,20 +73,24 @@ public abstract class RunScreen : ComponentBase, IDisposable
     }
 
     /// <summary>Loads again with the current snapshot still on screen. A failure replaces it.</summary>
-    protected async Task ReloadAsync()
+    /// <returns>Whether this load failed and says so on screen. False if a newer one replaced it.</returns>
+    protected async Task<bool> ReloadAsync()
     {
         var request = ++generation;
         loaded = Destination;
         try
         {
             var result = await Reader.LoadAsync();
-            if (request != generation) return;
+            if (request != generation) return false;
             Put(result);
+            return false;
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException or
             InvalidInputException or ToolException)
         {
-            if (request == generation) snapshot = new ViewState<RunSnapshot>.Failed(LoadFailure.Describe(error));
+            if (request != generation) return false;
+            snapshot = new ViewState<RunSnapshot>.Failed(LoadFailure.Describe(error));
+            return true;
         }
     }
 }
