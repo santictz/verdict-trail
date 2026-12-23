@@ -201,9 +201,10 @@ public sealed class CodeStateTests : IDisposable
 
     private void Write(string name, string content) => File.WriteAllText(Path.Combine(_root, name), content);
 
+    // Without maintenance, which "git commit" can leave running while the test deletes the folder.
     private async Task Git(params string[] arguments)
     {
-        var result = await ChildProcess.RunAsync("git", arguments, _root, TimeSpan.FromSeconds(30));
+        var result = await ChildProcess.RunAsync("git", ["-c", "maintenance.auto=false", .. arguments], _root, TimeSpan.FromSeconds(30));
         Assert.Equal(0, result.ExitCode);
     }
 }
