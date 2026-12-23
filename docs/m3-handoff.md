@@ -173,7 +173,8 @@ otherwise when it is opened. The rules are in [Human decisions](../specs/dashboa
 
 The critical review of `005b22a..f611803` reported six findings on 2026-12-22. All six were reproduced and fixed in branch
 `claude/m3-late-decisions`, on main at `05e6192`, in PR #45. Astra reviewed `59c6cae`, and its five comments are
-[fixed](#review-of-the-late-results). Those fixes **wait for a check**. The rules are in
+[fixed](#review-of-the-late-results). A second review of those fixes left three more, also fixed. The last fixes **wait
+for a check**. The rules are in
 [Human decisions](../specs/dashboard/decisions.md#on-the-run-page), 18h to 18l.
 
 | Finding | Cause | Fix |
@@ -235,8 +236,24 @@ Checked in a clean clone at `92560b1`, the last code commit, on macOS:
 - `scripts/late-decisions.mjs`: 17 scenarios in Chromium and WebKit, 444 checks, no failures, now in both themes. Against
   `59c6cae`, the two scenarios that reproduce the P2 comments fail in Chromium.
 - The navigation script in both browsers at 360, 1024 and 1440 px, and the visual script in both.
-- The 25 deliberate faults again, plus five in the new code. 29 make a test fail. The other one, a replaced check that reports
-  its own failure, changes nothing that can be seen: the notice is on screen and is told again at once, or Refresh dropped it.
+- The 25 deliberate faults again, plus five in the new code. 29 made a test fail. This file said that
+  the other one, a replaced check that reports its own failure, had no visible effect. That was wrong, as the second review showed.
+
+**Second review**, of `59c6cae..5b2ff0d`. The five fixes were confirmed for the original steps. Three new comments, all right:
+
+| Comment | Fix | Check |
+| --- | --- | --- |
+| P2. The focus was lost when "Decision saved." went away during the check after a save | `RunBrowser` recovers it after a save too, except when the panel is about to focus "Decision saved." itself. The title takes it, not the new row | `ASavedStatusThatGoesAwayRecoversTheFocus`, `ASaveWhoseCheckFailsMovesTheFocusOnce`, and in a browser |
+| P2. In the visit that decided, a run that came back took the focus from the control that the person had chosen | The panel drops its pending focus when "Run not found" already told the problem (`DecisionPanel.Told`) | `AProblemToldWithoutThePanelDoesNotTakeTheFocusLater`, and in a browser for both visits, with the focus on the title, All runs and Refresh |
+| P3. The surviving fault could repeat a dismissed notice if Refresh arrived before the next render was acknowledged | No change in the product, which was right. The rule that prevents it now has its own test | `OnlyTheCheckOnScreenReportsItsFailure`, which fails with that fault. The delayed connection itself was not automated |
+
+Checked in a clean clone at `0ec7308`, the last code commit, on macOS:
+
+- `bash scripts/check.sh`: 535 tests passed, none skipped, and 3 of 3 demo scenarios matched. `bash scripts/check-dashboard.sh` passed.
+- `scripts/late-decisions.mjs` at `d27f87b`, with the same product code: 24 scenarios in Chromium and WebKit, 482 checks, no
+  failures. Against `5b2ff0d`, five of the new ones fail in Chromium.
+- The navigation script in both browsers at 360, 1024 and 1440 px, and the visual script in both.
+- The seven earlier faults closest to this change and three new ones: each one makes a test fail. The rest were not run again.
 
 **Differences from the prototype, on purpose**
 
