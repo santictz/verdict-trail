@@ -331,15 +331,18 @@ async function walk(name) {
     that(rows(target.key) === target.before, "the rows changed");
   });
 
-  for (const focusedOn of ["title", "back"]) await run(`18l, evidence that comes back, focus on ${focusedOn}`, async () => {
+  for (const returned of [true, false]) for (const focusedOn of ["title", "back", "refresh"])
+    await run(`18l, evidence that comes back${returned ? ", later visit" : ""}, focus on ${focusedOn}`, async () => {
     const target = await approved();
     const gate = arm();
     await decide("Late approval");
     await gate.held();
-    await page.locator("a.back").click();
-    await row(target.key).click();
-    await reason.waitFor();
-    await reason.focus();
+    if (returned) {
+      await page.locator("a.back").click();
+      await row(target.key).click();
+      await reason.waitFor();
+      await reason.focus();
+    }
     const next = arm();
     const evidence = fs.readFileSync(target.file);
     fs.rmSync(target.file);
@@ -347,14 +350,55 @@ async function walk(name) {
     await next.held();
     await page.getByText("Run not found").waitFor();
     await settled(() => has(title), "the title did not take the focus");
-    const holder = focusedOn === "title" ? title : page.locator("a.back");
-    if (focusedOn === "back") await holder.focus();
+    const holder = { title, refresh, back: page.locator("a.back") }[focusedOn];
+    if (focusedOn !== "title") await holder.focus();
     fs.writeFileSync(target.file, evidence);
     next.release();
     await reason.waitFor();
     await settled(() => has(holder), "the focus was lost");
+    await sleep(300);
+    that(await has(holder), "the focus did not stay");
     that(await text(title) !== "Run not found", "the run did not come back");
     that(rows(target.key) === target.before, "the rows changed");
+  });
+
+  for (const focusedOn of ["status", "back"]) await run(`18l, saved after a failed Refresh, focus on ${focusedOn}`, async () => {
+    const target = await approved();
+    const gate = arm();
+    await decide("Late approval");
+    await gate.held();
+    const manual = arm();
+    await refresh.click();
+    await manual.held();
+    manual.release({ fail: true });
+    await page.getByText("Unable to check run").waitFor();
+    const next = arm();
+    gate.release();
+    await next.held();
+    const status = page.getByRole("status").filter({ hasText: "Decision saved." });
+    await settled(() => has(status), "the saved status did not take the focus");
+    if (focusedOn === "back") await page.locator("a.back").focus();
+    next.release();
+    await reason.waitFor();
+    const holder = focusedOn === "back" ? page.locator("a.back") : title;
+    await settled(() => has(holder), "the focus was lost");
+    await sleep(300);
+    that(await has(holder), "the focus did not stay");
+    that(rows(target.key).split("\n").length === 2, "the rows");
+  });
+
+  await run("18l, saved and then gone", async () => {
+    const target = await approved();
+    const [gate, next] = [arm(), arm()];
+    await decide("Late approval");
+    await gate.held();
+    gate.release();
+    await next.held();
+    fs.rmSync(target.folder, { recursive: true });
+    next.release();
+    await page.getByText("Run not found").waitFor();
+    await settled(() => has(title), "the focus was lost");
+    that(rows(target.key).split("\n").length === 2, "the rows");
   });
 
   for (const returned of [false, true]) await run(`18k${returned ? ", later visit" : ""}`, async () => {
