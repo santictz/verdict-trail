@@ -222,8 +222,8 @@ Opening a run leaves focus to the run view. Re-rendering a result without a new 
 - A newer result, Refresh or Retry drops a request that still waits, also the one of "Saving", so the button keeps the focus.
   "Run not found" drops the one of a decision that was not saved, because it tells it. It never tells that one was saved.
   An earlier visit never gives a request.
-- The server cannot take back a move that it already sent. The browser drops it on arrival if Refresh or Retry was pressed and the
-  server had not handled that press yet. The result of a save that ends after the press still takes the focus.
+- The browser drops a move that was sent before the last press of Refresh or Retry, as on
+  [every screen](run-review.md#url-and-focus). The result of a save that ends after the press still takes the focus.
 - The page recovers the focus only if what had it is gone, and only if the panel has no request that it can make now. A spent
   request does not stop the recovery.
 - The page asks the panel when the browser has confirmed the render, right before moving. The state of the history does not
