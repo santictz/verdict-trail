@@ -82,7 +82,9 @@ region. It has no verdict or reason filter.
 
 - The search and the page last for the visit, so Back from a comparison finds them. They belong to the selected run:
   choosing for another one starts over. Typing goes to the first page.
-- A page that no longer exists after Refresh shows the last one. While loading or failed, the search is hidden and kept.
+- A page that no longer exists after Refresh shows the last one and stays there, also if there are more runs later.
+  While loading or failed, the search is hidden and kept.
+- If a check leaves 12 other runs or fewer, the search is dropped, because its field is gone.
 - Previous and Next focus the first choice of the new page. **Clear search** focuses the search.
 
 ## Components
