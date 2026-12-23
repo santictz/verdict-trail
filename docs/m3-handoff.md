@@ -4,10 +4,17 @@
 
 ## Current state
 
-As of 2026-12-22, main at `05e6192`. The six steps of M3, [navigation A](#run-navigation-a) (PRs #36 to #40) and the
-[notice for an earlier decision](#earlier-decision-not-saved) (PR #41) are merged. Codex reviewed navigation A twice and
-its findings are [fixed](#review-by-codex). The last fix waits for a check.
-M3 stays open. At `05e6192`, `bash scripts/check.sh` passed 484 tests with no skips and 3 of 3 demo scenarios.
+**M3 is complete.** Santiago decided to close it on 2026-12-23, with main at `6152e30`. The six steps,
+[navigation A](#run-navigation-a) (PRs #36 to #40), the [notice for an earlier decision](#earlier-decision-not-saved)
+(PR #41) and the fixes for [late results](#late-results) (PR #45) are merged.
+
+The last code commit is `0ec7308`. There, `bash scripts/check.sh` passed 535 tests with no skips and 3 of 3 demo scenarios.
+CI passed on `6152e30`. Closing M3 does not mean that everything was checked:
+
+- Astra did not review the last fixes, `5b2ff0d..541032d`.
+- The keyboard walkthrough of the [roadmap](../ROADMAP.md#m3-blazor-review) by Santiago is not recorded. The browser scripts
+  cover keyboard navigation in Chromium and WebKit.
+- [Open](#open) lists what else was not checked and the known problems.
 
 | Step | Pull requests |
 | --- | --- |
@@ -25,9 +32,8 @@ in Chromium and WebKit.
 
 | Owner | Work |
 | --- | --- |
-| Astra | Review of `005b22a..f611803`: the fix for the [second review](#review-by-codex) and PR #41. No review of either is recorded in GitHub |
-| Santiago | Keyboard walkthrough of M3. Then decide whether M3 is complete. The [roadmap](../ROADMAP.md) still says "In progress" |
-| Claude Code | Fixes that the review asks for. After M3 closes, the [M4 verification plan](m4-verification.md) |
+| Claude Code | Specification of the first check in the [M4 verification plan](m4-verification.md): freeze the agreed checks |
+| Santiago | Approval of that specification before any code |
 
 ## Run navigation A
 
@@ -171,8 +177,8 @@ otherwise when it is opened. The rules are in [Human decisions](../specs/dashboa
 
 The critical review of `005b22a..f611803` reported six findings on 2026-12-22. All six were reproduced and fixed in branch
 `claude/m3-late-decisions`, on main at `05e6192`, in PR #45. Astra reviewed `59c6cae`, and its five comments are
-[fixed](#review-of-the-late-results). A second review of those fixes left three more, also fixed. The last fixes **wait
-for a check**. The rules are in
+[fixed](#review-of-the-late-results). A second review of those fixes left three more, also fixed. Those last fixes had no
+further review. The rules are in
 [Human decisions](../specs/dashboard/decisions.md#on-the-run-page), 18h to 18l.
 
 | Finding | Cause | Fix |
