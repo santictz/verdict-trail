@@ -162,8 +162,9 @@ public partial class RunBrowser
         // The title of a run that was not found, or could not be checked, goes away when the run comes back.
         var before = FocusCanBeLost;
         var failed = await ReloadAsync();
-        // The panel moves the focus itself after a save.
-        recovering |= here == visit && (before || FocusCanBeLost) && submit is not SubmitState.Saved;
+        // After a save without a history, the panel moves the focus to "Decision saved." itself.
+        var panelMovesIt = submit is SubmitState.Saved && ShowDecisions && HistoryState is ViewState<DecisionHistory>.Failed;
+        recovering |= here == visit && (before || FocusCanBeLost) && !panelMovesIt;
         return failed;
     }
 

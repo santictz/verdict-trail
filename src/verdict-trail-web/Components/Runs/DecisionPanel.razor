@@ -205,6 +205,7 @@
             focusPending = previous is not null && Submit is not SubmitState.Idle;
             previous = Submit;
         }
+        if (Told) focusPending = false;
 
         // Each saved decision clears its own text once. Anything typed since then is the next draft.
         if (Submit is not SubmitState.Saved { Decision.Id: var id } || id == savedId) return;
@@ -268,6 +269,8 @@
     [Parameter, EditorRequired] public ViewState<DecisionHistory> State { get; set; } = default!;
     /// <summary>The page hides the panel while it checks the run. A message waits to take the focus until it shows.</summary>
     [Parameter] public bool Hidden { get; set; }
+    /// <summary>The page says the result itself, without the panel. The message does not take the focus later.</summary>
+    [Parameter] public bool Told { get; set; }
     [Parameter] public SubmitState Submit { get; set; } = new SubmitState.Idle();
     /// <summary>A decision from an earlier visit that was not saved. It never takes the focus.</summary>
     [Parameter] public SubmitState? Earlier { get; set; }
