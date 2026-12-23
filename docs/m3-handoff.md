@@ -31,7 +31,7 @@ in Chromium and WebKit.
 
 | Owner | Work |
 | --- | --- |
-| Santiago | Visual acceptance of the [comparison choice screen](#after-closing-m3), and the merge of PRs #47 and #48 |
+| Santiago | Merge of PRs #47 and #48 |
 | Astra | Review of `5b2ff0d..541032d` |
 | Claude Code | Specification of the first check in the [M4 verification plan](m4-verification.md): freeze the agreed checks |
 | Santiago | Approval of that specification before any code |
@@ -304,7 +304,7 @@ active after its field was gone, the search of a run came back after choosing fo
 was remembered, the focus mark was cut at the top, and some criteria had weak tests. In the tests: a host that failed to start
 for another reason was not disposed, and three gaps in the new tests. Neon has not reviewed the fixes.
 
-Santiago also confirmed that the title takes the focus when "Decision saved." goes away, not the new row.
+Santiago accepted the comparison choice screen on 2026-12-23. He also confirmed that the title takes the focus when "Decision saved." goes away, not the new row.
 
 ## Run and check
 
