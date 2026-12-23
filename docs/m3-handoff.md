@@ -31,8 +31,7 @@ in Chromium and WebKit.
 
 | Owner | Work |
 | --- | --- |
-| Santiago | Visual acceptance of the [comparison choice screen](#after-closing-m3), and the merge of both branches |
-| Neon | Review of both branches |
+| Santiago | Visual acceptance of the [comparison choice screen](#after-closing-m3), and the merge of PRs #47 and #48 |
 | Astra | Review of `5b2ff0d..541032d` |
 | Claude Code | Specification of the first check in the [M4 verification plan](m4-verification.md): freeze the agreed checks |
 | Santiago | Approval of that specification before any code |
@@ -292,13 +291,18 @@ Checked in a clean clone at `0ec7308`, the last code commit, on macOS:
 
 ### After closing M3
 
-Santiago asked for these on 2026-12-23. They are in two branches, the second on top of the first, and wait for review.
+Santiago asked for these on 2026-12-23. They are in PR #47 (tests) and PR #48 (screen), the second on top of the first.
 
 | Problem | Cause and fix | Check |
 | --- | --- | --- |
 | `TemporaryRepository.Dispose` failed once with "Directory not empty" | `git commit` can start `git repack` in the background, and it was still moving objects while the test deleted the folder. It needs two objects in `.git/objects/17`, so it was rare. The tests now turn maintenance off | With two such objects, 20 of 276 deletions failed, one with that message. Without maintenance, 0 of 290. `TemporaryRepositoryTests` |
 | `HostBindingTests` could find its port in use | Another process can take the port before the host does. `LoopbackHost` then chooses another one, up to five times. `OriginTests` had the same problem | `LoopbackHostTests` |
-| The comparison choice screen listed every other run | With more than 12, it has the search and the pages of the list ([contract](../specs/dashboard/comparison.md#choosing-the-other-run)) | `CompareChoiceTests`, seven deliberate faults, and 81 real runs in Chromium, WebKit and Firefox at 360, 1024 and 1440 px in both themes |
+| The comparison choice screen listed every other run | With more than 12, it has the search and the pages of the list ([contract](../specs/dashboard/comparison.md#choosing-the-other-run)) | `CompareChoiceTests`, deliberate faults, 81 real runs in Chromium, WebKit and Firefox at 360, 1024 and 1440 px in both themes, and `scripts/verdict-trail-navigation.js` in Chromium and WebKit at 360 and 1440 px |
+
+Neon reviewed both on 2026-12-23 and left nine findings. All of them were right and are fixed. In the screen: a search stayed
+active after its field was gone, the search of a run came back after choosing for another one, a page that no longer existed
+was remembered, the focus mark was cut at the top, and some criteria had weak tests. In the tests: a host that failed to start
+for another reason was not disposed, and three gaps in the new tests. Neon has not reviewed the fixes.
 
 Santiago also confirmed that the title takes the focus when "Decision saved." goes away, not the new row.
 
