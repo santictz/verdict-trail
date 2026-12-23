@@ -28,4 +28,4 @@ defect was found in that commit. It is not an approval: Santiago decides the mer
 - A later commit makes the verdict out of date. The next round reviews only the difference from the last reviewed SHA.
 - After two rounds, stop. If code is still unreviewed, the pull request says `Not reviewed: X..Y` and lists the open
   findings. Santiago accepts that risk or asks for another round.
-- If only documentation changed after the reviewed commit, the pull request says so. No new round is needed.
+- If only documentation changed after a `PASS`, the pull request says so. No new round is needed.
