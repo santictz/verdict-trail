@@ -13,8 +13,9 @@ CI passed on `6152e30`. Santiago did the keyboard walkthrough of the [roadmap](.
 dashboard in Safari, as he reported on 2026-12-23. Closing M3 does not mean that everything was checked:
 
 - Astra reviewed the last fixes, `5b2ff0d..541032d`, after the close and found three focus problems. They and a fourth one are
-  fixed in PR #49. Astra reviewed it too and left two findings, fixed there in `d06f79b..d037c66`. Nobody has reviewed those last
-  fixes, nor the one that followed for [every screen](#refresh-while-a-screen-opens). See the [third and fourth reviews](#review-of-the-late-results).
+  fixed in PR #49. Astra reviewed it too and left two findings, fixed there in `d06f79b..d037c66`. Neon reviewed those last
+  fixes and the one that followed for [every screen](#refresh-while-a-screen-opens). Nobody has reviewed the fixes to its findings.
+  See the [third and fourth reviews](#review-of-the-late-results).
 - [Open](#open) lists what else was not checked and the known problems.
 
 | Step | Pull requests |
@@ -33,7 +34,7 @@ in Chromium and WebKit.
 
 | Owner | Work |
 | --- | --- |
-| Santiago | Pull request of `claude/m3-refresh-keeps-focus` |
+| Santiago | Merge of PR #50 |
 | Claude Code | Specification of the first check in the [M4 verification plan](m4-verification.md): freeze the agreed checks |
 | Santiago | Approval of that specification before any code |
 
@@ -319,20 +320,33 @@ Checked in clean clones at `d037c66`, the last code commit, on macOS:
 #### Refresh while a screen opens
 
 The first finding of the fourth review was also true outside the decision panel. On a slow connection, Refresh lost the focus to any
-move that was already on its way. Santiago asked to fix it. It is in branch `claude/m3-refresh-keeps-focus`, on main at `fe49f38`.
+move that was already on its way. Santiago asked to fix it. It is in PR #50, on main at `fe49f38`.
 
 - Every move that the server asks for now goes through `verdict-trail.js`: `MoveFocusAsync` replaces `FocusAsync`, and `arrive` has
   the same check. Do not use `FocusAsync` in a component.
 - `FocusOnNavigate` of Blazor sends its own move and cannot be stopped. `FocusTitle` replaces it and does the same with that check.
 
-Checked in clean clones at `01b3bdf`, the last code commit, on macOS:
+Neon reviewed `fe49f38..b5a75f9` and `d06f79b..d037c66`, and left six findings. Five were right:
 
-- `bash scripts/check.sh`: 569 tests passed, none skipped, and 3 of 3 demo scenarios matched. `bash scripts/check-dashboard.sh` passed.
-- `scripts/late-decisions.mjs`: 50 scenarios in each of Chromium and WebKit, 688 checks, no failures. The nine new ones (`23e`) cover the
-  four screens as they open, the run title, a criterion, a section, the title of a comparison and the row on return. All nine fail
-  in both browsers against `fe49f38`.
+| Finding | Fix |
+| --- | --- |
+| P2. A press that never reached the server, as when the connection is down, stopped every later move on the same screen | Any other click, Back or Forward ends the press in the script |
+| P2. A result sent between two quick presses took the focus, because the script waited only for the first one | It waits until the server has handled all of them |
+| P2. Refresh before the browser confirmed a render lost the focus to the row on return, to the search after Clear filters and to the title after Swap | After a press, the script drops every move of a view, also once the server has handled it. Only a result of the decision panel can take the focus |
+| P3. The tests in loose mode accept a component that uses `FocusAsync` again | `EveryMoveOfTheFocusGoesThroughTheScript` reads the compiled code |
+| P3. No test noticed if the count of presses waited for the check | `RefreshShowsHowManyPressesTheServerHasHandled` has a check that does not end |
+
+The sixth asked to drop a late `recover` too. It stays: it moves the focus only when nothing has it, and without it the focus would
+stay on the body.
+
+Checked in clean clones at `0359872`, the last code commit, on macOS:
+
+- `bash scripts/check.sh`: 570 tests passed, none skipped, and 3 of 3 demo scenarios matched. `bash scripts/check-dashboard.sh` passed.
+- `scripts/late-decisions.mjs`: 56 scenarios in each of Chromium and WebKit, 712 checks, no failures. Nine cover a move that was
+  already sent, and fail in both browsers against `fe49f38`. Five cover the three P2 findings of Neon, and fail in Chromium
+  against `b5a75f9`. The last one is Back and Forward after Refresh.
 - The navigation script in both browsers at 360, 1024 and 1440 px, and the visual script in both.
-- One deliberate fault, `FocusTitle` moving the focus on every render: `FocusTitleTests` fails.
+- Seven deliberate faults, one in `FocusTitle` at `01b3bdf` and six in the fixes. Each one makes a test fail.
 
 **Differences from the prototype, on purpose**
 
