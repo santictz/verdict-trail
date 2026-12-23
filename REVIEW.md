@@ -12,3 +12,20 @@ file and line, the affected criterion or contract, and a reproducible consequenc
 
 Skip style feedback already covered by automated checks. Report any verification
 gaps. The independent reviewer supplies findings only and does not edit or approve.
+
+## Verdict
+
+End the review with these two lines and nothing after them:
+
+```text
+VERDICT: PASS
+HEAD: <full SHA of the reviewed commit>
+```
+
+Use `FAIL` when at least one finding is a demonstrated defect that should stop the merge. `PASS` means that no such
+defect was found in that commit. It is not an approval: Santiago decides the merge.
+
+- A later commit makes the verdict out of date. The next round reviews only the difference from the last reviewed SHA.
+- After two rounds, stop. If code is still unreviewed, the pull request says `Not reviewed: X..Y` and lists the open
+  findings. Santiago accepts that risk or asks for another round.
+- If only documentation changed after the reviewed commit, the pull request says so. No new round is needed.

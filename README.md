@@ -200,9 +200,11 @@ Until December 22, 2026, Codex was responsible for the visual design, component 
 - The spec changes before the behavior, and a failing test is committed before its fix.
 - Each agent works on its own branch and records in a [handoff](docs/m3-handoff.md) what it ran, what it skipped
   and who goes next.
-- The [review guide](REVIEW.md) asks first whether a weakened test or a changed link would let a defect pass.
+- The [review guide](REVIEW.md) asks first whether a weakened test or a changed link would let a defect pass. Each
+  review ends with a verdict on one exact commit.
 
-The Blazor dashboard works but its milestone is still open. The [roadmap](ROADMAP.md) shows what is left.
+The Blazor dashboard milestone closed on December 23, 2026. The next one is the [agent workflow](#planned-agent-workflow).
+The [roadmap](ROADMAP.md) shows what is left.
 
 ## Build and test
 
