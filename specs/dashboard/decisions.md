@@ -219,8 +219,9 @@ Opening a run leaves focus to the run view. Re-rendering a result without a new 
 
 - "Saving" and each result of this visit give the panel one request for the focus. It waits until the panel is visible and its target
   is there: the message, "Decision saved." or the saved row. Then it is spent, also if that target goes away later.
-- A newer result, Refresh or Retry drops the request of a result that still waits. So does "Run not found", except after a save:
-  it tells that a decision was not saved, and never that one was. An earlier visit never gives a request.
+- A newer result, Refresh or Retry drops a request that still waits, also the one of "Saving", so the button keeps the focus.
+  "Run not found" drops the one of a decision that was not saved, because it tells it. It never tells that one was saved.
+  An earlier visit never gives a request.
 - The page recovers the focus only if what had it is gone, and only if the panel has no request that it can make now. A spent
   request does not stop the recovery.
 - The page asks the panel when the browser has confirmed the render, right before moving. The state of the history does not
