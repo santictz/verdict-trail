@@ -13,11 +13,12 @@ Use **VerdictTrail** in prose and PascalCase in C# namespaces and types. Use `ve
 | --- | --- |
 | Santiago | Product scope, architecture decisions, visual acceptance, final PR review and merge |
 | Claude Code, with Opus 5.6 | All implementation, technical and visual. Planning, specifications, architecture, code, markup, styles, tests, CI, documentation and M4 |
-| Astra (GPT Astra, in Codex) | Critical code reviews |
-| Neon (Gemini Neon, medium effort) | All other reviews |
+| Astra (GPT Astra, in Codex) | Critical code reviews. Critique of the plan before a large architectural change is implemented |
+| Neon (Gemini Neon, high effort) | All other reviews |
 
 These are work assignments for separate sessions. Do not automatically invoke other models.
 Reviewers follow [REVIEW.md](REVIEW.md): they report findings and do not edit or approve. Avoid duplicate reviews.
+When a task needs a generated image, use Nano Banana through the Gemini API. It is a paid API: ask Santiago first.
 
 ## Blazor components
 

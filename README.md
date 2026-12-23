@@ -192,8 +192,8 @@ VerdictTrail is itself built with AI agents, by Santiago Cortez as a personal pr
 | Who | Does |
 | --- | --- |
 | Santiago | Sets the scope, decides the architecture, accepts the visual design and has the final say on each pull request |
-| Claude Code | Specifications, code, visual design, tests, CI and documentation |
-| Astra (GPT, in Codex) and Neon (Gemini) | Independent code reviews. Astra takes the critical ones |
+| Claude Code | Planning, specifications, code, visual design, tests, CI and documentation |
+| Astra (GPT, in Codex) and Neon (Gemini) | Independent code reviews. Astra takes the critical ones and critiques the plan of large architectural changes |
 
 Until December 22, 2026, Codex was responsible for the visual design, component markup and visual checks.
 
