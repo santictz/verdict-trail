@@ -93,6 +93,7 @@ public abstract record SubmitState
     public sealed record Saved(HumanDecision Decision) : SubmitState;
     public sealed record ReasonRejected(string Message) : SubmitState;
     public sealed record NoLongerReady(IReadOnlyList<string> Reasons) : SubmitState;
+    public sealed record EvidenceGone : SubmitState;
     public sealed record Failed(string Message) : SubmitState;
 }
 ```
@@ -106,7 +107,15 @@ public abstract record SubmitState
 `RunDetailView` gains a `RenderFragment? Decisions` slot, so it stays free of services. The event carries no
 key: the page uses the one it loaded. There is no HTTP endpoint for decisions.
 
-`Earlier` is a `Failed` or `NoLongerReady` from a visit that the person had left. Otherwise it is null.
+`Earlier` is a `Failed`, `NoLongerReady` or `EvidenceGone` from a visit that the person had left. Otherwise it is null.
+
+Each result that saves nothing says a different thing about the evidence, so the page never compares messages:
+
+| Result | What the server knows | What was on screen |
+| --- | --- | --- |
+| `NoLongerReady` | The file is there and is blocked now | Wrong. The run is blocked |
+| `EvidenceGone` | It read the evidence, and no readable file has this key: deleted, rewritten or damaged | Wrong. There is no such run |
+| `Failed` | Nothing new: the check could not run, or the database refused the row | Still the last known state. Nothing is read again |
 
 ## On the run page
 
@@ -121,7 +130,9 @@ The panel and the [list](run-review.md#acceptance-checks) say that approval is p
 | Moment | The page |
 | --- | --- |
 | First load, unknown key or a run that cannot be checked | Hides the panel |
-| `Saved` or `NoLongerReady` | Checks the run and reads the history again, with the run still on screen |
+| `Saved` | Checks the run and reads the history again, with the run still on screen |
+| `NoLongerReady` | Blocks the run on screen at once with the reasons it brings, then does the same check. Until that check ends, the verdict, the earlier approval and Approve already follow those reasons |
+| `EvidenceGone` | Says "Run not found" at once and that the decision was not saved, then does the same check. The rows stay in the database and no other key shows them |
 | That check fails after `Saved` | Says why the run cannot be checked. The panel keeps "Decision saved." and says that the history was not loaded |
 | Refresh or Retry | Drops the last result and the notice about an earlier decision, and keeps the text typed, also when the check fails. A notice that was still hidden stays |
 | Another run is opened | Starts a panel with the text of that run, if any. A result that arrives later for the first run is not shown on the other |
@@ -137,14 +148,19 @@ Between visits and inside a run:
 | Closing or reloading the tab with unsent text | The browser asks first, because that text would be lost |
 | A decision is saved | Drops the text of that run from the visit, unless a newer one was typed. If nothing is saved, the text stays |
 | A decision is still being saved and its run is opened again | Shows the same Saving state. Both buttons stay disabled until that save ends, and the reason can be edited |
-| That save ends | Does not show its result as the one of the new visit or move focus. If nothing was saved, a notice says so. The buttons are available again. After `Saved` or `NoLongerReady`, checks the run and reads the history again, so nothing on screen vouches for evidence that the server found blocked |
-| It ends on the list, a comparison or another run | The text it dropped no longer makes the browser ask. If nothing was saved, the notice waits until its run is opened again. The other screens do not show it |
+| That save ends | Does not show its result as the one of the new visit or move focus. If nothing was saved, a notice says so. The buttons are available again. After any result except `Failed`, the run changes as in the table above, so nothing on screen vouches for evidence that the server found blocked or gone |
+| It ends on the list, a comparison or another run | The text it dropped no longer makes the browser ask. If nothing was saved, the notice waits until its run is opened again. The other screens do not show it. After `NoLongerReady` or `EvidenceGone` an open list blocks or drops that row at once and checks every run again, keeping the filters, the page and the focus |
 
 **A decision that was not saved is never silent.** The notice reads "The earlier decision was not saved." and gives the
-cause: the message of `Failed`, or the reasons of `NoLongerReady`. It is neutral, sits under the panel's heading and is
+cause: the message of `Failed`, the reasons of `NoLongerReady`, or that the evidence changed or no longer exists. It is neutral, sits under the panel's heading and is
 announced through a live region without taking focus. It is separate from a problem with the decision of this visit, and it
 also shows when the history is unavailable. It appears in one visit to the run. Submitting again, Refresh or leaving the run
 removes it. Choosing a criterion or jumping does not.
+
+It counts as told only when it has been on screen. A check that fails, or a run that is left while it is still being
+checked, leaves it for the next time that the run opens. The same holds for the result of this visit, if the person
+leaves before the panel shows it. If the evidence is gone there is no panel, so "Run not found" says that the decision
+was not saved, and that counts too. The notice belongs to its key: a new file with the same run ID never shows it.
 
 **One submission at a time for each evidence file.** `HumanReview` keeps the ones that have not ended, for the browser
 visit and not for the screen. Without that, an approval sent first could be written after a later rejection and replace it.
@@ -153,7 +169,7 @@ do not wait. Another tab is another visit: the order of the rows decides between
 
 `HumanReview` raises `Ended` with the key, the request and the result, once for each submission that started and after
 its key is free. The open run uses it to notice one that another visit submitted. Its own already loads again. The list
-uses it to show each new row.
+uses it to show each new row, and to stop showing an approval that the server found not to apply.
 
 ## States to cover
 
@@ -170,6 +186,8 @@ uses it to show each new row.
 | Reason missing or too long | Spaces only, 1,001 characters | The message next to the field, with the text kept |
 | Changed while deciding | A file edited before submitting | The new reasons, that nothing was saved, and the text kept |
 | History unavailable | A damaged, locked or newer database | The run as usual, the problem in the panel and no buttons |
+| Not saved and history unavailable | A file edited before submitting, then a damaged database | That nothing was saved and why, alongside the history problem, with no buttons |
+| Evidence gone | The file deleted or rewritten before the save | "Run not found", that the decision was not saved, and no panel |
 | Saved but history unavailable | A failed refresh after a successful write | “Decision saved.” alongside the history problem, with no buttons |
 | Save failed | A database that cannot be written | That nothing was saved, and the text kept |
 | Earlier decision not saved | Leaving while it is saved, then a failed write or an edit | The notice and its cause, with the text kept and no focus change |
@@ -244,7 +262,18 @@ Tests cite the letter, such as `Decisions 18b`.
     - f. When the check fails after saving, "Decision saved." and the history problem are both visible, with a gap
       between them.
     - g. Choosing a criterion or jumping takes no snapshot and does not read the history.
+    - h. A save that finds the evidence blocked or gone while the list is open changes that row without a Refresh, and
+      adds none. The filters, the page and the focus stay. If the focused row is no longer there, the heading takes the
+      focus. The list does not use up the notice. A save that the database refuses reads nothing again.
+    - i. Evidence that is deleted or rewritten during a save leaves "Run not found", in the visit that decided and in a
+      later one. Its rows stay, and the new file starts without history or notice.
+    - j. The notice waits through a failed check, repeated Retry, and leaving before the run is on screen. Each key keeps
+      its own. Once on screen it does not come back.
+    - k. From the moment that the page knows that the evidence is blocked, and before the next check ends, Approve does
+      nothing and the earlier approval no longer applies. An older check that ends later changes nothing.
+    - l. When the history fails after a check that nobody asked for, the form goes away and the title takes the focus. If
+      what had the focus is still there, it keeps it.
 
-    Tests: b to g in `DecisionPageTests` with real files and a real database. Back in a and b, and the gap in f,
-    in a browser.
+    Tests: b to l in `DecisionPageTests` with real files and a real database. Back in a and b, and the gap in f,
+    in a browser. h to l also in a browser, with `scripts/late-decisions.mjs`.
 19. The latest decision of each evidence file is read with one query. Without a database the list creates none.
