@@ -274,7 +274,9 @@ Tests cite the letter, such as `Decisions 18b`.
       nothing and the earlier approval no longer applies. An older check that ends later changes nothing.
     - l. When the history fails after a check that nobody asked for, the form goes away and the title takes the focus. If
       what had the focus is still there, it keeps it. The same holds when such a check brings back a run that was not
-      found or could not be checked, because the title that had the focus is replaced.
+      found or could not be checked, because the title that had the focus is replaced. It also holds for "Decision
+      saved." when that check replaces it. A problem that "Run not found" already told does not take the focus when the
+      run comes back.
 
     Tests: b to l in `DecisionPageTests` with real files and a real database. Back in a and b, and the gap in f,
     in a browser. h to l also in a browser, with `scripts/late-decisions.mjs`.
