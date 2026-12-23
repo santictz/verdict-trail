@@ -13,8 +13,8 @@ CI passed on `6152e30`. Santiago did the keyboard walkthrough of the [roadmap](.
 dashboard in Safari, as he reported on 2026-12-23. Closing M3 does not mean that everything was checked:
 
 - Astra reviewed the last fixes, `5b2ff0d..541032d`, after the close and found three focus problems. They and a fourth one are
-  fixed in branch `claude/m3-focus-handover`, commits `773164a..325e854`. It is not merged, and nobody has reviewed it yet.
-  See the [third review](#review-of-the-late-results).
+  fixed in PR #49. Astra reviewed it too and left two findings, fixed there in `d06f79b..d037c66`. Nobody has reviewed those last
+  fixes. See the [third and fourth reviews](#review-of-the-late-results).
 - [Open](#open) lists what else was not checked and the known problems.
 
 | Step | Pull requests |
@@ -33,8 +33,6 @@ in Chromium and WebKit.
 
 | Owner | Work |
 | --- | --- |
-| Astra | Review of `773164a..325e854`, before M4 starts |
-| Santiago | Merge of the pull request of `claude/m3-focus-handover` |
 | Claude Code | Specification of the first check in the [M4 verification plan](m4-verification.md): freeze the agreed checks |
 | Santiago | Approval of that specification before any code |
 
@@ -301,6 +299,22 @@ Checked in clean clones at `e4a549a`, the last code commit, on macOS:
 - Deliberate faults: eleven at `74dfb69` and five more at `e4a549a`, in the conditions that the fourth fix changed. Each one makes
   a test fail. In both browsers, a replaced check that reports its failure breaks only the new scenario for it.
 
+**Fourth review**, of `773164a..325e854` in PR #49. Two findings, both right and reproduced before the fix:
+
+| Finding | Cause | Fix |
+| --- | --- | --- |
+| P2. Refresh lost the focus to a result whose move was already on its way to the browser, and then to the body | The server cannot take back a call that it sent | The button shows how many presses the server has handled (`data-handled`). `focusResult` in `verdict-trail.js` drops a move that arrives while the last press is not handled yet. A save that ends after the press still takes the focus |
+| P3. `scripts/late-decisions.mjs` with a filter that matches no scenario reported a passing run | The check of the console always counts | It counts the scenarios and fails if there are none |
+
+Checked in clean clones at `d037c66`, the last code commit, on macOS:
+
+- `bash scripts/check.sh`: 568 tests passed, none skipped, and 3 of 3 demo scenarios matched. `bash scripts/check-dashboard.sh` passed.
+- `scripts/late-decisions.mjs`: 41 scenarios in each of Chromium and WebKit, 652 checks, no failures. The four of the first finding
+  (the saving status, the saved row, a problem and "Decision saved.") fail in both browsers without the fix. The other two new
+  ones check that a press that never reached the server does not hold the focus after the next Refresh or on the next screen.
+- The navigation script in both browsers at 360, 1024 and 1440 px, and the visual script in both.
+- Three deliberate faults in the new code. Each one makes a test fail, two of them in Chromium and one in bUnit.
+
 **Differences from the prototype, on purpose**
 
 - Titles use the recorded variant, and causes use the order of the contract. Both are approved decisions.
@@ -329,6 +343,9 @@ Checked in clean clones at `e4a549a`, the last code commit, on macOS:
 
 - **Not checked**, left by Santiago for the next round: Firefox, a screen reader, a real phone, forced colors on Windows, and
   a computer that stops in the middle of a write. Older notes above also list Safari, which he tried later.
+- **Known, not fixed:** when a run opens on a slow connection, Refresh loses the focus if it is pressed while the move to the title
+  is on its way. It ends on the body in Chromium and WebKit. The cause is the one of the fourth review, but the title and the other
+  headings move the focus without `focusResult`.
 - **Known, not fixed:** `scripts/verdict-trail-visual.js` presses the theme button and does not wait for the new colors. That is the
   likely cause of its one failure under load.
 
