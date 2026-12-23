@@ -26,16 +26,16 @@ internal static class LoopbackHost
                 await app.StartAsync(TestContext.Current.CancellationToken);
                 return (app, port);
             }
-            catch (IOException error)
+            catch (Exception error)
             {
                 await app.DisposeAsync();
-                if (error.InnerException is not AddressInUseException || attempt == Attempts) throw;
+                if (error is not IOException { InnerException: AddressInUseException } || attempt == Attempts) throw;
             }
         }
     }
 
     // ListenLocalhost refuses port 0, so ask the system for a port that is free right now.
-    private static int FreePort()
+    public static int FreePort()
     {
         using var probe = new TcpListener(IPAddress.Loopback, 0);
         probe.Start();
