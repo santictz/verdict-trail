@@ -14,7 +14,7 @@ dashboard in Safari, as he reported on 2026-12-23. Closing M3 does not mean that
 
 - Astra reviewed the last fixes, `5b2ff0d..541032d`, after the close and found three focus problems. They and a fourth one are
   fixed in PR #49. Astra reviewed it too and left two findings, fixed there in `d06f79b..d037c66`. Nobody has reviewed those last
-  fixes. See the [third and fourth reviews](#review-of-the-late-results).
+  fixes, nor the one that followed for [every screen](#refresh-while-a-screen-opens). See the [third and fourth reviews](#review-of-the-late-results).
 - [Open](#open) lists what else was not checked and the known problems.
 
 | Step | Pull requests |
@@ -33,6 +33,7 @@ in Chromium and WebKit.
 
 | Owner | Work |
 | --- | --- |
+| Santiago | Pull request of `claude/m3-refresh-keeps-focus` |
 | Claude Code | Specification of the first check in the [M4 verification plan](m4-verification.md): freeze the agreed checks |
 | Santiago | Approval of that specification before any code |
 
@@ -315,6 +316,24 @@ Checked in clean clones at `d037c66`, the last code commit, on macOS:
 - The navigation script in both browsers at 360, 1024 and 1440 px, and the visual script in both.
 - Three deliberate faults in the new code. Each one makes a test fail, two of them in Chromium and one in bUnit.
 
+#### Refresh while a screen opens
+
+The first finding of the fourth review was also true outside the decision panel. On a slow connection, Refresh lost the focus to any
+move that was already on its way. Santiago asked to fix it. It is in branch `claude/m3-refresh-keeps-focus`, on main at `fe49f38`.
+
+- Every move that the server asks for now goes through `verdict-trail.js`: `MoveFocusAsync` replaces `FocusAsync`, and `arrive` has
+  the same check. Do not use `FocusAsync` in a component.
+- `FocusOnNavigate` of Blazor sends its own move and cannot be stopped. `FocusTitle` replaces it and does the same with that check.
+
+Checked in clean clones at `01b3bdf`, the last code commit, on macOS:
+
+- `bash scripts/check.sh`: 569 tests passed, none skipped, and 3 of 3 demo scenarios matched. `bash scripts/check-dashboard.sh` passed.
+- `scripts/late-decisions.mjs`: 50 scenarios in each of Chromium and WebKit, 688 checks, no failures. The nine new ones (`23e`) cover the
+  four screens as they open, the run title, a criterion, a section, the title of a comparison and the row on return. All nine fail
+  in both browsers against `fe49f38`.
+- The navigation script in both browsers at 360, 1024 and 1440 px, and the visual script in both.
+- One deliberate fault, `FocusTitle` moving the focus on every render: `FocusTitleTests` fails.
+
 **Differences from the prototype, on purpose**
 
 - Titles use the recorded variant, and causes use the order of the contract. Both are approved decisions.
@@ -343,9 +362,6 @@ Checked in clean clones at `d037c66`, the last code commit, on macOS:
 
 - **Not checked**, left by Santiago for the next round: Firefox, a screen reader, a real phone, forced colors on Windows, and
   a computer that stops in the middle of a write. Older notes above also list Safari, which he tried later.
-- **Known, not fixed:** when a run opens on a slow connection, Refresh loses the focus if it is pressed while the move to the title
-  is on its way. It ends on the body in Chromium and WebKit. The cause is the one of the fourth review, but the title and the other
-  headings move the focus without `focusResult`.
 - **Known, not fixed:** `scripts/verdict-trail-visual.js` presses the theme button and does not wait for the new colors. That is the
   likely cause of its one failure under load.
 
