@@ -181,7 +181,12 @@ public partial class RunBrowser
 
         // The database refused the row, or the check could not run: what is on screen is still the last known state.
         if (result is SubmitState.Failed) return;
+        var here = visit;
         await ReloadInPlaceAsync();
+
+        // The check failed and hid the panel that had just told it.
+        if (here == visit && RunKey is not null && result is not SubmitState.Saved && DetailState is ViewState<RunDetail?>.Failed)
+            Review.TellAgain(key, result);
         StateHasChanged();
     }
 

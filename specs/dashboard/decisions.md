@@ -160,7 +160,7 @@ removes it. Choosing a criterion or jumping does not.
 It counts as told only when it has been on screen. A check that fails, or a run that is left while it is still being
 checked, leaves it for the next time that the run opens. The same holds for the result of this visit, if the person
 leaves before the panel shows it. If the evidence is gone there is no panel, so "Run not found" says that the decision
-was not saved, and that counts too. The notice belongs to its key: a new file with the same run ID never shows it.
+was not saved, and that counts too. If the check that follows the result fails and hides the panel, it waits again. The notice belongs to its key: a new file with the same run ID never shows it.
 
 **One submission at a time for each evidence file.** `HumanReview` keeps the ones that have not ended, for the browser
 visit and not for the screen. Without that, an approval sent first could be written after a later rejection and replace it.
@@ -268,7 +268,7 @@ Tests cite the letter, such as `Decisions 18b`.
     - i. Evidence that is deleted or rewritten during a save leaves "Run not found", in the visit that decided and in a
       later one. Its rows stay, and the new file starts without history or notice.
     - j. The notice waits through a failed check, repeated Retry, and leaving before the run is on screen. Each key keeps
-      its own. Once on screen it does not come back.
+      its own. Once on screen it does not come back, unless the check that follows its result fails and hides it.
     - k. From the moment that the page knows that the evidence is blocked, and before the next check ends, Approve does
       nothing and the earlier approval no longer applies. An older check that ends later changes nothing.
     - l. When the history fails after a check that nobody asked for, the form goes away and the title takes the focus. If

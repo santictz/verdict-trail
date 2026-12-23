@@ -29,6 +29,9 @@ public sealed class HumanReview(RunReader reader, DecisionStore store)
     /// <summary>This result has been on screen. A newer one still waits.</summary>
     public void Told(string evidenceKey, SubmitState result) => unsaved.TryRemove(new(evidenceKey, result));
 
+    /// <summary>It was on screen for a moment only, so it waits again. A newer result keeps its place.</summary>
+    public void TellAgain(string evidenceKey, SubmitState result) => unsaved.TryAdd(evidenceKey, result);
+
     /// <param name="run">From the snapshot on screen, so both show the same current decision.</param>
     public ViewState<DecisionHistory> Load(RunSummary run)
     {
