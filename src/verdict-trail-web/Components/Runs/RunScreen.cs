@@ -41,13 +41,35 @@ public abstract class RunScreen : ComponentBase, IDisposable
     protected override Task OnParametersSetAsync() =>
         generation == 0 || Destination != loaded ? LoadAsync() : Task.CompletedTask;
 
-    /// <summary>Called once for each snapshot, before it is shown.</summary>
+    /// <summary>Called once for each snapshot, also a corrected one, before it is shown.</summary>
     protected virtual void OnLoaded(RunSnapshot result) { }
 
     protected Task LoadAsync()
     {
         snapshot = new ViewState<RunSnapshot>.Loading();
         return ReloadAsync();
+    }
+
+    /// <summary>
+    /// Puts on screen what the server just found out about one run, without waiting for the next check.
+    /// Without a snapshot on screen there is nothing to correct.
+    /// </summary>
+    /// <param name="current">Null when its evidence is gone.</param>
+    protected void Correct(string key, Decision? current)
+    {
+        if (snapshot is not ViewState<RunSnapshot>.Ready { Value: var shown }) return;
+        Put(shown with
+        {
+            Runs = [.. shown.Runs.Where(run => current is not null || run.Summary.Key != key).Select(run =>
+                run.Summary.Key == key ? run with { Summary = run.Summary with { Current = current! } } : run)],
+        });
+    }
+
+    private void Put(RunSnapshot result)
+    {
+        Labels = RunLabels.For([.. result.Runs.Select(run => run.Summary)]);
+        OnLoaded(result);
+        snapshot = new ViewState<RunSnapshot>.Ready(result);
     }
 
     /// <summary>Loads again with the current snapshot still on screen. A failure replaces it.</summary>
@@ -59,9 +81,7 @@ public abstract class RunScreen : ComponentBase, IDisposable
         {
             var result = await Reader.LoadAsync();
             if (request != generation) return;
-            Labels = RunLabels.For([.. result.Runs.Select(run => run.Summary)]);
-            OnLoaded(result);
-            snapshot = new ViewState<RunSnapshot>.Ready(result);
+            Put(result);
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException or
             InvalidInputException or ToolException)

@@ -22,5 +22,10 @@ public abstract record SubmitState
     public sealed record Saved(HumanDecision Decision) : SubmitState;
     public sealed record ReasonRejected(string Message) : SubmitState;
     public sealed record NoLongerReady(IReadOnlyList<string> Reasons) : SubmitState;
+
+    /// <summary>The evidence was read, and no readable file has this key any more.</summary>
+    public sealed record EvidenceGone : SubmitState;
+
+    /// <summary>It says nothing new about the evidence: the check could not run, or the row could not be written.</summary>
     public sealed record Failed(string Message) : SubmitState;
 }

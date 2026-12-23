@@ -7,7 +7,7 @@
   }
   else
   {
-    <RunDetailView State="DetailState" Label="label" Causes="Causes" SelectedCriterion="@SelectedCriterion" Anchor="anchor" KeepFocus="refreshed">
+    <RunDetailView State="DetailState" Label="label" Causes="Causes" SelectedCriterion="@SelectedCriterion" Anchor="anchor" KeepFocus="refreshed" NotSaved="NotSaved">
       <Decisions>
         <div hidden="@(!ShowDecisions)">
           <DecisionPanel @key="RunKey" Hidden="!ShowDecisions" State="HistoryState" Submit="Submission" Earlier="earlier" OnDecide="DecideAsync"

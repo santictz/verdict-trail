@@ -312,9 +312,9 @@ public sealed class HumanReviewTests : EvidenceFolder
     [Fact]
     public async Task EvidenceThatIsGoneCannotBeDecided()
     {
-        Assert.IsType<SubmitState.Failed>(await RejectAsync("../decisions.db"));
+        Assert.IsType<SubmitState.EvidenceGone>(await RejectAsync("../decisions.db"));
         File.Delete(Path.Combine(root, Folder, "evidence.json"));
-        AssertSafe(Assert.IsType<SubmitState.Failed>(await ApproveAsync(ready)).Message);
+        Assert.IsType<SubmitState.EvidenceGone>(await ApproveAsync(ready));
         Assert.False(File.Exists(Database));
     }
 

@@ -1,7 +1,7 @@
 <section class="panel" aria-labelledby="human-decision">
   <h2 id="human-decision" tabindex="-1">Human decision</h2>
   <div id="earlier-decision" aria-live="polite" aria-atomic="true">
-    @if (Earlier is SubmitState.Failed or SubmitState.NoLongerReady)
+    @if (Earlier is SubmitState.Failed or SubmitState.NoLongerReady or SubmitState.EvidenceGone)
     {
       <p>
         @Icon(Warning) <strong>The earlier decision was not saved.</strong>
@@ -13,6 +13,9 @@
           case SubmitState.NoLongerReady problem:
             @(" The run was no longer ready for review.")
             @foreach (var reasonCode in problem.Reasons) { <code>@reasonCode</code> }
+            break;
+          case SubmitState.EvidenceGone:
+            @($" {GoneMessage}")
             break;
         }
       </p>
@@ -29,6 +32,7 @@
       {
         <p role="status" tabindex="-1" @ref="statusMessage"><span class="ok">@Icon(Check) Decision saved.</span></p>
       }
+      @Problem
       <p role="alert">@Icon(Warning) @failure.Message</p>
       @IndependentReview
       break;
@@ -62,25 +66,7 @@
             <label for="decision-reason">Reason (required)</label>
             <span id="reason-limit">Up to 1,000 characters</span>
           </div>
-          @if (Submit is SubmitState.ReasonRejected or SubmitState.NoLongerReady or SubmitState.Failed)
-          {
-            <div role="alert" id="decision-problem" tabindex="-1" @ref="problemMessage">
-              @Icon(Warning)
-              @switch (Submit)
-              {
-                case SubmitState.ReasonRejected problem:
-                  @problem.Message
-                  break;
-                case SubmitState.NoLongerReady problem:
-                  <text>The run changed while you were deciding. Nothing was saved.</text>
-                  @foreach (var reasonCode in problem.Reasons) { <code>@reasonCode</code> }
-                  break;
-                case SubmitState.Failed problem:
-                  <text>@problem.Message Nothing was saved.</text>
-                  break;
-              }
-            </div>
-          }
+          @Problem
           <textarea id="decision-reason" rows="3" required aria-invalid="@(invalid ? "true" : null)"
                     aria-describedby="@(invalid ? "reason-limit decision-problem" : "reason-limit")"
                     @bind:get="reason" @bind:set="TypeAsync" @bind:event="oninput"></textarea>
@@ -159,6 +145,37 @@
       <path d="@path" />
     </svg>;
 
+    // The form shows it beside the field. Without a history there is no form, and it still has to be said.
+    private RenderFragment Problem => @<text>
+      @if (HasProblem)
+      {
+        <div role="alert" id="decision-problem" tabindex="-1" @ref="problemMessage">
+          @Icon(Warning)
+          @switch (Submit)
+          {
+            case SubmitState.ReasonRejected problem:
+              @problem.Message
+              break;
+            case SubmitState.NoLongerReady problem:
+              <text>The run changed while you were deciding. Nothing was saved.</text>
+              @foreach (var reasonCode in problem.Reasons) { <code>@reasonCode</code> }
+              break;
+            case SubmitState.EvidenceGone:
+              <text>@GoneMessage Nothing was saved.</text>
+              break;
+            case SubmitState.Failed problem:
+              <text>@problem.Message Nothing was saved.</text>
+              break;
+          }
+        </div>
+      }
+    </text>;
+
+    private const string GoneMessage = "This evidence file changed or no longer exists.";
+
+    private bool HasProblem => Submit is SubmitState.ReasonRejected or SubmitState.NoLongerReady
+        or SubmitState.EvidenceGone or SubmitState.Failed;
+
     private string reason = "";
     private string given = "";
     private string? submitted;
@@ -201,7 +218,11 @@
         if (!focusPending || Hidden) return;
 
         ElementReference target;
-        if (State is ViewState<DecisionHistory>.Failed && Submit is SubmitState.Saved)
+        if (State is ViewState<DecisionHistory>.Failed && HasProblem)
+        {
+            target = problemMessage;
+        }
+        else if (State is ViewState<DecisionHistory>.Failed && Submit is SubmitState.Saved)
         {
             // There is no row to wait for, and the status that had focus is gone.
             target = statusMessage;
@@ -239,7 +260,7 @@
             return Task.CompletedTask;
 
         // Synchronous validation can skip the Saving render and repeat the same error.
-        retryingProblem = Submit is SubmitState.ReasonRejected or SubmitState.NoLongerReady or SubmitState.Failed;
+        retryingProblem = HasProblem;
         submitted = reason;
         return OnDecide.InvokeAsync(new DecisionRequest(outcome, reason));
     }
