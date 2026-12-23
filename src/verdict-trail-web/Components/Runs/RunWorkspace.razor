@@ -8,7 +8,7 @@
     </a>
     <small class="context">Local review</small>
     <div class="tools">
-      <button type="button" class="btn refresh" @onclick="OnRefresh">
+      <button type="button" class="btn refresh" data-handled="@handled" @onclick="RefreshAsync">
         <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
           <path d="M20 10a8 8 0 1 0-1 7M20 4v6h-6" />
         </svg>
@@ -38,6 +38,15 @@
     protected override void OnInitialized() => Session.Dropped += Draw;
     public void Dispose() => Session.Dropped -= Draw;
     private void Draw() => _ = InvokeAsync(StateHasChanged);
+
+    // The browser reads it to know whether what it receives was sent before the last press. See focusResult in verdict-trail.js.
+    private int handled;
+
+    private Task RefreshAsync()
+    {
+        handled++;
+        return OnRefresh.InvokeAsync();
+    }
 
     [Parameter] public RenderFragment? ChildContent { get; set; }
 

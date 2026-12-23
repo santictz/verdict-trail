@@ -8,6 +8,10 @@ namespace VerdictTrail.Web.Tests;
 // Decisions 15: every row of the states table and the event.
 public class DecisionPanelTests : BunitContext
 {
+    private const string FocusResult = "verdictTrail.focusResult";
+
+    public DecisionPanelTests() => JSInterop.SetupVoid(FocusResult, _ => true).SetVoidResult();
+
     private readonly List<DecisionRequest> _requests = [];
 
     private IRenderedComponent<DecisionPanel> Show(DecisionHistory history, SubmitState? submit = null) =>
@@ -165,20 +169,20 @@ public class DecisionPanelTests : BunitContext
     {
         var view = Show(DecisionExamples.Rejected);
         var status = Assert.Single(view.FindAll("[role=status]"));
-        JSInterop.VerifyNotInvoke("Blazor._internal.domWrapper.focus");
+        JSInterop.VerifyNotInvoke(FocusResult);
         view.Render(p => p.Add(v => v.Submit, new SubmitState.Saving()));
-        JSInterop.VerifyFocusAsyncInvoke().Arguments[0].ShouldBeElementReferenceTo(status);
+        JSInterop.VerifyInvoke(FocusResult).Arguments[0].ShouldBeElementReferenceTo(status);
 
         var saved = new SubmitState.Saved(DecisionExamples.Approval);
         view.Render(p => p.Add(v => v.Submit, saved));
-        JSInterop.VerifyFocusAsyncInvoke(1);
+        JSInterop.VerifyInvoke(FocusResult, 1);
         view.Render(p => p.Add(v => v.State, new ViewState<DecisionHistory>.Loading()));
         view.Render(p => p.Add(v => v.State, new ViewState<DecisionHistory>.Ready(DecisionExamples.Superseded)));
-        JSInterop.VerifyFocusAsyncInvoke(2);
+        JSInterop.VerifyInvoke(FocusResult, 2);
         JSInterop.Invocations.Last().Arguments[0].ShouldBeElementReferenceTo(view.FindAll(".decision")[1]);
         view.Find("textarea").Input("Next draft");
         view.Render(p => p.Add(v => v.Submit, saved));
-        JSInterop.VerifyFocusAsyncInvoke(2);
+        JSInterop.VerifyInvoke(FocusResult, 2);
         Assert.Equal("Next draft", view.Find("textarea").GetAttribute("value"));
         Assert.False(view.Find("h3").HasAttribute("tabindex"));
     }
@@ -193,13 +197,13 @@ public class DecisionPanelTests : BunitContext
             view.Find("button.approve").Click();
             var problem = new SubmitState.ReasonRejected("Write a reason.");
             view.Render(p => p.Add(v => v.Submit, problem));
-            JSInterop.VerifyFocusAsyncInvoke(attempt);
+            JSInterop.VerifyInvoke(FocusResult, attempt);
             if (attempt == 1)
                 JSInterop.Invocations.First().Arguments[0].ShouldBeElementReferenceTo(view.Find("[role=alert]"));
             else
                 Assert.Equal(JSInterop.Invocations.First().Arguments[0], JSInterop.Invocations.Last().Arguments[0]);
             view.Render(p => p.Add(v => v.Submit, problem));
-            JSInterop.VerifyFocusAsyncInvoke(attempt);
+            JSInterop.VerifyInvoke(FocusResult, attempt);
         }
     }
 
@@ -212,9 +216,9 @@ public class DecisionPanelTests : BunitContext
         view.Render(p => p.Add(v => v.Submit, problem));
         var alert = view.Find("[role=alert]");
         Assert.Contains(expected, alert.TextContent);
-        JSInterop.VerifyFocusAsyncInvoke().Arguments[0].ShouldBeElementReferenceTo(alert);
+        JSInterop.VerifyInvoke(FocusResult).Arguments[0].ShouldBeElementReferenceTo(alert);
         view.Render(p => p.Add(v => v.Submit, problem));
-        JSInterop.VerifyFocusAsyncInvoke(1);
+        JSInterop.VerifyInvoke(FocusResult, 1);
         if (problem is SubmitState.ReasonRejected)
         {
             Assert.Equal("true", view.Find("textarea").GetAttribute("aria-invalid"));
@@ -228,7 +232,7 @@ public class DecisionPanelTests : BunitContext
         var view = Show(DecisionExamples.Ready);
         for (var i = 0; i < 2; i++)
             view.Render(p => p.Add(v => v.Submit, new SubmitState.NoLongerReady(["evidence-stale"])));
-        JSInterop.VerifyFocusAsyncInvoke(1);
+        JSInterop.VerifyInvoke(FocusResult, 1);
 
         for (var i = 0; i < 2; i++)
         {
@@ -236,7 +240,7 @@ public class DecisionPanelTests : BunitContext
             view.Render(p => p.Add(v => v.State, new ViewState<DecisionHistory>.Ready(DecisionExamples.Approved))
                 .Add(v => v.Submit, new SubmitState.Saved(saved)));
         }
-        JSInterop.VerifyFocusAsyncInvoke(2);
+        JSInterop.VerifyInvoke(FocusResult, 2);
     }
 
     // Decisions 10 and 15

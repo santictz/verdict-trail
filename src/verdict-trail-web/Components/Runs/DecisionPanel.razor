@@ -1,3 +1,5 @@
+@using Microsoft.JSInterop
+@inject IJSRuntime Script
 <section class="panel" aria-labelledby="human-decision">
   <h2 id="human-decision" tabindex="-1">Human decision</h2>
   <div id="earlier-decision" aria-live="polite" aria-atomic="true">
@@ -235,7 +237,8 @@
     {
         if (Target is not { } target) return;
         focusPending = false;
-        await target.FocusAsync();
+        // The script drops it if Refresh or Retry was pressed while it was on its way.
+        await Script.InvokeVoidAsync("verdictTrail.focusResult", target);
     }
 
     private Task TypeAsync(string? text)

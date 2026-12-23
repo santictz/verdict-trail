@@ -76,10 +76,24 @@
     if (title) focus(title, "nearest");
   };
 
+  // The last press of Refresh or Retry, and how many the server had handled by then.
+  let press = null;
+  document.addEventListener("click", event => {
+    const button = event.target.closest?.(".refresh");
+    if (button) press = { button, handled: button.dataset.handled };
+  }, true);
+
+  // The panel moves the focus to a result. Until the server handles the last press, what arrives was sent before it, and the
+  // button keeps the focus. A new screen has a new button.
+  const focusResult = element => {
+    const waiting = press?.button.isConnected && press.handled === press.button.dataset.handled;
+    if (!waiting) element?.focus();
+  };
+
   // An unsent reason lives in this visit, which ends with the tab. The browser asks in its own words.
   addEventListener("beforeunload", event => {
     if (document.querySelector("[data-unsent]")) event.preventDefault();
   });
 
-  window.verdictTrail = { arrive, recover };
+  window.verdictTrail = { arrive, recover, focusResult };
 })();

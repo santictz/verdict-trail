@@ -808,7 +808,7 @@ public sealed partial class DecisionPageTests
     private int Recovered => context.JSInterop.Invocations["verdictTrail.recover"].Count;
 
     private ElementReference LastFocused => Assert.IsType<ElementReference>(
-        context.JSInterop.Invocations["Blazor._internal.domWrapper.focus"].Last().Arguments[0]);
+        context.JSInterop.Invocations["verdictTrail.focusResult"].Last().Arguments[0]);
 
     /// <summary>Submits another approval, and a Refresh fails while it is saved. The save has not ended.</summary>
     private async Task<IRenderedComponent<RunPage>> ApproveBehindAFailedRefresh()
