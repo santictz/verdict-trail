@@ -12,7 +12,7 @@ The last code commit is `0ec7308`. There, `bash scripts/check.sh` passed 535 tes
 CI passed on `6152e30`. Santiago did the keyboard walkthrough of the [roadmap](../ROADMAP.md#m3-blazor-review) and tried the
 dashboard in Safari, as he reported on 2026-12-23. Closing M3 does not mean that everything was checked:
 
-- Astra reviewed the last fixes, `5b2ff0d..541032d`, after the close and found three focus problems. They are fixed in branch
+- Astra reviewed the last fixes, `5b2ff0d..541032d`, after the close and found three focus problems. They and a fourth one are fixed in branch
   `claude/m3-focus-handover`, on main at `773164a`. It is not merged, and nobody has reviewed it yet.
   See the [third review](#review-of-the-late-results).
 - [Open](#open) lists what else was not checked and the known problems.
@@ -267,9 +267,13 @@ reproduced in Chromium and WebKit before the fix:
 
 | Finding | Cause | Fix |
 | --- | --- | --- |
-| P2. A save that ended behind "Run not found" left the focus on the body | `Told` dropped the focus request of any result, and that screen only tells that a decision was not saved | `RunBrowser.ToldWithoutPanel` leaves out a saved decision |
+| P2. A save that ended behind "Run not found" left the focus on the body | `Told` dropped the focus request of any result, and that screen only tells that a decision was not saved | `RunBrowser.ToldWithoutPanel` is true only for a decision that was not saved |
 | P3. On a slow connection the focus went to the title and then to the saved row | `RunBrowser` guessed from the history whether the panel would move the focus. The history can be there before the browser confirms the render that gives the panel its turn | It asks the panel, `DecisionPanel.MovesFocus`, after the render and right before moving |
 | P2, older than PR #45. After "Decision saved." had taken the focus, a run that came back without a history left it on the body | The same guess: the panel had nothing left to ask for | The same question |
+
+Santiago also asked to fix a fourth problem, found during this work and older than PR #45. On a slow connection, Refresh right after
+Approve lost the focus to the saving status, because the request of "Saving" was still waiting. The panel now drops it when it
+is hidden.
 
 The rule is in [One owner for each move](../specs/dashboard/decisions.md#keyboard).
 
@@ -278,24 +282,24 @@ The rule is in [One owner for each move](../specs/dashboard/decisions.md#keyboar
 | A save behind "Run not found": everything works, the check fails, the history fails | `ASaveWhileAManualRefreshReportsGoneStillTakesTheFocus`, and in a browser |
 | A slow connection, with a saved row and with a problem | `ASaveWithADelayedRenderDoesNotFocusTheTitleBeforeItsRow`, `AProblemWithADelayedRenderMovesTheFocusOnce`. The saved row also in a browser, with the next reason kept |
 | "Decision saved." already told, and the history fails | `AConsumedSavedStatusDoesNotPreventTitleRecovery`, and in a browser with the focus on the title, All runs, Retry and "Decision saved." |
-| "Run not found" drops the request of "Saving" | `ASavingStatusThatRunNotFoundReplacedDoesNotTakeTheFocusLater` |
+| Refresh or Retry during a save, on a slow connection | `ASavingStatusThatRefreshHidDoesNotTakeTheFocusLater`, and in a browser with only the keyboard |
 | The delayed connection of the second review, which was not automated then | In a browser: `18j, slow connection, a check that Retry replaced` |
 
 bUnit confirms every render at once, so the slow connection has its own small renderer, `SlowBrowser`. It uses Blazor types
 that can change between versions, and it silences that warning (`BL0006`) in that file only. The browser script delays the
 messages of `/_blazor` and records every element that takes the focus, not only the last one.
 
-Checked in a clean clone at `74dfb69`, the last code commit, on macOS:
+Checked in clean clones at `e4a549a`, the last code commit, on macOS:
 
-- `bash scripts/check.sh`: 542 tests passed, none skipped, and 3 of 3 demo scenarios matched.
-- `scripts/late-decisions.mjs`: 33 scenarios in Chromium and WebKit, 586 checks, no failures. The nine new ones ran six more
-  times in both, without a failure. Against `773164a`, five of the nine fail in both browsers, for the reasons above. Of the other
-  four, three keep what already worked and one needs the fault below.
-- At `a85dc36`, with the same product code: `bash scripts/check-dashboard.sh`, the navigation script in both browsers at 360, 1024
-  and 1440 px, and the visual script in both.
-- Eleven deliberate faults in the focus conditions and in `RunScreen.ReloadAsync`: each one makes a test fail. One survived at
-  first and got the test about "Saving". In both browsers, a replaced check that reports its failure breaks only the new
-  scenario for it.
+- `bash scripts/check.sh`: 544 tests passed, none skipped, and 3 of 3 demo scenarios matched. `bash scripts/check-dashboard.sh` passed.
+- `scripts/late-decisions.mjs`: 35 scenarios in Chromium and WebKit, 610 checks, no failures. The four on a slow connection ran
+  three more times in both. Against `773164a`, five of the first nine new ones fail in both browsers. The two of the fourth
+  problem fail in both against `77ee399`.
+- The navigation script in both browsers at 360, 1024 and 1440 px.
+- `scripts/verdict-trail-visual.js` failed once in Chromium, on "Selected criterion on hover, second theme", while other tests
+  loaded the computer. Then it passed four times in a row in both browsers without that load. See [Open](#open).
+- Deliberate faults: eleven at `74dfb69` and five more at `e4a549a`, in the conditions that the fourth fix changed. Each one makes
+  a test fail. In both browsers, a replaced check that reports its failure breaks only the new scenario for it.
 
 **Differences from the prototype, on purpose**
 
@@ -328,8 +332,8 @@ Checked in a clean clone at `74dfb69`, the last code commit, on macOS:
 - **Known, not fixed:** `HostBindingTests` can find its port in use when test processes run in parallel, because
   `FreePort` releases the port before the host takes it. `TemporaryRepository.Dispose` failed once with "Directory
   not empty" and was not reproduced.
-- **Known, not fixed, older than PR #45:** on a slow connection, Approve and then Refresh before the browser confirms "Saving" moves
-  the focus from Refresh to the saving status. The contract says that Refresh keeps it. Reproduced in Chromium and WebKit.
+- **Known, not fixed:** `scripts/verdict-trail-visual.js` presses the theme button and does not wait for the new colors. That is the
+  likely cause of its one failure under load.
 - **Not blocking:** the comparison choice screen lists every other run and gets long with 40 or more.
 
 ## Run and check
