@@ -760,6 +760,26 @@ public sealed partial class DecisionPageTests
         Assert.Equal([(HumanOutcome.Approved, "My reason")], Rows(ready));
     }
 
+    // Decisions 18f: the panel focuses "Decision saved.", so the page does not send the focus to the title first.
+    [Fact]
+    public async Task ASaveWhoseCheckFailsMovesTheFocusOnce()
+    {
+        var page = Open(ready);
+        reader.Hold();
+        Decide(page, "approve", "My reason");
+        page.WaitForAssertion(() => Assert.True(Saving(page)), Patience);
+        var (loads, focused) = (reader.Loads, Focused);
+        reader.ReleaseOne();
+        await Until(() => Task.FromResult(reader.Loads == loads + 1));
+        Directory.Move(Path.Combine(root, ".git"), Path.Combine(root, "no-git"));
+        reader.ReleaseAll();
+        page.WaitForAssertion(() => Assert.Contains("The history was not loaded", page.Markup), Patience);
+        await Until(() => Task.FromResult(Focused == focused + 1));
+        await Settle();
+        Assert.Equal(focused + 1, Focused);
+        Assert.Empty(context.JSInterop.Invocations["verdictTrail.recover"]);
+    }
+
     // Decisions 18l: "Run not found" told it, and the person can have moved on since then.
     [Fact]
     public async Task AProblemToldWithoutThePanelDoesNotTakeTheFocusLater()
