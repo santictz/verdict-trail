@@ -678,6 +678,24 @@ async function walk(name) {
       await movedOnceTo(refresh, true);
     });
 
+  await run("23e, Back and Forward after Refresh", async () => {
+    const target = newRun();
+    await page.goto(home);
+    await row(target.key).click();
+    await reason.waitFor();
+    const manual = arm();
+    await refresh.click();
+    await manual.held();
+    manual.release();
+    await reason.waitFor();
+    await page.goBack();
+    await settled(() => has(row(target.key)), "Back did not focus the row");
+    await refresh.click();
+    await page.goForward();
+    await reason.waitFor();
+    await settled(() => has(title), "Forward did not focus the title");
+  });
+
   await run("Keyboard 4, slow connection, a result between two presses of Refresh", async () => {
     const target = await approved();
     const gate = arm();
