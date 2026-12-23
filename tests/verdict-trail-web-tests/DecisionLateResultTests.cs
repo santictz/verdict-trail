@@ -805,6 +805,134 @@ public sealed partial class DecisionPageTests
         Assert.Equal(focused, Focused);
     }
 
+    private int Recovered => context.JSInterop.Invocations["verdictTrail.recover"].Count;
+
+    private ElementReference LastFocused => Assert.IsType<ElementReference>(
+        context.JSInterop.Invocations["Blazor._internal.domWrapper.focus"].Last().Arguments[0]);
+
+    /// <summary>Submits another approval, and a Refresh fails while it is saved. The save has not ended.</summary>
+    private async Task<IRenderedComponent<RunPage>> ApproveBehindAFailedRefresh()
+    {
+        await ApproveBefore();
+        var page = Open(ready);
+        reader.Hold();
+        Decide(page, "approve", "Late approval");
+        page.WaitForAssertion(() => Assert.True(Saving(page)), Patience);
+        reader.FailAfter = 0;
+        page.Find(".refresh").Click();
+        page.WaitForAssertion(() => Assert.Contains("Unable to check run", page.Markup), Patience);
+        reader.FailAfter = null;
+        return page;
+    }
+
+    /// <summary>The save ends, and the check that follows it waits.</summary>
+    private async Task EndTheSave(IRenderedComponent<RunPage> page)
+    {
+        var loads = reader.Loads;
+        reader.ReleaseOne();
+        await Until(() => Task.FromResult(reader.Loads == loads + 1));
+        await page.InvokeAsync(() => { });
+    }
+
+    /// <summary>Opens the ready run on a connection that a test can slow down, and submits an approval that has not ended.</summary>
+    private async Task<(SlowBrowser, DecisionPanel)> ApproveOnASlowConnection()
+    {
+        var browser = new SlowBrowser(context.Services);
+        await browser.ShowAsync<RunBrowser>(new() { [nameof(RunBrowser.RunKey)] = ready });
+        var panel = browser.Find<DecisionPanel>();
+        reader.Hold();
+        await browser.RaiseAsync(() => panel.OnDecide.InvokeAsync(new(HumanOutcome.Approved, "Late approval")));
+        Assert.IsType<SubmitState.Saving>(panel.Submit);
+        return (browser, panel);
+    }
+
+    // Decisions 18l, Keyboard 4: the history is on the server before the browser confirms "Decision saved.", whose request for
+    // the focus still waits. The page must not take the focus to the title on the way to the row.
+    [Fact]
+    public async Task ASaveWithADelayedRenderDoesNotFocusTheTitleBeforeItsRow()
+    {
+        await ApproveBefore();
+        var (browser, panel) = await ApproveOnASlowConnection();
+        await using var _ = browser;
+        await browser.RaiseAsync(() => panel.OnDraft.InvokeAsync("My next reason"));
+        reader.FailAfter = 0;
+        await browser.RaiseAsync(() => browser.Find<RunWorkspace>().OnRefresh.InvokeAsync());
+        await Until(() => Task.FromResult(browser.Find<RunWorkspace>().Failed));
+        reader.FailAfter = null;
+
+        var (focused, recovered) = (Focused, Recovered);
+        browser.Slow = true;
+        reader.ReleaseOne();
+        await Until(() => Task.FromResult(panel is { Submit: SubmitState.Saved, State: ViewState<DecisionHistory>.Failed }));
+        reader.ReleaseAll();
+        await Until(() => Task.FromResult(panel.State is ViewState<DecisionHistory>.Ready { Value.Decisions.Count: 2 }));
+        await Settle();
+        Assert.Equal((focused, recovered), (Focused, Recovered));
+
+        await browser.ConfirmAsync();
+        await Settle();
+        var saved = Assert.IsType<SubmitState.Saved>(panel.Submit).Decision;
+        Assert.Equal((focused + 1, recovered), (Focused, Recovered));
+        Assert.Equal(saved.Id, browser.Element(LastFocused).Key);
+        Assert.Equal("My next reason", panel.Draft);
+        Assert.Equal([(HumanOutcome.Approved, "Late approval"), (HumanOutcome.Approved, "Earlier approval")], Rows(ready));
+    }
+
+    // The same for a problem whose form goes away before the browser confirms it.
+    [Fact]
+    public async Task AProblemWithADelayedRenderMovesTheFocusOnce()
+    {
+        var (browser, panel) = await ApproveOnASlowConnection();
+        await using var _ = browser;
+        var (focused, recovered, loads) = (Focused, Recovered, reader.Loads);
+        browser.Slow = true;
+        Apply(Change.Blocked);
+        reader.ReleaseOne();
+        await Until(() => Task.FromResult(panel.Submit is SubmitState.NoLongerReady && reader.Loads == loads + 1));
+        File.WriteAllText(Database, new string('x', 5000));
+        reader.ReleaseAll();
+        await Until(() => Task.FromResult(panel.State is ViewState<DecisionHistory>.Failed));
+        await Settle();
+        Assert.Equal((focused, recovered), (Focused, Recovered));
+
+        await browser.ConfirmAsync();
+        await Settle();
+        Assert.Equal((focused + 1, recovered), (Focused, Recovered));
+        Assert.Equal("decision-problem", browser.Element(LastFocused).Id);
+    }
+
+    // Decisions 18l: "Decision saved." already took the focus once, so the panel will not move it when the run replaces the title.
+    [Fact]
+    public async Task AConsumedSavedStatusDoesNotPreventTitleRecovery()
+    {
+        var page = await ApproveBehindAFailedRefresh();
+        var focused = Focused;
+        await EndTheSave(page);
+        await Until(() => Task.FromResult(Focused == focused + 1));
+        LastFocused.ShouldBeElementReferenceTo(page.Find("[role=status][tabindex]"));
+        var recovered = Recovered;
+
+        var saved = File.ReadAllBytes(Database);
+        File.WriteAllText(Database, new string('x', 5000));
+        reader.ReleaseAll();
+        page.WaitForElement(".meta", Patience);
+        await Until(() => Task.FromResult(Recovered > recovered));
+        await Settle();
+        Assert.Equal((focused + 1, recovered + 1), (Focused, Recovered));
+        AssertSavedWithoutHistory(page, "artifacts/decisions.db");
+        File.WriteAllBytes(Database, saved);
+        Assert.Equal([(HumanOutcome.Approved, "Late approval"), (HumanOutcome.Approved, "Earlier approval")], Rows(ready));
+    }
+
+    private static void AssertSavedWithoutHistory(IRenderedComponent<RunPage> page, string problem)
+    {
+        Assert.False(PanelHidden(page));
+        Assert.Contains("Decision saved.", page.Find("[role=status][tabindex]").TextContent);
+        Assert.Contains(problem, page.Find("section[aria-labelledby=human-decision] [role=alert]").TextContent);
+        Assert.DoesNotContain("not saved", page.Markup);
+        Assert.DoesNotContain("Nothing was saved", page.Markup);
+    }
+
     private sealed class PlainScreen : RunScreen
     {
         protected override string? Destination => null;
