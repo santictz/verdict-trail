@@ -835,12 +835,14 @@ public sealed partial class DecisionPageTests
     }
 
     /// <summary>Opens the ready run on a connection that a test can slow down, and submits an approval that has not ended.</summary>
-    private async Task<(SlowBrowser, DecisionPanel)> ApproveOnASlowConnection()
+    /// <param name="slow">The browser does not confirm "Saving" either.</param>
+    private async Task<(SlowBrowser, DecisionPanel)> ApproveOnASlowConnection(bool slow = false)
     {
         var browser = new SlowBrowser(context.Services);
         await browser.ShowAsync<RunBrowser>(new() { [nameof(RunBrowser.RunKey)] = ready });
         var panel = browser.Find<DecisionPanel>();
         reader.Hold();
+        browser.Slow = slow;
         await browser.RaiseAsync(() => panel.OnDecide.InvokeAsync(new(HumanOutcome.Approved, "Late approval")));
         Assert.IsType<SubmitState.Saving>(panel.Submit);
         return (browser, panel);
@@ -899,6 +901,32 @@ public sealed partial class DecisionPageTests
         await Settle();
         Assert.Equal((focused + 1, recovered), (Focused, Recovered));
         Assert.Equal("decision-problem", browser.Element(LastFocused).Id);
+    }
+
+    // Keyboard 4: "Run not found" also drops the request of "Saving". By the time the run is back, the person has moved on.
+    [Fact]
+    public async Task ASavingStatusThatRunNotFoundReplacedDoesNotTakeTheFocusLater()
+    {
+        var (browser, panel) = await ApproveOnASlowConnection(slow: true);
+        await using var _ = browser;
+        var (focused, evidence) = (Focused, File.ReadAllBytes(ReadyFile));
+        reader.Pass();
+        File.Delete(ReadyFile);
+        await RefreshAsync();
+        Assert.True(panel is { Hidden: true, Told: true });
+        File.WriteAllBytes(ReadyFile, evidence);
+        await RefreshAsync();
+        Assert.True(panel is { Hidden: false, Submit: SubmitState.Saving });
+
+        await browser.ConfirmAsync();
+        Assert.Equal(focused, Focused);
+
+        async Task RefreshAsync()
+        {
+            var read = reader.Read;
+            await browser.RaiseAsync(() => browser.Find<RunWorkspace>().OnRefresh.InvokeAsync());
+            await Until(() => Task.FromResult(reader.Read == read + 1 && browser.Find<RunDetailView>().State is not ViewState<RunDetail?>.Loading));
+        }
     }
 
     // Decisions 18l: "Decision saved." already took the focus once, so the panel will not move it when the run replaces the title.
