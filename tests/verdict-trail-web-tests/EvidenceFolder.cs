@@ -14,10 +14,11 @@ public abstract class EvidenceFolder : IDisposable
 
     public void Dispose() => Directory.Delete(root, true);
 
+    // Without maintenance, which "git commit" can leave running while the test deletes the folder.
     private void Git(params string[] arguments)
     {
         var start = new ProcessStartInfo("git") { WorkingDirectory = root };
-        foreach (var argument in arguments) start.ArgumentList.Add(argument);
+        foreach (var argument in (string[])["-c", "maintenance.auto=false", .. arguments]) start.ArgumentList.Add(argument);
         using var process = Process.Start(start)!;
         process.WaitForExit();
         Assert.Equal(0, process.ExitCode);

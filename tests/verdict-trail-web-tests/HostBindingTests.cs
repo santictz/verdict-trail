@@ -31,12 +31,15 @@ public class HostBindingTests
 
     static async Task<IReadOnlyList<string>> BoundAddresses(string? key, string? value)
     {
-        var builder = WebApplication.CreateBuilder();
-        builder.Logging.ClearProviders();
-        if (key is not null) builder.Configuration[key] = value;
-        builder.WebHost.ConfigureKestrel(options => LocalBinding.Apply(options, FreePort()));
-        await using var app = builder.Build();
-        await app.StartAsync(TestContext.Current.CancellationToken);
+        var (app, _) = await LoopbackHost.StartAsync(port =>
+        {
+            var builder = WebApplication.CreateBuilder();
+            builder.Logging.ClearProviders();
+            if (key is not null) builder.Configuration[key] = value;
+            builder.WebHost.ConfigureKestrel(options => LocalBinding.Apply(options, port));
+            return builder.Build();
+        });
+        await using var started = app;
         try
         {
             return [.. app.Services.GetRequiredService<IServer>().Features.Get<IServerAddressesFeature>()!.Addresses];
@@ -45,14 +48,6 @@ public class HostBindingTests
         {
             await app.StopAsync(TestContext.Current.CancellationToken);
         }
-    }
-
-    // ListenLocalhost refuses port 0, so ask the system for a port that is free right now.
-    internal static int FreePort()
-    {
-        using var probe = new System.Net.Sockets.TcpListener(IPAddress.Loopback, 0);
-        probe.Start();
-        return ((IPEndPoint)probe.LocalEndpoint).Port;
     }
 
     static bool IsLoopback(string address)

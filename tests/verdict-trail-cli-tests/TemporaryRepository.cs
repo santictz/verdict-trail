@@ -37,9 +37,10 @@ public sealed class TemporaryRepository : IDisposable
             "commit", "--quiet", "--allow-empty", "-m", "test");
     }
 
+    /// <summary>Without maintenance, which "git commit" can leave running while the test deletes the folder.</summary>
     public async Task GitAsync(params string[] arguments)
     {
-        var result = await ChildProcess.RunAsync("git", arguments, Root, TimeSpan.FromSeconds(30));
+        var result = await ChildProcess.RunAsync("git", ["-c", "maintenance.auto=false", .. arguments], Root, TimeSpan.FromSeconds(30));
         Assert.Equal(0, result.ExitCode);
     }
 

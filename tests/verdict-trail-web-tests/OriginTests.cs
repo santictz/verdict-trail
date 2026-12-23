@@ -7,17 +7,14 @@ namespace VerdictTrail.Web.Tests;
 // Decisions 12. The dashboard's own pipeline on a real socket: a page on another site must not reach it.
 public sealed class OriginTests : IAsyncLifetime
 {
-    private readonly int port = HostBindingTests.FreePort();
     private readonly HttpClient client = new();
+    private int port;
     private WebApplication app = default!;
 
     private static CancellationToken Token => TestContext.Current.CancellationToken;
 
-    public async ValueTask InitializeAsync()
-    {
-        app = DashboardHost.Build(new() { ApplicationName = "verdict-trail-web" }, port);
-        await app.StartAsync(Token);
-    }
+    public async ValueTask InitializeAsync() => (app, port) =
+        await LoopbackHost.StartAsync(free => DashboardHost.Build(new() { ApplicationName = "verdict-trail-web" }, free));
 
     public async ValueTask DisposeAsync()
     {
