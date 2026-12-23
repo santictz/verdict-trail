@@ -55,13 +55,16 @@ public class CompareChoiceTests : BunitContext
     }
 
     // Comparison 12
-    [Fact]
-    public void TheSameReportIsFirstAlsoAfterASearch()
+    [Theory]
+    [InlineData("production", 0)]
+    [InlineData("demo-fault:inclusive-end", 1)]
+    public void TheSameReportIsFirstAlsoWhenASearchLeavesOthersOut(string search, int expected)
     {
-        var id = RunListExamples.Runs[60].RunId;
-        var found = RunComparer.Choices(Snapshot(69), From, new("specs"))!;
-        Assert.Equal(SameReport, found.Others.Take(2).Select(choice => choice.Run.Key));
-        Assert.Equal(SameReport[1], RunComparer.Choices(Snapshot(69), From, new(id))!.Others[0].Run.Key);
+        var found = RunComparer.Choices(Snapshot(69), From, new(search))!;
+        Assert.InRange(found.Matches, 13, 67);
+        Assert.Equal([true, false], found.Others.Take(2).Select(choice => choice.SameReport));
+        Assert.Equal(SameReport[expected], found.Others[0].Run.Key);
+        Assert.Contains(found.Others, choice => choice.Run.CreatedAtUtc > found.Others[0].Run.CreatedAtUtc);
     }
 
     // Comparison 13
@@ -154,6 +157,70 @@ public class CompareChoiceTests : BunitContext
         Assert.StartsWith("1–12 of", Total(page), StringComparison.Ordinal);
     }
 
+    // Comparison 13: a page that was replaced by the last one is forgotten.
+    [Fact]
+    public async Task ThePageOnScreenStaysWhenThereAreMoreRunsAgain()
+    {
+        var page = Open();
+        for (var i = 0; i < 5; i++) page.FindAll(".pages button")[1].Click();
+        reader.Count = 30;
+        await page.Find(".refresh").ClickAsync();
+        reader.Count = 69;
+        await page.Find(".refresh").ClickAsync();
+        Assert.Contains("Page 3 of 6", page.Find(".pages").TextContent);
+    }
+
+    // Comparison 13: opening another run is enough to start over.
+    [Fact]
+    public void LookingAtTheChoicesOfAnotherRunDropsTheSearch()
+    {
+        var page = Open();
+        page.Find("input[type=search]").Input("production");
+        page.Render(p => p.Add(v => v.Key, RunListExamples.Runs[7].Key));
+        page.Render(p => p.Add(v => v.Key, From));
+        Assert.Equal("", page.Find("input[type=search]").GetAttribute("value") ?? "");
+        Assert.StartsWith("1–12 of 68 runs", Total(page), StringComparison.Ordinal);
+    }
+
+    // Comparison 14: without the field, nobody could see or remove the search.
+    [Theory]
+    [InlineData("production")]
+    [InlineData("nothing like this")]
+    public async Task ASearchIsDroppedWhenItsFieldGoesAway(string search)
+    {
+        var page = Open();
+        page.Find("input[type=search]").Input(search);
+        reader.Count = 11;
+        await page.Find(".refresh").ClickAsync();
+        Assert.Equal(10, page.FindAll("a.choice").Count);
+        Assert.Empty(page.FindAll("input[type=search], .total, .pages, .clear"));
+
+        reader.Count = 69;
+        await page.Find(".refresh").ClickAsync();
+        Assert.StartsWith("1–12 of 68 runs", Total(page), StringComparison.Ordinal);
+    }
+
+    // Comparison 13
+    [Fact]
+    public async Task TheSearchIsHiddenAndKeptWhileLoadingAndNothingMovesTheFocus()
+    {
+        var page = Open();
+        page.Find("input[type=search]").Input("production");
+        reader.Gate = new();
+        var refresh = page.Find(".refresh").ClickAsync();
+        Assert.Contains("Checking runs", page.Markup);
+        Assert.Empty(page.FindAll("input, .pages"));
+        reader.Gate.SetResult();
+        await refresh;
+        Assert.Equal("production", page.Find("input[type=search]").GetAttribute("value"));
+
+        reader.Failure = new ToolException("no git", failure: ToolFailure.GitUnavailable);
+        await page.Find(".refresh").ClickAsync();
+        reader.Failure = null;
+        await page.Find(".refresh").ClickAsync();
+        JSInterop.VerifyFocusAsyncInvoke(1);
+    }
+
     // Comparison 14
     [Theory]
     [InlineData(13, 0)]
@@ -179,11 +246,14 @@ public class CompareChoiceTests : BunitContext
         page.FindAll(".pages button")[1].Click();
         JSInterop.VerifyFocusAsyncInvoke(2)[1].Arguments[0].ShouldBeElementReferenceTo(page.FindAll("a.choice")[0]);
 
+        page.FindAll(".pages button")[0].Click();
+        JSInterop.VerifyFocusAsyncInvoke(3)[2].Arguments[0].ShouldBeElementReferenceTo(page.FindAll("a.choice")[0]);
+
         // Typing leaves the focus in the search.
         page.Find("input[type=search]").Input("nothing like this");
-        JSInterop.VerifyFocusAsyncInvoke(2);
+        JSInterop.VerifyFocusAsyncInvoke(3);
         page.Find(".clear").Click();
-        Assert.Equal(search, ((ElementReference)JSInterop.VerifyFocusAsyncInvoke(3)[2].Arguments[0]!).Id);
+        Assert.Equal(search, ((ElementReference)JSInterop.VerifyFocusAsyncInvoke(4)[3].Arguments[0]!).Id);
         Assert.Contains("Page 1 of 6", page.Find(".pages").TextContent);
     }
 
@@ -192,7 +262,13 @@ public class CompareChoiceTests : BunitContext
         public int Count { get; set; } = 69;
         public Exception? Failure { get; set; }
 
-        public override Task<RunSnapshot> LoadAsync() =>
-            Failure is null ? Task.FromResult(Snapshot(Count)) : Task.FromException<RunSnapshot>(Failure);
+        /// <summary>A load waits for it.</summary>
+        public TaskCompletionSource? Gate { get; set; }
+
+        public override async Task<RunSnapshot> LoadAsync()
+        {
+            if (Gate is not null) await Gate.Task;
+            return Failure is null ? Snapshot(Count) : throw Failure;
+        }
     }
 }
