@@ -318,3 +318,7 @@ check of its criterion: that judgment stays with the reviewer. If an agent weake
 covers a defect, the run can be ready for review with the defect in place. Evidence files are not signed, so
 `check` detects stale, damaged or inconsistent evidence, not a careful forgery. Ignored files, the
 operating system and installed tools can affect a run and are not part of the tree hash.
+
+## License
+
+Copyright 2026 Santiago Cortez. Licensed under the [Apache License 2.0](LICENSE).
