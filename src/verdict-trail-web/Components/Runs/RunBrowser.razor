@@ -10,7 +10,7 @@
     <RunDetailView State="DetailState" Label="label" Causes="Causes" SelectedCriterion="@SelectedCriterion" Anchor="anchor" KeepFocus="refreshed" NotSaved="NotSaved">
       <Decisions>
         <div hidden="@(!ShowDecisions)">
-          <DecisionPanel @key="RunKey" Hidden="!ShowDecisions" Told="Gone" State="HistoryState" Submit="Submission" Earlier="earlier" OnDecide="DecideAsync"
+          <DecisionPanel @key="RunKey" @ref="panel" Hidden="!ShowDecisions" Told="Gone" State="HistoryState" Submit="Submission" Earlier="earlier" OnDecide="DecideAsync"
                          Draft="@Session.Unsent(RunKey)" OnDraft="text => Session.KeepUnsent(RunKey, text)" />
         </div>
       </Decisions>

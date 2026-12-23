@@ -34,6 +34,7 @@ public partial class RunBrowser
     private bool returning = true;
     private bool arriving;
     private bool recovering;
+    private DecisionPanel? panel;
 
     // Refresh or Retry has the focus until the person goes somewhere else.
     private bool refreshed;
@@ -144,7 +145,8 @@ public partial class RunBrowser
         if (recovering)
         {
             recovering = false;
-            await Script.InvokeVoidAsync("verdictTrail.recover");
+            // Only now, because the browser can confirm a render late. The panel runs after its page, so its request still waits.
+            if (panel is not { MovesFocus: true }) await Script.InvokeVoidAsync("verdictTrail.recover");
         }
 
         if (!arriving || DetailState is ViewState<RunDetail?>.Loading) return;
@@ -162,9 +164,7 @@ public partial class RunBrowser
         // The title of a run that was not found, or could not be checked, goes away when the run comes back.
         var before = FocusCanBeLost;
         var failed = await ReloadAsync();
-        // After a save without a history, the panel moves the focus to "Decision saved." itself.
-        var panelMovesIt = submit is SubmitState.Saved && ShowDecisions && HistoryState is ViewState<DecisionHistory>.Failed;
-        recovering |= here == visit && (before || FocusCanBeLost) && !panelMovesIt;
+        recovering |= here == visit && (before || FocusCanBeLost);
         return failed;
     }
 

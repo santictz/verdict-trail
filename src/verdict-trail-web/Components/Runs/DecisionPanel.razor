@@ -214,35 +214,25 @@
         submitted = null;
     }
 
+    /// <summary>A result still waits for the focus and can take it now. False as soon as it has taken it.</summary>
+    public bool MovesFocus => Target is not null;
+
+    private ElementReference? Target => !focusPending || Hidden ? null : (State, Submit) switch
+    {
+        (ViewState<DecisionHistory>.Failed, _) when HasProblem => problemMessage,
+        // There is no row to wait for, and the status that had focus is gone.
+        (ViewState<DecisionHistory>.Failed, SubmitState.Saved) => statusMessage,
+        // The page can supply the result before it reloads history.
+        (ViewState<DecisionHistory>.Ready { Value: var history }, SubmitState.Saved { Decision.Id: var id }) =>
+            history.Decisions.Any(row => row.Id == id) ? rows[id] : null,
+        (ViewState<DecisionHistory>.Ready, SubmitState.Saving) => statusMessage,
+        (ViewState<DecisionHistory>.Ready, _) => problemMessage,
+        _ => null,
+    };
+
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        if (!focusPending || Hidden) return;
-
-        ElementReference target;
-        if (State is ViewState<DecisionHistory>.Failed && HasProblem)
-        {
-            target = problemMessage;
-        }
-        else if (State is ViewState<DecisionHistory>.Failed && Submit is SubmitState.Saved)
-        {
-            // There is no row to wait for, and the status that had focus is gone.
-            target = statusMessage;
-        }
-        else if (State is not ViewState<DecisionHistory>.Ready { Value: var history })
-        {
-            return;
-        }
-        else if (Submit is SubmitState.Saved saved)
-        {
-            // The page can supply the result before it reloads history.
-            if (!history.Decisions.Any(row => row.Id == saved.Decision.Id)) return;
-            target = rows[saved.Decision.Id];
-        }
-        else
-        {
-            target = Submit is SubmitState.Saving ? statusMessage : problemMessage;
-        }
-
+        if (Target is not { } target) return;
         focusPending = false;
         await target.FocusAsync();
     }
