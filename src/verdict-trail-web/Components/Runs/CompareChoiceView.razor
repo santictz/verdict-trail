@@ -64,4 +64,7 @@
 
     /// <summary>The titles of the list, by evidence key.</summary>
     [Parameter] public IReadOnlyDictionary<string, RunLabel> Labels { get; set; } = new Dictionary<string, RunLabel>();
+
+    [Parameter] public ChoiceQuery Query { get; set; } = new();
+    [Parameter] public EventCallback<ChoiceQuery> OnQuery { get; set; }
 }

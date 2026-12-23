@@ -6,14 +6,14 @@ namespace VerdictTrail.Web.Runs;
 public static class RunComparer
 {
     /// <returns>Null when no run has that key.</returns>
-    public static ComparisonChoices? Choices(RunSnapshot snapshot, string key)
+    public static ComparisonChoices? Choices(RunSnapshot snapshot, string key, ChoiceQuery query)
     {
         if (Find(snapshot, key)?.Summary is not { } from) return null;
 
         // The snapshot is already newest first and the sort keeps that order.
         return new(from, [.. snapshot.Runs.Select(run => run.Summary).Where(run => run.Key != key)
             .Select(run => new ComparisonChoice(run, SharesReport(run), Link(run)))
-            .OrderByDescending(choice => choice.SameReport)]);
+            .OrderByDescending(choice => choice.SameReport)], snapshot.Runs.Count - 1, snapshot.Runs.Count - 1, 1, 1);
 
         bool SharesReport(RunSummary run)
         {

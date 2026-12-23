@@ -50,8 +50,8 @@ internal static class ComparisonExamples
     [
         new(MissingLinkRun.Summary, SameReport: true, Link(Corrected, MissingLinkRun)),
         new(Faulty.Summary, SameReport: false, Link(Faulty, Corrected)),
-    ]);
-    public static readonly ComparisonChoices NoChoices = new(Corrected.Summary, []);
+    ], All: 2, Matches: 2, Page: 1, PageCount: 1);
+    public static readonly ComparisonChoices NoChoices = new(Corrected.Summary, [], 0, 0, 1, 1);
 
     private static string Link(RunDetail before, RunDetail after) =>
         $"/compare/{before.Summary.Key}/{after.Summary.Key}";
