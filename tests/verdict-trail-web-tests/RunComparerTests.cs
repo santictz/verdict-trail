@@ -95,7 +95,7 @@ public sealed class RunComparerTests : EvidenceFolder
         var before = Hashes();
         Assert.NotNull((await CompareAsync(faulty, corrected)).Inputs);
         Assert.NotNull((await CompareAsync(corrected, faulty)).Inputs);
-        Assert.NotNull(RunComparer.Choices(await reader.LoadAsync(), corrected));
+        Assert.NotNull(RunComparer.Choices(await reader.LoadAsync(), corrected, new()));
         Assert.Equal(before, Hashes());
 
         string[] Hashes() => [.. Directory.GetFiles(Path.Combine(root, "artifacts"), "*", SearchOption.AllDirectories)
@@ -114,7 +114,7 @@ public sealed class RunComparerTests : EvidenceFolder
         Assert.Null(comparison.Inputs);
         Assert.Empty(comparison.Criteria);
         Assert.Null((await CompareAsync(corrected, "unknown")).After);
-        Assert.Null(RunComparer.Choices(await reader.LoadAsync(), path));
+        Assert.Null(RunComparer.Choices(await reader.LoadAsync(), path, new()));
     }
 
     // Comparison 6
@@ -164,7 +164,7 @@ public sealed class RunComparerTests : EvidenceFolder
 
         Assert.Equal(Likeness.Unknown, comparison.Inputs!.Report);
         Assert.Contains(Reasons.TamperedOrCorrupt, comparison.Before!.Current.Reasons);
-        var choices = RunComparer.Choices(await reader.LoadAsync(), corrected)!;
+        var choices = RunComparer.Choices(await reader.LoadAsync(), corrected, new())!;
         Assert.All(choices.Others, choice => Assert.False(choice.SameReport));
     }
 
@@ -211,13 +211,13 @@ public sealed class RunComparerTests : EvidenceFolder
         });
         var snapshot = await reader.LoadAsync();
 
-        var choices = RunComparer.Choices(snapshot, corrected)!;
+        var choices = RunComparer.Choices(snapshot, corrected, new())!;
 
         Assert.Equal(corrected, choices.From.Key);
         Assert.Equal([(missingLink, true, $"/compare/{corrected}/{missingLink}"), (newer, false, $"/compare/{corrected}/{newer}"),
             (faulty, false, $"/compare/{faulty}/{corrected}")],
             choices.Others.Select(choice => (choice.Run.Key, choice.SameReport, choice.Href)));
-        Assert.Equal($"/compare/{missingLink}/{corrected}", RunComparer.Choices(snapshot, missingLink)!.Others[0].Href);
+        Assert.Equal($"/compare/{missingLink}/{corrected}", RunComparer.Choices(snapshot, missingLink, new())!.Others[0].Href);
     }
 
     // Comparison 10

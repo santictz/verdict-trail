@@ -10,6 +10,13 @@ public sealed class ReviewSession
     /// <summary>The filters and the page of the run list.</summary>
     public RunQuery Query { get; set; } = new();
 
+    private (string Key, ChoiceQuery Query)? choosing;
+
+    /// <summary>The search and the page of the other runs. Only the last run that was compared keeps them.</summary>
+    public ChoiceQuery Choosing(string key) => choosing is { } last && last.Key == key ? last.Query : new();
+
+    public void KeepChoosing(string key, ChoiceQuery query) => choosing = (key, query);
+
     /// <summary>The evidence key of the row last opened, to return to it.</summary>
     public string? LastOpened { get; set; }
 

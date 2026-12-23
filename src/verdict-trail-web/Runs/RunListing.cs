@@ -24,12 +24,11 @@ public static class RunListing
     {
         var labels = RunLabels.For(runs);
         var matches = Filter(runs, labels, query);
-        var pageCount = Math.Max(1, (matches.Count + PageSize - 1) / PageSize);
-        var page = Math.Clamp(query.Page, 1, pageCount);
+        var (page, pageCount) = Pages(matches.Count, query.Page);
         var ready = runs.Count(IsReady);
         var codes = runs.SelectMany(run => run.Current.Reasons);
 
-        return new([.. matches.Skip((page - 1) * PageSize).Take(PageSize).Select(run => Row(run, labels[run.Key]))],
+        return new([.. OnPage(matches, page).Select(run => Row(run, labels[run.Key]))],
             matches.Count, page, pageCount, runs.Count, runs.Count - ready, ready,
             RunCauses.Options(query.Reason is null ? codes : codes.Append(query.Reason)), unreadable);
     }
@@ -41,6 +40,30 @@ public static class RunListing
         return index < 0 ? null : index / PageSize + 1;
     }
 
+    /// <returns>The page to show, which is the last one if the wanted one does not exist, and how many there are.</returns>
+    public static (int Page, int PageCount) Pages(int matches, int wanted)
+    {
+        var count = Math.Max(1, (matches + PageSize - 1) / PageSize);
+        return (Math.Clamp(wanted, 1, count), count);
+    }
+
+    public static IEnumerable<T> OnPage<T>(IEnumerable<T> matches, int page) => matches.Skip((page - 1) * PageSize).Take(PageSize);
+
+    /// <summary>What part of the matches is on screen, such as "13–24 of 69 runs".</summary>
+    public static string Range(int page, int shown, int matches)
+    {
+        var first = (page - 1) * PageSize + 1;
+        return $"{first}–{first + shown - 1} of {matches} run{(matches == 1 ? "" : "s")}";
+    }
+
+    /// <summary>Whether every term is somewhere in what the person can see of the run.</summary>
+    public static bool Finds(string search, RunSummary run, RunLabel label)
+    {
+        var fields = Fields(run, label);
+        return search.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries)
+            .All(term => fields.Any(field => field.Contains(term, StringComparison.OrdinalIgnoreCase)));
+    }
+
     private static bool IsReady(RunSummary run) => run.Current.Status == DecisionStatus.ReadyForReview;
 
     private static RunRow Row(RunSummary run, RunLabel label)
@@ -50,14 +73,11 @@ public static class RunListing
     }
 
     private static List<RunSummary> Filter(
-        IReadOnlyList<RunSummary> runs, IReadOnlyDictionary<string, RunLabel> labels, RunQuery query)
-    {
-        var terms = query.Search.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
-        return [.. runs.Where(run =>
+        IReadOnlyList<RunSummary> runs, IReadOnlyDictionary<string, RunLabel> labels, RunQuery query) =>
+        [.. runs.Where(run =>
             (query.Verdict == VerdictFilter.All || IsReady(run) == (query.Verdict == VerdictFilter.Ready))
             && (query.Reason is null || run.Current.Reasons.Contains(query.Reason))
-            && terms.All(term => Fields(run, labels[run.Key]).Any(field => field.Contains(term, StringComparison.OrdinalIgnoreCase))))];
-    }
+            && Finds(query.Search, run, labels[run.Key]))];
 
     private static string[] Fields(RunSummary run, RunLabel label) =>
         [label.Title, run.RunId, run.LinksPath,
