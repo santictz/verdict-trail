@@ -6,6 +6,7 @@ using VerdictTrail.Web.Components.Pages;
 using VerdictTrail.Web.Components.Runs;
 using VerdictTrail.Web.Decisions;
 using VerdictTrail.Web.Runs;
+using VerdictTrail.Workspace;
 
 namespace VerdictTrail.Web.Tests;
 
@@ -469,6 +470,73 @@ public sealed partial class DecisionPageTests
         Assert.Equal("", Notice(page));
     }
 
+    // Decisions 18j: Refresh dropped what was on screen. The older check has no say in the failure that the person sees.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task ACheckThatRefreshReplacedDoesNotBringTheNoticeBack(bool returned)
+    {
+        var (page, late) = await RefuseAndHoldTheCheck(returned);
+        reader.FailAfter = 0;
+        page.Find(".refresh").Click();
+        page.WaitForAssertion(() => Assert.Contains("Unable to check run", page.Markup), Patience);
+        reader.FailAfter = null;
+        late.SetResult();
+        await Settle();
+
+        page.Find(".refresh").Click();
+        page.WaitForElement(".meta", Patience);
+        Assert.Equal("", Notice(page));
+    }
+
+    // Decisions 18j: submitting again removed the notice, so the failed check of the older one does not put it back.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task AFailedCheckDoesNotBringBackTheNoticeOfAnOlderSubmission(bool returned)
+    {
+        var (page, late) = await RefuseAndHoldTheCheck(returned);
+        reader.Hold();
+        Decide(page, "reject", "My next reason");
+        page.WaitForAssertion(() => Assert.True(Saving(page)), Patience);
+        late.SetException(new ToolException("private", failure: ToolFailure.GitUnavailable));
+        page.WaitForAssertion(() => Assert.Contains("Unable to check run", page.Markup), Patience);
+
+        reader.ReleaseAll();
+        await Until(() => Task.FromResult(Rows(ready).Any()));
+        page.WaitForElement(".decision", Patience);
+        page.Find(".refresh").Click();
+        page.WaitForElement(".meta", Patience);
+        Assert.Equal("", Notice(page));
+    }
+
+    /// <summary>The refusal is on screen, and the check that follows it has read the files and not ended.</summary>
+    private async Task<(IRenderedComponent<RunPage>, TaskCompletionSource)> RefuseAndHoldTheCheck(bool returned)
+    {
+        IRenderedComponent<RunPage> page;
+        if (returned)
+        {
+            page = await ReturnWhileSaving(HumanOutcome.Approved, "My reason");
+        }
+        else
+        {
+            page = Open(ready);
+            reader.Hold();
+            Decide(page, "approve", "My reason");
+            page.WaitForAssertion(() => Assert.True(Saving(page)), Patience);
+        }
+
+        var read = reader.Read;
+        Apply(Change.Blocked);
+        var late = reader.HoldAfter(1);
+        reader.ReleaseAll();
+        await Until(() => Task.FromResult(reader.Read == read + 2));
+        page.WaitForAssertion(() => Assert.Contains("not saved", returned ? Notice(page)
+            : page.Find("#decision-problem").TextContent.Replace("Nothing was saved", "not saved")), Patience);
+        reader.Drain();
+        return (page, late);
+    }
+
     // Decisions 18j
     [Fact]
     public async Task EachRunKeepsItsOwnNotice()
@@ -622,6 +690,41 @@ public sealed partial class DecisionPageTests
         page.Find(".refresh").Click();
         page.WaitForElement("textarea", Patience);
         Assert.Equal("My next reason", Draft(page));
+    }
+
+    // Decisions 18l: the title of "Run not found" or of a failed check had the focus, and the run replaces it.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task ARunThatComesBackDuringACheckRecoversTheFocus(bool gone)
+    {
+        var page = await ReturnWhileSaving(HumanOutcome.Approved, "My reason");
+        reader.Hold();
+        var evidence = File.ReadAllBytes(ReadyFile);
+        if (gone)
+        {
+            File.Delete(ReadyFile);
+        }
+        else
+        {
+            Apply(Change.Blocked);
+            reader.FailAfter = 0;
+            page.Find(".refresh").Click();
+            page.WaitForAssertion(() => Assert.Contains("Unable to check run", page.Markup), Patience);
+            reader.FailAfter = null;
+        }
+
+        var loads = reader.Loads;
+        reader.ReleaseOne();
+        await Until(() => Task.FromResult(reader.Loads == loads + 1));
+        if (gone) page.WaitForAssertion(() => Assert.Contains("Run not found", page.Markup), Patience);
+        await page.InvokeAsync(() => { });
+        var recovered = context.JSInterop.Invocations["verdictTrail.recover"].Count;
+
+        File.WriteAllBytes(ReadyFile, evidence);
+        reader.ReleaseAll();
+        page.WaitForElement(".meta", Patience);
+        await Until(() => Task.FromResult(context.JSInterop.Invocations["verdictTrail.recover"].Count == recovered + 1));
     }
 
     // States to cover: the problem does not depend on the form.

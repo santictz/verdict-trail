@@ -337,6 +337,24 @@ public sealed class HumanReviewTests : EvidenceFolder
         Assert.Same(newer, review.Untold(ready));
     }
 
+    // Decisions 18j: two submissions can fail for the same reason, and each one is told.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task EqualUnsavedResultsAreToldSeparately(bool gone)
+    {
+        if (gone) File.Delete(Path.Combine(root, Folder, "evidence.json"));
+        else Directory.Delete(Path.Combine(root, ".git"), true);
+        var older = await ApproveAsync(ready);
+        var newer = await ApproveAsync(ready);
+        Assert.Equal(older, newer);
+
+        review.Told(ready, older);
+        Assert.Same(newer, review.Untold(ready));
+        review.Told(ready, newer);
+        Assert.Null(review.Untold(ready));
+    }
+
     [Fact]
     public async Task ARepositoryThatCannotBeCheckedSavesNothing()
     {
