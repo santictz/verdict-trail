@@ -903,29 +903,44 @@ public sealed partial class DecisionPageTests
         Assert.Equal("decision-problem", browser.Element(LastFocused).Id);
     }
 
-    // Keyboard 4: "Run not found" also drops the request of "Saving". By the time the run is back, the person has moved on.
-    [Fact]
-    public async Task ASavingStatusThatRunNotFoundReplacedDoesNotTakeTheFocusLater()
+    // Keyboard 4, Run review, URL and focus: Refresh or Retry keeps the focus, also when the browser confirms "Saving" after it.
+    [Theory]
+    [InlineData(Next.EverythingWorks)]
+    [InlineData(Next.CheckFails)]
+    [InlineData(Next.EvidenceIsGone)]
+    public async Task ASavingStatusThatRefreshHidDoesNotTakeTheFocusLater(Next next)
     {
         var (browser, panel) = await ApproveOnASlowConnection(slow: true);
         await using var _ = browser;
         var (focused, evidence) = (Focused, File.ReadAllBytes(ReadyFile));
         reader.Pass();
-        File.Delete(ReadyFile);
-        await RefreshAsync();
-        Assert.True(panel is { Hidden: true, Told: true });
-        File.WriteAllBytes(ReadyFile, evidence);
+        if (next != Next.EverythingWorks)
+        {
+            if (next == Next.CheckFails) reader.FailAfter = 0;
+            else File.Delete(ReadyFile);
+            await RefreshAsync();
+            Assert.True(panel.Hidden);
+            reader.FailAfter = null;
+            File.WriteAllBytes(ReadyFile, evidence);
+        }
+
         await RefreshAsync();
         Assert.True(panel is { Hidden: false, Submit: SubmitState.Saving });
-
         await browser.ConfirmAsync();
         Assert.Equal(focused, Focused);
 
+        // The result has its own request.
+        reader.ReleaseOne();
+        await Until(() => Task.FromResult(Focused > focused));
+        await Settle();
+        Assert.Equal(focused + 1, Focused);
+        Assert.Equal(Assert.IsType<SubmitState.Saved>(panel.Submit).Decision.Id, browser.Element(LastFocused).Key);
+
         async Task RefreshAsync()
         {
-            var read = reader.Read;
+            var given = reader.Given;
             await browser.RaiseAsync(() => browser.Find<RunWorkspace>().OnRefresh.InvokeAsync());
-            await Until(() => Task.FromResult(reader.Read == read + 1 && browser.Find<RunDetailView>().State is not ViewState<RunDetail?>.Loading));
+            await Until(() => Task.FromResult(reader.Given == given + 1 && browser.Find<RunDetailView>().State is not ViewState<RunDetail?>.Loading));
         }
     }
 
@@ -967,7 +982,7 @@ public sealed partial class DecisionPageTests
         return elements;
     }
 
-    public enum Next { EverythingWorks, CheckFails, HistoryFails }
+    public enum Next { EverythingWorks, CheckFails, HistoryFails, EvidenceIsGone }
 
     // Decisions 18f, 18l and Keyboard 4: "Run not found" came from a Refresh and never said that the decision was saved. Its
     // evidence is back when the save ends, so the panel still has to take the focus, once.
