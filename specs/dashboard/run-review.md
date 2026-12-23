@@ -362,7 +362,8 @@ Known criteria only. An unknown one counts as no selection: the URL stays as typ
 - If the direction of a history step is not known, focus the destination. Focus never falls to the page body.
 - If a check that nobody asked for removes what had the focus, focus the title, also in the list. Anything else that has it keeps it.
   If the decision panel is about to focus its own result, only the panel moves it. See [Keyboard](decisions.md#keyboard).
-- Refresh or Retry keeps the focus even if the first load had not ended.
+- Refresh or Retry keeps the focus even if the first load had not ended. The button shows how many presses the server has handled,
+  so that the script can drop a move of the decision panel that was sent before the last one. See [Keyboard](decisions.md#keyboard).
 - Tab order in a run: header, All runs, then after the title Human decision, View criteria and Compare, then the
   page in source order.
 - With a known `Anchor`, `RunDetailView` leaves focus to `RunBrowser`, so two handlers never compete.
