@@ -108,19 +108,22 @@ async function walk(name) {
   page.on("console", message => { if (message.type() === "error") errors.push(message.text()); });
 
   // A slow connection: what the server sends waits, in order, and the page can still send.
-  // It can also start at the first message that moves the focus to a result, which is then already on its way.
-  const wire = { paused: false, atFocus: false, queue: [] };
-  const movesFocus = data => /domWrapper\.focus|verdictTrail\.focusResult/.test(Buffer.from(data).toString("latin1"));
+  // It can also start at the first message that moves the focus, which is then already on its way. The names on the left are the
+  // ones of Blazor. A screen moves the focus when it opens, and some move it again when their runs are there.
+  const wire = { paused: false, at: null, queue: [] };
+  const opens = /domWrapper\.focusBySelector|verdictTrail\.focusTitle/;
+  const moves = /domWrapper\.focus(?!BySelector)|verdictTrail\.(moveFocus|arrive)/;
   await page.routeWebSocket(/\/_blazor(\?|$)/, route => {
     const server = route.connectToServer();
     server.onMessage(data => {
-      wire.paused ||= wire.atFocus && movesFocus(data);
+      wire.paused ||= wire.at !== null && wire.at.test(Buffer.from(data).toString("latin1"));
       if (wire.paused) wire.queue.push(() => route.send(data));
       else route.send(data);
     });
   });
   const deliver = () => {
-    wire.paused = wire.atFocus = false;
+    wire.paused = false;
+    wire.at = null;
     for (const send of wire.queue.splice(0)) send();
   };
 
@@ -546,7 +549,7 @@ async function walk(name) {
       const gate = arm();
       await reason.fill("Late approval");
       await approve.focus();
-      wire.atFocus = moved === "Saving";
+      if (moved === "Saving") wire.at = moves;
       await page.keyboard.press("Enter");
       await gate.held();
       let follow;
@@ -556,7 +559,7 @@ async function walk(name) {
         if (moved === "a problem") fs.appendFileSync(code, "edited\n");
         // The check after the result comes before the row, and after the other two.
         if (moved !== "the saved row") follow = arm();
-        wire.atFocus = true;
+        wire.at = moves;
         gate.release();
         await follow?.held();
       }
@@ -580,6 +583,46 @@ async function walk(name) {
       }
       await savedBoth(target);
     });
+
+  // Run review 23e: the same while a screen opens. Some moves are sent before the first check ends.
+  for (const [moved, path, at, checked] of [
+    ["the run, opening", key => `runs/${key}`, opens, false],
+    ["the list, opening", () => "", opens, false],
+    ["the choice of a run, opening", key => `runs/${key}/compare`, opens, false],
+    ["a comparison, opening", (key, other) => `compare/${key}/${other}`, opens, false],
+    ["the title of a comparison", (key, other) => `compare/${key}/${other}`, moves, false],
+    ["the run title", key => `runs/${key}`, moves, true],
+    ["a criterion", key => `runs/${key}?criterion=AC-01`, moves, true],
+    ["a section", key => `runs/${key}#human-decision`, moves, true],
+    ["the row on return", null, moves, true],
+  ]) await run(`23e, slow connection, Refresh after the move to ${moved} was sent`, async () => {
+    const [target, other] = [newRun(), newRun()];
+    if (!path) {
+      // Only a run opened from the list has a row to return to.
+      await page.goto(home);
+      await row(target.key).click();
+      await reason.waitFor();
+      await settled(() => has(title), "the title did not take the focus");
+    }
+    const first = checked ? null : arm();
+    wire.at = at;
+    if (path) await page.goto(home + path(target.key, other.key));
+    else await page.locator("a.back").click();
+    await settled(() => wire.paused, "the server moved no focus");
+    await first?.held();
+    await refresh.focus();
+    await watch();
+    const manual = arm();
+    await page.keyboard.press("Enter");
+    await manual.held();
+    deliver();
+    const checking = page.getByText("Checking runs").first();
+    await checking.waitFor();
+    first?.release();
+    manual.release();
+    await checking.waitFor({ state: "hidden" });
+    await movedOnceTo(refresh, true);
+  });
 
   for (const next of ["the next Refresh", "the next screen"]) await run(`Keyboard 4, a press that never reached the server, ${next}`, async () => {
     const target = await approved();
