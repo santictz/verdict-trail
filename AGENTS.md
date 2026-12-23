@@ -12,23 +12,20 @@ Use **VerdictTrail** in prose and PascalCase in C# namespaces and types. Use `ve
 | Owner | Responsibility |
 | --- | --- |
 | Santiago | Product scope, architecture decisions, visual acceptance, final PR review and merge |
-| Codex | All visual work. UX, navigation design, prototypes, Razor markup, styles, icons, responsive layouts, motion, accessible presentation, visual QA, screenshots and demo assets |
-| Claude Code | All technical work. Planning, specifications, contracts, architecture, complex reviews, functional implementation, integration, state, persistence, validation, test automation, CI, technical documentation and M4 |
+| Claude Code, with Opus 5.6 | All implementation, technical and visual. Planning, specifications, architecture, code, markup, styles, tests, CI, documentation and M4 |
+| Astra (GPT Astra, in Codex) | Critical code reviews. Critique of the plan before a large architectural change is implemented |
+| Neon (Gemini Neon, high effort) | All other reviews |
 
 These are work assignments for separate sessions. Do not automatically invoke other models.
-Santiago picks the Claude model in each session. No task is reserved for one. Avoid duplicate reviews.
+Reviewers follow [REVIEW.md](REVIEW.md): they report findings and do not edit or approve. Avoid duplicate reviews.
+When a task needs a generated image, use Nano Banana through the Gemini API. It is a paid API: ask Santiago first.
 
-## Blazor handoff
+## Blazor components
 
-- Codex owns component markup in `.razor`, scoped `.razor.css`, visual assets and design tokens.
-  Render supplied state and bind agreed callbacks. Use synthetic examples for prototypes.
-  Keep production decisions, evidence access and persistence out of markup.
-- Claude Code owns `.razor.cs`, models, services, routing infrastructure, host setup, functional
-  interop and tests. Claude Code wires callbacks, validates actions server-side and tests behavior.
-  Codex specifies keyboard and focus behavior and checks it in the rendered UI.
-- Agree on component parameters, events and example states before parallel edits. Use separate
-  branches from the same contract commit. If scaffolding or wiring touches shared markup,
-  name the file and hand it off before editing. Never overwrite the other branch's work.
+- Keep production decisions, evidence access and persistence out of `.razor` markup. Markup renders supplied
+  state and binds agreed callbacks. Use synthetic examples for prototypes.
+- Validate actions server-side and test behavior. Specify keyboard and focus behavior and check it in the
+  rendered UI. [DESIGN.md](DESIGN.md) has the visual rules.
 - Keep each PR focused. Report the base revision, changed surfaces, checks actually run,
   unresolved decisions and the next owner. Update the handoff when a dependency changes.
   Keep communication with Santiago in Spanish.

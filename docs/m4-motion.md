@@ -5,7 +5,7 @@ Deferred until [M4](../ROADMAP.md#m4-agent-workflow) under the [ownership rules]
 ## Experiment
 
 1. Before implementation, agree on the visual criteria in [the page spec](../specs/landing/page.md). Capture the existing [interactive example](../landing/index.html) as the baseline.
-2. Codex may consult [Transitions.dev](https://transitions.dev/skill.html) locally. Use `transitions-dev` for the scenario change and `transitions-polish` to review existing timing. Try one short CSS emphasis on the changed AC-01 result. Keep the label immediately readable. Reuse page styles and avoid new runtime dependencies.
+2. Claude Code may consult [Transitions.dev](https://transitions.dev/skill.html) locally. Use `transitions-dev` for the scenario change and `transitions-polish` to review existing timing. Try one short CSS emphasis on the changed AC-01 result. Keep the label immediately readable. Reuse page styles and avoid new runtime dependencies.
 3. Keep the sample, evidence, decision policy, CLI, dashboard and generated demo assets unchanged. The page must work offline without agent tooling.
 
 ## Acceptance

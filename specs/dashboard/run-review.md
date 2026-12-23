@@ -410,7 +410,8 @@ Check each one in both themes at 360, 1024 and 1440 px, without horizontal scrol
 | C | Claude Code | Run reader, pages and tests against real files, in parallel with B |
 | D | Claude Code, then Codex | Integration, then visual and keyboard check in a browser |
 
-PR A creates the `.razor` files. From its merge on they belong to Codex.
+PR A creates the `.razor` files. From its merge on they belonged to Codex, until the
+[ownership](../../AGENTS.md#ownership) changed on 2026-12-22.
 
 ### Verification notes for checks 1–11
 
