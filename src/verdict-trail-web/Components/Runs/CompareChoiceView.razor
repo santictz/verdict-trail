@@ -1,3 +1,5 @@
+@using Microsoft.JSInterop
+@inject IJSRuntime Script
 <ComparisonHeader Title="Choose a run" />
 @switch (State)
 {
@@ -105,8 +107,8 @@
         if (State is not ViewState<ComparisonChoices?>.Ready { Value: { } choices }) return;
         var (first, field) = (focusFirst, focusSearch);
         focusFirst = focusSearch = false;
-        if (field) await search.FocusAsync();
-        else if (first && choices.Others.Count > 0) await links[choices.Others[0].Run.Key].FocusAsync();
+        if (field) await Script.MoveFocusAsync(search);
+        else if (first && choices.Others.Count > 0) await Script.MoveFocusAsync(links[choices.Others[0].Run.Key]);
     }
 
     [Parameter, EditorRequired] public ViewState<ComparisonChoices?> State { get; set; } = default!;

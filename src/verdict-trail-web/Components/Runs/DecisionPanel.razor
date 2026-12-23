@@ -237,8 +237,7 @@
     {
         if (Target is not { } target) return;
         focusPending = false;
-        // The script drops it if Refresh or Retry was pressed while it was on its way.
-        await Script.InvokeVoidAsync("verdictTrail.focusResult", target);
+        await Script.MoveFocusAsync(target, isResult: true);
     }
 
     private Task TypeAsync(string? text)

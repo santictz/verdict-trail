@@ -1,4 +1,6 @@
 @using System.Globalization
+@using Microsoft.JSInterop
+@inject IJSRuntime Script
 @{
     var detail = (State as ViewState<RunDetail?>.Ready)?.Value;
     var run = detail?.Summary;
@@ -191,12 +193,12 @@
         if (focusHeading)
         {
             focusHeading = false;
-            await heading.FocusAsync();
+            await Script.MoveFocusAsync(heading);
         }
         else if (focusTitle)
         {
             focusTitle = false;
-            await title.FocusAsync();
+            await Script.MoveFocusAsync(title);
         }
     }
 

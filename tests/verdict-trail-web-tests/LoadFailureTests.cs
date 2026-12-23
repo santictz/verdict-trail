@@ -100,7 +100,7 @@ public class LoadFailureTests : BunitContext
             gitIsBack ? Examples.Snapshot : throw Failure("git-failed")));
         var view = Render<RunBrowser>(p => p.Add(v => v.RunKey, run.Summary.Key).Add(v => v.SelectedCriterion, "AC-01"));
         Assert.Equal("Retry", Button(view));
-        JSInterop.VerifyFocusAsyncInvoke().Arguments[0].ShouldBeElementReferenceTo(view.Find("h1"));
+        JSInterop.VerifyInvoke(BrowserCalls.MoveFocus).Arguments[0].ShouldBeElementReferenceTo(view.Find("h1"));
 
         gitIsBack = true;
         await view.Find(".refresh").ClickAsync();
@@ -109,7 +109,7 @@ public class LoadFailureTests : BunitContext
         Assert.Contains(run.Criteria[0].Text!.Title, view.Find("#selected-criterion").TextContent);
         Assert.Empty(view.FindAll("[role=alert]"));
         // Run review 23e: focus stays on the same button, which is still there.
-        JSInterop.VerifyFocusAsyncInvoke(1);
+        JSInterop.VerifyInvoke(BrowserCalls.MoveFocus, 1);
     }
 
     private static string Button(IRenderedComponent<RunBrowser> view) => Assert.Single(view.FindAll(".refresh")).TextContent.Trim();

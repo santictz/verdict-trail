@@ -1,4 +1,6 @@
 @using System.Globalization
+@using Microsoft.JSInterop
+@inject IJSRuntime Script
 <h1 @ref="heading" tabindex="-1">Verification runs</h1>
 @switch (State)
 {
@@ -149,12 +151,12 @@
         if (focusSearch && list.All > 0)
         {
             focusSearch = false;
-            await search.FocusAsync();
+            await Script.MoveFocusAsync(search);
         }
         else if (Focus is not null && Focus != focused)
         {
             focused = Focus;
-            await (Focus.Key is { } key && list.Rows.Any(row => row.Run.Key == key) ? rows[key] : heading).FocusAsync();
+            await Script.MoveFocusAsync(Focus.Key is { } key && list.Rows.Any(row => row.Run.Key == key) ? rows[key] : heading);
         }
     }
 

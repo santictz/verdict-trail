@@ -10,7 +10,8 @@ namespace VerdictTrail.Web.Tests;
 // Run review 19 to 22, as the list shows them
 public class RunListViewTests : BunitContext
 {
-    private const string Focused = "Blazor._internal.domWrapper.focus";
+    public RunListViewTests() => JSInterop.SetupVoid(BrowserCalls.MoveFocus, _ => true).SetVoidResult();
+
     private readonly List<RunQuery> queries = [];
 
     // bUnit forgets the reference of an element when its component renders again.
@@ -69,10 +70,10 @@ public class RunListViewTests : BunitContext
     {
         JSInterop.Mode = JSRuntimeMode.Loose;
         var view = Show(RunListExamples.Runs, query: new(Search: "nothing"));
-        JSInterop.VerifyNotInvoke(Focused);
+        JSInterop.VerifyNotInvoke(BrowserCalls.MoveFocus);
         var search = Reference(view.Find("input"));
         view.Find(".clear").Click();
-        Assert.Equal(search, ((ElementReference)JSInterop.VerifyFocusAsyncInvoke().Arguments[0]!).Id);
+        Assert.Equal(search, ((ElementReference)JSInterop.VerifyInvoke(BrowserCalls.MoveFocus).Arguments[0]!).Id);
     }
 
     // Run review 23b and 23c
@@ -84,16 +85,16 @@ public class RunListViewTests : BunitContext
         var ready = new ViewState<RunListPage>.Ready(RunListing.Show(RunListExamples.Runs, [], new()));
         var row = new ListFocus(key);
         var view = Render<RunListView>(p => p.Add(v => v.State, new ViewState<RunListPage>.Loading()).Add(v => v.Focus, row));
-        JSInterop.VerifyNotInvoke(Focused);
+        JSInterop.VerifyNotInvoke(BrowserCalls.MoveFocus);
         var heading = Reference(view.Find("h1"));
 
         view.Render(p => p.Add(v => v.State, ready));
-        JSInterop.VerifyFocusAsyncInvoke().Arguments[0].ShouldBeElementReferenceTo(view.Find($"a[href='/runs/{key}']"));
+        JSInterop.VerifyInvoke(BrowserCalls.MoveFocus).Arguments[0].ShouldBeElementReferenceTo(view.Find($"a[href='/runs/{key}']"));
         view.Render(p => p.Add(v => v.State, ready).Add(v => v.Focus, row));
-        JSInterop.VerifyFocusAsyncInvoke(1);
+        JSInterop.VerifyInvoke(BrowserCalls.MoveFocus, 1);
 
         view.Render(p => p.Add(v => v.Focus, new ListFocus(null)));
-        Assert.Equal(heading, ((ElementReference)JSInterop.VerifyFocusAsyncInvoke(2)[1].Arguments[0]!).Id);
+        Assert.Equal(heading, ((ElementReference)JSInterop.VerifyInvoke(BrowserCalls.MoveFocus, 2)[1].Arguments[0]!).Id);
     }
 
     // Run review 23b

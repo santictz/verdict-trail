@@ -56,6 +56,7 @@
 
   // This script loads before Blazor, so it hears each step first and can keep Blazor out of its own.
   addEventListener("popstate", event => {
+    press = null;
     const [before, from] = [page, step];
     settle();
     const inside = page === before;
@@ -76,18 +77,26 @@
     if (title) focus(title, "nearest");
   };
 
-  // The last press of Refresh or Retry, and how many the server had handled by then.
+  // Refresh or Retry, while it is the last thing that the person used. `handled` is what the button shows when the server has
+  // handled this press, and every earlier one that is still on its way.
   let press = null;
   document.addEventListener("click", event => {
     const button = event.target.closest?.(".refresh");
-    if (button) press = { button, handled: button.dataset.handled };
+    press = button && { button, handled: Math.max(press?.handled ?? 0, Number(button.dataset.handled)) + 1 };
   }, true);
 
-  // The panel moves the focus to a result. Until the server handles the last press, what arrives was sent before it, and the
-  // button keeps the focus. A new screen has a new button.
-  const focusResult = element => {
-    const waiting = press?.button.isConnected && press.handled === press.button.dataset.handled;
-    if (!waiting) element?.focus();
+  // A view moves the focus because of what the person used. If that was Refresh, the move is older and the button keeps the focus.
+  // The result of a save can also be newer, but not until the server has handled the press.
+  const moveFocus = (element, isResult) => {
+    const older = press && !(isResult && Number(press.button.dataset.handled) >= press.handled);
+    if (!older) element?.focus();
+  };
+  const focusTitle = () => {
+    const title = document.querySelector("h1");
+    if (!title || press) return;
+    // The title of a screen that is still loading has none.
+    title.tabIndex = -1;
+    title.focus({ preventScroll: true });
   };
 
   // An unsent reason lives in this visit, which ends with the tab. The browser asks in its own words.
@@ -95,5 +104,5 @@
     if (document.querySelector("[data-unsent]")) event.preventDefault();
   });
 
-  window.verdictTrail = { arrive, recover, focusResult };
+  window.verdictTrail = { arrive: () => { if (!press) arrive(); }, recover, moveFocus, focusTitle };
 })();

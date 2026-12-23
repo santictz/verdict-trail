@@ -134,7 +134,7 @@ public class RunBrowserTests : BunitContext
         if (deleted) reader.Runs = [.. RunListExamples.Runs.Where(run => run.Key != session.LastOpened)];
 
         var view = Render<RunBrowser>();
-        JSInterop.VerifyFocusAsyncInvoke().Arguments[0].ShouldBeElementReferenceTo(view.Find("h1"));
+        JSInterop.VerifyInvoke(BrowserCalls.MoveFocus).Arguments[0].ShouldBeElementReferenceTo(view.Find("h1"));
         Assert.Equal(session.Query.Search, view.Find("input").GetAttribute("value"));
     }
 
@@ -162,9 +162,9 @@ public class RunBrowserTests : BunitContext
         Assert.Empty(JSInterop.Invocations);
 
         view.FindAll(".pages button")[1].Click();
-        JSInterop.VerifyFocusAsyncInvoke().Arguments[0].ShouldBeElementReferenceTo(view.FindAll("a.run")[0]);
+        JSInterop.VerifyInvoke(BrowserCalls.MoveFocus).Arguments[0].ShouldBeElementReferenceTo(view.FindAll("a.run")[0]);
         view.FindAll(".pages button")[0].Click();
-        JSInterop.VerifyFocusAsyncInvoke(2);
+        JSInterop.VerifyInvoke(BrowserCalls.MoveFocus, 2);
         JSInterop.Invocations.Last().Arguments[0].ShouldBeElementReferenceTo(view.FindAll("a.run")[0]);
     }
 
@@ -200,7 +200,7 @@ public class RunBrowserTests : BunitContext
     {
         var view = OpenAt($"/runs/{RunListExamples.Runs[0].Key}{end}");
         JSInterop.VerifyNotInvoke(Arrive);
-        JSInterop.VerifyFocusAsyncInvoke().Arguments[0].ShouldBeElementReferenceTo(view.Find("h1"));
+        JSInterop.VerifyInvoke(BrowserCalls.MoveFocus).Arguments[0].ShouldBeElementReferenceTo(view.Find("h1"));
     }
 
     // Run review 23a and 23e
@@ -209,7 +209,7 @@ public class RunBrowserTests : BunitContext
     {
         reader.Failure = new ToolException("private", failure: ToolFailure.GitUnavailable);
         var view = OpenAt($"/runs/{RunListExamples.Runs[0].Key}#criteria");
-        JSInterop.VerifyFocusAsyncInvoke().Arguments[0].ShouldBeElementReferenceTo(view.Find("h1"));
+        JSInterop.VerifyInvoke(BrowserCalls.MoveFocus).Arguments[0].ShouldBeElementReferenceTo(view.Find("h1"));
         reader.Failure = null;
         await view.Find(".refresh").ClickAsync();
         Assert.NotNull(view.Find("#criteria"));

@@ -1,4 +1,6 @@
+@using Microsoft.JSInterop
 @inject NavigationManager Navigation
+@inject IJSRuntime Script
 <div class="space wrap heading">
   <h1 @ref="heading" tabindex="-1">@Title</h1>
   <div class="flex wrap actions">
@@ -24,7 +26,7 @@
         // Swap can reuse the same page. A new check stays on the current URL.
         if (focusedUri == Navigation.Uri) return;
         focusedUri = Navigation.Uri;
-        await heading.FocusAsync();
+        await Script.MoveFocusAsync(heading);
     }
 
     [Parameter, EditorRequired] public string Title { get; set; } = "";

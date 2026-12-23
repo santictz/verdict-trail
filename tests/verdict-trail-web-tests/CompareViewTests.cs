@@ -9,6 +9,8 @@ namespace VerdictTrail.Web.Tests;
 // Comparison 9: every row of the states table and the link targets.
 public class CompareViewTests : BunitContext
 {
+    public CompareViewTests() => JSInterop.SetupVoid(BrowserCalls.MoveFocus, _ => true).SetVoidResult();
+
     private IRenderedComponent<CompareView> Show(RunComparison comparison) =>
         Render<CompareView>(p => p.Add(v => v.State, new ViewState<RunComparison>.Ready(comparison)));
 
@@ -133,18 +135,18 @@ public class CompareViewTests : BunitContext
         var navigation = Services.GetRequiredService<NavigationManager>();
         navigation.NavigateTo("/compare/a/b");
         var view = Show(ComparisonExamples.FixedDefect);
-        var heading = JSInterop.VerifyFocusAsyncInvoke().Arguments[0];
+        var heading = JSInterop.VerifyInvoke(BrowserCalls.MoveFocus).Arguments[0];
         heading.ShouldBeElementReferenceTo(view.Find("h1"));
 
         view.Render(p => p.Add(v => v.State, new ViewState<RunComparison>.Loading()));
         view.Render(p => p.Add(v => v.State, new ViewState<RunComparison>.Failed("Git unavailable")));
         view.Render(p => p.Add(v => v.State, new ViewState<RunComparison>.Ready(ComparisonExamples.FixedDefect)));
-        JSInterop.VerifyFocusAsyncInvoke(1);
+        JSInterop.VerifyInvoke(BrowserCalls.MoveFocus, 1);
 
         navigation.NavigateTo("/compare/b/a");
         view.Render(p => p.Add(v => v.State, new ViewState<RunComparison>.Loading()));
         // The same reference twice: one h1 lives through every state.
-        Assert.All(JSInterop.VerifyFocusAsyncInvoke(2), call => Assert.Equal(heading, call.Arguments[0]));
+        Assert.All(JSInterop.VerifyInvoke(BrowserCalls.MoveFocus, 2), call => Assert.Equal(heading, call.Arguments[0]));
     }
 
     public static TheoryData<string, string, string> Sides => new()
