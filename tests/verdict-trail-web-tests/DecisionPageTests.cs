@@ -11,7 +11,7 @@ using VerdictTrail.Workspace;
 namespace VerdictTrail.Web.Tests;
 
 // Decisions 17, and 1, 2, 5, 6 and 10 through the page: real evidence files and a real database.
-public sealed class DecisionPageTests : EvidenceFolder, IAsyncLifetime
+public sealed partial class DecisionPageTests : EvidenceFolder, IAsyncLifetime
 {
     private static readonly TimeSpan Patience = TimeSpan.FromSeconds(10);
     private readonly BunitContext context = new();
@@ -63,9 +63,18 @@ public sealed class DecisionPageTests : EvidenceFolder, IAsyncLifetime
     private static bool PanelHidden(IRenderedComponent<RunPage> page) =>
         page.Find("section[aria-labelledby=human-decision]").ParentElement!.HasAttribute("hidden");
 
-    /// <summary>What it says about a decision from an earlier visit. The live region is always there, so that it is announced.</summary>
-    private static string Notice(IRenderedComponent<RunPage> page) =>
-        page.Find("#earlier-decision[aria-live=polite]").TextContent.Trim();
+    /// <summary>
+    /// What it says about a decision from an earlier visit. The live region is always there, so that it is announced.
+    /// Text that nobody can see fails the test. The effect of the styles is checked in a browser.
+    /// </summary>
+    private static string Notice(IRenderedComponent<RunPage> page)
+    {
+        var region = page.Find("#earlier-decision[aria-live=polite][aria-atomic=true]");
+        var text = region.TextContent.Trim();
+        for (var element = text.Length == 0 ? null : region; element is not null; element = element.ParentElement)
+            Assert.False(element.HasAttribute("hidden") || element.GetAttribute("aria-hidden") == "true", "The notice is hidden.");
+        return text;
+    }
 
     private static string? Draft(IRenderedComponent<RunPage> page) => page.Find("textarea").GetAttribute("value");
 
@@ -720,6 +729,8 @@ public sealed class DecisionPageTests : EvidenceFolder, IAsyncLifetime
     {
         private readonly SemaphoreSlim gate = new(0);
         private volatile bool held;
+        private TaskCompletionSource? lateResult;
+        private int beforeLate;
 
         /// <summary>How many more loads work before every load fails.</summary>
         public int? FailAfter { get; set; }
@@ -736,9 +747,40 @@ public sealed class DecisionPageTests : EvidenceFolder, IAsyncLifetime
             gate.Release(10);
         }
 
+        /// <summary>One load reads its files when it is its turn, and gives the result only when the test sets this.</summary>
+        /// <param name="others">How many loads read before that one.</param>
+        public TaskCompletionSource HoldAfter(int others)
+        {
+            lateResult = new(TaskCreationOptions.RunContinuationsAsynchronously);
+            beforeLate = others;
+            return lateResult;
+        }
+
+        /// <summary>Forgets the releases that nobody used, so the next Hold holds.</summary>
+        public void Drain()
+        {
+            while (gate.Wait(0)) { }
+        }
+
+        /// <summary>Loads that read the files, and loads that ended.</summary>
+        public int Read { get; private set; }
+        public int Given { get; private set; }
+
         public override async Task<RunSnapshot> LoadAsync()
         {
             Loads++;
+            try
+            {
+                return await ReadAsync();
+            }
+            finally
+            {
+                Given++;
+            }
+        }
+
+        private async Task<RunSnapshot> ReadAsync()
+        {
             if (FailAfter is { } left)
             {
                 if (left == 0) throw new ToolException("private", failure: ToolFailure.GitUnavailable);
@@ -746,7 +788,12 @@ public sealed class DecisionPageTests : EvidenceFolder, IAsyncLifetime
             }
 
             if (held) await gate.WaitAsync();
-            return await base.LoadAsync();
+            var late = lateResult is not null && Interlocked.Decrement(ref beforeLate) < 0
+                ? Interlocked.Exchange(ref lateResult, null) : null;
+            var result = await base.LoadAsync();
+            Read++;
+            if (late is not null) await late.Task;
+            return result;
         }
     }
 }
