@@ -727,6 +727,99 @@ public sealed partial class DecisionPageTests
         await Until(() => Task.FromResult(context.JSInterop.Invocations["verdictTrail.recover"].Count == recovered + 1));
     }
 
+    // Decisions 18l: "Decision saved." had the focus, and the check that follows the save replaces it.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task ASavedStatusThatGoesAwayRecoversTheFocus(bool afterAFailedRefresh)
+    {
+        var page = Open(ready);
+        reader.Hold();
+        Decide(page, "approve", "My reason");
+        page.WaitForAssertion(() => Assert.True(Saving(page)), Patience);
+        if (afterAFailedRefresh)
+        {
+            reader.FailAfter = 0;
+            page.Find(".refresh").Click();
+            page.WaitForAssertion(() => Assert.Contains("Unable to check run", page.Markup), Patience);
+            reader.FailAfter = null;
+        }
+
+        var loads = reader.Loads;
+        reader.ReleaseOne();
+        await Until(() => Task.FromResult(reader.Loads == loads + 1));
+        await page.InvokeAsync(() => { });
+        if (afterAFailedRefresh) Assert.Contains("Decision saved.", page.Markup);
+        Assert.Empty(context.JSInterop.Invocations["verdictTrail.recover"]);
+
+        if (!afterAFailedRefresh) File.Delete(ReadyFile);
+        reader.ReleaseAll();
+        if (afterAFailedRefresh) page.WaitForElement(".decision", Patience);
+        else page.WaitForAssertion(() => Assert.Contains("Run not found", page.Markup), Patience);
+        await Until(() => Task.FromResult(context.JSInterop.Invocations["verdictTrail.recover"].Count == 1));
+        Assert.Equal([(HumanOutcome.Approved, "My reason")], Rows(ready));
+    }
+
+    // Decisions 18l: "Run not found" told it, and the person can have moved on since then.
+    [Fact]
+    public async Task AProblemToldWithoutThePanelDoesNotTakeTheFocusLater()
+    {
+        var page = Open(ready);
+        reader.Hold();
+        Decide(page, "approve", "My reason");
+        page.WaitForAssertion(() => Assert.True(Saving(page)), Patience);
+        var evidence = File.ReadAllBytes(ReadyFile);
+        File.Delete(ReadyFile);
+        var loads = reader.Loads;
+        reader.ReleaseOne();
+        await Until(() => Task.FromResult(reader.Loads == loads + 1));
+        page.WaitForAssertion(() => Assert.Contains("Run not found", page.Markup), Patience);
+        await page.InvokeAsync(() => { });
+        var (focused, recovered) = (Focused, context.JSInterop.Invocations["verdictTrail.recover"].Count);
+
+        File.WriteAllBytes(ReadyFile, evidence);
+        reader.ReleaseAll();
+        page.WaitForElement("#decision-problem", Patience);
+        await Until(() => Task.FromResult(context.JSInterop.Invocations["verdictTrail.recover"].Count == recovered + 1));
+        await Settle();
+        Assert.Equal(focused, Focused);
+    }
+
+    private sealed class PlainScreen : RunScreen
+    {
+        protected override string? Destination => null;
+
+        public async Task<bool> CheckAsync()
+        {
+            var failed = false;
+            await InvokeAsync(async () => failed = await ReloadAsync());
+            return failed;
+        }
+    }
+
+    // Decisions 18j: a replaced check that reported its failure would put a notice back after it was told. The page only tells
+    // it again at its next render, so a Refresh in between would show it twice.
+    [Fact]
+    public async Task OnlyTheCheckOnScreenReportsItsFailure()
+    {
+        var screen = context.Render<PlainScreen>().Instance;
+        await Settle();
+        var failure = new ToolException("private", failure: ToolFailure.GitUnavailable);
+
+        var read = reader.Read;
+        var late = reader.HoldAfter(0);
+        var replaced = screen.CheckAsync();
+        await Until(() => Task.FromResult(reader.Read == read + 1));
+        Assert.False(await screen.CheckAsync());
+        late.SetException(failure);
+        Assert.False(await replaced);
+
+        late = reader.HoldAfter(0);
+        var current = screen.CheckAsync();
+        late.SetException(failure);
+        Assert.True(await current);
+    }
+
     // States to cover: the problem does not depend on the form.
     [Fact]
     public void AProblemOfThisVisitIsVisibleWithoutTheHistory()
