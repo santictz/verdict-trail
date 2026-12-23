@@ -12,15 +12,12 @@ public static class RunComparer
 
         // The snapshot is already newest first and the sort keeps that order.
         var labels = RunLabels.For([.. snapshot.Runs.Select(run => run.Summary)]);
-        // With so few there is no search field, so nobody could see or remove the search.
-        var all = snapshot.Runs.Count - 1;
-        var search = all > RunListing.PageSize ? query.Search : "";
         var matches = snapshot.Runs.Select(run => run.Summary)
-            .Where(run => run.Key != key && RunListing.Finds(search, run, labels[run.Key]))
+            .Where(run => run.Key != key && RunListing.Finds(query.Search, run, labels[run.Key]))
             .Select(run => new ComparisonChoice(run, SharesReport(run), Link(run)))
             .OrderByDescending(choice => choice.SameReport).ToArray();
         var (page, pageCount) = RunListing.Pages(matches.Length, query.Page);
-        return new(from, [.. RunListing.OnPage(matches, page)], all, matches.Length, page, pageCount);
+        return new(from, [.. RunListing.OnPage(matches, page)], snapshot.Runs.Count - 1, matches.Length, page, pageCount);
 
         bool SharesReport(RunSummary run)
         {
