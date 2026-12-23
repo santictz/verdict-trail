@@ -43,7 +43,6 @@ select { flex: 0 1 275px; min-width: 0; text-overflow: ellipsis; }
 .open { justify-self: end; color: var(--teal); font-size: 14px; font-weight: 600; white-space: nowrap; }
 .run:hover .open { text-decoration: underline; text-underline-offset: 3px; }
 
-.pages { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 20px; }
 .empty { margin-top: 32px; padding-block: 24px; border-top: 1px solid var(--line); }
 .empty p { margin: 8px 0; color: var(--mut); }
 .clear { margin-top: 12px; }

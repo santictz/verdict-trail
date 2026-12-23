@@ -1,11 +1,21 @@
 @page "/runs/{Key}/compare"
 @inherits RunScreen
+@inject ReviewSession Session
 
 <RunWorkspace Failed="LoadFailed" OnRefresh="LoadAsync">
-  <CompareChoiceView State="Show(snapshot => RunComparer.Choices(snapshot, Key))" Labels="Labels" />
+  <CompareChoiceView State="Show(snapshot => RunComparer.Choices(snapshot, Key, Session.Choosing(Key)))" Labels="Labels"
+                     Query="Session.Choosing(Key)" OnQuery="query => Session.KeepChoosing(Key, query)" />
 </RunWorkspace>
 
 @code {
     [Parameter] public string Key { get; set; } = "";
     protected override string Destination => Key;
+
+    // What is remembered is what is on screen: of this run, on a page that exists and with a search that can be removed.
+    protected override void OnLoaded(RunSnapshot result)
+    {
+        var query = Session.Choosing(Key);
+        if (RunComparer.Choices(result, Key, query) is not { } choices) return;
+        Session.KeepChoosing(Key, choices.All > RunListing.PageSize ? query with { Page = choices.Page } : new());
+    }
 }

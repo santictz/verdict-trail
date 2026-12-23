@@ -252,7 +252,7 @@ public enum RunAnchor { HumanDecision, Criteria }
 
 | Owner | Keeps | Does |
 | --- | --- | --- |
-| `ReviewSession`, one per visit | Theme, `RunQuery`, key of the last row opened, unsent reasons by evidence key | Nothing else. A browser reload starts over |
+| `ReviewSession`, one per visit | Theme, `RunQuery`, the [`ChoiceQuery`](comparison.md#choosing-the-other-run) of the last run compared, key of the last row opened, unsent reasons by evidence key | Nothing else. A browser reload starts over |
 | `RunScreen` | The snapshot and the request number | Loads, retries and drops late responses, as today. Tells the header whether the load failed |
 | `RunBrowser` | History, submission and focus requests | Builds the page, label and causes with pure functions, corrects the query, reads the anchor and handles focus on fragments |
 | Pages | Nothing | Pass the key and criterion. The two comparison pages also connect the header's Refresh |

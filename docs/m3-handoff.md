@@ -12,8 +12,8 @@ The last code commit is `0ec7308`. There, `bash scripts/check.sh` passed 535 tes
 CI passed on `6152e30`. Santiago did the keyboard walkthrough of the [roadmap](../ROADMAP.md#m3-blazor-review) and tried the
 dashboard in Safari, as he reported on 2026-12-23. Closing M3 does not mean that everything was checked:
 
-- Astra reviewed the last fixes, `5b2ff0d..541032d`, after the close and found three focus problems. They and a fourth one are fixed in branch
-  `claude/m3-focus-handover`, on main at `773164a`. It is not merged, and nobody has reviewed it yet.
+- Astra reviewed the last fixes, `5b2ff0d..541032d`, after the close and found three focus problems. They and a fourth one are
+  fixed in branch `claude/m3-focus-handover`, commits `773164a..325e854`. It is not merged, and nobody has reviewed it yet.
   See the [third review](#review-of-the-late-results).
 - [Open](#open) lists what else was not checked and the known problems.
 
@@ -33,8 +33,8 @@ in Chromium and WebKit.
 
 | Owner | Work |
 | --- | --- |
-| Astra | Review of `773164a..claude/m3-focus-handover`, before M4 starts |
-| Santiago | Pull request and merge of that branch |
+| Astra | Review of `773164a..325e854`, before M4 starts |
+| Santiago | Merge of the pull request of `claude/m3-focus-handover` |
 | Claude Code | Specification of the first check in the [M4 verification plan](m4-verification.md): freeze the agreed checks |
 | Santiago | Approval of that specification before any code |
 
@@ -329,12 +329,26 @@ Checked in clean clones at `e4a549a`, the last code commit, on macOS:
 
 - **Not checked**, left by Santiago for the next round: Firefox, a screen reader, a real phone, forced colors on Windows, and
   a computer that stops in the middle of a write. Older notes above also list Safari, which he tried later.
-- **Known, not fixed:** `HostBindingTests` can find its port in use when test processes run in parallel, because
-  `FreePort` releases the port before the host takes it. `TemporaryRepository.Dispose` failed once with "Directory
-  not empty" and was not reproduced.
 - **Known, not fixed:** `scripts/verdict-trail-visual.js` presses the theme button and does not wait for the new colors. That is the
   likely cause of its one failure under load.
-- **Not blocking:** the comparison choice screen lists every other run and gets long with 40 or more.
+
+### After closing M3
+
+Santiago asked for these on 2026-12-23. They are in PR #47 (tests) and PR #48 (screen), the second on top of the first.
+
+| Problem | Cause and fix | Check |
+| --- | --- | --- |
+| `TemporaryRepository.Dispose` failed once with "Directory not empty" | `git commit` can start `git repack` in the background, and it was still moving objects while the test deleted the folder. It needs two objects in `.git/objects/17`, so it was rare. The tests now turn maintenance off | With two such objects, 20 of 276 deletions failed, one with that message. Without maintenance, 0 of 290. `TemporaryRepositoryTests` |
+| `HostBindingTests` could find its port in use | Another process can take the port before the host does. `LoopbackHost` then chooses another one, up to five times. `OriginTests` had the same problem | `LoopbackHostTests` |
+| The comparison choice screen listed every other run | With more than 12, it has the search and the pages of the list ([contract](../specs/dashboard/comparison.md#choosing-the-other-run)) | `CompareChoiceTests`, deliberate faults, 81 real runs in Chromium, WebKit and Firefox at 360, 1024 and 1440 px in both themes, and `scripts/verdict-trail-navigation.js` in Chromium and WebKit at 360 and 1440 px |
+
+Neon reviewed both on 2026-12-23 and left nine findings. All of them were right and are fixed. In the screen: a search stayed
+active after its field was gone, the search of a run came back after choosing for another one, a page that no longer existed
+was remembered, the focus mark was cut at the top, and some criteria had weak tests. In the tests: a host that failed to start
+for another reason was not disposed, and three gaps in the new tests. Neon has not reviewed the fixes.
+
+Santiago accepted the comparison choice screen on 2026-12-23, and confirmed that the title takes the focus when
+"Decision saved." goes away, not the new row.
 
 ## Run and check
 

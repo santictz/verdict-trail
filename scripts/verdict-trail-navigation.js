@@ -172,7 +172,33 @@ async (page) => {
   await enter(page.getByRole("link", { name: "Compare", exact: true }));
   await page.locator("a.choice").first().waitFor();
   await focused(title, "Choose a run");
-  await enter(page.locator("a.choice").first());
+
+  // Comparison 11, 13 and 15. The search is before the choices, and the pages after them.
+  const choice = page.locator("a.choice");
+  const pages = page.locator(".pages");
+  check(await choice.count() === 12, "Twelve choices");
+  await tab();
+  await focused(page.locator("a.back"), "All runs before the search");
+  await tab();
+  await focused(search, "The search before the choices");
+  await tab();
+  await focused(choice.first(), "The choices after the search");
+  await choice.last().focus();
+  await tab();
+  await focused(next, "The pages after the choices");
+  await enter(next);
+  await pages.getByText("Page 2 of 6").waitFor();
+  await focused(choice.first(), "First choice after Next");
+  await enter(pages.locator("button").first());
+  await pages.getByText("Page 1 of 6").waitFor();
+  await focused(choice.first(), "First choice after Previous");
+  await search.fill("nothing like this");
+  await enter(page.locator(".clear"));
+  await focused(search, "Clear search");
+  await pages.getByText("Page 1 of 6").waitFor();
+  await enter(next);
+  await pages.getByText("Page 2 of 6").waitFor();
+  await enter(choice.first());
   await page.locator(".swap").waitFor();
   await focused(title, "Comparison");
   await enter(page.locator(".swap"));
@@ -182,6 +208,7 @@ async (page) => {
   await page.goBack();
   await page.getByText("Choose a run").waitFor();
   await focused(title, "Back to the choices");
+  await pages.getByText("Page 2 of 6").waitFor();
   await page.goBack();
   await focused(criteria, "Back to the run, at its section");
   await page.goBack();
