@@ -35,7 +35,7 @@ internal static class LoopbackHost
     }
 
     // ListenLocalhost refuses port 0, so ask the system for a port that is free right now.
-    private static int FreePort()
+    public static int FreePort()
     {
         using var probe = new TcpListener(IPAddress.Loopback, 0);
         probe.Start();

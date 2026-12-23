@@ -9,6 +9,8 @@ public class TemporaryRepositoryTests
     {
         using var repository = new TemporaryRepository();
         await repository.GitAsync("init", "--quiet");
+        // The settings of the computer could turn it off and hide a missing option.
+        await repository.GitAsync("config", "maintenance.auto", "true");
         await repository.GitAsync("config", "maintenance.autoDetach", "false");
         await repository.GitAsync("config", "maintenance.commit-graph.enabled", "true");
         await repository.GitAsync("config", "maintenance.commit-graph.auto", "-1");
