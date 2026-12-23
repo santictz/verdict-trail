@@ -4,11 +4,10 @@
 
 ## Current state
 
-As of 2026-12-21, main at `7d031f1`. The six steps of M3 are merged and PR #36 specifies navigation A.
-[Navigation A](#run-navigation-a) is implemented in four stacked branches. Codex reviewed them on 2026-12-21 and its
-five findings are [fixed](#review-by-codex). The second review confirmed them and found one more, also fixed. Its fix
-waits for a check.
-M3 stays open.
+As of 2026-12-22, main at `05e6192`. The six steps of M3, [navigation A](#run-navigation-a) (PRs #36 to #40) and the
+[notice for an earlier decision](#earlier-decision-not-saved) (PR #41) are merged. Codex reviewed navigation A twice and
+its findings are [fixed](#review-by-codex). The last fix waits for a check.
+M3 stays open. At `05e6192`, `bash scripts/check.sh` passed 484 tests with no skips and 3 of 3 demo scenarios.
 
 | Step | Pull requests |
 | --- | --- |
@@ -20,15 +19,14 @@ M3 stays open.
 | Focus race in a decision test | #34 |
 
 Santiago accepted the integrated page on 2026-12-21. Codex then checked it at 360, 1024 and 1440 px in both themes,
-in Chromium and WebKit. The last recorded `bash scripts/check.sh`, in PR #34, passed 344 tests with no skips and
-3 of 3 demo scenarios.
+in Chromium and WebKit.
 
 ## Next
 
 | Owner | Work |
 | --- | --- |
-| Codex | Check of the fix for the [second review](#review-by-codex) |
-| Santiago | Final visual acceptance and merge, in order. Then decide whether M3 is complete. The [roadmap](../ROADMAP.md) still says "In progress" |
+| Astra | Review of `005b22a..f611803`: the fix for the [second review](#review-by-codex) and PR #41. No review of either is recorded in GitHub |
+| Santiago | Keyboard walkthrough of M3. Then decide whether M3 is complete. The [roadmap](../ROADMAP.md) still says "In progress" |
 | Claude Code | Fixes that the review asks for. After M3 closes, the [M4 verification plan](m4-verification.md) |
 
 ## Run navigation A
@@ -41,8 +39,8 @@ and [Comparison](../specs/dashboard/comparison.md#keyboard). [DESIGN.md](../DESI
 ### Ownership exception
 
 On 2026-12-21 Santiago gave the go-ahead and, **for navigation A only**, assigned all of its development to
-Claude Code, including the visual work that [AGENTS.md](../AGENTS.md) gives to Codex. Codex reviews the finished pull
-requests independently. The usual ownership applies again after navigation A.
+Claude Code, including the visual work that [AGENTS.md](../AGENTS.md) then gave to Codex. Codex reviews the finished pull
+requests independently. On 2026-12-22 Santiago gave all implementation to Claude Code, so this is now the rule.
 
 | Pull request | Branch | Contents |
 | --- | --- | --- |
