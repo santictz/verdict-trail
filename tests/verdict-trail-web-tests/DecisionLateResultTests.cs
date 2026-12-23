@@ -924,6 +924,63 @@ public sealed partial class DecisionPageTests
         Assert.Equal([(HumanOutcome.Approved, "Late approval"), (HumanOutcome.Approved, "Earlier approval")], Rows(ready));
     }
 
+    /// <summary>
+    /// The text of each element that can take the focus, by reference. bUnit forgets the reference of an element that a later
+    /// render keeps, so this notes it when it appears.
+    /// </summary>
+    private static Dictionary<string, string> Referenced(IRenderedComponent<RunPage> page)
+    {
+        Dictionary<string, string> elements = [];
+        page.OnMarkupUpdated += (_, _) =>
+        {
+            foreach (var element in page.FindAll("[tabindex]"))
+                if (element.GetAttribute("blazor:elementReference") is { Length: > 0 } id) elements[id] = element.TextContent;
+        };
+        return elements;
+    }
+
+    public enum Next { EverythingWorks, CheckFails, HistoryFails }
+
+    // Decisions 18f, 18l and Keyboard 4: "Run not found" came from a Refresh and never said that the decision was saved. Its
+    // evidence is back when the save ends, so the panel still has to take the focus, once.
+    [Theory]
+    [InlineData(Next.EverythingWorks)]
+    [InlineData(Next.CheckFails)]
+    [InlineData(Next.HistoryFails)]
+    public async Task ASaveWhileAManualRefreshReportsGoneStillTakesTheFocus(Next next)
+    {
+        await ApproveBefore();
+        var page = Open(ready);
+        reader.Hold();
+        Decide(page, "approve", "Late approval");
+        page.WaitForAssertion(() => Assert.True(Saving(page)), Patience);
+        var evidence = File.ReadAllBytes(ReadyFile);
+        File.Delete(ReadyFile);
+        reader.Pass();
+        page.Find(".refresh").Click();
+        page.WaitForAssertion(() => Assert.Contains("Run not found", page.Markup), Patience);
+        Assert.DoesNotContain("was not saved", page.Markup);
+        File.WriteAllBytes(ReadyFile, evidence);
+        reader.Hold();
+        await EndTheSave(page);
+        var (focused, recovered, elements) = (Focused, Recovered, Referenced(page));
+        Assert.Equal(2, Rows(ready).Count());
+
+        var saved = File.ReadAllBytes(Database);
+        if (next == Next.CheckFails) Directory.Move(Path.Combine(root, ".git"), Path.Combine(root, "no-git"));
+        if (next == Next.HistoryFails) File.WriteAllText(Database, new string('x', 5000));
+        reader.ReleaseAll();
+        await Until(() => Task.FromResult(Focused + Recovered > focused + recovered));
+        await Settle();
+        Assert.Equal((focused + 1, recovered), (Focused, Recovered));
+        Assert.Contains(next == Next.EverythingWorks ? "Late approval" : "Decision saved.", elements[LastFocused.Id]);
+        if (next != Next.EverythingWorks)
+            AssertSavedWithoutHistory(page, next == Next.CheckFails ? "The history was not loaded" : "artifacts/decisions.db");
+
+        File.WriteAllBytes(Database, saved);
+        Assert.Equal([(HumanOutcome.Approved, "Late approval"), (HumanOutcome.Approved, "Earlier approval")], Rows(ready));
+    }
+
     private static void AssertSavedWithoutHistory(IRenderedComponent<RunPage> page, string problem)
     {
         Assert.False(PanelHidden(page));
