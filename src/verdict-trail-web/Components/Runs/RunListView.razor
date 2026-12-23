@@ -92,14 +92,7 @@
             <span class="open">Open run <span aria-hidden="true">→</span></span>
           </a>
         }
-        @if (list.PageCount > 1)
-        {
-          <nav class="pages" aria-label="Pages">
-            <button type="button" class="btn" disabled="@(list.Page == 1)" @onclick="() => GoTo(list.Page - 1)"><span aria-hidden="true">←</span> Previous</button>
-            <span>Page @list.Page of @list.PageCount</span>
-            <button type="button" class="btn" disabled="@(list.Page == list.PageCount)" @onclick="() => GoTo(list.Page + 1)">Next <span aria-hidden="true">→</span></button>
-          </nav>
-        }
+        <Pager Page="list.Page" PageCount="list.PageCount" OnGo="GoTo" />
       }
     }
     break;

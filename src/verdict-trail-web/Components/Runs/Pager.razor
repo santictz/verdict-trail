@@ -1,0 +1,16 @@
+@if (PageCount > 1)
+{
+  <nav class="pages" aria-label="Pages">
+    <button type="button" class="btn" disabled="@(Page == 1)" @onclick="() => OnGo.InvokeAsync(Page - 1)"><span aria-hidden="true">←</span> Previous</button>
+    <span>Page @Page of @PageCount</span>
+    <button type="button" class="btn" disabled="@(Page == PageCount)" @onclick="() => OnGo.InvokeAsync(Page + 1)">Next <span aria-hidden="true">→</span></button>
+  </nav>
+}
+
+@code {
+    [Parameter, EditorRequired] public int Page { get; set; }
+    [Parameter, EditorRequired] public int PageCount { get; set; }
+
+    /// <summary>Raised with the page to show.</summary>
+    [Parameter] public EventCallback<int> OnGo { get; set; }
+}
