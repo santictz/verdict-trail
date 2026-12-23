@@ -26,10 +26,10 @@ internal static class LoopbackHost
                 await app.StartAsync(TestContext.Current.CancellationToken);
                 return (app, port);
             }
-            catch (IOException error)
+            catch (Exception error)
             {
                 await app.DisposeAsync();
-                if (error.InnerException is not AddressInUseException || attempt == Attempts) throw;
+                if (error is not IOException { InnerException: AddressInUseException } || attempt == Attempts) throw;
             }
         }
     }
