@@ -9,11 +9,10 @@
 (PR #41) and the fixes for [late results](#late-results) (PR #45) are merged.
 
 The last code commit is `0ec7308`. There, `bash scripts/check.sh` passed 535 tests with no skips and 3 of 3 demo scenarios.
-CI passed on `6152e30`. Closing M3 does not mean that everything was checked:
+CI passed on `6152e30`. Santiago did the keyboard walkthrough of the [roadmap](../ROADMAP.md#m3-blazor-review) and tried the
+dashboard in Safari, as he reported on 2026-12-23. Closing M3 does not mean that everything was checked:
 
 - Astra did not review the last fixes, `5b2ff0d..541032d`.
-- The keyboard walkthrough of the [roadmap](../ROADMAP.md#m3-blazor-review) by Santiago is not recorded. The browser scripts
-  cover keyboard navigation in Chromium and WebKit.
 - [Open](#open) lists what else was not checked and the known problems.
 
 | Step | Pull requests |
@@ -285,7 +284,8 @@ Checked in a clean clone at `0ec7308`, the last code commit, on macOS:
 
 ## Open
 
-- **Not checked:** Safari itself, a screen reader, and a computer that stops in the middle of a write.
+- **Not checked**, left by Santiago for the next round: Firefox, a screen reader, a real phone, forced colors on Windows, and
+  a computer that stops in the middle of a write. Older notes above also list Safari, which he tried later.
 - **Known, not fixed:** `HostBindingTests` can find its port in use when test processes run in parallel, because
   `FreePort` releases the port before the host takes it. `TemporaryRepository.Dispose` failed once with "Directory
   not empty" and was not reproduced.
