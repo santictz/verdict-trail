@@ -363,8 +363,13 @@ Known criteria only. An unknown one counts as no selection: the URL stays as typ
 - If a check that nobody asked for removes what had the focus, focus the title, also in the list. Anything else that has it keeps it.
   If the decision panel is about to focus its own result, only the panel moves it. See [Keyboard](decisions.md#keyboard).
 - Refresh or Retry keeps the focus on every screen, even if the first load had not ended. The server cannot take back a move of the
-  focus that it already sent. The button shows how many presses the server has handled, so that the script can drop, on arrival, a
-  move that was sent before the last press. Every move that the server asks for goes through that script.
+  focus that it already sent, or that waits for the browser to confirm a render. So the script decides on arrival, and every move
+  that the server asks for goes through it:
+  - A view moves the focus because of a link, a button, Back or Forward. If the last of those was Refresh or Retry, the move is
+    older, and the script drops it. Any later one ends that, also if the press never reached the server.
+  - A result of the decision panel can also end after the press, and then it takes the focus. The button shows how many presses the
+    server has handled. Until it has handled the last one, also of several quick ones, a result that arrives is older.
+  - A recovery is never dropped. It moves the focus only when nothing has it.
 - Tab order in a run: header, All runs, then after the title Human decision, View criteria and Compare, then the
   page in source order.
 - With a known `Anchor`, `RunDetailView` leaves focus to `RunBrowser`, so two handlers never compete.
