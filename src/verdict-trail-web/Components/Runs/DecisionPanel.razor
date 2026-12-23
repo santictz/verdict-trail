@@ -237,7 +237,7 @@
     {
         if (Target is not { } target) return;
         focusPending = false;
-        await Script.MoveFocusAsync(target);
+        await Script.MoveFocusAsync(target, isResult: true);
     }
 
     private Task TypeAsync(string? text)

@@ -1,3 +1,5 @@
+using System.Reflection.Metadata;
+using System.Reflection.PortableExecutable;
 using Bunit;
 using VerdictTrail.Web.Components;
 using VerdictTrail.Web.Components.Pages;
@@ -27,5 +29,18 @@ public class FocusTitleTests : BunitContext
 
         view.Render(p => p.Add(v => v.RouteData, Route<CompareChoicePage>("b")));
         JSInterop.VerifyInvoke(FocusTheTitle, 2);
+    }
+
+    // These two of Blazor move the focus on their own, so Refresh could not keep it.
+    [Fact]
+    public void EveryMoveOfTheFocusGoesThroughTheScript()
+    {
+        using var file = new PEReader(File.OpenRead(typeof(FocusTitle).Assembly.Location));
+        var code = file.GetMetadataReader();
+        var used = code.MemberReferences.Select(item => code.GetString(code.GetMemberReference(item).Name))
+            .Concat(code.TypeReferences.Select(item => code.GetString(code.GetTypeReference(item).Name))).ToHashSet();
+        Assert.Contains("InvokeVoidAsync", used);
+        Assert.DoesNotContain("FocusAsync", used);
+        Assert.DoesNotContain("FocusOnNavigate", used);
     }
 }

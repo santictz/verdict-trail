@@ -184,9 +184,14 @@ public class RunViewTests : BunitContext
         view.Find(".refresh").Click();
         view.Render(p => p.Add(v => v.Failed, true));
         Assert.Equal("1", Handled());
+
+        // It does not wait for the check. A save can end during it, and its result takes the focus.
+        var check = new TaskCompletionSource();
+        view.Render(p => p.Add(v => v.OnRefresh, () => { refreshes++; return check.Task; }));
         view.Find(".refresh").Click();
         Assert.Equal("2", Handled());
         Assert.Equal(2, refreshes);
+        check.SetResult();
 
         string? Handled() => view.Find(".refresh").GetAttribute("data-handled");
     }
