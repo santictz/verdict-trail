@@ -26,6 +26,7 @@ const code = join(clone, "README.md");
 const original = fs.readFileSync(code);
 const failures = [];
 let checks = 0;
+let scenarios = 0;
 const check = (ok, label) => { checks++; if (!ok) failures.push(label); };
 
 const until = async (test, label) => {
@@ -186,6 +187,7 @@ async function walk(name) {
   };
   const run = async (label, work) => {
     if (!label.includes(wanted)) return;
+    scenarios++;
     scenario = label;
     try { await work(); } catch (error) {
       failures.push(`${name}, ${scenario}: ${error.message.replace(/\s+/g, " ").slice(0, 900)}`);
@@ -579,6 +581,27 @@ async function walk(name) {
       await savedBoth(target);
     });
 
+  for (const next of ["the next Refresh", "the next screen"]) await run(`Keyboard 4, a press that never reached the server, ${next}`, async () => {
+    const target = await approved();
+    // The script hears this click and Blazor does not, as when the connection is down.
+    await refresh.evaluate(button => button.dispatchEvent(new MouseEvent("click", { bubbles: false })));
+    if (next === "the next Refresh") {
+      const manual = arm();
+      await refresh.click();
+      await manual.held();
+      manual.release();
+      await reason.waitFor();
+    } else {
+      await page.locator("a.back").click();
+      await row(target.key).click();
+      await reason.waitFor();
+      await settled(() => has(title), "the title did not take the focus");
+    }
+    await decide("Late approval");
+    await settled(() => has(savedRow), "the saved row did not take the focus");
+    await savedBoth(target);
+  });
+
   /** Another approval is saved while "Run not found" is on screen, and its evidence is back before the check that follows. */
   const saveWhileGone = async () => {
     const target = await approved();
@@ -758,5 +781,7 @@ try {
   removeCopies();
   fs.rmSync(gates, { recursive: true });
 }
-console.log(`${checks} checks, ${failures.length} failures.`);
+// A name that changed must not look like a run that passed.
+if (!scenarios) failures.push(`No scenario has "${wanted}" in its name. Upper and lower case count.`);
+console.log(`${scenarios} scenarios, ${checks} checks, ${failures.length} failures.`);
 if (failures.length) { console.error(failures.join("\n")); process.exit(1); }
