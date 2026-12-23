@@ -218,7 +218,7 @@ public class CompareChoiceTests : BunitContext
         await page.Find(".refresh").ClickAsync();
         reader.Failure = null;
         await page.Find(".refresh").ClickAsync();
-        JSInterop.VerifyFocusAsyncInvoke(1);
+        JSInterop.VerifyInvoke(BrowserCalls.MoveFocus, 1);
     }
 
     // Comparison 14
@@ -240,20 +240,20 @@ public class CompareChoiceTests : BunitContext
     public void ChangingThePageFocusesItsFirstChoiceAndClearingFocusesTheSearch()
     {
         var page = Open();
-        JSInterop.VerifyFocusAsyncInvoke(1);
+        JSInterop.VerifyInvoke(BrowserCalls.MoveFocus, 1);
         // bUnit forgets the reference of an element when its component renders again.
         var search = page.Find("input[type=search]").GetAttribute("blazor:elementReference");
         page.FindAll(".pages button")[1].Click();
-        JSInterop.VerifyFocusAsyncInvoke(2)[1].Arguments[0].ShouldBeElementReferenceTo(page.FindAll("a.choice")[0]);
+        JSInterop.VerifyInvoke(BrowserCalls.MoveFocus, 2)[1].Arguments[0].ShouldBeElementReferenceTo(page.FindAll("a.choice")[0]);
 
         page.FindAll(".pages button")[0].Click();
-        JSInterop.VerifyFocusAsyncInvoke(3)[2].Arguments[0].ShouldBeElementReferenceTo(page.FindAll("a.choice")[0]);
+        JSInterop.VerifyInvoke(BrowserCalls.MoveFocus, 3)[2].Arguments[0].ShouldBeElementReferenceTo(page.FindAll("a.choice")[0]);
 
         // Typing leaves the focus in the search.
         page.Find("input[type=search]").Input("nothing like this");
-        JSInterop.VerifyFocusAsyncInvoke(3);
+        JSInterop.VerifyInvoke(BrowserCalls.MoveFocus, 3);
         page.Find(".clear").Click();
-        Assert.Equal(search, ((ElementReference)JSInterop.VerifyFocusAsyncInvoke(4)[3].Arguments[0]!).Id);
+        Assert.Equal(search, ((ElementReference)JSInterop.VerifyInvoke(BrowserCalls.MoveFocus, 4)[3].Arguments[0]!).Id);
         Assert.Contains("Page 1 of 6", page.Find(".pages").TextContent);
     }
 

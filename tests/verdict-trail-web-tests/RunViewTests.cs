@@ -60,26 +60,26 @@ public class RunViewTests : BunitContext
         }
     }
 
-    // Run review 13. FocusOnNavigate focuses the loading heading, which the result then replaces.
+    // Run review 13. FocusTitle focuses the loading heading, which the result then replaces.
     [Fact]
     public void MovesFocusToTheFinalHeadingOnceForEachRun()
     {
         JSInterop.Mode = JSRuntimeMode.Loose;
         var loading = new ViewState<RunDetail?>.Loading();
         var view = Render<RunDetailView>(p => p.Add(v => v.State, loading));
-        JSInterop.VerifyNotInvoke("Blazor._internal.domWrapper.focus");
+        JSInterop.VerifyNotInvoke(BrowserCalls.MoveFocus);
 
         view.Render(p => p.Add(v => v.State, new ViewState<RunDetail?>.Ready(Examples.Details[4])));
-        JSInterop.VerifyFocusAsyncInvoke().Arguments[0].ShouldBeElementReferenceTo(view.Find("h1"));
+        JSInterop.VerifyInvoke(BrowserCalls.MoveFocus).Arguments[0].ShouldBeElementReferenceTo(view.Find("h1"));
 
         // Refresh reloads the same run and must leave focus on the button.
         view.Render(p => p.Add(v => v.State, loading));
         view.Render(p => p.Add(v => v.State, new ViewState<RunDetail?>.Ready(Examples.Details[4])));
-        JSInterop.VerifyFocusAsyncInvoke(1);
+        JSInterop.VerifyInvoke(BrowserCalls.MoveFocus, 1);
 
         view.Render(p => p.Add(v => v.State, loading));
         view.Render(p => p.Add(v => v.State, new ViewState<RunDetail?>.Ready(Examples.Details[3])));
-        JSInterop.VerifyFocusAsyncInvoke(2);
+        JSInterop.VerifyInvoke(BrowserCalls.MoveFocus, 2);
     }
 
     // Run review 13
@@ -90,20 +90,20 @@ public class RunViewTests : BunitContext
         var loading = new ViewState<RunDetail?>.Loading();
         var first = new ViewState<RunDetail?>.Ready(Examples.Details[4]);
         var view = Render<RunDetailView>(p => p.Add(v => v.State, first).Add(v => v.SelectedCriterion, "AC-01"));
-        JSInterop.VerifyFocusAsyncInvoke().Arguments[0].ShouldBeElementReferenceTo(view.Find("h2"));
+        JSInterop.VerifyInvoke(BrowserCalls.MoveFocus).Arguments[0].ShouldBeElementReferenceTo(view.Find("h2"));
 
         foreach (var state in new ViewState<RunDetail?>[] { loading, first, loading, new ViewState<RunDetail?>.Failed("Git unavailable"), loading, first })
         {
             view.Render(p => p.Add(v => v.State, state));
-            JSInterop.VerifyFocusAsyncInvoke(1);
+            JSInterop.VerifyInvoke(BrowserCalls.MoveFocus, 1);
         }
 
         // Another criterion, or the same one in another run, is a new destination.
         view.Render(p => p.Add(v => v.SelectedCriterion, "AC-02"));
-        JSInterop.VerifyFocusAsyncInvoke(2);
+        JSInterop.VerifyInvoke(BrowserCalls.MoveFocus, 2);
         view.Render(p => p.Add(v => v.State, loading));
         view.Render(p => p.Add(v => v.State, new ViewState<RunDetail?>.Ready(Examples.Details[3])));
-        JSInterop.VerifyFocusAsyncInvoke(3);
+        JSInterop.VerifyInvoke(BrowserCalls.MoveFocus, 3);
     }
 
     // Run review 23a: Back over a choice of criterion, to the run without one.
@@ -114,10 +114,10 @@ public class RunViewTests : BunitContext
         var view = Render<RunDetailView>(p => p.Add(v => v.State, new ViewState<RunDetail?>.Loading()));
         var run = new ViewState<RunDetail?>.Ready(Examples.Details[4]);
         view.Render(p => p.Add(v => v.State, run));
-        var title = JSInterop.VerifyFocusAsyncInvoke().Arguments[0];
+        var title = JSInterop.VerifyInvoke(BrowserCalls.MoveFocus).Arguments[0];
         view.Render(p => p.Add(v => v.SelectedCriterion, "AC-01"));
         view.Render(p => p.Add(v => v.SelectedCriterion, null));
-        Assert.Equal(title, JSInterop.VerifyFocusAsyncInvoke(3)[2].Arguments[0]);
+        Assert.Equal(title, JSInterop.VerifyInvoke(BrowserCalls.MoveFocus, 3)[2].Arguments[0]);
     }
 
     // The heading keeps its role while the run loads.
@@ -139,13 +139,13 @@ public class RunViewTests : BunitContext
         var run = new ViewState<RunDetail?>.Ready(Examples.Details[4]);
         var view = Render<RunDetailView>(p => p.Add(v => v.State, run)
             .Add(v => v.SelectedCriterion, criterion).Add(v => v.Anchor, RunAnchor.HumanDecision));
-        JSInterop.VerifyNotInvoke("Blazor._internal.domWrapper.focus");
+        JSInterop.VerifyNotInvoke(BrowserCalls.MoveFocus);
 
         // Without the run there is no section, so its heading explains why.
         view.Render(p => p.Add(v => v.Anchor, null).Add(v => v.SelectedCriterion, "AC-02"));
-        JSInterop.VerifyFocusAsyncInvoke(1);
+        JSInterop.VerifyInvoke(BrowserCalls.MoveFocus, 1);
         Render<RunDetailView>(p => p.Add(v => v.State, new ViewState<RunDetail?>.Ready(null)).Add(v => v.Anchor, RunAnchor.Criteria));
-        JSInterop.VerifyFocusAsyncInvoke(2);
+        JSInterop.VerifyInvoke(BrowserCalls.MoveFocus, 2);
     }
 
     // Run review 11 and 13
@@ -157,7 +157,7 @@ public class RunViewTests : BunitContext
         Assert.Contains("Checking runs", view.Find("[role=status]").TextContent);
         view.Render(p => p.Add(v => v.State, new ViewState<RunDetail?>.Failed("Git unavailable")));
         Assert.Contains("Git unavailable", view.Find("[role=alert]").TextContent);
-        JSInterop.VerifyFocusAsyncInvoke().Arguments[0].ShouldBeElementReferenceTo(view.Find("h1"));
+        JSInterop.VerifyInvoke(BrowserCalls.MoveFocus).Arguments[0].ShouldBeElementReferenceTo(view.Find("h1"));
         Assert.Empty(view.FindAll("button"));
     }
 

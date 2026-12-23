@@ -18,6 +18,7 @@ public class ComparePageTests : BunitContext
 
     public ComparePageTests()
     {
+        JSInterop.SetupVoid(BrowserCalls.MoveFocus, _ => true).SetVoidResult();
         Services.AddScoped<ReviewSession>();
         Services.AddSingleton<RunReader>(reader);
     }
@@ -94,7 +95,7 @@ public class ComparePageTests : BunitContext
     private async Task RecoverAsync<T>(IRenderedComponent<T> page, string content) where T : class, IComponent
     {
         var header = page.FindComponent<ComparisonHeader>().Instance;
-        JSInterop.VerifyFocusAsyncInvoke(1);
+        JSInterop.VerifyInvoke(BrowserCalls.MoveFocus, 1);
 
         reader.Failure = new ToolException("/Users/someone/private", failure: ToolFailure.GitUnavailable);
         await page.Find(".refresh").ClickAsync();
@@ -109,7 +110,7 @@ public class ComparePageTests : BunitContext
         Assert.Empty(page.FindAll("[role=alert]"));
         Assert.NotEmpty(page.FindAll(content));
         Assert.Same(header, page.FindComponent<ComparisonHeader>().Instance);
-        JSInterop.VerifyFocusAsyncInvoke(1);
+        JSInterop.VerifyInvoke(BrowserCalls.MoveFocus, 1);
     }
 
     private sealed class CountingReader() : RunReader(new Repository("/repository"))

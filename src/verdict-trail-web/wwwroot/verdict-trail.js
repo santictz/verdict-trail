@@ -83,11 +83,16 @@
     if (button) press = { button, handled: button.dataset.handled };
   }, true);
 
-  // The panel moves the focus to a result. Until the server handles the last press, what arrives was sent before it, and the
-  // button keeps the focus. A new screen has a new button.
-  const focusResult = element => {
-    const waiting = press?.button.isConnected && press.handled === press.button.dataset.handled;
-    if (!waiting) element?.focus();
+  // Until the server handles the last press, a move of the focus that arrives was sent before it, and the button keeps the focus.
+  // A new screen has a new button.
+  const overtaken = () => press?.button.isConnected && press.handled === press.button.dataset.handled;
+  const moveFocus = element => { if (!overtaken()) element?.focus(); };
+  const focusTitle = () => {
+    const title = document.querySelector("h1");
+    if (!title || overtaken()) return;
+    // The title of a screen that is still loading has none.
+    title.tabIndex = -1;
+    title.focus({ preventScroll: true });
   };
 
   // An unsent reason lives in this visit, which ends with the tab. The browser asks in its own words.
@@ -95,5 +100,5 @@
     if (document.querySelector("[data-unsent]")) event.preventDefault();
   });
 
-  window.verdictTrail = { arrive, recover, focusResult };
+  window.verdictTrail = { arrive: () => { if (!overtaken()) arrive(); }, recover, moveFocus, focusTitle };
 })();

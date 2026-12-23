@@ -39,7 +39,7 @@
     public void Dispose() => Session.Dropped -= Draw;
     private void Draw() => _ = InvokeAsync(StateHasChanged);
 
-    // The browser reads it to know whether what it receives was sent before the last press. See focusResult in verdict-trail.js.
+    // The browser reads it to know whether what it receives was sent before the last press. See overtaken in verdict-trail.js.
     private int handled;
 
     private Task RefreshAsync()
