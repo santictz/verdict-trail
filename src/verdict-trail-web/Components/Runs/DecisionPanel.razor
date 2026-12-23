@@ -259,7 +259,7 @@
     [Parameter, EditorRequired] public ViewState<DecisionHistory> State { get; set; } = default!;
     /// <summary>The page hides the panel while it checks the run. A message waits to take the focus until it shows.</summary>
     [Parameter] public bool Hidden { get; set; }
-    /// <summary>The page says the result itself, without the panel. The message does not take the focus later.</summary>
+    /// <summary>The page says what there is to say without the panel, so nothing here takes the focus later. Never after a save.</summary>
     [Parameter] public bool Told { get; set; }
     [Parameter] public SubmitState Submit { get; set; } = new SubmitState.Idle();
     /// <summary>A decision from an earlier visit that was not saved. It never takes the focus.</summary>
