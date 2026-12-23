@@ -505,6 +505,36 @@ async function walk(name) {
     await savedBoth(target);
   });
 
+  for (const failed of [false, true]) await run(`Keyboard 4, slow connection, ${failed ? "Retry" : "Refresh"} during a save`, async () => {
+    const target = await approved();
+    const gate = arm();
+    await reason.fill("Late approval");
+    // With the keyboard, because Safari does not focus a button on a click.
+    await approve.focus();
+    wire.paused = true;
+    await page.keyboard.press("Enter");
+    await gate.held();
+    await refresh.focus();
+    await watch();
+    for (const fail of failed ? [true, false] : [false]) {
+      const manual = arm();
+      await page.keyboard.press("Enter");
+      await manual.held();
+      await settled(() => wire.queue.length > 0, "Refresh sent nothing");
+      const sent = wire.queue.length;
+      manual.release({ fail });
+      await settled(() => wire.queue.length > sent, "the check sent nothing");
+    }
+    deliver();
+    await page.getByText("Checking the evidence and saving").waitFor();
+    await movedOnceTo(refresh, true);
+
+    // The result has its own request.
+    gate.release();
+    await movedOnceTo(savedRow);
+    await savedBoth(target);
+  });
+
   /** Another approval is saved while "Run not found" is on screen, and its evidence is back before the check that follows. */
   const saveWhileGone = async () => {
     const target = await approved();
