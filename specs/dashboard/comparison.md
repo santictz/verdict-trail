@@ -62,17 +62,34 @@ public sealed record RunComparison(
 /// <summary>SameReport: same verified test report, another mapping.</summary>
 public sealed record ComparisonChoice(RunSummary Run, bool SameReport, string Href);
 
-public sealed record ComparisonChoices(RunSummary From, IReadOnlyList<ComparisonChoice> Others);
+/// <summary>Page starts at 1. Kept for one visit and never put in the URL.</summary>
+public sealed record ChoiceQuery(string Search = "", int Page = 1);
+
+/// <summary>Others is one page. All counts every other run. Matches counts what the search leaves.</summary>
+public sealed record ComparisonChoices(
+    RunSummary From, IReadOnlyList<ComparisonChoice> Others, int All, int Matches, int Page, int PageCount);
 ```
 
-Criteria follow the order of `after`, then those that exist only in `before`. Choices with the same report
-come first, then newest first.
+Criteria follow the order of `after`, then those that exist only in `before`.
+
+## Choosing the other run
+
+Choices with the same report come first, then newest first, across all pages.
+
+With 12 other runs or fewer, all of them are listed and nothing else is shown. With more, the screen works like the
+[list of runs](run-review.md#list): one search with the same rules, 12 runs per page and the total in a polite live
+region. It has no verdict or reason filter.
+
+- The search and the page last for the visit, so Back from a comparison finds them. They belong to the selected run:
+  choosing for another one starts over. Typing goes to the first page.
+- A page that no longer exists after Refresh shows the last one. While loading or failed, the search is hidden and kept.
+- Previous and Next focus the first choice of the new page. **Clear search** focuses the search.
 
 ## Components
 
 | Component | Parameters | Event |
 | --- | --- | --- |
-| `CompareChoiceView` | `ViewState<ComparisonChoices?> State`, `IReadOnlyDictionary<string, RunLabel> Labels` | None |
+| `CompareChoiceView` | `ViewState<ComparisonChoices?> State`, `IReadOnlyDictionary<string, RunLabel> Labels`, `ChoiceQuery Query` | `EventCallback<ChoiceQuery> OnQuery` with the whole new query |
 | `CompareView` | `ViewState<RunComparison> State`, `IReadOnlyDictionary<string, RunLabel> Labels` | None |
 
 Both are presentational. A run has the [title](run-review.md#labels) it has in the list, worked out from the same
@@ -86,6 +103,9 @@ It is the third stop after the run title, after Human decision and View criteria
 | --- | --- | --- |
 | Loading, failed | As in run review | The same sentences and the same single Refresh or Retry |
 | Nothing to compare | One run | That another run is needed, and the `demo` command |
+| 12 other runs | Twelve and the selected one | All twelve, without search, total or pages |
+| Many other runs | 69 runs | 12 choices, the search, "1–12 of 68 runs" and the pages |
+| No match | A search that no run has | "No matching runs" and Clear search, with the search still there |
 | Unknown key | Before, after, both, or the choice screen | Which side is missing, and a link to all runs |
 | Same file twice | `before` equals `after` | That both sides are the same evidence |
 | Fixed defect | Boundary defect, corrected run | AC-01 Failed to Passed, observed 409 to 201, expected 201. The other four as unchanged |
@@ -112,7 +132,8 @@ The router does so only when the page type changes, which leaves out Swap.
 Refresh and Retry share one button and keep focus through loading and recovery.
 
 1. In a run, Tab reaches **Compare**. Enter opens the choices with focus on their heading.
-2. Each choice is one link and one stop. Enter opens the comparison with focus on its heading.
+2. Each choice is one link and one stop. Enter opens the comparison with focus on its heading. With more than 12
+   other runs, the search comes before the choices, and Previous and Next after them.
 3. Refresh is in the shared header, before the heading. After it, Tab goes through All runs, Swap, both run
    titles and then the criteria, in reading order.
 4. Each criterion links to the same criterion in each run, where it exists. The link names the side, such
@@ -136,3 +157,9 @@ Tests cite these as `Comparison N`.
 9. bUnit covers every row in the states table and the link targets.
 10. No value shows the repository root or the home folder.
 11. The keyboard steps above work in a browser at 360 and 1440 px.
+12. With 69 runs, the choice screen shows 12 at a time and every other run is on exactly one page. The runs with the same
+    report are first, also when a search leaves other runs out.
+13. The search finds what the search of the list finds. It survives a comparison and Back, Refresh and a failed check, and
+    another selected run starts without it.
+14. With 12 other runs or fewer there is no search, total or page control.
+15. After Previous, Next and Clear search, focus is where [Choosing the other run](#choosing-the-other-run) says.

@@ -117,6 +117,9 @@ with a visible “Open run” action. Show the title, date, origin, run ID, full
 mapping path, criteria count and current tool verdict. For blocked runs, show
 the primary cause and a count of additional causes. Let paths wrap on mobile.
 
+Choosing a run to compare uses the same search and pages, only when there are
+more than 12 other runs.
+
 ## Reading a run
 
 1. Place one “All runs” link above the title. Show the current tool verdict
