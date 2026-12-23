@@ -87,6 +87,8 @@ const rows = key => {
   if (!fs.existsSync(database) || fs.statSync(database).size === 0) return "";
   const connection = new DatabaseSync(database, { readOnly: true });
   try {
+    // The dashboard can be writing. A lock that lasts longer still fails.
+    connection.exec("PRAGMA busy_timeout = 5000");
     if (!connection.prepare("SELECT 1 FROM sqlite_schema WHERE name = 'decisions'").get()) return "";
     return connection.prepare("SELECT id, outcome, reason FROM decisions WHERE evidence_sha256 = ? ORDER BY id").all(key)
       .map(row => `${row.id} ${row.outcome} ${row.reason}`).join("\n");
@@ -127,16 +129,27 @@ async function walk(name) {
   const seen = target => target.evaluate(element => element.checkVisibility({ opacityProperty: true, visibilityProperty: true }) &&
     element.getBoundingClientRect().height > 0);
 
+  // The dashboard has its own theme and does not follow the system. A click from the page leaves the focus where it is.
+  const setTheme = async theme => {
+    const isDark = () => page.locator(".shell").evaluate(element => element.classList.contains("dark"));
+    if (await isDark() !== (theme === "dark")) await page.locator("button.theme").evaluate(button => button.click());
+    await settled(async () => await isDark() === (theme === "dark"), `the ${theme} theme`);
+    backgrounds[theme] = await page.locator(".shell").evaluate(element => getComputedStyle(element).backgroundColor);
+  };
+  const backgrounds = {};
+
   // The same state at the three widths and in both themes.
   const look = async (label, ...targets) => {
-    for (const colorScheme of ["light", "dark"]) {
-      await page.emulateMedia({ colorScheme });
+    for (const theme of ["light", "dark"]) {
+      await setTheme(theme);
       for (const width of [360, 1024, 1440]) {
         await page.setViewportSize({ width, height: 900 });
-        that(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${label} scrolls sideways at ${width} ${colorScheme}`);
-        for (const target of targets) that(await seen(target), `${label} is not visible at ${width} ${colorScheme}`);
+        that(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${label} scrolls sideways at ${width} ${theme}`);
+        for (const target of targets) that(await seen(target), `${label} is not visible at ${width} ${theme}`);
       }
     }
+    that(backgrounds.light !== backgrounds.dark, `${label}: both themes look the same`);
+    await setTheme("light");
   };
   const run = async (label, work) => {
     scenario = label;
@@ -294,6 +307,54 @@ async function walk(name) {
     await refresh.click();
     await settled(told, "the reason was lost");
     await look("The notice", notice);
+  });
+
+  await run("18j, a check that Refresh replaced", async () => {
+    const target = await approved();
+    const [gate, older] = [arm(), arm()];
+    await decide("Late approval");
+    await gate.held();
+    fs.appendFileSync(code, "edited\n");
+    gate.release();
+    await older.held();
+    await page.locator("#decision-problem").waitFor();
+    const manual = arm();
+    await refresh.click();
+    await manual.held();
+    manual.release({ fail: true });
+    await page.getByText("Unable to check run").waitFor();
+    older.release();
+    await sleep(500);
+    await refresh.click();
+    await reason.waitFor();
+    that(await text(notice) === "", "Refresh dropped it, and it came back");
+    that(rows(target.key) === target.before, "the rows changed");
+  });
+
+  for (const focusedOn of ["title", "back"]) await run(`18l, evidence that comes back, focus on ${focusedOn}`, async () => {
+    const target = await approved();
+    const gate = arm();
+    await decide("Late approval");
+    await gate.held();
+    await page.locator("a.back").click();
+    await row(target.key).click();
+    await reason.waitFor();
+    await reason.focus();
+    const next = arm();
+    const evidence = fs.readFileSync(target.file);
+    fs.rmSync(target.file);
+    gate.release();
+    await next.held();
+    await page.getByText("Run not found").waitFor();
+    await settled(() => has(title), "the title did not take the focus");
+    const holder = focusedOn === "title" ? title : page.locator("a.back");
+    if (focusedOn === "back") await holder.focus();
+    fs.writeFileSync(target.file, evidence);
+    next.release();
+    await reason.waitFor();
+    await settled(() => has(holder), "the focus was lost");
+    that(await text(title) !== "Run not found", "the run did not come back");
+    that(rows(target.key) === target.before, "the rows changed");
   });
 
   for (const returned of [false, true]) await run(`18k${returned ? ", later visit" : ""}`, async () => {
