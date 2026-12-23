@@ -11,9 +11,13 @@ public static class RunComparer
         if (Find(snapshot, key)?.Summary is not { } from) return null;
 
         // The snapshot is already newest first and the sort keeps that order.
-        return new(from, [.. snapshot.Runs.Select(run => run.Summary).Where(run => run.Key != key)
+        var labels = RunLabels.For([.. snapshot.Runs.Select(run => run.Summary)]);
+        var matches = snapshot.Runs.Select(run => run.Summary)
+            .Where(run => run.Key != key && RunListing.Finds(query.Search, run, labels[run.Key]))
             .Select(run => new ComparisonChoice(run, SharesReport(run), Link(run)))
-            .OrderByDescending(choice => choice.SameReport)], snapshot.Runs.Count - 1, snapshot.Runs.Count - 1, 1, 1);
+            .OrderByDescending(choice => choice.SameReport).ToArray();
+        var (page, pageCount) = RunListing.Pages(matches.Length, query.Page);
+        return new(from, [.. RunListing.OnPage(matches, page)], snapshot.Runs.Count - 1, matches.Length, page, pageCount);
 
         bool SharesReport(RunSummary run)
         {

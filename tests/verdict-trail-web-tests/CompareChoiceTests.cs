@@ -1,4 +1,3 @@
-using AngleSharp.Dom;
 using Bunit;
 using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.DependencyInjection;
@@ -175,6 +174,8 @@ public class CompareChoiceTests : BunitContext
     {
         var page = Open();
         JSInterop.VerifyFocusAsyncInvoke(1);
+        // bUnit forgets the reference of an element when its component renders again.
+        var search = page.Find("input[type=search]").GetAttribute("blazor:elementReference");
         page.FindAll(".pages button")[1].Click();
         JSInterop.VerifyFocusAsyncInvoke(2)[1].Arguments[0].ShouldBeElementReferenceTo(page.FindAll("a.choice")[0]);
 
@@ -182,7 +183,7 @@ public class CompareChoiceTests : BunitContext
         page.Find("input[type=search]").Input("nothing like this");
         JSInterop.VerifyFocusAsyncInvoke(2);
         page.Find(".clear").Click();
-        JSInterop.VerifyFocusAsyncInvoke(3)[2].Arguments[0].ShouldBeElementReferenceTo(page.Find("input[type=search]"));
+        Assert.Equal(search, ((ElementReference)JSInterop.VerifyFocusAsyncInvoke(3)[2].Arguments[0]!).Id);
         Assert.Contains("Page 1 of 6", page.Find(".pages").TextContent);
     }
 

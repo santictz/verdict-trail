@@ -133,8 +133,7 @@
     private static string Total(RunListPage list)
     {
         if (list.Rows.Count == 0) return Count(0, "run");
-        var first = (list.Page - 1) * RunListing.PageSize + 1;
-        return $"{first}–{first + list.Rows.Count - 1} of {Count(list.Matches, "run")} · Newest first · UTC";
+        return $"{RunListing.Range(list.Page, list.Rows.Count, list.Matches)} · Newest first · UTC";
     }
 
     private static string Count(int number, string noun) => $"{number} {noun}{(number == 1 ? "" : "s")}";

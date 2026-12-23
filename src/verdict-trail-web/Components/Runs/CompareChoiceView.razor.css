@@ -29,6 +29,10 @@ ul {
   list-style: none;
   border-top: 1px solid var(--line);
 }
+input { width: 100%; margin-top: 16px; }
+.total { margin-top: 12px; font-size: 14px; color: var(--mut); }
+.empty { margin-top: 16px; padding-block: 24px; border-top: 1px solid var(--line); }
+.clear { margin-top: 12px; }
 .choice {
   color: inherit;
   font-weight: 400;
@@ -46,6 +50,8 @@ ul {
 .match, .command { display: block; margin-top: 10px; }
 .go span { margin-left: 6px; }
 @media (max-width: 740px) {
+  /* Smaller text makes iOS zoom into the field. */
+  input { font-size: 16px; }
   .entry { grid-template-columns: auto; }
   .choice { grid-template-columns: 1fr auto; padding-inline: 0; }
   .choice > div { grid-column: 1 / -1; }

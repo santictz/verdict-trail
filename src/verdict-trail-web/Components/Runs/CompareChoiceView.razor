@@ -21,7 +21,7 @@
         <RunStatus Decision="choices.From.Current" />
       </div>
     </section>
-    @if (choices.Others.Count == 0)
+    @if (choices.All == 0)
     {
       <p>There is no other run to compare. Create the demo runs from the repository root.</p>
       <code class="command">dotnet run --project src/verdict-trail-cli -- demo</code>
@@ -29,24 +29,41 @@
     else
     {
       <h2>Compare with</h2>
-      <ul>
-        @foreach (var choice in choices.Others)
-        {
-          <li>
-            <a class="choice entry" href="@choice.Href">
-              <div>
-                @Identity(choice.Run)
-                @if (choice.SameReport)
-                {
-                  <span class="match">Same report, another mapping</span>
-                }
-              </div>
-              <RunStatus Decision="choice.Run.Current" />
-              <span class="go">Compare <span aria-hidden="true">→</span></span>
-            </a>
-          </li>
-        }
-      </ul>
+      @if (choices.All > RunListing.PageSize)
+      {
+        <input @ref="search" type="search" aria-label="Search ID, mapping, date or variant" placeholder="Search ID, mapping, date or variant"
+               autocomplete="off" @bind:get="Query.Search" @bind:set="Search" @bind:event="oninput" />
+        <p class="total" role="status">@Total(choices)</p>
+      }
+      @if (choices.Matches == 0)
+      {
+        <div class="empty">
+          <h3>No matching runs</h3>
+          <button type="button" class="btn clear" @onclick="Clear">Clear search</button>
+        </div>
+      }
+      else
+      {
+        <ul>
+          @foreach (var choice in choices.Others)
+          {
+            <li @key="choice.Run.Key">
+              <a class="choice entry" href="@choice.Href" @ref="links[choice.Run.Key]">
+                <div>
+                  @Identity(choice.Run)
+                  @if (choice.SameReport)
+                  {
+                    <span class="match">Same report, another mapping</span>
+                  }
+                </div>
+                <RunStatus Decision="choice.Run.Current" />
+                <span class="go">Compare <span aria-hidden="true">→</span></span>
+              </a>
+            </li>
+          }
+        </ul>
+        <Pager Page="choices.Page" PageCount="choices.PageCount" OnGo="GoTo" />
+      }
     }
     break;
 }
@@ -60,11 +77,45 @@
         @if (Labels.GetValueOrDefault(run.Key)?.KeyPrefix is { } prefix) { <code>Evidence @prefix…</code> }
       </div>;
 
+    private static string Total(ComparisonChoices choices) => choices.Matches == 0 ? "0 runs"
+        : $"{RunListing.Range(choices.Page, choices.Others.Count, choices.Matches)} · Same report first, then newest · UTC";
+
+    // A new search starts at the first page.
+    private Task Search(string? text) => OnQuery.InvokeAsync(new(text ?? ""));
+
+    // The button that was used can be disabled there, or gone.
+    private Task GoTo(int page)
+    {
+        focusFirst = true;
+        return OnQuery.InvokeAsync(Query with { Page = page });
+    }
+
+    private Task Clear()
+    {
+        focusSearch = true;
+        return OnQuery.InvokeAsync(new());
+    }
+
+    private readonly Dictionary<string, ElementReference> links = [];
+    private ElementReference search;
+    private bool focusFirst, focusSearch;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (State is not ViewState<ComparisonChoices?>.Ready { Value: { } choices }) return;
+        var (first, field) = (focusFirst, focusSearch);
+        focusFirst = focusSearch = false;
+        if (field) await search.FocusAsync();
+        else if (first && choices.Others.Count > 0) await links[choices.Others[0].Run.Key].FocusAsync();
+    }
+
     [Parameter, EditorRequired] public ViewState<ComparisonChoices?> State { get; set; } = default!;
 
     /// <summary>The titles of the list, by evidence key.</summary>
     [Parameter] public IReadOnlyDictionary<string, RunLabel> Labels { get; set; } = new Dictionary<string, RunLabel>();
 
     [Parameter] public ChoiceQuery Query { get; set; } = new();
+
+    /// <summary>Raised with the whole new query.</summary>
     [Parameter] public EventCallback<ChoiceQuery> OnQuery { get; set; }
 }

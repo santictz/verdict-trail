@@ -1,8 +1,10 @@
 @page "/runs/{Key}/compare"
 @inherits RunScreen
+@inject ReviewSession Session
 
 <RunWorkspace Failed="LoadFailed" OnRefresh="LoadAsync">
-  <CompareChoiceView State="Show(snapshot => RunComparer.Choices(snapshot, Key, new()))" Labels="Labels" />
+  <CompareChoiceView State="Show(snapshot => RunComparer.Choices(snapshot, Key, Session.Choosing(Key)))" Labels="Labels"
+                     Query="Session.Choosing(Key)" OnQuery="query => Session.KeepChoosing(Key, query)" />
 </RunWorkspace>
 
 @code {
