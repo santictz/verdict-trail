@@ -425,6 +425,50 @@ public sealed partial class DecisionPageTests
         Assert.Empty(page.FindAll("textarea"));
     }
 
+    // Decisions 18j: the check that follows the result hides the panel almost at once.
+    [Theory]
+    [InlineData(true, true)]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    [InlineData(false, false)]
+    public async Task ANoticeThatAFailedCheckHidAtOnceIsToldAgain(bool returned, bool retry)
+    {
+        IRenderedComponent<RunPage> page;
+        if (returned)
+        {
+            page = await ReturnWhileSaving(HumanOutcome.Approved, "My reason");
+        }
+        else
+        {
+            page = Open(ready);
+            reader.Hold();
+            Decide(page, "approve", "My reason");
+            page.WaitForAssertion(() => Assert.True(Saving(page)), Patience);
+        }
+
+        Apply(Change.Blocked);
+        reader.FailAfter = 0;
+        reader.ReleaseAll();
+        page.WaitForAssertion(() => Assert.Contains("Unable to check run", page.Markup), Patience);
+        Assert.True(PanelHidden(page));
+        reader.FailAfter = null;
+        if (retry)
+        {
+            page.Find(".refresh").Click();
+            page.WaitForElement(".meta", Patience);
+        }
+        else
+        {
+            await context.DisposeComponentsAsync();
+            page = Open(ready);
+        }
+
+        Assert.Contains("The earlier decision was not saved.", Notice(page));
+        page.Find(".refresh").Click();
+        page.WaitForAssertion(() => Assert.False(PanelHidden(page)), Patience);
+        Assert.Equal("", Notice(page));
+    }
+
     // Decisions 18j
     [Fact]
     public async Task EachRunKeepsItsOwnNotice()
