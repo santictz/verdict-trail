@@ -49,6 +49,7 @@ public sealed class AttemptCommandTests : IAsyncLifetime
 
         Assert.Equal("changed", await File.ReadAllTextAsync(
             Path.Combine(_scenario.Checkout, AttemptScenario.Program), TestContext.Current.CancellationToken));
+        Assert.Contains(_scenario.Calls, call => call.StartsWith("test --no-build ", StringComparison.Ordinal));
         Assert.Contains(candidate, _scenario.Work.Output);
         Assert.Contains("READY FOR REVIEW", _scenario.Work.Output);
         using var output = new StringWriter();
@@ -239,9 +240,14 @@ public sealed class AttemptCommandTests : IAsyncLifetime
                 Path.Combine(_scenario.Work.Judge, "specs/reservations", name), TestContext.Current.CancellationToken));
         }
 
+        Directory.CreateSymbolicLink(
+            Path.Combine(_scenario.Work.Judge, "samples/Reservations.Api/link.json"), "../../specs/reservations/criteria.json");
         await _scenario.Work.CommitJudgeAsync();
         _scenario.Work.Approve();
 
+        _scenario.Criteria = "samples/Reservations.Api/link.json";
+        Assert.Equal(2, await _scenario.Run(candidate));
+        Assert.Contains("agent may change", _scenario.Work.Error);
         _scenario.Criteria = "samples/Reservations.Api/criteria.json";
         Assert.Equal(2, await _scenario.Run(candidate));
         Assert.Contains("agent may change", _scenario.Work.Error);

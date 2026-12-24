@@ -56,7 +56,7 @@ internal sealed class AttemptScenario : IDisposable
         scenario.Script("dotnet", $$"""
             #!/bin/sh
             here='{{work.PathOf("")}}'
-            echo "$1" >> "$here/calls"
+            echo "$*" >> "$here/calls"
             if [ -f "$here/on-$1.sh" ]; then . "$here/on-$1.sh"; fi
             case $1 in
               --version) echo 10.0.404;;
