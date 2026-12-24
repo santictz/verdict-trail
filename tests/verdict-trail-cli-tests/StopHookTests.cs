@@ -318,7 +318,7 @@ public sealed class StopHookTests : IAsyncLifetime
         var hooks = Directory.CreateDirectory(_scenario.Work.PathOf("agent-hooks")).FullName;
         foreach (var hook in new[] { "post-checkout", "reference-transaction", "post-index-change" })
         {
-            File.Copy(program, Path.Combine(hooks, hook));
+            TestFiles.Copy(program, Path.Combine(hooks, hook));
         }
 
         await _scenario.AllowedCandidate();

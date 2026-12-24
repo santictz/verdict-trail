@@ -89,11 +89,11 @@ public sealed class StopHookProcessTests : IAsyncLifetime
         var folder = Directory.CreateDirectory(_scenario.Work.PathOf("program")).FullName;
         foreach (var file in new DirectoryInfo(AppContext.BaseDirectory).GetFiles("verdict-trail*"))
         {
-            file.CopyTo(Path.Combine(folder, file.Name));
+            TestFiles.Copy(file.FullName, Path.Combine(folder, file.Name));
         }
 
         // A process looks for "dotnet" next to its own program first.
-        File.Copy(_scenario.Work.PathOf("dotnet"), Path.Combine(folder, "dotnet"));
+        TestFiles.Copy(_scenario.Work.PathOf("dotnet"), Path.Combine(folder, "dotnet"));
         var library = Path.Combine(folder, "verdict-trail.dll");
         var content = File.ReadAllBytes(library);
         var place = content.AsSpan().IndexOf(Encoding.UTF8.GetBytes(revision!));

@@ -19,7 +19,11 @@ internal static class TestFiles
     }
 
     /// <summary>For every copy, because a copy of a program can be run too.</summary>
-    public static void Copy(string source, string target, bool overwrite = false) => File.Copy(source, target, overwrite);
+    public static void Copy(string source, string target, bool overwrite = false)
+    {
+        Assert.True(overwrite || !File.Exists(target), $"{target} already exists.");
+        if (OperatingSystem.IsWindows()) File.Copy(source, target, overwrite); else Run("", "/bin/cp", source, target);
+    }
 
     private static void Run(string input, string program, params string[] arguments)
     {
