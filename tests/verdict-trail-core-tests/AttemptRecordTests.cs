@@ -1,6 +1,9 @@
 namespace VerdictTrail.Core.Tests;
 
-/// <summary>Attempts 15 of specs/agent-workflow/attempts.md: a record cannot say what did not happen.</summary>
+/// <summary>
+/// Attempts 15 of specs/agent-workflow/attempts.md and Corrections 16 of corrections.md: a record cannot say what did not
+/// happen.
+/// </summary>
 public class AttemptRecordTests
 {
     private const AttemptStepResult Passed = AttemptStepResult.Passed;
@@ -21,6 +24,7 @@ public class AttemptRecordTests
     public static TheoryData<string, AttemptRecord> Possible => new()
     {
         { "ready", Ready },
+        { "a path as a person can write it", Ready with { CriteriaPath = "./specs/a..b/criteria.json", LinksPath = @"samples\Reservations.Api.Tests\links.json" } },
         { "incomplete", Ready with { Outcome = AttemptOutcome.Incomplete, FinishedAtUtc = null, Steps = [], Evidence = null } },
         { "criterion", Blocked(["criterion-failed:AC-01"], [.. Steps(4), Step("verify", Failed), Step("recheck")], Evidence) },
         { "build", Blocked(["build-failed"], [.. Steps(3), Step("build", Failed), Step("recheck")], null) },
@@ -64,6 +68,13 @@ public class AttemptRecordTests
         { "an allowed path outside", Ready with { AllowedPaths = ["../"] } },
         { "no criteria", Ready with { CriteriaPath = "" } },
         { "no links", Ready with { LinksPath = " " } },
+        { "criteria with a complete path", Ready with { CriteriaPath = "/etc/criteria.json" } },
+        { "links with a complete path on Windows", Ready with { LinksPath = @"C:\links.json" } },
+        { "links from the root of a drive", Ready with { LinksPath = @"\links.json" } },
+        { "criteria outside", Ready with { CriteriaPath = "specs/../../criteria.json" } },
+        { "links outside", Ready with { LinksPath = @"..\links.json" } },
+        { "criteria that the agent may change", Ready with { CriteriaPath = "samples/Reservations.Api/criteria.json" } },
+        { "links that the agent may change", Ready with { LinksPath = @".\Samples//reservations.api\links.json" } },
         { "no version of Git", Ready with { GitVersion = "" } },
         { "no version of the SDK", Ready with { SdkVersion = "" } },
         { "evidence in another place", Ready with { Evidence = Evidence with { Path = "/etc/passwd" } } },
@@ -89,6 +100,9 @@ public class AttemptRecordTests
         { "a build that did not start and blocks", Blocked(["build-failed"], [.. Steps(3), Step("build", Failed) with { ExitCode = null, Log = null }, Step("recheck")], null) },
         { "a blocked suite with the reason of a build", Blocked(["build-failed"], [.. Steps(4), Step("verify", Failed), Step("recheck")], Evidence) },
         { "a blocked suite with the reason of a stop", Blocked(["attempt-stopped:verify"], [.. Steps(4), Step("verify", Failed), Step("recheck")], Evidence) },
+        { "a blocked suite out of time", Blocked(["criterion-unverified:AC-01", "tool-timeout"], [.. Steps(4), Step("verify", Failed), Step("recheck")], Evidence) },
+        { "a step with a result that does not exist", Blocked(["build-failed"], [.. Steps(3), Step("build", Failed) with { Result = (AttemptStepResult)9 }, Step("recheck")], null) },
+        { "a stop with a result that does not exist", Stopped("attempt-stopped:compare", [Step("compare", Failed) with { Result = (AttemptStepResult)9 }], null) },
         { "scope without a path", Ready with { Outcome = AttemptOutcome.NeedsPerson, Reasons = ["checks-changed:"], Steps = [Step("compare", Failed)], Evidence = null } },
         { "a short revision", Ready with { CandidateRevision = "abc" } },
         { "a short hash", Ready with { BundleSha256 = "abc" } },
@@ -118,12 +132,24 @@ public class AttemptRecordTests
     [InlineData("\"schemaVersion\": 1", "\"schemaVersion\": 1, \"other\": 1")]
     [InlineData("\"gitVersion\": \"git version 2\",", "")]
     [InlineData("{", "")]
+    [InlineData("\"criteriaPath\": \"criteria.json\"", "\"criteriaPath\": \"/etc/criteria.json\"")]
+    [InlineData("\"linksPath\": \"links.json\"", "\"linksPath\": \"samples/Reservations.Api/links.json\"")]
+    [InlineData("\"result\": \"passed\"", "\"result\": \"other\"")]
+    [InlineData("\"result\": \"passed\"", "\"result\": 0")]
     public void AnAlteredFileIsRefused(string text, string replacement)
     {
         var json = Ready.ToJson();
         Assert.Contains(text, json);
 
         Assert.Throws<InvalidInputException>(() => AttemptRecord.Parse(json.Replace(text, replacement)));
+    }
+
+    [Fact]
+    public void AnAlteredReasonIsRefused()
+    {
+        var json = Blocked(["criterion-failed:AC-01"], [.. Steps(4), Step("verify", Failed), Step("recheck")], Evidence).ToJson();
+
+        Assert.Throws<InvalidInputException>(() => AttemptRecord.Parse(json.Replace("criterion-failed:AC-01", "tool-timeout")));
     }
 
     private static AttemptRecord Blocked(string[] reasons, AttemptStep[] steps, AttemptFile? evidence) =>
