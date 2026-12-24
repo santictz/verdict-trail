@@ -65,8 +65,8 @@ The names in bold are the ones used in the record and in `attempt-stopped:<step>
    one in the candidate's checkout. The evidence is ordinary evidence. Without a report, or out of time, it stops.
 8. **`shared-checks`**. Only if the evidence is `READY FOR REVIEW`, run `bash scripts/check.sh` in the checkout. Its demo
    includes failures on purpose, so only its exit code counts, and its runs are never taken for the evidence of step 7.
-   Any other exit code gives `shared-checks-failed`. Out of time, or if `bash` cannot start, it is
-   `attempt-stopped:shared-checks`. An exit code does not say if a tool or a test failed, and the criteria have
+   An exit code other than 0 gives `shared-checks-failed`. Out of time, or if `bash` cannot start, it is
+   `attempt-stopped:shared-checks`. The exit code does not say if a tool or a test failed, and the criteria have
    already passed, so a person looks at it.
 9. **`recheck`**. After a verified run, blocked evidence or a failed build. Not after a step that stopped, nor when a person
    is needed, because then there is no checkout. The checkout is still the candidate with no changes and the judge still
