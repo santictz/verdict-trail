@@ -272,11 +272,20 @@ public sealed class GuardCommandTests : IAsyncLifetime
     public async Task ACandidateThatOnlyTheJudgeHasIsNotInTheBundle()
     {
         await _scenario.Export();
+        await _scenario.Git(_scenario.Judge, "checkout", "--quiet", "-b", "other");
         await _scenario.Git(_scenario.Judge, "commit", "--quiet", "--allow-empty", "-m", "later");
-        await _scenario.AdoptJudge();
+        var onlyInJudge = await _scenario.Git(_scenario.Judge, "rev-parse", "HEAD");
+        await _scenario.Git(_scenario.Judge, "checkout", "--quiet", "main");
 
+        Assert.Equal(3, await _scenario.Guard(onlyInJudge));
+        Assert.Contains("candidate is not a commit in the bundle", _scenario.Error);
+        Assert.Equal(0, await _scenario.Guard(_scenario.Approved));
+
+        // The same for the approved revision.
+        await _scenario.Git(_scenario.Judge, "checkout", "--quiet", "other");
+        await _scenario.AdoptJudge();
         Assert.Equal(3, await _scenario.Guard(_scenario.Approved));
-        Assert.Contains("not a commit in the bundle", _scenario.Error);
+        Assert.Contains("approved revision is not a commit in the bundle", _scenario.Error);
     }
 
     // Frozen checks 9
@@ -298,6 +307,7 @@ public sealed class GuardCommandTests : IAsyncLifetime
     [Fact]
     public async Task TheJudgeNeverCompletesABundle()
     {
+        Assert.SkipWhen(OperatingSystem.IsWindows(), "Uses a shell to write the bundle.");
         var blob = await _scenario.Git(_scenario.Agent, "rev-parse", "HEAD:samples/Reservations.Api/Program.cs");
         var objects = (await _scenario.Git(_scenario.Agent, "rev-list", "--objects", "--no-object-names", "HEAD")).Split('\n');
         Assert.Contains(blob, objects);
@@ -435,16 +445,108 @@ public sealed class GuardCommandTests : IAsyncLifetime
         var candidate = await _scenario.Commit();
         await _scenario.Export();
 
-        var result = await ChildProcess.RunAsync(
-            "dotnet",
-            [typeof(Application).Assembly.Location, "guard", "--approval", _scenario.Approval,
-                "--bundle", _scenario.Bundle, "--revision", candidate],
-            _scenario.Judge,
-            TimeSpan.FromSeconds(60),
-            new Dictionary<string, string?> { ["GIT_DIR"] = Path.Combine(_scenario.Agent, ".git") });
+        var result = await RunAlone(candidate, "GIT_DIR", Path.Combine(_scenario.Agent, ".git"));
 
         Assert.Equal(1, result.ExitCode);
         Assert.Contains($"checks-changed:{Test}", System.Text.Encoding.UTF8.GetString(result.Output));
+    }
+
+    // Frozen checks 9: the user's own Git settings must not relax the checks of the bundle.
+    [Fact]
+    public async Task TheSettingsOfTheUserDoNotRelaxTheChecks()
+    {
+        await File.WriteAllTextAsync(_scenario.PathOf(".gitconfig"),
+            "[fsck]\n\thasDotdot = ignore\n[init]\n\tdefaultObjectFormat = sha256\n", TestContext.Current.CancellationToken);
+        var blob = await _scenario.Git(_scenario.Agent, "rev-parse", "HEAD:samples/Reservations.Api/Program.cs");
+        var up = await Tree("40000 ..", await Tree("40000 src", await Tree("100644 Evil.cs", blob)));
+        var api = await Tree("40000 samples", await Tree("40000 Reservations.Api", await Tree("40000 ..", up)));
+        var crafted = await CommitTree(api);
+        await _scenario.Export();
+        Assert.Equal(0, (await RunAlone(_scenario.Approved, "HOME", _scenario.PathOf("."))).ExitCode);
+
+        await _scenario.Git(_scenario.Agent, "branch", "crafted", crafted);
+        await _scenario.Export("HEAD", "crafted");
+        var result = await RunAlone(crafted, "HOME", _scenario.PathOf("."));
+
+        Assert.Equal(3, result.ExitCode);
+        Assert.Contains("git fsck", System.Text.Encoding.UTF8.GetString(result.Error));
+    }
+
+    // Frozen checks 11: a file system monitor would write to the judge checkout, or run a program there.
+    [Fact]
+    public async Task TheJudgeNeverStartsAFileSystemMonitor()
+    {
+        Assert.SkipWhen(OperatingSystem.IsWindows(), "The stand-in for the monitor is a shell script.");
+        await _scenario.Export();
+        var monitor = _scenario.PathOf("monitor.sh");
+        await File.WriteAllTextAsync(monitor, $"#!/bin/sh\ntouch '{_scenario.PathOf("started")}'\nexit 1\n", TestContext.Current.CancellationToken);
+        if (!OperatingSystem.IsWindows())
+        {
+            File.SetUnixFileMode(monitor, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
+        }
+
+        await _scenario.Git(_scenario.Judge, "config", "core.fsmonitor", monitor);
+        await _scenario.Git(_scenario.Judge, "update-index", "--fsmonitor");
+        File.Delete(_scenario.PathOf("started"));
+
+        Assert.Equal(0, await _scenario.Guard(_scenario.Approved));
+        Assert.False(File.Exists(_scenario.PathOf("started")));
+    }
+
+    // Frozen checks 10: ".." after a link starts from where the link leads.
+    [Fact]
+    public async Task AParentFolderIsTakenAfterFollowingTheLink()
+    {
+        await _scenario.Export();
+        File.Copy(_scenario.Bundle, Path.Combine(_scenario.Judge, ".git", "candidate.bundle"));
+        Directory.CreateSymbolicLink(_scenario.PathOf("into-judge"), Path.Combine(_scenario.Judge, ".git", "objects"));
+
+        Assert.Equal(2, await _scenario.Guard(_scenario.Approved, bundle: _scenario.PathOf("into-judge") + "/../candidate.bundle"));
+        Assert.Contains("outside", _scenario.Error);
+    }
+
+    // Frozen checks 10
+    [Theory]
+    [InlineData("")]
+    [InlineData(" ")]
+    [InlineData("a\0b")]
+    public async Task APathThatIsNotAPathIsRefused(string path)
+    {
+        await _scenario.Export();
+
+        Assert.Equal(2, await _scenario.Guard(_scenario.Approved, approval: path));
+        Assert.Contains("--approval", _scenario.Error);
+        Assert.Equal(2, await _scenario.Guard(_scenario.Approved, bundle: path));
+        Assert.Contains("--bundle", _scenario.Error);
+    }
+
+    // Frozen checks 10: macOS gives both spellings of an accent the same folder.
+    [Fact]
+    public async Task AnotherSpellingOfTheJudgeIsTheSameFolder()
+    {
+        Assert.SkipUnless(OperatingSystem.IsMacOS(), "Elsewhere they are two folders.");
+        await _scenario.Export();
+        File.Copy(_scenario.Bundle, Path.Combine(_scenario.Judge, ".git", "inside"));
+        Directory.Move(_scenario.Judge, _scenario.PathOf("caf\u00e9"));
+
+        Assert.Equal(2, await _scenario.Guard(
+            _scenario.Approved, bundle: _scenario.PathOf("cafe\u0301/.git/inside"), from: _scenario.PathOf("caf\u00e9")));
+        Assert.Contains("outside", _scenario.Error);
+    }
+
+    // Frozen checks 9: a judge with changes is refused before anything in it is read.
+    [Theory]
+    [InlineData(null)]
+    [InlineData("not json")]
+    public async Task AChangedListOfProtectedPathsIsAChangedJudge(string? content)
+    {
+        const string list = "specs/agent-workflow/protected-paths.json";
+        await _scenario.Export();
+        File.Delete(Path.Combine(_scenario.Judge, list));
+        if (content is not null) _scenario.WriteInJudge(list, content);
+
+        Assert.Equal(3, await _scenario.Guard(_scenario.Approved));
+        Assert.Contains("judge", _scenario.Error);
     }
 
     // Frozen checks 13
@@ -460,6 +562,15 @@ public sealed class GuardCommandTests : IAsyncLifetime
         await _scenario.Export();
         Assert.Equal(1, await _scenario.Guard(candidate));
     }
+
+    /// <summary>Runs the tool as its own process, with one environment variable changed.</summary>
+    private Task<ProcessResult> RunAlone(string candidate, string variable, string value) => ChildProcess.RunAsync(
+        "dotnet",
+        [typeof(Application).Assembly.Location, "guard", "--approval", _scenario.Approval,
+            "--bundle", _scenario.Bundle, "--revision", candidate],
+        _scenario.Judge,
+        TimeSpan.FromSeconds(60),
+        new Dictionary<string, string?> { [variable] = value });
 
     private async Task ApproveTheAgentsCommit()
     {

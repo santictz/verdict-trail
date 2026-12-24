@@ -74,6 +74,11 @@ public class AgentScopeTests
     [InlineData("api/x/OBJ/a.cs", false)]
     [InlineData("api", false)]
     [InlineData("other/api/a.cs", false)]
+    [InlineData("api/../src/a.cs", false)]
+    [InlineData("api/./a.cs", false)]
+    [InlineData("api//a.cs", false)]
+    [InlineData("api/.git/a.cs", false)]
+    [InlineData("api/.GIT/a.cs", false)]
     public void TheNameDecidesToo(string path, bool allowed) =>
         Assert.Equal(allowed, Problems(Encoding.UTF8.GetBytes(path)).Count == 0);
 
