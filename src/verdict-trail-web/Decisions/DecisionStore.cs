@@ -63,8 +63,10 @@ public sealed class DecisionStore(Repository repository, TimeProvider clock)
 
         using var connection = Open(path, SqliteOpenMode.ReadWrite);
         connection.Execute("PRAGMA query_only = ON");
-        if (IsEmpty(connection, null)) return [];
-        return [.. connection.Query<Row>(sql, values).Select(row => (row.EvidenceKey, ToDecision(row)))];
+        // One view of the file for every step. Another request can save the first decision between two of them.
+        using var transaction = connection.BeginTransaction(deferred: true);
+        if (IsEmpty(connection, transaction)) return [];
+        return [.. connection.Query<Row>(sql, values, transaction).Select(row => (row.EvidenceKey, ToDecision(row)))];
     });
 
     /// <summary>Adds one row, creating the file with it when it is the first.</summary>
@@ -127,7 +129,7 @@ public sealed class DecisionStore(Repository repository, TimeProvider clock)
     }
 
     // A new file is empty until its first transaction commits. Anything else must be this exact version.
-    private static bool IsEmpty(SqliteConnection connection, SqliteTransaction? transaction)
+    private static bool IsEmpty(SqliteConnection connection, SqliteTransaction transaction)
     {
         var version = connection.ExecuteScalar<long>("PRAGMA user_version", transaction: transaction);
         if (version == SchemaVersion) return false;

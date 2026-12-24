@@ -34,7 +34,7 @@ in Chromium and WebKit.
 
 | Owner | Work |
 | --- | --- |
-| Santiago | Accept the corrections to the [reviews contract](../specs/agent-workflow/reviews.md) and merge PR #65. They close four gaps that its third review found, and a `review-packet` that wrote a lost packet again beside a review. Neon gave a `PASS` in the second round, with one gap in a test that does not stop the merge. The first four checks of the [M4 verification plan](m4-verification.md) are merged: `guard` in PR #52, `attempt` in PR #55, `stop-hook` with the limit of corrections in PR #58, and `review-packet` with `review-record` in PR #64. The last fix of `guard`, only for Windows, was not reviewed, and that risk is accepted |
+| Santiago | Merge PR #66, a fix in the dashboard with a `PASS` from Neon: a history read while the first decision was being saved could say that `decisions.db` was not created by this version. The first four checks of the [M4 verification plan](m4-verification.md) are merged: `guard` in PR #52, `attempt` in PR #55, `stop-hook` with the limit of corrections in PR #58, and `review-packet` with `review-record` in PR #64 and PR #65. The last fix of `guard`, only for Windows, was not reviewed, and that risk is accepted |
 | Claude Code | Specification of the fifth check, the recorded session |
 
 ## Run navigation A
