@@ -47,8 +47,31 @@ internal sealed class CandidateRepository : IDisposable
     }
 
     /// <summary>Every path that differs between the two complete trees.</summary>
-    public async Task<IReadOnlyList<TreeChange>> CompareAsync() => Parse(await _git.BytesAsync(
-        _repository, "diff-tree", "-r", "--no-renames", "--raw", "-z", _approved, _candidate));
+    public async Task<IReadOnlyList<TreeChange>> CompareAsync() => [.. (await ReadEntriesAsync()).Select(entry => entry.Change)];
+
+    /// <summary>The complete text of every file that differs. Only for a candidate inside the scope.</summary>
+    /// <exception cref="ToolException">Git failed, or what it compared is not exactly the two files.</exception>
+    public async Task<IReadOnlyList<ChangedFile>> ReadChangesAsync()
+    {
+        var files = new List<ChangedFile>();
+        foreach (var entry in await ReadEntriesAsync())
+        {
+            var before = await ReadBlobAsync(entry.OldId);
+            var after = await ReadBlobAsync(entry.NewId);
+            try
+            {
+                files.Add(ChangedFile.Create(
+                    entry.Change.Path, before, after,
+                    before is null || after is null ? [] : await CompareBlobsAsync(entry, before, after)));
+            }
+            catch (InvalidInputException exception)
+            {
+                throw new ToolException("'git diff' did not give the two complete files.", exception);
+            }
+        }
+
+        return files;
+    }
 
     /// <summary>Creates a checkout of the candidate, from these same objects, that has no link to this repository.</summary>
     /// <exception cref="ToolException">The files on disk would not be exactly those of the candidate.</exception>
@@ -112,10 +135,43 @@ internal sealed class CandidateRepository : IDisposable
         }
     }
 
-    // Each change is ":<old mode> <new mode> <old id> <new id> <status>", a NUL, the path and a NUL.
-    private static List<TreeChange> Parse(byte[] output)
+    private async Task<List<Entry>> ReadEntriesAsync() => Parse(await _git.BytesAsync(
+        _repository, "diff-tree", "-r", "--no-renames", "--raw", "-z", _approved, _candidate));
+
+    private async Task<byte[]?> ReadBlobAsync(string id) =>
+        id.All(digit => digit == '0') ? null : await _git.BytesAsync(_repository, "cat-file", "blob", id);
+
+    // By their ids and not by their path, so that no attribute applies. With as much context as lines there are.
+    private async Task<List<ChangedLine>> CompareBlobsAsync(Entry entry, byte[] before, byte[] after)
     {
-        var changes = new List<TreeChange>();
+        var lineCount = Math.Max(before.Count((byte)'\n'), after.Count((byte)'\n')) + 1;
+        var output = await _git.BytesAsync(
+            _repository, "diff", "--text", "--no-ext-diff", "--no-textconv", "--no-color", $"--unified={lineCount}",
+            entry.OldId, entry.NewId);
+
+        // Whatever this misses, ChangedFile notices.
+        var lines = new List<ChangedLine>();
+        foreach (var line in ReviewPacket.SplitLines(output).SkipWhile(line => !line.AsSpan().StartsWith("@@ "u8)).Skip(1))
+        {
+            if (line[0] == '\\' && lines.Count > 0)
+            {
+                // "\ No newline at end of file" is about the line before it.
+                lines[^1] = lines[^1] with { Text = lines[^1].Text[..^1] };
+                continue;
+            }
+
+            lines.Add(new ChangedLine(
+                line[0] switch { (byte)'+' => LineChange.Added, (byte)'-' => LineChange.Removed, _ => LineChange.Same },
+                line[1..]));
+        }
+
+        return lines;
+    }
+
+    // Each change is ":<old mode> <new mode> <old id> <new id> <status>", a NUL, the path and a NUL.
+    private static List<Entry> Parse(byte[] output)
+    {
+        var changes = new List<Entry>();
         var rest = output.AsSpan();
         while (!rest.IsEmpty)
         {
@@ -126,7 +182,7 @@ internal sealed class CandidateRepository : IDisposable
                 throw new ToolException("'git diff-tree' gave an answer that this version cannot read.");
             }
 
-            changes.Add(new TreeChange(header[0][1..], header[1], path));
+            changes.Add(new Entry(new TreeChange(header[0][1..], header[1], path), header[2], header[3]));
         }
 
         return changes;
@@ -144,4 +200,7 @@ internal sealed class CandidateRepository : IDisposable
             return field;
         }
     }
+
+    /// <summary>A change and the ids of its contents. An id of zeros means that there is none.</summary>
+    private sealed record Entry(TreeChange Change, string OldId, string NewId);
 }

@@ -12,9 +12,17 @@ internal sealed record AttemptSetup(SpecificationFiles Files, string Folder)
     public static AttemptSetup Read(Repository judge, AgentScope scope, Options options, AttemptTools tools)
     {
         var setup = new AttemptSetup(ReadSpecification(judge, scope, options), AttemptsFolder.Find(judge, options));
-        return tools.Revision == scope.ApprovedRevision
-            ? setup
-            : throw new ToolException("This verifier was not built from the approved revision. Build the judge checkout again.");
+        RequireApprovedVerifier(scope, tools);
+        return setup;
+    }
+
+    /// <exception cref="ToolException">This verifier is not the approved one.</exception>
+    public static void RequireApprovedVerifier(AgentScope scope, AttemptTools tools)
+    {
+        if (tools.Revision != scope.ApprovedRevision)
+        {
+            throw new ToolException("This verifier was not built from the approved revision. Build the judge checkout again.");
+        }
     }
 
     // What decides the verdict has to exist before anything is created, where the agent may not change it.

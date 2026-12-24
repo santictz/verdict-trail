@@ -5,8 +5,8 @@ using VerdictTrail.Workspace;
 namespace VerdictTrail.Cli;
 
 /// <summary>
-/// A copy of the bundle that the agent left, in a temporary folder of its own. The agent can still change the original,
-/// so nothing reads it again. Disposing deletes the copy.
+/// A copy of a bundle that the agent's code can still change, in a temporary folder of its own. Nothing reads the original
+/// again. Disposing deletes the copy.
 /// </summary>
 internal sealed class HandedInBundle : IDisposable
 {
@@ -16,19 +16,15 @@ internal sealed class HandedInBundle : IDisposable
 
     public string File { get; }
 
-    /// <summary>The only head of the bundle.</summary>
-    public string Candidate { get; private set; } = "";
-
     /// <param name="original">With links resolved. Something exists there.</param>
-    /// <exception cref="InvalidInputException">It is not a bundle with one commit.</exception>
-    /// <exception cref="ToolException">It could not be copied or read.</exception>
-    public static async Task<HandedInBundle> CopyAsync(string original, GitRunner git, TimeSpan timeout)
+    /// <exception cref="InvalidInputException">It is not a file with content.</exception>
+    /// <exception cref="ToolException">It could not be copied.</exception>
+    public static async Task<HandedInBundle> CopyAsync(string original, TimeSpan timeout)
     {
         var bundle = new HandedInBundle();
         try
         {
             await bundle.CopyFromAsync(original, timeout);
-            bundle.Candidate = await bundle.ReadCandidateAsync(git);
             return bundle;
         }
         catch
@@ -74,7 +70,10 @@ internal sealed class HandedInBundle : IDisposable
         }
     }
 
-    private async Task<string> ReadCandidateAsync(GitRunner git)
+    /// <returns>The only head of the bundle.</returns>
+    /// <exception cref="InvalidInputException">It is not a bundle with one commit.</exception>
+    /// <exception cref="ToolException">It could not be read.</exception>
+    public async Task<string> ReadCandidateAsync(GitRunner git)
     {
         // Inside a repository, Git would read the configuration of that one.
         if (AttemptsFolder.IsInRepository(_folder))

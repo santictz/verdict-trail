@@ -269,9 +269,9 @@ public sealed class ReviewPacketTests : IAsyncLifetime
     [InlineData("echo more >> candidate.bundle")]
     [InlineData("rm candidate.bundle")]
     [InlineData("rm candidate.bundle; mkfifo candidate.bundle")]
-    [InlineData("echo >> checkout/artifacts/runs/*/evidence.json")]
+    [InlineData("echo >> $(ls checkout/artifacts/runs/*/evidence.json)")]
     [InlineData("rm checkout/artifacts/runs/*/evidence.json")]
-    [InlineData("echo >> checkout/artifacts/runs/*/results.trx")]
+    [InlineData("echo >> $(ls checkout/artifacts/runs/*/results.trx)")]
     public async Task AFileThatCannotBeTrustedIsNotReviewed(string shell)
     {
         await _scenario.Shell($"mkdir ../20261224T000000Z-00000000; {shell}");
