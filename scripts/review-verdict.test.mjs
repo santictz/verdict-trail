@@ -1,7 +1,7 @@
 // Contract in specs/agent-workflow/review-verdict.md. Run with node --test scripts/review-verdict.test.mjs.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { decide, isAccepted, readVerdict } from "./review-verdict.mjs";
+import { decide, readVerdict } from "./review-verdict.mjs";
 
 const reviewed = "a".repeat(40);
 const head = "b".repeat(40);
@@ -21,7 +21,6 @@ const state = (comments, comparison) =>
     head,
     comments,
     commits: [reviewed, head],
-    accepted: false,
     compare: () => comparison ?? assert.fail("Nothing to compare"),
   }).state;
 
@@ -80,7 +79,7 @@ test("a PASS on a commit outside the pull request does not count", () => {
 
 test("without a verdict the check waits", () => {
   assert.equal(state([]), "pending");
-  assert.equal(state(by(owner, "The verdict will be here soon.")), "pending");
+  assert.equal(state(by(owner, "The review will be here soon.")), "pending");
 });
 
 test("the last verdict decides", () => {
@@ -109,7 +108,11 @@ test("an unreadable verdict never leaves an earlier PASS in force", () => {
     `VERDICT: FAIL\nHEAD: ${head.slice(0, 7)}`,
     `VERDICT: FAIL\n\nHEAD: ${head}`,
     `VERDICT: PASS\nHEAD: ${head}\nExcept for one blocker.`,
-    `VERDICT: FAIL\nHEAD: ${head}\n\nVERDICT: PASS\nHEAD: ${head}`,
+    `VERDICT FAIL\nHEAD: ${head}`,
+    `VERDICT： FAIL\nHEAD: ${head}`,
+    `VEREDICTO - FAIL\nHEAD: ${head}`,
+    `The review ends in fail.`,
+    `The verdict will be here soon.`,
     "```text\nVERDICT: PASS\nHEAD: " + head + "\n```",
   ]) {
     assert.deepEqual(readVerdict(body), { result: "unreadable" }, body);
@@ -130,51 +133,40 @@ test("the forms that the reviews use are readable", () => {
   ]) {
     assert.deepEqual(readVerdict(body), expected, body);
   }
-  assert.equal(readVerdict("Ends with `VERDICT: PASS`."), null);
+  const table = "| `VERDICT: FAIL` | failure |\n\n" + verdict("PASS");
+  assert.deepEqual(readVerdict(table), expected);
+  assert.equal(readVerdict("See review-verdict in verdict-trail."), null);
 });
 
-test("an accepted risk replaces the verdict", () => {
-  const pull = { owner, head, comments: by(owner, verdict("FAIL")) };
-  assert.equal(decide({ ...pull, accepted: true }).state, "success");
-});
-
-test("a risk is accepted for one commit, while the label is there", () => {
-  const labels = [{ name: "review-risk-accepted" }];
-  const bot = { login: "github-actions[bot]" };
-  const accepted = {
-    context: "review-risk-accepted",
-    state: "success",
-    creator: bot,
-  };
-  assert.equal(isAccepted(labels, [accepted]), true);
-  assert.equal(isAccepted([], [accepted]), false);
-  assert.equal(isAccepted(labels, []), false);
-  const other = { ...accepted, creator: { login: owner } };
-  assert.equal(isAccepted(labels, [other]), false);
-  const verdictStatus = { ...accepted, context: "review-verdict" };
-  assert.equal(isAccepted(labels, [verdictStatus]), false);
+test("a risk is accepted for one commit", () => {
+  const fail = verdict("FAIL", reviewed);
+  const now = verdict("RISK-ACCEPTED");
+  const before = verdict("RISK-ACCEPTED", reviewed);
+  assert.equal(state(by(owner, fail, now)), "success");
+  assert.equal(state(by(owner, now, verdict("FAIL"))), "failure");
+  assert.equal(state(by(owner, before), changed("README.md")), "pending");
+  assert.equal(state([...by(owner, fail), ...by("someone", now)]), "failure");
 });
 
 test("every description fits in a commit status", () => {
   const cases = [
-    decide({ owner, head, comments: [], accepted: true }),
-    ...[
-      [],
-      by(owner, "VERDICT: ?"),
-      by(owner, verdict("FAIL")),
-      by(owner, verdict("PASS")),
-      by(owner, verdict("PASS", foreign)),
-      by(owner, verdict("PASS", reviewed)),
-    ].map((comments) =>
-      decide({
-        owner,
-        head,
-        comments,
-        commits: [reviewed, head],
-        compare: () => changed("src/" + "a".repeat(200)),
-      }),
-    ),
-  ];
+    [],
+    by(owner, "VERDICT: ?"),
+    by(owner, verdict("FAIL")),
+    by(owner, verdict("PASS")),
+    by(owner, verdict("PASS", foreign)),
+    by(owner, verdict("PASS", reviewed)),
+    by(owner, verdict("RISK-ACCEPTED")),
+    by(owner, verdict("RISK-ACCEPTED", reviewed)),
+  ].map((comments) =>
+    decide({
+      owner,
+      head,
+      comments,
+      commits: [reviewed, head],
+      compare: () => changed("src/" + "a".repeat(200)),
+    }),
+  );
   for (const { description } of cases) {
     assert.ok(description.length > 0 && description.length <= 140, description);
   }

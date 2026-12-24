@@ -11,11 +11,12 @@ last commit of each pull request. As a required check of `main`, only `success` 
 
 - **A comment of the pull request, written by the owner of the repository.** The repository is public, so anyone can
   comment. The agents publish the reviews with the owner's account.
-- **The last two lines are the verdict**, as in REVIEW.md. `VEREDICTO` is also accepted, and so is the footer that Claude
-  Code adds to its comments.
-- **The last verdict decides.** Other comments do not count.
-- **A comment with a line that starts as a verdict, in any other form, is unreadable**, and it is not skipped.
-  Otherwise a badly written `FAIL` would leave an earlier `PASS` in force.
+- **Its last two lines are the verdict**, as in REVIEW.md. `VEREDICTO` is also accepted, and so is the footer that Claude
+  Code adds to its comments. Earlier lines can quote other verdicts.
+- **The last verdict decides.** Comments that do not mention a verdict do not count.
+- **A comment that mentions one and does not end in that form is unreadable**, and it is not skipped. Otherwise a badly
+  written `FAIL` would leave an earlier `PASS` in force. The words are `verdict`, `veredicto` and `fail`, in any case, so
+  an ordinary comment can also block. Edit it to continue.
 
 ## Result
 
@@ -23,10 +24,12 @@ The first row that applies decides:
 
 | Case | Status |
 | --- | --- |
-| Santiago accepted the risk for the last commit | `success` |
+| More than one open pull request ends in this commit | `failure` |
+| The commit already has more than 900 statuses | `failure` |
 | There is no verdict | `pending` |
 | The last verdict is unreadable, or is `FAIL` | `failure` |
-| `PASS` on the last commit | `success` |
+| `PASS` or `RISK-ACCEPTED` on the last commit | `success` |
+| `RISK-ACCEPTED` on another commit | `pending` |
 | `PASS` on a commit that is not in the pull request | `pending` |
 | `PASS` on an earlier commit, and only documentation changed since | `success` |
 | `PASS` on an earlier commit, and anything else changed since | `pending` |
@@ -35,27 +38,41 @@ The first row that applies decides:
 or what they must meet: `AGENTS.md`, `CLAUDE.md`, `REVIEW.md`, `DESIGN.md` and `specs/`. A rename counts with both of its
 names. A list of 300 files, the most that GitHub returns, may be incomplete and counts as anything else.
 
+**The first two rows** exist because GitHub keeps the statuses of a commit, not of a pull request, and accepts 1,000 of
+each name. After the other pull request closes or moves to another commit, a new comment in this one checks it again.
+
 ## Accepting the risk
 
-Santiago adds the label `review-risk-accepted`. It covers the commit that was the last one at that moment, which is kept as
-a second commit status with the name of the label. It counts only if Santiago added it and the label is still there. After
-another commit, or if the status does not change, remove the label and add it again.
+Santiago writes a comment that ends with these two lines. No agent writes it for him:
+
+```text
+VERDICT: RISK-ACCEPTED
+HEAD: <full SHA of the last commit>
+```
+
+It covers only that commit, not even a later change to the documentation. A later verdict replaces it, and deleting the
+comment withdraws it.
 
 ## Where it runs
 
 - The workflow uses `pull_request_target` and `issue_comment`, so GitHub takes it and the script from `main`. A pull
   request cannot change the check that judges it, and its code is never downloaded or run.
 - It can read the repository and write commit statuses. It cannot comment, approve or merge.
-- It publishes `pending` before it reads anything. If a request fails, an earlier `success` does not stay.
+- **It publishes `pending` first**, before the checkout, and tries five times in about two minutes. If a later step fails,
+  the commit stays blocked.
+- **After a `success` it reads everything again**, and withdraws it if something changed or cannot be read.
 
 ## Limits
 
-- **It prevents an oversight, not a forgery.** An agent with the owner's account can write a `PASS` or add the label.
+- **It prevents an oversight, not a forgery.** An agent with the owner's account can write a `PASS`.
 - It reads the verdict, not the review. It does not know who reviewed or how well.
 - `main` can move after a `PASS`. The status is about the commit of the pull request, not about the result of the merge.
-- If GitHub does not start the workflow, a new commit has no status and stays blocked, but a new `FAIL` on the same commit
-  is not seen.
+- **A `success` stays until something replaces it.** If GitHub does not start the workflow, or refuses the five tries, a
+  new `FAIL` on the same commit is not seen. In the second case the run fails: run it again. A new commit is always safe,
+  because it has no status and stays blocked.
+- A pull request with more than 250 commits can stay blocked, because GitHub does not list the rest.
 
 [Script](../../scripts/review-verdict.mjs) ·
-[Tests](../../scripts/review-verdict.test.mjs) ·
+[Tests of the rules](../../scripts/review-verdict.test.mjs) ·
+[Tests of the workflow](../../scripts/review-verdict.flow.test.mjs) ·
 [Workflow](../../.github/workflows/review-verdict.yml)

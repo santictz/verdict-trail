@@ -34,4 +34,4 @@ defect was found in that commit. It is not an approval: Santiago decides the mer
   `README.md`, `ROADMAP.md` and the `.md` files in `docs/`.
 
 The status [`review-verdict`](specs/agent-workflow/review-verdict.md) checks these rules on the last commit. To accept a
-risk, Santiago adds the label `review-risk-accepted`.
+risk, Santiago writes a comment that ends in the same form, with `RISK-ACCEPTED`. No agent writes it for him.

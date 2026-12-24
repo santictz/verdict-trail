@@ -49,7 +49,6 @@ if (path === "pulls") answer = page(github.pulls.filter((item) => item.state ===
 else if ((match = /^pulls\\/(\\d+)$/.exec(path))) answer = pull(match[1]);
 else if ((match = /^pulls\\/(\\d+)\\/commits$/.exec(path))) answer = page(pull(match[1]).commits.map((sha) => ({ sha })));
 else if ((match = /^issues\\/(\\d+)\\/comments$/.exec(path))) answer = page(pull(match[1]).comments);
-else if ((match = /^issues\\/(\\d+)\\/labels$/.exec(path))) answer = page(pull(match[1]).labels);
 else if ((match = /^commits\\/(\\w+)\\/statuses$/.exec(path))) answer = page(github.statuses.filter((item) => item.sha === match[1]).reverse());
 else if (/^compare\\//.test(path)) answer = github.comparison;
 else if ((match = /^statuses\\/(\\w+)$/.exec(path))) {
@@ -65,6 +64,9 @@ else if ((match = /^statuses\\/(\\w+)$/.exec(path))) {
   if (status.state === "success" && github.opensAfterSuccess) {
     github.pulls.push(github.opensAfterSuccess);
     delete github.opensAfterSuccess;
+  }
+  if (status.state === "success" && github.failsAfterSuccess) {
+    Object.assign(github, { failOn: github.failsAfterSuccess, failures: 1 });
   }
   answer = {};
 } else fail("Unexpected request: " + path);
@@ -94,7 +96,6 @@ const pull = (number, ...bodies) => ({
   state: "open",
   head: { sha: last },
   commits: [first, last],
-  labels: [],
   comments: bodies.map((body) => ({ body, user: { login: owner } })),
 });
 
@@ -111,20 +112,13 @@ function github(t, ...pulls) {
   const state = { pulls, statuses: [], failures: 0 };
   return {
     state,
-    run(number, event = {}) {
+    run(number) {
       writeFileSync(file, JSON.stringify(state));
-      const eventFile = join(folder, "event.json");
-      const target = state.pulls.find((item) => item.number === number);
-      writeFileSync(
-        eventFile,
-        JSON.stringify({ pull_request: target, ...event }),
-      );
       const env = {
         ...process.env,
         PATH: folder + ":" + process.env.PATH,
         FAKE_GITHUB: file,
         GITHUB_REPOSITORY: owner + "/verdict-trail",
-        GITHUB_EVENT_PATH: eventFile,
         NUMBER: String(number),
       };
       const failed = commands().some(
@@ -206,6 +200,13 @@ test("a pull request that opens during the run is seen", (t) => {
   assert.notEqual(hub.status(), "success");
 });
 
+test("a success does not stay if it cannot be checked again", (t) => {
+  const hub = github(t, pull(1, verdict("PASS")));
+  hub.state.failsAfterSuccess = "comments$";
+  assert.equal(hub.run(1), false);
+  assert.notEqual(hub.status(), "success");
+});
+
 test("a closed pull request does not decide for an open one", (t) => {
   const hub = github(t, pull(1, verdict("PASS")), pull(2, verdict("FAIL")));
   hub.state.pulls[0].state = "closed";
@@ -217,15 +218,18 @@ test("a closed pull request does not decide for an open one", (t) => {
   assert.equal(hub.status(), "success");
 });
 
-test("only the owner can accept a risk again after it was withdrawn", (t) => {
-  const label = { name: "review-risk-accepted" };
-  const hub = github(t, pull(1, verdict("FAIL")));
-  const change = (action, login, labels) => {
-    hub.state.pulls[0].labels = labels;
-    hub.run(1, { action, label, sender: { login } });
-  };
-  change("labeled", owner, [label]);
-  change("unlabeled", owner, []);
-  change("labeled", "someone", [label]);
+test("an accepted risk ends with the comment of the owner", (t) => {
+  const risk = verdict("RISK-ACCEPTED");
+  const hub = github(t, pull(1, verdict("FAIL"), risk));
+  hub.run(1);
+  assert.equal(hub.status(), "success");
+  hub.state.pulls[0].comments.splice(1, 1, comment(risk, "someone"));
+  hub.run(1);
   assert.equal(hub.status(), "failure");
+});
+
+test("a status that cannot be withdrawn fails the run", (t) => {
+  const hub = github(t, pull(1, verdict("PASS")));
+  Object.assign(hub.state, { failOn: "^statuses/", failures: 100 });
+  assert.equal(hub.run(1), false);
 });

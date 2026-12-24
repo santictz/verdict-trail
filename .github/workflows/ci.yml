@@ -23,7 +23,7 @@ jobs:
         run: node --test scripts/landing-preview.test.mjs
 
       - name: Check the rules of the review verdict
-        run: node --test scripts/review-verdict.test.mjs
+        run: node --test scripts/review-verdict.test.mjs scripts/review-verdict.flow.test.mjs
 
       - name: Build, test, verify criteria and check the demo
         run: bash scripts/check.sh
