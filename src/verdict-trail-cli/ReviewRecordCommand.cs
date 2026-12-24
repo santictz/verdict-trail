@@ -14,11 +14,11 @@ internal static class ReviewRecordCommand
     private const string AnswerName = "review.md";
     private const int MaxBytes = 1024 * 1024;
 
-    /// <param name="readAnswer">Reads the file of the answer. Tests stand in for it.</param>
+    /// <param name="readAnswer">Reads the file of the answer within a time limit. Tests stand in for it.</param>
     public static async Task<int> RunAsync(
-        string[] args, Repository judge, TextWriter output, AttemptTools tools, Func<string, Task<byte[]>>? readAnswer = null)
+        string[] args, Repository judge, TextWriter output, AttemptTools tools, Func<string, TimeSpan, Task<byte[]>>? readAnswer = null)
     {
-        readAnswer ??= path => RegularFile.ReadAsync(path, AnswerOption, MaxBytes, tools.CopyTimeout);
+        readAnswer ??= (path, timeout) => RegularFile.ReadAsync(path, AnswerOption, MaxBytes, timeout);
         var options = new Options(args, "--approval", "--attempts", "--attempt", "--reviewer", AnswerOption);
         var reviewer = options.Required("--reviewer");
         if (!ReviewRecord.IsReviewer(reviewer))
@@ -36,7 +36,7 @@ internal static class ReviewRecordCommand
         var attempt = await target.CheckAsync();
         await RequireNoReviewAsync(attempt, tools);
         await RequirePacketAsync(attempt, tools);
-        var answer = await readAnswer(answerPath);
+        var answer = await readAnswer(answerPath, tools.CopyTimeout);
         var review = await SaveAsync(attempt, reviewer, answer);
 
         var left = attempt.Limit.AttemptsLeft;

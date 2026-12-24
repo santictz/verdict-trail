@@ -318,6 +318,17 @@ public sealed class ReviewPacketTests : IAsyncLifetime
         await RequireRefused(3);
     }
 
+    // Reviews 7. Its hash is wrong too, so only the message tells that nothing waited for the copy.
+    [Fact]
+    public async Task ABundleThatTakesTooLongIsNotReviewed()
+    {
+        await _scenario.Shell("head -c 50000000 /dev/zero >> candidate.bundle");
+        _scenario.Attempts.Tools = _scenario.Attempts.Tools with { CopyTimeout = TimeSpan.Zero };
+
+        await RequireRefused(3);
+        Assert.Contains("in time", _scenario.Work.Error);
+    }
+
     // Reviews 7
     [Fact]
     public async Task ALinkToTheSameBundleIsFollowed()
