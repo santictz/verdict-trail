@@ -34,9 +34,9 @@ in Chromium and WebKit.
 
 | Owner | Work |
 | --- | --- |
-| Santiago | Merge `attempt`, the second check of the [M4 verification plan](m4-verification.md), in PR #55. Neon reviewed it twice against its [contract](../specs/agent-workflow/attempts.md) and gave PASS at `fa05546`. The first check, `guard`, is merged in PR #52. Its last fix, only for Windows, was not reviewed, and that risk is accepted |
-| Claude Code | With the third check, which will read the records: refuse criteria and links outside the repository or in an allowed folder, `tool-timeout` as a reason of a blocked attempt, and an unknown result when writing. Neon left these as low findings |
-| Claude Code | Specification of the third check: the Stop hook and the limit of two corrections |
+| Claude Code | Implement the accepted [corrections contract](../specs/agent-workflow/corrections.md), the third check of the [M4 verification plan](m4-verification.md), including the three records that Neon found that Core should refuse |
+| Neon | Review that implementation |
+| Santiago | Merge it. The first two checks are merged: `guard` in PR #52 and `attempt` in PR #55. The last fix of `guard`, only for Windows, was not reviewed, and that risk is accepted |
 
 ## Run navigation A
 

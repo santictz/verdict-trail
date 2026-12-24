@@ -216,3 +216,30 @@ with the user's permissions and can forge its own report, so a person has to rea
 [Record](../src/verdict-trail-core/AttemptRecord.cs) ·
 [Tests](../tests/verdict-trail-cli-tests/AttemptCommandTests.cs) ·
 [Verification plan](m4-verification.md)
+
+## ADR-009 · Count corrections in the records, not in the agent
+
+**Status** — Accepted, 2026-12-24
+
+**Context.** The plan gives an agent two rounds to correct its work, with or without a Claude Code hook. The hook has a
+limit of its own, but it starts again each time the agent calls a tool. An agent that keeps its own count can lose it.
+
+**Decision.** `attempt` counts the verdicts of the same approval, blocked or ready, and stops for a person after the third.
+The corrections that a reviewer asks for use the same count. The hook is a thin command that reads the bundle that the
+agent leaves, runs an attempt and translates the outcome. Only a blocked attempt with corrections left makes the agent
+continue. Everything else, failures included, lets it stop, because stopping approves nothing. The count protects against
+mistakes. It does not protect against code that deletes records on purpose.
+
+| Alternative | Why not |
+| --- | --- |
+| Use `attempt` itself as the hook | Its exit code 2 means an invalid option, and to Claude Code it means "continue" |
+| Count in the hook, or trust the limit of Claude Code | An orchestrator without hooks would have another count, and that limit starts again |
+| Let the hook export the commit from the agent's repository | It runs outside the sandbox, and the agent's Git configuration can name programs to run |
+| Track `.claude/settings.json` with the hook | It would apply to every session in this repository, and the agent can edit it |
+
+**Trade-off.** The agent has to export its own bundle, and if it forgets, nothing is verified. The hook also runs the
+candidate's code before a person reads it, so it needs an environment that can be thrown away. A ready attempt that the
+review rejects uses the same limit, so a late review can leave no correction.
+
+[Contract](../specs/agent-workflow/corrections.md) ·
+[Verification plan](m4-verification.md)
