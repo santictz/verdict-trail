@@ -61,6 +61,13 @@ so use it only then.
 - TDD where it applies: see the test fail for the right reason before fixing it. Commit the failing
   test first, with `(red)` in the subject. Every other commit keeps the suite green.
 - If a new test passes from the start, break the code on purpose to prove that it can fail.
+- When the same kind of error appears a second time, in any pull request, review or correction from Santiago, the same
+  change adds a control that detects the whole kind, not only the new case. Use the first of these that can express it:
+  a structure or a type that prevents it, a lint rule, a test or a CI step. Show that it fails with the original error
+  and report the result. Write an instruction only if none of them can express it, and say why.
+- Add that control only if the task allows every file that it changes. Under the
+  [frozen checks](specs/agent-workflow/frozen-checks.md#rules), an allowed path opens only its `.cs` and `.sql` files.
+  Otherwise do not touch those files, not even to try the control. Propose it to Santiago in the report.
 - Atomic commits with conventional messages, such as `feat(core): ...`.
 - Significant architectural decisions are discussed with the owner before implementation.
 - Code, tests and public documentation are written in English.
