@@ -16,10 +16,10 @@ public sealed class ReservationsApiFactory : WebApplicationFactory<Program>
     private string ConnectionString => $"Data Source={_databasePath};Pooling=False";
 
     /// <summary>Every stored row with its full content, in a stable order.</summary>
-    public IReadOnlyList<Reservation> ReadAllReservations()
+    public IReadOnlyList<StoredReservation> ReadAllReservations()
     {
         using var connection = new SqliteConnection(ConnectionString);
-        return [.. connection.Query<Reservation>(
+        return [.. connection.Query<StoredReservation>(
             """
             SELECT id AS Id, equipment_id AS EquipmentId, start_utc AS Start, end_utc AS "End"
             FROM reservations
@@ -27,7 +27,7 @@ public sealed class ReservationsApiFactory : WebApplicationFactory<Program>
             """)];
     }
 
-    public void Seed(Reservation reservation)
+    public void Seed(StoredReservation reservation)
     {
         using var connection = new SqliteConnection(ConnectionString);
         connection.Execute(
