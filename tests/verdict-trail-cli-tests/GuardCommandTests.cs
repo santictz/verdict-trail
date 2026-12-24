@@ -538,6 +538,22 @@ public sealed class GuardCommandTests : IAsyncLifetime
         Assert.Contains("--bundle", _scenario.Error);
     }
 
+    // Frozen checks 10: such a path starts from the current drive or its current folder.
+    [Fact]
+    public async Task AWindowsPathWithoutItsDriveOrRootIsRefused()
+    {
+        Assert.SkipUnless(OperatingSystem.IsWindows(), "Elsewhere every rooted path is complete.");
+        await _scenario.Export();
+        var inside = Path.Combine(_scenario.Judge, ".git", "inside");
+        File.Copy(_scenario.Bundle, inside);
+
+        foreach (var path in new[] { inside[2..], inside[..2] + @".git\inside" })
+        {
+            Assert.Equal(2, await _scenario.Guard(_scenario.Approved, bundle: path));
+            Assert.Contains("must be a complete path or a relative one", _scenario.Error);
+        }
+    }
+
     // Frozen checks 10: macOS gives both spellings of an accent the same folder.
     [Fact]
     public async Task AnotherSpellingOfTheJudgeIsTheSameFolder()

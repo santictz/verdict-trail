@@ -91,7 +91,7 @@ internal static class GuardCommand
     {
         // Not Path.GetFullPath, which removes ".." before following the link in front of it.
         var full = Path.Combine(Directory.GetCurrentDirectory(), path);
-        var current = Path.GetPathRoot(full)!;
+        var current = RootOf(full);
         var pending = new Stack<string>(Segments(full[current.Length..]).Reverse());
         var hops = 0;
         while (pending.TryPop(out var part))
@@ -117,7 +117,7 @@ internal static class GuardCommand
 
             if (Path.IsPathRooted(target))
             {
-                current = Path.GetPathRoot(target)!;
+                current = RootOf(target);
                 target = target[current.Length..];
             }
 
@@ -125,6 +125,11 @@ internal static class GuardCommand
         }
 
         return current;
+
+        // On Windows, "\work" and "C:work" depend on the current drive or folder, and would hide where the file is.
+        static string RootOf(string rooted) => Path.IsPathFullyQualified(rooted)
+            ? Path.GetPathRoot(rooted)!
+            : throw new InvalidInputException($"'{rooted}' must be a complete path or a relative one.");
 
         static string[] Segments(string text) => text.Split(
             [Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar], StringSplitOptions.RemoveEmptyEntries);

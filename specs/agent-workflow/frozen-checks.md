@@ -152,6 +152,8 @@ Only the CLI runs these commands. The dashboard keeps the three queries of ADR-0
   these checks prove nothing. The environment has to prevent it. The recorded session must say how it did.
 - **`guard` does not know where the agent works.** It cannot tell whether its checkout is really separate from the
   judge's.
+- **Windows is not checked.** No test has run there. A path such as `\work` or `C:work` is refused, but other names for
+  the judge's folder, such as a short name or one that starts with `\\?\`, may not be recognized.
 - **Git still parses a file from the agent.** Keep Git up to date where the judge runs.
 - **The file is not a signature.** It records what was approved, not who approved it.
 - **Intact tests are not independent tests.** Allowed code runs in the test process and can change what a test sees.
