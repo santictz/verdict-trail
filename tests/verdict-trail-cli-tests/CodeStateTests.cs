@@ -174,18 +174,8 @@ public sealed class CodeStateTests : IDisposable
         Assert.Contains("did not finish", error.Message);
     }
 
-    private string FakeGit(string body)
-    {
-        var path = Path.Combine(_root, "fake-git.sh");
-        File.WriteAllText(path, $"#!/bin/sh\n{body}\n");
-        Assert.SkipWhen(OperatingSystem.IsWindows(), "The stand-in for Git is a shell script.");
-        if (!OperatingSystem.IsWindows())
-        {
-            File.SetUnixFileMode(path, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
-        }
-
-        return path;
-    }
+    private string FakeGit(string body) =>
+        TestFiles.WriteProgram(Path.Combine(_root, "fake-git.sh"), $"#!/bin/sh\n{body}\n");
 
     private async Task CommitOneFile()
     {

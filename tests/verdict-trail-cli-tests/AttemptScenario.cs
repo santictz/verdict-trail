@@ -88,17 +88,7 @@ internal sealed class AttemptScenario : IDisposable
     /// <summary>Shell commands to run during a command of the SDK, or during "check". The folder of the scenario is $here.</summary>
     public void During(string command, string shell) => File.WriteAllText(Work.PathOf($"on-{command}.sh"), $"{shell}\n");
 
-    public string Script(string name, string content)
-    {
-        var path = Work.PathOf(name);
-        File.WriteAllText(path, content.ReplaceLineEndings("\n") + "\n");
-        if (!OperatingSystem.IsWindows())
-        {
-            File.SetUnixFileMode(path, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
-        }
-
-        return path;
-    }
+    public string Script(string name, string content) => TestFiles.WriteProgram(Work.PathOf(name), content + "\n");
 
     /// <summary>A candidate that only changes a file inside the scope.</summary>
     public async Task<string> AllowedCandidate(string content = "changed")

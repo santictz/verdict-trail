@@ -81,7 +81,7 @@ public sealed class CorrectionLimitTests : IAsyncLifetime
 
         // The same content in another file is the same approval.
         _scenario.Approval = _scenario.Work.PathOf("copied.json");
-        File.Copy(_scenario.Work.Approval, _scenario.Approval);
+        TestFiles.Copy(_scenario.Work.Approval, _scenario.Approval);
         Assert.Equal(4, await _scenario.RunNew("four"));
         await RequireNotStarted("five");
 
@@ -117,7 +117,7 @@ public sealed class CorrectionLimitTests : IAsyncLifetime
         const string id = "20200101T000000Z-00000000";
         var original = Path.Combine(_scenario.Folder, "attempt.json");
         Directory.CreateDirectory(Path.Combine(_scenario.Attempts, id));
-        File.Copy(original, Path.Combine(_scenario.Attempts, id, "attempt.json"));
+        TestFiles.Copy(original, Path.Combine(_scenario.Attempts, id, "attempt.json"));
 
         Assert.Equal(3, await _scenario.RunNew("two"));
         Assert.Contains(id, _scenario.Work.Error);
