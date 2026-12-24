@@ -66,7 +66,8 @@ public sealed class AttemptEnvironmentTests : IAsyncLifetime
         _scenario.During("check", "git status --porcelain && git checkout --quiet --detach HEAD");
         var candidate = await _scenario.AllowedCandidate();
 
-        await With(new() { ["HOME"] = home, ["XDG_CONFIG_HOME"] = home }, async () =>
+        // Without GIT_CONFIG_GLOBAL, which an attempt sets for this suite when it verifies this repository.
+        await With(new() { ["HOME"] = home, ["XDG_CONFIG_HOME"] = home, ["GIT_CONFIG_GLOBAL"] = null }, async () =>
         {
             Assert.Equal(0, await _scenario.Run(candidate));
             Assert.False(File.Exists(ran));
@@ -80,7 +81,7 @@ public sealed class AttemptEnvironmentTests : IAsyncLifetime
     private Task<string> ReadAsync(string name) =>
         File.ReadAllTextAsync(_scenario.Work.PathOf(name), TestContext.Current.CancellationToken);
 
-    private static async Task With(Dictionary<string, string> variables, Func<Task> action)
+    private static async Task With(Dictionary<string, string?> variables, Func<Task> action)
     {
         var before = variables.Keys.ToDictionary(name => name, Environment.GetEnvironmentVariable);
         foreach (var (name, value) in variables) Environment.SetEnvironmentVariable(name, value);
