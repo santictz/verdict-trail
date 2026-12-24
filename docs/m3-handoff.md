@@ -34,7 +34,9 @@ in Chromium and WebKit.
 
 | Owner | Work |
 | --- | --- |
-| Claude Code | Implement the [attempts contract](../specs/agent-workflow/attempts.md), the second check of the [M4 verification plan](m4-verification.md). Santiago accepted it on 2026-12-24. The first check, `guard`, is merged in PR #52. Its last fix, only for Windows, was not reviewed, and he accepted that |
+| Neon | Review of `attempt`, the second check of the [M4 verification plan](m4-verification.md), against its [contract](../specs/agent-workflow/attempts.md) |
+| Santiago | Merge after that review. He accepted the contract on 2026-12-24. The first check, `guard`, is merged in PR #52. Its last fix, only for Windows, was not reviewed, and he accepted that |
+| Claude Code | Specification of the third check: the Stop hook and the limit of two corrections |
 
 ## Run navigation A
 

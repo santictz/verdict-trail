@@ -1,6 +1,6 @@
 # Attempts · Technical contract
 
-**Status.** Accepted by Santiago, 2026-12-24. Not implemented yet. Second check of the [M4 verification
+**Status.** Accepted by Santiago, 2026-12-24. Implemented by `attempt`. Second check of the [M4 verification
 plan](../../docs/m4-verification.md#acceptance-checks), under
 [ADR-008](../../docs/decisions.md#adr-008--verify-each-attempt-in-its-own-checkout). It continues the
 [frozen checks](frozen-checks.md) and uses their terms.
@@ -158,8 +158,9 @@ reason: the message gives the path of the log.
 
 ## Acceptance checks
 
-Tests cite the number, such as `Attempts 4`. They use real disposable repositories with a small solution and their own
-`check.sh`. The full path with this repository is run by hand and reported in the pull request. In 1 to 5 the tests also
+Tests cite the number, such as `Attempts 4`. They use real disposable repositories with their own `check.sh`. In
+`AttemptCommandTests` a script stands in for the SDK, so that each kind of failure can be caused on purpose.
+`AttemptWithTheSdkTests` repeats 1, 2 and 3 with the real SDK and a small solution. `AttemptRecordTests` covers 15. The full path with this repository is run by hand and reported in the pull request. In 1 to 5 the tests also
 read the record: its outcome, its reasons and its steps.
 
 1. A correct candidate exits with 0 and `ready-for-review`. The record names the exact candidate and every step. Its paths
