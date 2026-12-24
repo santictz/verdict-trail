@@ -123,7 +123,9 @@ dotnet src/verdict-trail-cli/bin/Debug/net10.0/verdict-trail.dll attempt --crite
 | 1 | It does not compile, or a criterion blocks it | The agent |
 | 2 | An option, a file or a place is invalid | You |
 | 3 | The attempt stopped, or the shared checks failed | You |
-| 4 | It changes something outside the approved scope | You |
+| 4 | It changes something outside the approved scope, or no corrections are left | You |
+
+An approval gives one attempt and two corrections. Attempts that stop, or that need you, do not count.
 
 Each attempt keeps its checkout and an `attempt.json` in the folder that you choose, outside any repository. Delete the old
 ones when you no longer need them.
@@ -131,13 +133,18 @@ ones when you no longer need them.
 The API's code runs in the same process as the tests, so code written to deceive them can still forge a result. Read the
 whole diff. The [contract](specs/agent-workflow/attempts.md) has the steps, the record and the limits.
 
+### Verify when Claude Code stops
+
+`stop-hook` lets a Claude Code Stop hook run that attempt each time the agent finishes. If the work is blocked, the agent
+gets the reasons and corrects it, twice at most. It is off unless you configure it. It runs the agent's code with your
+permissions before anyone reads it, so use it only in a container or a virtual machine that you can throw away. The
+[contract](specs/agent-workflow/corrections.md#setting-it-up) has the settings and the limits.
+
 ### Planned agent workflow
 
 This is the rest of milestone [M4](ROADMAP.md#m4-agent-workflow), with its own
 [verification plan](docs/m4-verification.md). None of it exists yet:
 
-- **Claude Code Stop hook.** Optionally run the checks when the agent tries to finish, with at most two rounds of
-  corrections.
 - **Independent review.** A separate read-only reviewer reports findings on the diff and the evidence. It cannot
   edit or approve.
 - **Recorded session.** Replay a real agent session locally, without an AI subscription.

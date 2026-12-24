@@ -1,6 +1,6 @@
 # Corrections · Technical contract
 
-**Status.** Accepted by Santiago, 2026-12-24. Nothing implements it yet. Third check of the [M4 verification
+**Status.** Accepted by Santiago, 2026-12-24. Implemented by `attempt` and `stop-hook`. Third check of the [M4 verification
 plan](../../docs/m4-verification.md#acceptance-checks), under
 [ADR-009](../../docs/decisions.md#adr-009--count-corrections-in-the-records-not-in-the-agent). It continues
 [attempts](attempts.md) and uses its terms and those of the [frozen checks](frozen-checks.md).
@@ -46,8 +46,9 @@ outcome `blocked` or `ready-for-review`.
 
 - **The other outcomes do not count**, because they say nothing about the work. The same commit counts again.
 - **The count comes after steps 1 and 2** of an attempt and before anything is created.
-- **A record that cannot be read stops with 3**, because the count would be a guess. A folder without `attempt.json` was
-  interrupted before its record and does not count. Only folders whose name has the form of an attempt id are read.
+- **A record that cannot be read stops with 3**, because the count would be a guess. So does one whose id is not
+  the name of its folder. A folder without `attempt.json` was interrupted before its record and does not count. Only
+  folders whose name has the form of an attempt id are read.
 - **The output says how many corrections are left** after each verdict.
 - **The limit is not an option.** A person who wants to continue chooses another attempts folder, or approves something
   else. The same approval written again has the same hash, so it does not start a new count.
@@ -95,7 +96,8 @@ agent's checkout, in an ignored folder. In order, `stop-hook`:
 - **Only the first row makes the agent continue.** It uses one verdict each time, so it happens at most twice for
   each approval. It does not depend on `stop_hook_active` nor on the limit of Claude Code.
 - **Text from a log, a commit or the input is never in the message.** The reasons are the codes of the record. An
-  error names the option or the step, without repeating what was read.
+  error names the option or the step. Like those of `attempt`, it can repeat a value of the person's own files, such as the
+  approval.
 - **It never opens the agent's repository**, nor runs Git in it.
 
 ## Setting it up
@@ -120,7 +122,7 @@ work. The file is:
         "hooks": [
           {
             "type": "command",
-            "command": "cd <judge> && exec dotnet src/verdict-trail-cli/bin/Debug/net10.0/verdict-trail.dll stop-hook --criteria specs/reservations/criteria.json --links specs/reservations/links.json --approval <file> --bundle <file> --attempts <folder>",
+            "command": "cd <judge> && dotnet src/verdict-trail-cli/bin/Debug/net10.0/verdict-trail.dll stop-hook --criteria specs/reservations/criteria.json --links specs/reservations/links.json --approval <file> --bundle <file> --attempts <folder> || exit 1",
             "timeout": 2400
           }
         ]
@@ -129,6 +131,9 @@ work. The file is:
   }
 }
 ```
+
+With `|| exit 1`, a command that cannot start lets the agent stop. Without it, a judge from before `stop-hook` existed
+would exit with 2, which makes the agent continue.
 
 The 40 minutes cover the limits of all the steps of an attempt, which add up to 30, and the Git commands. The default of
 Claude Code is 10. Each approval uses a new path for the bundle. An old bundle in the same path would be verified under
@@ -139,8 +144,8 @@ Without the hook, a person or an orchestrator runs `attempt` with the same files
 ## The record is read again
 
 Until now nothing reads the records of other attempts. Core now also refuses the three cases that the review of `attempt`
-left open: a criteria or links path that is absolute, leaves the repository or is under an allowed path, `tool-timeout`
-as a reason of a blocked attempt, and a step result that does not exist. All three also when writing.
+left open: a criteria or links path that is absolute, leaves the repository, is a folder or is under an allowed path,
+`tool-timeout` as a reason of a blocked attempt, and a step result that does not exist. All three also when writing.
 
 ## Limits
 
@@ -156,7 +161,8 @@ as a reason of a blocked attempt, and a step result that does not exist. All thr
 - **The person's own settings and environment still count**, as in `attempt`.
 - **One attempt at a time.** Two at once can both see that a correction is left.
 - **An interrupted attempt stays `incomplete` and does not count.** If Claude Code is killed, the attempt can go on by
-  itself and complete its record. If it reaches a verdict, it counts.
+  itself and complete its record. If it reaches a verdict, it counts. A copy of the bundle can stay in the temporary
+  folder.
 - **A hook that fails does nothing.** If the judge or .NET is missing, the agent stops without a record. Without a record,
   nothing was verified.
 - **In print mode the person does not see the message.** The record is what counts.

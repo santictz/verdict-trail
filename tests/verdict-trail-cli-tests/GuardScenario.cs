@@ -130,6 +130,10 @@ public sealed class GuardScenario : IDisposable
     internal Task<int> Attempt(string revision, AttemptTools tools, params string[] arguments) =>
         RunAsync((output, error) => Application.RunAsync(["attempt", "--revision", revision, .. arguments], Judge, output, error, tools));
 
+    internal Task<int> StopHook(string from, string input, AttemptTools tools, params string[] arguments) =>
+        RunAsync((output, error) =>
+            Application.RunAsync(["stop-hook", .. arguments], from, output, error, tools, new StringReader(input)));
+
     private Task<int> Run(string folder, params string[] arguments) =>
         RunAsync((output, error) => Application.RunAsync(arguments, folder, output, error));
 

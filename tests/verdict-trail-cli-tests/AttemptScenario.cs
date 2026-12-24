@@ -25,11 +25,18 @@ internal sealed class AttemptScenario : IDisposable
 
     public string Links { get; set; } = "specs/reservations/links.json";
 
+    /// <summary>Another place for the approval, or null for the usual one.</summary>
+    public string? Approval { get; set; }
+
     public string Attempts => Work.PathOf("attempts");
 
     public string Folder => Assert.Single(Directory.GetDirectories(Attempts));
 
     public string Checkout => Path.Combine(Folder, "checkout");
+
+    /// <summary>The record of every attempt, the oldest first.</summary>
+    public AttemptRecord[] Records =>
+        [.. Directory.GetDirectories(Attempts).Select(ReadRecord).OrderBy(record => record.StartedAtUtc)];
 
     public AttemptRecord Record => ReadRecord(Folder);
 
@@ -107,9 +114,16 @@ internal sealed class AttemptScenario : IDisposable
         return candidate;
     }
 
+    /// <summary>Verifies a new candidate that a criterion blocks, or one that is ready.</summary>
+    public async Task<int> RunNew(string content, bool ready = false)
+    {
+        Report(ready ? "correct.trx" : "faulty.trx", ready ? 0 : 2);
+        return await Run(await AllowedCandidate(content));
+    }
+
     public Task<int> Run(string candidate, string? attempts = null) => Work.Attempt(candidate, Tools,
         "--criteria", Criteria, "--links", Links,
-        "--approval", Work.Approval, "--bundle", Work.Bundle, "--attempts", attempts ?? Attempts);
+        "--approval", Approval ?? Work.Approval, "--bundle", Work.Bundle, "--attempts", attempts ?? Attempts);
 
     public static AttemptRecord ReadRecord(string folder) =>
         AttemptRecord.Parse(File.ReadAllText(Path.Combine(folder, "attempt.json")));

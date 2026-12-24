@@ -24,7 +24,7 @@ internal static class AttemptsFolder
             throw new InvalidInputException($"{name}: the folder does not exist.");
         }
 
-        if (WithParents(folder).Any(parent => Path.Exists(Path.Combine(parent.FullName, ".git"))))
+        if (IsInRepository(folder))
         {
             throw new InvalidInputException($"{name}: the folder must be outside any Git repository.");
         }
@@ -32,6 +32,49 @@ internal static class AttemptsFolder
         RequireNothingForTheSdk(WithParents(folder), name);
         RequireNothingForTheSdk(WithParents(RealPath.Of(judge.Root)).Skip(1), "The judge checkout");
         return folder;
+    }
+
+    /// <param name="folder">With links resolved.</param>
+    public static bool IsInRepository(string folder) =>
+        WithParents(folder).Any(parent => Path.Exists(Path.Combine(parent.FullName, ".git")));
+
+    /// <exception cref="ToolException">A record cannot be read, so nobody knows how many corrections are left.</exception>
+    public static async Task<IReadOnlyList<AttemptRecord>> ReadRecordsAsync(string folder)
+    {
+        var records = new List<AttemptRecord>();
+        foreach (var attempt in FoldersIn(folder).Where(attempt => AttemptRecord.IsAttemptId(attempt.Name)))
+        {
+            try
+            {
+                var record = AttemptRecord.Parse(await File.ReadAllTextAsync(Path.Combine(attempt.FullName, Attempt.RecordName)));
+                records.Add(record.AttemptId == attempt.Name
+                    ? record
+                    : throw new InvalidInputException("attempt: the record belongs to another folder."));
+            }
+            catch (FileNotFoundException)
+            {
+                // Interrupted before its record.
+            }
+            catch (Exception exception) when (exception is InvalidInputException or IOException or UnauthorizedAccessException)
+            {
+                // Its own message can repeat what the file says.
+                throw new ToolException($"--attempts: the record of '{attempt.Name}' cannot be read.", exception);
+            }
+        }
+
+        return records;
+    }
+
+    private static DirectoryInfo[] FoldersIn(string folder)
+    {
+        try
+        {
+            return new DirectoryInfo(folder).GetDirectories();
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            throw new ToolException("--attempts: the folder cannot be listed.", exception);
+        }
     }
 
     private static IEnumerable<DirectoryInfo> WithParents(string folder)

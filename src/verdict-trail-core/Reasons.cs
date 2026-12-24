@@ -11,5 +11,6 @@ public static class Reasons
     public const string SharedChecksFailed = "shared-checks-failed";
     /// <summary>Followed by a colon and the step.</summary>
     public const string AttemptStopped = "attempt-stopped";
+    public const string ToolTimeout = "tool-timeout";
     public const string TamperedOrCorrupt = "evidence-tampered-or-corrupt";
 }
