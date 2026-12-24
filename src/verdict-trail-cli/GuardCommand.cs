@@ -26,14 +26,17 @@ internal static class GuardCommand
             throw new InvalidInputException("The judge must be a clone with its own .git folder, not a link or a worktree.");
         }
 
-        var approval = FileOutside(judge, options, "--approval");
+        var approvalFile = FileOutside(judge, options, "--approval");
         var bundle = FileOutside(judge, options, "--bundle");
+        var approval = await ReadAsync(approvalFile, "--approval");
+
+        // Before anything is read from the judge, because its list of protected paths counts too.
+        await CandidateComparer.RequireJudgeAtAsync(judge, AgentScope.ReadApprovedRevision(approval));
         var scope = AgentScope.Parse(
-            await ReadAsync(approval, "--approval"),
+            approval,
             judge.ReadIfExists(ProtectedPaths)?.Text
                 ?? throw new InvalidInputException($"The list of protected paths, '{ProtectedPaths}', does not exist."));
 
-        await CandidateComparer.RequireJudgeAtAsync(judge, scope.ApprovedRevision);
         var problems = scope.FindProblems(
             await CandidateComparer.CompareAsync(bundle, scope.ApprovedRevision, candidate));
 
@@ -52,14 +55,21 @@ internal static class GuardCommand
 
     private static string FileOutside(Repository judge, Options options, string name)
     {
-        var path = RealPath(options.Required(name));
+        var option = options.Required(name);
+        if (string.IsNullOrWhiteSpace(option) || option.Contains('\0'))
+        {
+            throw new InvalidInputException($"{name}: a path is required.");
+        }
+
+        var path = RealPath(option);
         if (!File.Exists(path))
         {
             throw new InvalidInputException($"{name}: the file does not exist.");
         }
 
-        // Ignoring case, because on some systems both names are the same folder.
-        return path.StartsWith(RealPath(judge.Root) + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase)
+        // Ignoring case and the two ways to write an accent, because on some systems they are the same folder.
+        var folder = RealPath(judge.Root).Normalize() + Path.DirectorySeparatorChar;
+        return path.Normalize().StartsWith(folder, StringComparison.OrdinalIgnoreCase)
             ? throw new InvalidInputException($"{name}: the file must be outside the judge checkout.")
             : path;
     }
@@ -79,7 +89,8 @@ internal static class GuardCommand
     /// <summary>The path with every link resolved, in its folders too.</summary>
     private static string RealPath(string path)
     {
-        var full = Path.GetFullPath(path);
+        // Not Path.GetFullPath, which removes ".." before following the link in front of it.
+        var full = Path.Combine(Directory.GetCurrentDirectory(), path);
         var current = Path.GetPathRoot(full)!;
         var pending = new Stack<string>(Segments(full[current.Length..]).Reverse());
         var hops = 0;

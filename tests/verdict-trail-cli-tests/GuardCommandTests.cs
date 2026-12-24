@@ -493,6 +493,24 @@ public sealed class GuardCommandTests : IAsyncLifetime
         Assert.False(File.Exists(_scenario.PathOf("started")));
     }
 
+    // Frozen checks 9: a setting can hide a submodule at another commit.
+    [Fact]
+    public async Task AChangedSubmoduleIsAChangedJudge()
+    {
+        var submodule = Path.Combine(_scenario.Judge, "sub");
+        Directory.CreateDirectory(submodule);
+        await _scenario.Git(submodule, "init", "--quiet");
+        await _scenario.Git(submodule, "commit", "--quiet", "--allow-empty", "-m", "first");
+        await _scenario.CommitJudgeAsync();
+        await _scenario.AdoptJudge();
+        await _scenario.Export();
+        await _scenario.Git(_scenario.Judge, "config", "diff.ignoreSubmodules", "all");
+        await _scenario.Git(submodule, "commit", "--quiet", "--allow-empty", "-m", "second");
+
+        Assert.Equal(3, await _scenario.Guard(_scenario.Approved));
+        Assert.Contains("has changes", _scenario.Error);
+    }
+
     // Frozen checks 10: ".." after a link starts from where the link leads.
     [Fact]
     public async Task AParentFolderIsTakenAfterFollowingTheLink()

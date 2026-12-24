@@ -17,18 +17,26 @@ internal static class CandidateComparer
         .Where(name => name.StartsWith("GIT_", StringComparison.OrdinalIgnoreCase))
         .ToDictionary(name => name, _ => (string?)null);
 
+    // The settings of the user or the computer do not apply to the bundle either: some of them relax "git fsck".
+    private static readonly Dictionary<string, string?> WithoutSettings = new(WithoutGitVariables)
+    {
+        ["GIT_CONFIG_NOSYSTEM"] = "1",
+        ["GIT_CONFIG_GLOBAL"] = "/dev/null",
+    };
+
     /// <exception cref="ToolException">The judge has another revision, or changes of its own.</exception>
     public static async Task RequireJudgeAtAsync(Repository judge, string approved)
     {
-        var head = Encoding.UTF8.GetString(await GitAsync(judge.Root, "rev-parse", "HEAD")).Trim();
+        var head = Encoding.UTF8.GetString(await JudgeAsync(judge, "rev-parse", "HEAD")).Trim();
         if (head != approved)
         {
             throw new ToolException("The judge checkout is not at the approved revision.");
         }
 
-        // The user can configure Git to hide untracked files, so ask for them.
-        var status = await GitAsync(
-            judge.Root, "--no-optional-locks", "status", "--porcelain", "--untracked-files=all");
+        // The user can configure Git to hide some changes, or to start a monitor that writes to the checkout.
+        var status = await JudgeAsync(
+            judge, "--no-optional-locks", "-c", "core.fsmonitor=false",
+            "status", "--porcelain", "--untracked-files=all", "--ignore-submodules=none");
         if (status.Length > 0)
         {
             throw new ToolException("The judge checkout has changes. Use a clean clone of the approved revision.");
@@ -116,15 +124,23 @@ internal static class CandidateComparer
         }
     }
 
+    // The judge belongs to the user, whose settings, such as line endings, decide what counts as a change.
+    private static async Task<byte[]> JudgeAsync(Repository judge, params string[] arguments)
+    {
+        var result = await ChildProcess.RunAsync("git", arguments, judge.Root, GitTimeout, WithoutGitVariables);
+        RequireSuccess(result, arguments.First(argument => argument is "rev-parse" or "status"));
+        return result.Output;
+    }
+
     private static async Task<byte[]> GitAsync(string folder, params string[] arguments)
     {
         var result = await RunAsync(folder, arguments);
-        RequireSuccess(result, arguments.First(argument => !argument.StartsWith('-')));
+        RequireSuccess(result, arguments[0]);
         return result.Output;
     }
 
     private static Task<ProcessResult> RunAsync(string folder, params string[] arguments) =>
-        ChildProcess.RunAsync("git", arguments, folder, GitTimeout, WithoutGitVariables);
+        ChildProcess.RunAsync("git", arguments, folder, GitTimeout, WithoutSettings);
 
     // Git's own words can repeat what the agent wrote, so they are left out.
     private static void RequireSuccess(ProcessResult result, string command)

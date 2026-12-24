@@ -27,19 +27,19 @@ public sealed partial class AgentScope
 
     public string ApprovedRevision { get; }
 
+    /// <summary>
+    /// The approved revision alone, so that a host can check the judge before it reads the protected paths from it.
+    /// </summary>
+    /// <exception cref="InvalidInputException">The approval is malformed.</exception>
+    public static string ReadApprovedRevision(string approvalJson) => ReadApproval(approvalJson).ApprovedRevision;
+
     /// <exception cref="InvalidInputException">A file is malformed, or the approval opens a protected path.</exception>
     public static AgentScope Parse(string approvalJson, string protectedPathsJson)
     {
-        var approval = StrictJson.DeserializeVersioned<ApprovalFile>(approvalJson, "approval", SupportedSchemaVersion);
+        var approval = ReadApproval(approvalJson);
         var list = StrictJson.DeserializeVersioned<ProtectedPathsFile>(
             protectedPathsJson, "protected paths", SupportedSchemaVersion);
 
-        if (!IsRevision(approval.ApprovedRevision))
-        {
-            throw new InvalidInputException("approval: approvedRevision must be a full commit SHA in lowercase.");
-        }
-
-        RequireFolders(approval.AllowedPaths, "approval");
         RequireFolders(list.ProtectedPaths, "protected paths");
         foreach (var allowed in approval.AllowedPaths)
         {
@@ -68,6 +68,18 @@ public sealed partial class AgentScope
             .Select(change => $"{Reasons.ChecksChanged}:{ToPrintable(change.Path)}"),
     ];
 
+    private static ApprovalFile ReadApproval(string json)
+    {
+        var approval = StrictJson.DeserializeVersioned<ApprovalFile>(json, "approval", SupportedSchemaVersion);
+        if (!IsRevision(approval.ApprovedRevision))
+        {
+            throw new InvalidInputException("approval: approvedRevision must be a full commit SHA in lowercase.");
+        }
+
+        RequireFolders(approval.AllowedPaths, "approval");
+        return approval;
+    }
+
     private bool IsAllowed(TreeChange change)
     {
         string path;
@@ -84,9 +96,14 @@ public sealed partial class AgentScope
             && change.NewMode is AbsentMode or RegularFileMode
             && _allowedPaths.Any(allowed => path.StartsWith(allowed, StringComparison.Ordinal))
             && (path.EndsWith(".cs", StringComparison.Ordinal) || path.EndsWith(".sql", StringComparison.Ordinal))
+            && !path.Split('/').Any(IsUnsafeName)
             && !path.Split('/')[..^1].Any(IsBuildFolder)
             && !path.EnumerateRunes().Any(NeedsEscape);
     }
+
+    // Git refuses these names too, but its own settings can turn that off.
+    private static bool IsUnsafeName(string name) =>
+        name is "" or "." or ".." || name.Equals(".git", StringComparison.OrdinalIgnoreCase);
 
     private static bool IsBuildFolder(string name) =>
         name.Equals("bin", StringComparison.OrdinalIgnoreCase) || name.Equals("obj", StringComparison.OrdinalIgnoreCase);
@@ -144,9 +161,7 @@ public sealed partial class AgentScope
 
     private static bool HasRefusedName(string[] names) =>
         names[0].Equals("artifacts", StringComparison.OrdinalIgnoreCase)
-        || names.Any(name => name is "." or ".."
-            || name.Equals(".git", StringComparison.OrdinalIgnoreCase)
-            || IsBuildFolder(name));
+        || names.Any(name => IsUnsafeName(name) || IsBuildFolder(name));
 
     [GeneratedRegex(@"\A[0-9a-f]{40}\z")]
     private static partial Regex Revision();
