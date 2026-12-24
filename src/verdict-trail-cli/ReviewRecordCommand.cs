@@ -72,7 +72,7 @@ internal static class ReviewRecordCommand
 
     private static async Task RequireNoReviewAsync(ReviewedAttempt attempt, AttemptTools tools)
     {
-        if (!RegularFile.IsTaken(Path.Combine(attempt.Folder, RecordName)))
+        if (!Path.Exists(Path.Combine(attempt.Folder, RecordName)))
         {
             return;
         }
@@ -102,7 +102,7 @@ internal static class ReviewRecordCommand
 
     private static async Task RequirePacketAsync(ReviewedAttempt attempt, AttemptTools tools)
     {
-        if (!RegularFile.IsTaken(attempt.PacketPath))
+        if (!Path.Exists(attempt.PacketPath))
         {
             throw new InvalidInputException("The attempt has no packet. Write it with review-packet and give it to the reviewer.");
         }

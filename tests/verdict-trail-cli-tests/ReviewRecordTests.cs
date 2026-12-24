@@ -140,6 +140,8 @@ public sealed class ReviewRecordTests : IAsyncLifetime
     // Reviews 11
     [Theory]
     [InlineData("echo more >> review-packet.md", 3)]
+    [InlineData("sed -i.old 's/changed/CHANGED/' review-packet.md; rm review-packet.md.old", 3)]
+    [InlineData("rm review-packet.md; ln -s nothing review-packet.md", 3)]
     [InlineData("rm review-packet.md; mkdir review-packet.md", 3)]
     [InlineData("rm review-packet.md; mkfifo review-packet.md", 3)]
     [InlineData("rm review-packet.md", 2)]

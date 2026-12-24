@@ -48,6 +48,24 @@ public sealed class ReviewPacketTests : IAsyncLifetime
         Assert.EndsWith("kept", _scenario.PacketText);
     }
 
+    // Reviews 1
+    [Fact]
+    public async Task TheLinesFarFromAChangeAreThereToo()
+    {
+        await _scenario.Work.WithApproved(AttemptScenario.Program, Lines("middle"));
+        _scenario.Attempts.Tools = _scenario.Attempts.Tools with { Revision = _scenario.Work.Approved };
+        await _scenario.Work.Stage(AttemptScenario.Program, Lines("new"));
+        await _scenario.NewAttempt();
+
+        Assert.Equal(0, await _scenario.WritePacket());
+
+        var shown = string.Concat(Lines("middle").Split('\n')[..^1].Select(line => line == "middle" ? "| - middle\n| + new\n" : $"|   {line}\n"));
+        Assert.Contains($"Program.cs\n\n{shown}\n## Part 4", _scenario.PacketText);
+
+        static string Lines(string middle) =>
+            string.Concat(Enumerable.Range(1, 41).Select(number => number == 21 ? $"{middle}\n" : $"line {number}\n"));
+    }
+
     // Reviews 2
     [Theory]
     [InlineData("// \\0\nLaunch();\n", "| + // <U+0000>\n| + Launch();\n")]
@@ -158,6 +176,25 @@ public sealed class ReviewPacketTests : IAsyncLifetime
 
         Assert.True(await _scenario.WritePacket() == 3, reason);
         Assert.False(File.Exists(_scenario.Packet), reason);
+    }
+
+    // Reviews 5
+    [Fact]
+    public async Task EvidenceThatIsBlockedIsNotReviewedThoughTheRecordSaysReady()
+    {
+        var ready = _scenario.Attempt;
+        await _scenario.Work.Stage(AttemptScenario.Program, "worse\n");
+        await _scenario.NewAttempt(exitCode: 1);
+        var blocked = _scenario.Attempt;
+        var log = blocked.Steps.Single(step => step.Name == AttemptSteps.Verify).Log;
+        _scenario.Save(blocked with
+        {
+            Outcome = AttemptOutcome.ReadyForReview,
+            Reasons = [],
+            Steps = [.. ready.Steps.Select(step => step.Name == AttemptSteps.Verify ? step with { Log = log } : step)],
+        });
+
+        await RequireRefused(3);
     }
 
     // Reviews 5
@@ -275,6 +312,16 @@ public sealed class ReviewPacketTests : IAsyncLifetime
     public async Task AFileThatCannotBeTrustedIsNotReviewed(string shell)
     {
         await _scenario.Shell($"mkdir ../20261224T000000Z-00000000; {shell}");
+
+        await RequireRefused(3);
+    }
+
+    // Reviews 7
+    [Fact]
+    public async Task AnotherBundleOfTheSameCandidateIsNotTrusted()
+    {
+        await _scenario.Work.Export("HEAD", "main");
+        File.Copy(_scenario.Work.Bundle, Path.Combine(_scenario.Folder, "candidate.bundle"), overwrite: true);
 
         await RequireRefused(3);
     }

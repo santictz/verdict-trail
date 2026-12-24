@@ -11,7 +11,7 @@ internal static class ReviewPacketCommand
         var options = new Options(args, "--approval", "--attempts", "--attempt");
         var target = await ReviewTarget.ReadAsync(options, judge, new GitRunner(tools.Git), tools);
         var attempt = await target.CheckAsync();
-        if (RegularFile.IsTaken(attempt.PacketPath))
+        if (Path.Exists(attempt.PacketPath))
         {
             throw new InvalidInputException($"The attempt already has a packet: {attempt.PacketPath}");
         }

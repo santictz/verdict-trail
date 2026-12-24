@@ -38,9 +38,6 @@ internal static class RegularFile
         }
     }
 
-    /// <summary>Whether something is there, also a link that leads nowhere.</summary>
-    public static bool IsTaken(string path) => Path.Exists(path) || new FileInfo(path).LinkTarget is not null;
-
     /// <summary>
     /// Written aside and then renamed, so that nobody finds half a file. A link in either place is replaced, not followed.
     /// </summary>
