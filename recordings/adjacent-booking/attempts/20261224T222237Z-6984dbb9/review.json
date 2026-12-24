@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "attemptId": "20261224T222237Z-6984dbb9",
+  "candidateRevision": "efc97367f9a77cf6f22b5b3d49dfb228250168ae",
+  "approvalSha256": "021c2cced362cd14cc90cb663548b6fd79ed22496c93584ec1871b984ba77ee6",
+  "reviewer": "Gemini Neon with high effort, in agy 1.6.4",
+  "verdict": "pass",
+  "recordedAtUtc": "2026-12-24T22:27:36.6913434+00:00",
+  "packetSha256": "f1430fcb4fe3bdf110c6094260c5bf5ddf4a3999049bd765a61d0ce4cd9203d3",
+  "answerSha256": "4b858e416484b393ac2e418e9a9758ae332484c94a5ecbe7c9a013fa69794e8e"
+}

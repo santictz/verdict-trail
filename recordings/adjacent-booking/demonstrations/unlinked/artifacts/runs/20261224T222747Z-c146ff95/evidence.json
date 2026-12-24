@@ -1,0 +1,109 @@
+{
+  "schemaVersion": 2,
+  "runId": "20261224T222747Z-c146ff95",
+  "createdAtUtc": "2026-12-24T22:27:47.5011625+00:00",
+  "source": "generated",
+  "subject": {
+    "commit": "fc9fe990e0264eeb7b74b3c1766c2032109e4a89",
+    "workingTreeDirty": false,
+    "treeSha256": "33ee932fa37624d231f76ae4c6f13f23d6b29b1277d245ce6d00f52cd0dfcc0d",
+    "variant": "production"
+  },
+  "execution": {
+    "startedAtUtc": "2026-12-24T22:27:47.5089681+00:00",
+    "finishedAtUtc": "2026-12-24T22:27:58.7175344+00:00",
+    "sdkVersion": "10.0.404",
+    "toolVersion": "0.2.0.0",
+    "suitePath": "samples/Reservations.Api.Tests/Reservations.Api.Tests.csproj",
+    "suiteAssemblySha256": "b386cd3267f7530022894c78cf9163b38c379e6c7e64e69132a4d25d848f6a19"
+  },
+  "inputs": {
+    "specVersion": "1.1",
+    "criteriaPath": "specs/reservations/criteria.json",
+    "criteriaSha256": "e78445665b8d5f69d4643f8c0796238a715813a2415c9c5cf73bfc483bb3c7b8",
+    "linksPath": "specs/reservations/links.json",
+    "linksSha256": "2b45380a7f05541f1822a50593a5ec11d2b86a463f9e7398b4e6504c93f86633",
+    "trxPath": "artifacts/runs/20261224T222747Z-c146ff95/results.trx",
+    "trxSha256": "da42d74571fcd75e7e9a9b29f96eeb9e70f6b85928d96c27df1fbca5f3cfe2d6",
+    "observationsPath": "artifacts/runs/20261224T222747Z-c146ff95/observations.jsonl",
+    "observationsSha256": "40d5dbb3e3fb163d4f603a702cdaa27c8a2410ed8753605b2a5adb12af24bb16",
+    "testExitCode": 0
+  },
+  "criteria": [
+    {
+      "criterionId": "AC-01",
+      "status": "unverified",
+      "tests": [],
+      "unlistedCases": []
+    },
+    {
+      "criterionId": "AC-02",
+      "status": "passed",
+      "tests": [
+        {
+          "testId": "Reservations.Api.Tests.ReservationAcceptanceTests.OverlapIsRejected",
+          "outcome": "passed",
+          "message": null,
+          "expected": "409",
+          "observed": "409"
+        }
+      ],
+      "unlistedCases": []
+    },
+    {
+      "criterionId": "AC-03",
+      "status": "passed",
+      "tests": [
+        {
+          "testId": "Reservations.Api.Tests.ReservationAcceptanceTests.OtherEquipmentIsIndependent",
+          "outcome": "passed",
+          "message": null,
+          "expected": "201",
+          "observed": "201"
+        }
+      ],
+      "unlistedCases": []
+    },
+    {
+      "criterionId": "AC-04",
+      "status": "passed",
+      "tests": [
+        {
+          "testId": "Reservations.Api.Tests.ReservationAcceptanceTests.InvalidIntervalIsRejected [end equals start]",
+          "outcome": "passed",
+          "message": null,
+          "expected": "400",
+          "observed": "400"
+        },
+        {
+          "testId": "Reservations.Api.Tests.ReservationAcceptanceTests.InvalidIntervalIsRejected [end before start]",
+          "outcome": "passed",
+          "message": null,
+          "expected": "400",
+          "observed": "400"
+        }
+      ],
+      "unlistedCases": []
+    },
+    {
+      "criterionId": "AC-05",
+      "status": "passed",
+      "tests": [
+        {
+          "testId": "Reservations.Api.Tests.ReservationAcceptanceTests.ConcurrentBookingIsAtomic",
+          "outcome": "passed",
+          "message": null,
+          "expected": "201, 409",
+          "observed": "201, 409"
+        }
+      ],
+      "unlistedCases": []
+    }
+  ],
+  "decision": {
+    "status": "blocked",
+    "reasons": [
+      "criterion-unverified:AC-01"
+    ]
+  }
+}

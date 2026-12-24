@@ -43,7 +43,8 @@ internal static partial class RecordingPrivacy
     [GeneratedRegex(@"/(home|Users)/[\w.-]|(?<![\w/.-])/root\b|[A-Za-z]:\\+Users\\", RegexOptions.IgnoreCase)]
     private static partial Regex HomeFolder();
 
-    [GeneratedRegex(@"[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}")]
+    // Nobody can have an address in .invalid, which is reserved.
+    [GeneratedRegex(@"[A-Za-z0-9._%+-]+@([A-Za-z0-9-]+\.)+(?!invalid\b)[A-Za-z]{2,}")]
     private static partial Regex Email();
 
     [GeneratedRegex(

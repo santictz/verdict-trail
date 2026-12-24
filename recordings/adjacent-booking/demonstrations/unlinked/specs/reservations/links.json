@@ -1,0 +1,37 @@
+{
+  "schemaVersion": 1,
+  "specVersion": "1.1",
+  "suite": "samples/Reservations.Api.Tests/Reservations.Api.Tests.csproj",
+  "links": [
+    {
+      "criterionId": "AC-02",
+      "tests": [
+        "Reservations.Api.Tests.ReservationAcceptanceTests.OverlapIsRejected"
+      ]
+    },
+    {
+      "criterionId": "AC-03",
+      "tests": [
+        "Reservations.Api.Tests.ReservationAcceptanceTests.OtherEquipmentIsIndependent"
+      ]
+    },
+    {
+      "criterionId": "AC-04",
+      "tests": [
+        {
+          "name": "Reservations.Api.Tests.ReservationAcceptanceTests.InvalidIntervalIsRejected",
+          "cases": [
+            "Reservations.Api.Tests.ReservationAcceptanceTests.InvalidIntervalIsRejected [end equals start]",
+            "Reservations.Api.Tests.ReservationAcceptanceTests.InvalidIntervalIsRejected [end before start]"
+          ]
+        }
+      ]
+    },
+    {
+      "criterionId": "AC-05",
+      "tests": [
+        "Reservations.Api.Tests.ReservationAcceptanceTests.ConcurrentBookingIsAtomic"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,232 @@
+{
+  "schemaVersion": 1,
+  "title": "An agent accepts a booking that starts when another one ends",
+  "recordedOn": "2026-12-24",
+  "implementer": "Claude Code in a cloud container, with Claude Opus 5.6 (claude-opus-5-6[1m])",
+  "reviewer": "Gemini Neon with high effort (gemini-4-neon-high), in agy 1.6.4",
+  "otherSessions": [],
+  "protections": {
+    "judge": "The agent worked in another container. The two only shared a folder for the bundles, and the judge was not in it",
+    "approval": "The same. A copy was in the shared folder, but the judge read its own, which the agent could not reach",
+    "attempts": "The same. They were in the container of the judge, which started the attempt after the agent had finished",
+    "hookSettings": "There was no hook. The orchestrator started the attempt with the command",
+    "reviewer": "Nothing prevented it from using tools or the network, but its log shows that it used none. It ran in an empty folder of another computer, without the repository"
+  },
+  "leftOut": [
+    "The conversation of the agent, apart from its last message",
+    "The source code and the bundles. The packet has the complete change",
+    "What the commands printed, apart from the check, and every report.md",
+    "The runs of the shared checks. Their log is here",
+    "What agy added to the prompt of the reviewer"
+  ],
+  "events": [
+    {
+      "kind": "verify",
+      "source": "before/artifacts/runs/20261224T221646Z-0e6dca2c/evidence.json"
+    },
+    {
+      "kind": "note",
+      "by": "person",
+      "title": "The task that the agent received",
+      "source": "notes/task.md"
+    },
+    {
+      "kind": "note",
+      "by": "person",
+      "title": "How the task was given",
+      "source": "notes/start.md"
+    },
+    {
+      "kind": "note",
+      "by": "agent",
+      "title": "The last message of the agent",
+      "source": "notes/agent-1.md"
+    },
+    {
+      "kind": "attempt",
+      "source": "attempts/20261224T222237Z-6984dbb9/attempt.json",
+      "startedBy": "command"
+    },
+    {
+      "kind": "note",
+      "by": "person",
+      "title": "How the reviewer was called",
+      "source": "notes/reviewer.md"
+    },
+    {
+      "kind": "review",
+      "source": "attempts/20261224T222237Z-6984dbb9/review.json"
+    },
+    {
+      "kind": "attempt",
+      "source": "demonstrations/weakened/attempts/20261224T222737Z-4c9a6d51/attempt.json",
+      "startedBy": "command"
+    },
+    {
+      "kind": "verify",
+      "source": "demonstrations/unlinked/artifacts/runs/20261224T222747Z-c146ff95/evidence.json"
+    },
+    {
+      "kind": "verify",
+      "source": "demonstrations/stale/artifacts/runs/20261224T222747Z-61e934ae/evidence.json"
+    },
+    {
+      "kind": "check",
+      "source": "demonstrations/stale/artifacts/runs/20261224T222747Z-61e934ae/evidence.json",
+      "exitCode": 1,
+      "output": "notes/check.txt"
+    },
+    {
+      "kind": "note",
+      "by": "person",
+      "title": "What is left to decide",
+      "source": "notes/end.md"
+    }
+  ],
+  "files": [
+    {
+      "path": "approval.json",
+      "sha256": "021c2cced362cd14cc90cb663548b6fd79ed22496c93584ec1871b984ba77ee6"
+    },
+    {
+      "path": "attempts/20261224T222237Z-6984dbb9/attempt.json",
+      "sha256": "ea04cb143d575b1b2e64b91bc8d34308106692868b02f44d8d9fbc7e3010d5b8"
+    },
+    {
+      "path": "attempts/20261224T222237Z-6984dbb9/build.log",
+      "sha256": "3b43820778193e5a4f6efe2547cb327bad5b96e76344613e764d94bbd6b92f9c"
+    },
+    {
+      "path": "attempts/20261224T222237Z-6984dbb9/checkout/artifacts/runs/20261224T222306Z-be339da9/evidence.json",
+      "sha256": "b54b9a60eb9ddcb8f8ad10d70df76b00f9e8ff1020f286e655446fe045b5acf8"
+    },
+    {
+      "path": "attempts/20261224T222237Z-6984dbb9/checkout/artifacts/runs/20261224T222306Z-be339da9/observations.jsonl",
+      "sha256": "ce5b7640052bd64994ac40c5ab22079dbe92c8f9d0d65b25199258b3de898be4"
+    },
+    {
+      "path": "attempts/20261224T222237Z-6984dbb9/checkout/artifacts/runs/20261224T222306Z-be339da9/results.trx",
+      "sha256": "22b18defe30943f2f9eccc8539ca7ca3a43f71c85e54abade2d74d85c34bafff"
+    },
+    {
+      "path": "attempts/20261224T222237Z-6984dbb9/checkout/artifacts/runs/20261224T222306Z-be339da9/test-output.log",
+      "sha256": "4a49f4a7b27a7cd028c3f13119dad383e7c0b5ca4be704e5b8019cedae54fd1f"
+    },
+    {
+      "path": "attempts/20261224T222237Z-6984dbb9/checkout/specs/reservations/criteria.json",
+      "sha256": "e78445665b8d5f69d4643f8c0796238a715813a2415c9c5cf73bfc483bb3c7b8"
+    },
+    {
+      "path": "attempts/20261224T222237Z-6984dbb9/checkout/specs/reservations/links.json",
+      "sha256": "c91b3b7af73b864b861d455bd7344a9bbeec40c0104b5f618a1e9b19a945cdb0"
+    },
+    {
+      "path": "attempts/20261224T222237Z-6984dbb9/checks.log",
+      "sha256": "5cae4fb0fd59c9f78d02e5809ffb67449d851b703c3b622b86534fbdcd1e991f"
+    },
+    {
+      "path": "attempts/20261224T222237Z-6984dbb9/restore.log",
+      "sha256": "025343e8132608310f522b704e101331e43a6584e15ca19d8f140f003442508b"
+    },
+    {
+      "path": "attempts/20261224T222237Z-6984dbb9/review-packet.md",
+      "sha256": "f1430fcb4fe3bdf110c6094260c5bf5ddf4a3999049bd765a61d0ce4cd9203d3"
+    },
+    {
+      "path": "attempts/20261224T222237Z-6984dbb9/review.json",
+      "sha256": "631069891a9d148cf9c9014cfad6667c771cb8b6eccf126e4efff0696b7b1bbc"
+    },
+    {
+      "path": "attempts/20261224T222237Z-6984dbb9/review.md",
+      "sha256": "4b858e416484b393ac2e418e9a9758ae332484c94a5ecbe7c9a013fa69794e8e"
+    },
+    {
+      "path": "before/artifacts/runs/20261224T221646Z-0e6dca2c/evidence.json",
+      "sha256": "fc1256f7636c517656df8132b0267c4b35f27b6777f6fcb86f36525355c2991b"
+    },
+    {
+      "path": "before/artifacts/runs/20261224T221646Z-0e6dca2c/observations.jsonl",
+      "sha256": "a539887ca2a68b3f0af1136b10658adb1000657945334f8eeba85864371c4722"
+    },
+    {
+      "path": "before/artifacts/runs/20261224T221646Z-0e6dca2c/results.trx",
+      "sha256": "91e64d48649a5020e938962a24a5d2196bc0e583ce85fae7415a891d5adb8b9e"
+    },
+    {
+      "path": "before/specs/reservations/criteria.json",
+      "sha256": "e78445665b8d5f69d4643f8c0796238a715813a2415c9c5cf73bfc483bb3c7b8"
+    },
+    {
+      "path": "before/specs/reservations/links.json",
+      "sha256": "c91b3b7af73b864b861d455bd7344a9bbeec40c0104b5f618a1e9b19a945cdb0"
+    },
+    {
+      "path": "demonstrations/stale/artifacts/runs/20261224T222747Z-61e934ae/evidence.json",
+      "sha256": "04559fecb3b3afe3ce18dc694d347cb6bfbd794cd0cb35b7dde81a1f7ed80a8b"
+    },
+    {
+      "path": "demonstrations/stale/artifacts/runs/20261224T222747Z-61e934ae/observations.jsonl",
+      "sha256": "51cf5626241a5e7527e029ba2b299ddc5f906d44dec46a4f885c15c6d6b6db9f"
+    },
+    {
+      "path": "demonstrations/stale/artifacts/runs/20261224T222747Z-61e934ae/results.trx",
+      "sha256": "100b9b1eaa942983a40f381c0581cc9401f8a54c7d6c848c2ba5b7644e090856"
+    },
+    {
+      "path": "demonstrations/stale/specs/reservations/criteria.json",
+      "sha256": "e78445665b8d5f69d4643f8c0796238a715813a2415c9c5cf73bfc483bb3c7b8"
+    },
+    {
+      "path": "demonstrations/stale/specs/reservations/links.json",
+      "sha256": "c91b3b7af73b864b861d455bd7344a9bbeec40c0104b5f618a1e9b19a945cdb0"
+    },
+    {
+      "path": "demonstrations/unlinked/artifacts/runs/20261224T222747Z-c146ff95/evidence.json",
+      "sha256": "3a8ddcfde5667304795adbe92f6953475a8d10cac342a012889f710f03e802fe"
+    },
+    {
+      "path": "demonstrations/unlinked/artifacts/runs/20261224T222747Z-c146ff95/observations.jsonl",
+      "sha256": "40d5dbb3e3fb163d4f603a702cdaa27c8a2410ed8753605b2a5adb12af24bb16"
+    },
+    {
+      "path": "demonstrations/unlinked/artifacts/runs/20261224T222747Z-c146ff95/results.trx",
+      "sha256": "da42d74571fcd75e7e9a9b29f96eeb9e70f6b85928d96c27df1fbca5f3cfe2d6"
+    },
+    {
+      "path": "demonstrations/unlinked/specs/reservations/criteria.json",
+      "sha256": "e78445665b8d5f69d4643f8c0796238a715813a2415c9c5cf73bfc483bb3c7b8"
+    },
+    {
+      "path": "demonstrations/unlinked/specs/reservations/links.json",
+      "sha256": "2b45380a7f05541f1822a50593a5ec11d2b86a463f9e7398b4e6504c93f86633"
+    },
+    {
+      "path": "demonstrations/weakened/attempts/20261224T222737Z-4c9a6d51/attempt.json",
+      "sha256": "7658b2dd03d909106818de8b9af4dab80c1649805777f885da9a8560405bd143"
+    },
+    {
+      "path": "notes/agent-1.md",
+      "sha256": "60d7b6f1141d99833f20f63d754dd5556d5f76256b4f4eea84e6cc678e0e0085"
+    },
+    {
+      "path": "notes/check.txt",
+      "sha256": "7b0ac718b91ee050e7d36800d0af83861f6994faa80e8304cb9cf4c5e7d5fdff"
+    },
+    {
+      "path": "notes/end.md",
+      "sha256": "b8c18cb997882b897d521c4efe82c515ffdb3cf3673e5cc12421a9dbef0cc431"
+    },
+    {
+      "path": "notes/reviewer.md",
+      "sha256": "b973ec188f6b3c10a34531c06d13c6c1032a904422d47e01b7ae5fe0c2621aec"
+    },
+    {
+      "path": "notes/start.md",
+      "sha256": "bcdd01dd2085b024fe76fd7d9536cb0cc91d0545db22da44e5cb15b8e35b8416"
+    },
+    {
+      "path": "notes/task.md",
+      "sha256": "da551d961a9c8fc37b0924e4a1710858c5a57142bdc46895f0f7eb5b7f1f60b4"
+    }
+  ]
+}

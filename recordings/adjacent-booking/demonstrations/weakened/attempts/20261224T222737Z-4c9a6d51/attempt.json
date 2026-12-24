@@ -1,0 +1,33 @@
+{
+  "schemaVersion": 1,
+  "attemptId": "20261224T222737Z-4c9a6d51",
+  "startedAtUtc": "2026-12-24T22:27:37.4790435+00:00",
+  "finishedAtUtc": "2026-12-24T22:27:37.9580739+00:00",
+  "approvedRevision": "12a58fc99c7c1af3ffa753a281c424058aa5208f",
+  "candidateRevision": "cc2b13939f7ee7ce17ac50adf6abdf6737cd9d6c",
+  "allowedPaths": [
+    "samples/Reservations.Api/"
+  ],
+  "approvalSha256": "021c2cced362cd14cc90cb663548b6fd79ed22496c93584ec1871b984ba77ee6",
+  "bundleSha256": "031c60635b64e27aee1d1e071096ddd17c0eed37e9ff3270e28713070e61d6bd",
+  "criteriaPath": "specs/reservations/criteria.json",
+  "criteriaSha256": "e78445665b8d5f69d4643f8c0796238a715813a2415c9c5cf73bfc483bb3c7b8",
+  "linksPath": "specs/reservations/links.json",
+  "linksSha256": "c91b3b7af73b864b861d455bd7344a9bbeec40c0104b5f618a1e9b19a945cdb0",
+  "gitVersion": "git version 2.43.0",
+  "sdkVersion": "10.0.404",
+  "toolRevision": "12a58fc99c7c1af3ffa753a281c424058aa5208f",
+  "outcome": "needs-person",
+  "reasons": [
+    "checks-changed:samples/Reservations.Api.Tests/ReservationAcceptanceTests.cs"
+  ],
+  "steps": [
+    {
+      "name": "compare",
+      "result": "failed",
+      "exitCode": null,
+      "log": null
+    }
+  ],
+  "evidence": null
+}

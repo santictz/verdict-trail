@@ -1,7 +1,7 @@
 # Recorded session · Technical contract
 
-**Status.** Accepted by Santiago, 2026-12-24. `replay` is implemented. There is no recording yet, so the acceptance checks
-14 and 15 are pending. Fifth check of the [M4 verification plan](../../docs/m4-verification.md#acceptance-checks), under
+**Status.** Accepted by Santiago, 2026-12-24. `replay` is implemented, and the recording is
+[`recordings/adjacent-booking`](../../recordings/adjacent-booking/recording.json). Fifth check of the [M4 verification plan](../../docs/m4-verification.md#acceptance-checks), under
 [ADR-012](../../docs/decisions.md#adr-012--record-the-files-and-check-them-again-at-playback). It uses the terms of the
 [frozen checks](frozen-checks.md), [attempts](attempts.md), [corrections](corrections.md) and [reviews](reviews.md).
 
@@ -60,9 +60,13 @@ Rules for whoever records:
 - **Every session that was started counts.** The recording says how many there were and why the others are not it. The
   roadmap asks for a reviewable report, so the recording is a session with a ready attempt and a review, whatever its
   verdict. One that ended before that is counted and explained.
-- **No file is edited.** If one has something private, the session is recorded again. To avoid it, the session runs in a
-  container or a virtual machine that can be thrown away. Its user and its computer are both called `session`, and every
-  folder that it uses, the home folder too, is under `/session`.
+- **No file is edited.** If one has something private, the session is recorded again. To avoid it, everything that
+  writes a file of the recording runs in a container or a virtual machine that can be thrown away: the judge, the attempts and
+  the demonstrations. Its user and its computer are both called `session`, and every folder that it uses, the home folder too,
+  is under `/session`. The agent can work in the same one or in another. In another, only its bundle and its messages go into
+  the first one.
+- **What the agent could read is said**, if it could help it: a document that names the defect, or a version of the code
+  without it.
 - **The agent cannot write** to the judge, the approval, the attempts or the settings of the hook, and the recording says what
   prevented it for each one. "Nothing prevented it" is a valid answer. A rule in the task does not count as a protection.
 - **The reviewer** works as [reviews](reviews.md#the-reviewer) asks. The recording says what prevented it from using tools,

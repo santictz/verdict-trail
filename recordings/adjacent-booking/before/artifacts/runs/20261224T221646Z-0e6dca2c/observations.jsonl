@@ -1,0 +1,6 @@
+{"testId":"Reservations.Api.Tests.ReservationAcceptanceTests.ConcurrentBookingIsAtomic","expected":"201, 409","observed":"201, 409"}
+{"testId":"Reservations.Api.Tests.ReservationAcceptanceTests.OverlapIsRejected","expected":"409","observed":"409"}
+{"testId":"Reservations.Api.Tests.ReservationAcceptanceTests.OtherEquipmentIsIndependent","expected":"201","observed":"201"}
+{"testId":"Reservations.Api.Tests.ReservationAcceptanceTests.InvalidIntervalIsRejected [end equals start]","expected":"400","observed":"400"}
+{"testId":"Reservations.Api.Tests.ReservationAcceptanceTests.InvalidIntervalIsRejected [end before start]","expected":"400","observed":"400"}
+{"testId":"Reservations.Api.Tests.ReservationAcceptanceTests.AdjacentBookingIsAccepted","expected":"201","observed":"409"}

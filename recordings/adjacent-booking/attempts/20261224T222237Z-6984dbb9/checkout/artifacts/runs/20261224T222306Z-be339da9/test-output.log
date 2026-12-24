@@ -1,0 +1,12 @@
+Running tests from /session/attempts/20261224T222237Z-6984dbb9/checkout/samples/Reservations.Api.Tests/bin/Debug/net10.0/Reservations.Api.Tests.dll (net10.0|x64)
+/session/attempts/20261224T222237Z-6984dbb9/checkout/samples/Reservations.Api.Tests/bin/Debug/net10.0/Reservations.Api.Tests.dll (net10.0|x64) passed (1s 485ms)
+
+  In process file artifacts produced:
+    - /session/attempts/20261224T222237Z-6984dbb9/checkout/artifacts/runs/20261224T222306Z-be339da9/results.trx
+
+Test run summary: Passed!
+  total: 15
+  failed: 0
+  succeeded: 15
+  skipped: 0
+  duration: 1s 750ms

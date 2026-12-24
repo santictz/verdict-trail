@@ -55,7 +55,9 @@ public sealed class RealRecordingTests
         foreach (var file in Directory.GetFiles(Full, "*", SearchOption.AllDirectories)
             .Select(file => Path.GetRelativePath(Root, file)).Append(".gitattributes").Append(".gitignore"))
         {
-            TestFiles.Copy(Path.Combine(Root, file), Path.Combine(repository.Root, file));
+            var copy = Path.Combine(repository.Root, file);
+            Directory.CreateDirectory(Path.GetDirectoryName(copy)!);
+            TestFiles.Copy(Path.Combine(Root, file), copy);
         }
 
         await Git("init", "--quiet");
