@@ -19,7 +19,7 @@ public sealed class AttemptEnvironmentTests : IAsyncLifetime
     {
         var candidate = await _scenario.AllowedCandidate();
         string[] commands = ["--version", "restore", "build", "msbuild", "test", "check"];
-        foreach (var command in commands) _scenario.During(command, $"env > \"$here/env-{command}\"");
+        foreach (var command in commands) _scenario.During(command, $"env >> \"$here/env-{command}\"");
         _scenario.Tools = _scenario.Tools with
         {
             Git = _scenario.Script("git-stand-in", $"""
