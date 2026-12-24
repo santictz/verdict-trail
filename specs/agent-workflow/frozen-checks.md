@@ -77,7 +77,8 @@ Only 0 lets the workflow continue. Exit code 0 says nothing about the criteria: 
     macOS does not tell `Bin` from `bin`.
   - Any entry whose mode is not `100644` on each side where it exists. That covers links, submodules and executable
     files, whether they are added, edited or deleted.
-  - A path with a backslash, a control character or bytes that are not valid UTF-8.
+  - A path with a backslash, a control character, an invisible one (Unicode format and line separators) or bytes that are
+    not valid UTF-8.
 - **Renames** count as a deletion and an addition, so both paths are checked.
 - **Paths** are compared as the bytes that Git gives, before any decoding, with case, except for `bin` and `obj`.
 - **An allowed path** is one or more folder names, each followed by `/`. A name has only ASCII letters, digits, `.`, `_`
@@ -85,8 +86,8 @@ Only 0 lets the workflow continue. Exit code 0 says nothing about the criteria: 
 - **A protected path cannot be allowed.** An allowed path that equals, contains or is inside a protected one stops with
   2. This comparison ignores case.
 - **Every change outside the scope is reported**, sorted by the bytes of the path, and no change inside it is. In a
-  printed path, a backslash becomes `\\`, a control character becomes `\u` and four lowercase hexadecimal digits, and an
-  invalid byte becomes `\x` and two. Two paths never look the same.
+  printed path, a backslash becomes `\\`, a control or invisible character becomes `\u` and four lowercase hexadecimal
+  digits for each UTF-16 unit, and an invalid byte becomes `\x` and two digits. Two paths never print the same text.
 - **The work starts from the approved revision**, which must be an ancestor of the candidate or the candidate itself. An
   older or a separate branch stops with 3.
 - **Net content decides.** The two complete trees are compared, not the changes since a common ancestor. A protected
