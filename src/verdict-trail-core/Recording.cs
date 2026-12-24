@@ -152,7 +152,7 @@ public sealed partial record Recording(
 
     // Not a drive either, which is a complete path on Windows.
     private static bool IsPath(string? path) =>
-        IsText(path) && !path!.Contains('\\') && !Drive().IsMatch(path) && !path.Split('/').Any(name => name is "" or "." or "..");
+        IsText(path) && !path!.Contains('\\') && !RootedPath.Is(path) && !path.Split('/').Any(name => name is "" or "." or "..");
 
     private static void RequireText(string? text, string name) => Require(IsText(text), $"{name} is not one line of printable ASCII");
 
@@ -165,9 +165,6 @@ public sealed partial record Recording(
     }
 
     private const string Id = "[0-9]{8}T[0-9]{6}Z-[0-9a-f]{8}";
-
-    [GeneratedRegex(@"\A[A-Za-z]:")]
-    private static partial Regex Drive();
 
     [GeneratedRegex($@"\A(?:before|demonstrations/[^/]+)/artifacts/runs/{Id}/evidence\.json\z")]
     private static partial Regex EvidencePath();

@@ -142,9 +142,8 @@ public sealed partial record AttemptRecord(
     {
         var names = path.Replace('\\', '/').Split('/');
         var plain = string.Join('/', names.Where(name => name is not ("" or ".")));
-        return names[0].Length > 0
+        return !RootedPath.Is(path)
             && names[^1] is not ("" or ".")
-            && !Drive().IsMatch(path)
             && !names.Contains("..")
             && !AllowedPaths.Any(allowed => $"{plain}/".StartsWith(allowed, StringComparison.OrdinalIgnoreCase));
     }
@@ -250,9 +249,6 @@ public sealed partial record AttemptRecord(
 
     [GeneratedRegex(@"\A[0-9a-f]{64}\z")]
     private static partial Regex Sha256();
-
-    [GeneratedRegex(@"\A[A-Za-z]:")]
-    private static partial Regex Drive();
 
     [GeneratedRegex(@"\A[0-9]{8}T[0-9]{6}Z-[0-9a-f]{8}\z")]
     private static partial Regex AttemptIds();

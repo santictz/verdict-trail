@@ -231,7 +231,7 @@ public sealed class RecordedSession
     private void UseNamed(string folder, string name, string? sha256)
     {
         // Resolve would drop the first slash, and no other command accepts such a path.
-        Require(name is not ['/' or '\\', ..], folder, "a path in a record starts at the root");
+        Require(!RootedPath.Is(name), folder, "a path in a record starts at the root");
         var path = Resolve(folder, name);
         // The name comes from a record, so the message does not repeat it when it is not a file of the list.
         Require(_files.ContainsKey(path), folder, "a file that a record names is not in the list");

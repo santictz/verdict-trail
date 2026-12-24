@@ -92,6 +92,7 @@ public sealed class RealRecordingTests
     [InlineData("in /root" + "/.nuget")]
     [InlineData("someone@" + "example.com")]
     [InlineData("someone@" + "invalid.example.com")]
+    [InlineData("someone@" + "example.invalid.com")]
     [InlineData("ghp_" + "0123456789abcdefghij0123456789abcdef")]
     [InlineData("github_pat_" + "0123456789abcdefghij0123")]
     [InlineData("sk-" + "ant-0123456789abcdefghij")]
