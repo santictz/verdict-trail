@@ -54,8 +54,8 @@ judge, the places and the verifier. `REVIEW.md` must exist in the judge. Then th
 2. The record of this attempt has the hash of the approval and says `ready-for-review`. Its approved revision, its allowed
    paths and its verifier are those of the approval that was just read, not only consistent with each other.
 3. The criteria and links that it names have the same hashes in the judge.
-4. `candidate.bundle` is a regular file, or a link to one, because the hash says if it is the right one. It is copied once, with the time limit of [`--bundle`](corrections.md#the-command).
-   That copy has the hash of the record, and `guard` accepts the candidate in it again. The original is not read again.
+4. `candidate.bundle` is a regular file, or a link to one, because the hash says if it is the right one. It is copied once,
+   with the time limit of [`--bundle`](corrections.md#the-command). That copy has the hash of the record, and `guard` accepts the candidate in it again. The original is not read again.
 5. The last step of an attempt, [`recheck`](attempts.md#steps), passes again: the checkout is still the candidate without
    changes, and `check` on the evidence with the recorded hash gives `READY FOR REVIEW` with no reasons. The evidence is
    about that commit, the real code and the same criteria and links. Its saved decision alone is not enough.

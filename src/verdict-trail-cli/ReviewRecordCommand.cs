@@ -12,7 +12,6 @@ internal static class ReviewRecordCommand
 {
     private const string AnswerOption = "--answer";
     private const string AnswerName = "review.md";
-    private const string RecordName = "review.json";
     private const int MaxBytes = 1024 * 1024;
 
     /// <param name="readAnswer">Reads the file of the answer. Tests stand in for it.</param>
@@ -50,7 +49,7 @@ internal static class ReviewRecordCommand
             : "FAIL. The agent may correct it.")}");
         await output.WriteLineAsync($"  Corrections left: {left}");
         await output.WriteLineAsync($"  Answer:    {Path.Combine(attempt.Folder, AnswerName)}");
-        await output.WriteLineAsync($"  Saved to:  {Path.Combine(attempt.Folder, RecordName)}");
+        await output.WriteLineAsync($"  Saved to:  {attempt.ReviewPath}");
         return isPass ? ExitCodes.ReadyForReview : left == 0 ? ExitCodes.NeedsPerson : ExitCodes.Blocked;
     }
 
@@ -63,7 +62,7 @@ internal static class ReviewRecordCommand
         {
             // The record is the last one, because an answer without it is not a review yet.
             await RegularFile.ReplaceAsync(Path.Combine(attempt.Folder, AnswerName), answer);
-            await RegularFile.ReplaceAsync(Path.Combine(attempt.Folder, RecordName), Encoding.UTF8.GetBytes(review.ToJson()));
+            await RegularFile.ReplaceAsync(attempt.ReviewPath, Encoding.UTF8.GetBytes(review.ToJson()));
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
@@ -75,21 +74,21 @@ internal static class ReviewRecordCommand
 
     private static async Task RequireNoReviewAsync(ReviewedAttempt attempt, AttemptTools tools)
     {
-        if (!Path.Exists(Path.Combine(attempt.Folder, RecordName)))
+        if (!attempt.HasReviewFile)
         {
             return;
         }
 
         throw await HasValidReviewAsync(attempt, tools)
             ? new InvalidInputException("The attempt already has a review. To have the commit reviewed again, run another attempt.")
-            : new ToolException($"'{RecordName}' is already there and does not match the attempt, its packet and its answer.");
+            : new ToolException($"'{ReviewedAttempt.ReviewName}' is already there and does not match the attempt, its packet and its answer.");
     }
 
     private static async Task<bool> HasValidReviewAsync(ReviewedAttempt attempt, AttemptTools tools)
     {
         try
         {
-            var review = ReviewRecord.Parse(await ReadAsync(RecordName, MaxBytes));
+            var review = ReviewRecord.Parse(await ReadAsync(ReviewedAttempt.ReviewName, MaxBytes));
             var answer = await ReadAsync(AnswerName, MaxBytes);
             var packet = await ReadAsync(ReviewedAttempt.PacketName, attempt.Packet.Length);
             return packet.AsSpan().SequenceEqual(attempt.Packet)

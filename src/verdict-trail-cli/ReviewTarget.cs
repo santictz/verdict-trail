@@ -9,8 +9,14 @@ namespace VerdictTrail.Cli;
 internal sealed record ReviewedAttempt(AttemptRecord Record, string Folder, byte[] Packet, CorrectionLimit Limit)
 {
     public const string PacketName = "review-packet.md";
+    public const string ReviewName = "review.json";
 
     public string PacketPath => Path.Combine(Folder, PacketName);
+
+    /// <summary>Whether something is in the place of the review, right or not.</summary>
+    public bool HasReviewFile => Path.Exists(ReviewPath);
+
+    public string ReviewPath => Path.Combine(Folder, ReviewName);
 }
 
 /// <summary>
