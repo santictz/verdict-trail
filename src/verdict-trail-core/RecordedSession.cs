@@ -185,7 +185,9 @@ public sealed class RecordedSession
                 && inputs.TestExitCode == suite.ExitCode,
             path, "it is not the evidence of its attempt");
 
-        // A suite that ran out of time has no exit code, which is compared above, and the evidence gives its reason from that.
+        Require(
+            (suite.Result == AttemptStepResult.TimedOut) == evidence.Decision.Reasons.Contains(Reasons.ToolTimeout),
+            path, "its decision and the step of its attempt do not agree about the time limit");
         Require(
             (suite.Result == AttemptStepResult.Passed) == (evidence.Decision.Status == DecisionStatus.ReadyForReview),
             path, "its decision is not the one of its attempt");
@@ -228,6 +230,8 @@ public sealed class RecordedSession
     /// <summary>Requires the file that a record names, with the hash that it says.</summary>
     private void UseNamed(string folder, string name, string? sha256)
     {
+        // Resolve would drop the first slash, and no other command accepts such a path.
+        Require(name is not ['/' or '\\', ..], folder, "a path in a record starts at the root");
         var path = Resolve(folder, name);
         // The name comes from a record, so the message does not repeat it when it is not a file of the list.
         Require(_files.ContainsKey(path), folder, "a file that a record names is not in the list");
