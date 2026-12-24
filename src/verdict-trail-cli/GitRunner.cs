@@ -1,0 +1,99 @@
+using System.Collections;
+using System.Text;
+using VerdictTrail.Workspace;
+
+namespace VerdictTrail.Cli;
+
+/// <summary>Runs Git without what the environment could change. Every failure is a tool error.</summary>
+/// <param name="git">The Git executable. Tests stand in for it.</param>
+internal sealed class GitRunner(string git = "git")
+{
+    private static readonly TimeSpan Timeout = TimeSpan.FromMinutes(1);
+
+    // Git sets variables such as GIT_DIR for its hooks. Inherited, they would point these commands somewhere else.
+    private static readonly Dictionary<string, string?> WithoutGitVariables = Environment.GetEnvironmentVariables()
+        .Cast<DictionaryEntry>()
+        .Select(variable => (string)variable.Key)
+        .Where(name => name.StartsWith("GIT_", StringComparison.OrdinalIgnoreCase))
+        .ToDictionary(name => name, _ => (string?)null);
+
+    /// <summary>
+    /// For what comes from the agent, the settings of the user or the computer do not apply either: some of them
+    /// relax "git fsck" or start programs.
+    /// </summary>
+    public static IReadOnlyDictionary<string, string?> WithoutSettings { get; } =
+        new Dictionary<string, string?>(WithoutGitVariables)
+        {
+            ["GIT_CONFIG_NOSYSTEM"] = "1",
+            ["GIT_CONFIG_GLOBAL"] = "/dev/null",
+        };
+
+    public Task<string> VersionAsync(string folder) => TextAsync(folder, "--version");
+
+    /// <exception cref="ToolException">The judge has another revision, or changes of its own.</exception>
+    public async Task RequireJudgeAtAsync(Repository judge, string approved)
+    {
+        // The judge belongs to the user, whose settings, such as line endings, decide what counts as a change.
+        if (await HeadAsync(judge.Root, WithoutGitVariables) != approved)
+        {
+            throw new ToolException("The judge checkout is not at the approved revision.");
+        }
+
+        if (await HasChangesAsync(judge.Root, WithoutGitVariables))
+        {
+            throw new ToolException("The judge checkout has changes. Use a clean clone of the approved revision.");
+        }
+    }
+
+    /// <exception cref="ToolException">The checkout has another commit, or changes of its own.</exception>
+    public async Task RequireCheckoutAtAsync(string checkout, string candidate)
+    {
+        if (await HeadAsync(checkout, WithoutSettings) != candidate || await HasChangesAsync(checkout, WithoutSettings))
+        {
+            throw new ToolException("The checkout is not exactly the candidate.");
+        }
+    }
+
+    public async Task<string> TextAsync(string folder, params string[] arguments) =>
+        Encoding.UTF8.GetString(await BytesAsync(folder, arguments)).Trim();
+
+    public async Task<byte[]> BytesAsync(string folder, params string[] arguments)
+    {
+        var result = await RunAsync(folder, arguments);
+        RequireSuccess(result, arguments[0]);
+        return result.Output;
+    }
+
+    public Task<ProcessResult> RunAsync(string folder, params string[] arguments) =>
+        ChildProcess.RunAsync(git, arguments, folder, Timeout, WithoutSettings);
+
+    // Git's own words can repeat what the agent wrote, so they are left out.
+    public static void RequireSuccess(ProcessResult result, string command)
+    {
+        if (result.ExitCode != 0)
+        {
+            throw new ToolException(result.TimedOut
+                ? $"'git {command}' did not finish in time."
+                : $"'git {command}' failed with exit code {result.ExitCode}.");
+        }
+    }
+
+    private async Task<string> HeadAsync(string folder, IReadOnlyDictionary<string, string?> environment)
+    {
+        var result = await ChildProcess.RunAsync(git, ["rev-parse", "HEAD"], folder, Timeout, environment);
+        RequireSuccess(result, "rev-parse");
+        return Encoding.UTF8.GetString(result.Output).Trim();
+    }
+
+    private async Task<bool> HasChangesAsync(string folder, IReadOnlyDictionary<string, string?> environment)
+    {
+        // Settings can hide some changes, or start a monitor that writes to the checkout.
+        var result = await ChildProcess.RunAsync(
+            git,
+            ["--no-optional-locks", "-c", "core.fsmonitor=false",
+                "status", "--porcelain", "--untracked-files=all", "--ignore-submodules=none"],
+            folder, Timeout, environment);
+        RequireSuccess(result, "status");
+        return result.Output.Length > 0;
+    }
+}
