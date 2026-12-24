@@ -171,8 +171,8 @@ pull request.
 
 1. Three different candidates that are blocked exit with 1, 1 and 4. The three records say `blocked`. A fourth one exits
    with 4, creates nothing and starts no process of the SDK. After two blocked ones, a third that is ready exits with 0.
-2. A ready attempt counts: after ready, blocked and blocked, the last one exits with 4 and nothing else starts. The same
-   after blocked, blocked and ready. The same commit blocked twice counts twice.
+2. A ready attempt counts. After ready and blocked, a third that is blocked exits with 4. After any three verdicts, also
+   when the last one is ready, a fourth does not start. The same commit blocked twice counts twice.
 3. Records that say `needs-person`, `stopped` or `incomplete`, and those of another approval, do not count. The same
    approval copied to another file does count.
 4. A malformed record in the attempts folder makes `attempt` exit with 3 and create nothing, also when a valid record comes
