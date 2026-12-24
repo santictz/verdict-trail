@@ -16,49 +16,59 @@ Tried on 2026-12-24 in disposable clones of `9661318`, with the verifier built f
 | Case | Result today |
 | --- | --- |
 | A `Directory.Build.targets` in the folder above a clean clone | `verify` runs the commands in it while it builds the API and the tests. The clone, its `git status` and its tree hash show nothing |
+| The same file above a clone, and `dotnet run --no-build` in it | It also runs the commands. Starting the built `.dll` does not |
 | API code that does not compile | `verify` exits with 3, as if a tool were missing. The agent could correct this, and an orchestrator cannot tell |
 | The judge moves to a new commit and is not built again | Its verifier is still the earlier one. `git status` is clean, because build output is ignored |
 | The boundary defect in the API, and a new `.cs` file there that rewrites the test report when the test process ends | `verify` prints `READY FOR REVIEW` and exits with 0. `guard` allows the file. This contract does **not** solve it: see [Limits](#limits) |
 
 ## Command
 
-Run it from the judge checkout, built once from the approved revision:
+Run it from the judge checkout, a new clone built once from the approved revision:
 
 ```bash
-dotnet run --no-build --project src/verdict-trail-cli -- attempt --approval <any path> --bundle <any path> --revision <full SHA> --attempts <any folder>
+dotnet src/verdict-trail-cli/bin/Debug/net10.0/verdict-trail.dll attempt --criteria <path> --links <path> --approval <any path> --bundle <any path> --revision <full SHA> --attempts <any folder>
 ```
 
-`--attempts` is an existing folder that a person chooses. `attempt` includes `guard`, which stays available on its own.
+`--criteria` and `--links` are relative to the repository, as in `verify`. `--attempts` is an existing folder that a
+person chooses. `attempt` includes `guard`, which stays available on its own.
 
-| Exit code | Meaning | Who continues |
-| --- | --- | --- |
-| 0 | The commit is in scope, the criteria are `READY FOR REVIEW` and the shared checks passed | The independent review, then a person |
-| 1 | The candidate does not compile, a criterion blocks it or the shared checks failed | The agent may correct it, within its limit |
-| 2 | An option, the approval or a place is invalid | A person |
-| 3 | The attempt could not be completed: Git, the SDK, a package, the report, a timeout or a changed checkout | A person |
-| 4 | The commit changes something outside the scope, with the reasons of `guard` | A person |
+| Exit code | `outcome` in the record | Reasons | Who continues |
+| --- | --- | --- | --- |
+| 0 | `ready-for-review` | None | The independent review, then a person |
+| 1 | `blocked` | `build-failed`, or those of the evidence | The agent may correct it, within its limit |
+| 2 | No record | A message: an option, a file, the approval or a place is invalid | A person |
+| 3 | `stopped`, or no record before step 3 | `shared-checks-failed` or `attempt-stopped:<step>` | A person |
+| 4 | `needs-person` | `checks-changed:<path>`, as in `guard` | A person |
 
-`guard` keeps its own codes, where 1 means that a person is needed. `attempt` has two different stops, so they get two
-codes.
+A record that says `incomplete` belongs to a command that is still running or was interrupted. `guard` keeps its own
+codes, where 1 means that a person is needed. `attempt` has two different stops, so they get two codes.
 
 ## Steps
 
-1. Do the checks of `guard` on the options, the files and the judge.
+The names in bold are the ones used in the record and in `attempt-stopped:<step>`.
+
+1. Do the checks of `guard` on the options, the files and the judge. Read the criteria and links from the judge. These two
+   files and the suite must not be under an allowed path. Check the [places](#places).
 2. Check that the verifier was built from the approved revision. The SDK writes the commit in the assembly's
    informational version. Another commit, or none, stops with 3 and the message says to build the judge again.
-3. Check the attempts folder (see [Places](#places)). Create a new folder in it for this attempt and write its record.
-4. Copy the bundle and compare the candidate, as `guard` does. From here on, only that copy is used.
-5. Create the checkout from the same objects that were compared, at the exact candidate. Its `HEAD` must be the candidate
-   and it must have no changes. Two names that differ only in case, on a disk that ignores case, stop here.
-6. `dotnet restore`, then `dotnet build --no-restore` of the suite. A failed restore stops with 3, because the agent
-   cannot change packages. A failed build gives `build-failed`.
-7. Verify with the running verifier, the judge's, never with the one in the candidate's checkout. The criteria and links
-   are those of the approved revision, which `guard` has shown to be the same. The evidence is ordinary evidence.
-8. Only if that is `READY FOR REVIEW`, run `bash scripts/check.sh` in the checkout. Anything but 0 gives
-   `shared-checks-failed`. Its demo runs include failures on purpose, so only its exit code counts, and its runs are
-   never taken for the evidence of step 7.
-9. Check the evidence again, as `check` does, and that the checkout is still the candidate and the judge still matches.
-   Any difference stops with 3.
+3. Create a new folder for this attempt, copy the bundle into it and write the record. Its hashes are those of the copy and
+   of the approval that was read in step 1. Neither original is read again.
+4. **`compare`**. Compare the candidate, as `guard` does.
+5. **`checkout`**. Create the checkout from the same objects that were compared, at the exact candidate. Its `HEAD` must be
+   the candidate and it must have no changes. Two files whose paths differ only in case or in the Unicode form of an
+   accent stop here, on every system. The list of paths comes from Git, because on macOS two such files with the same
+   content leave one file and a clean `git status`.
+6. **`restore`**, then **`build`**: `dotnet restore` and `dotnet build --no-restore` for the whole solution. A failed
+   restore stops, because the agent cannot change packages. A failed build gives `build-failed`.
+7. **`verify`**. Verify the binaries of step 6, without building again, with the running verifier: the judge's, never the
+   one in the candidate's checkout. The evidence is ordinary evidence. Without a report, or out of time, it stops.
+8. **`shared-checks`**. Only if the evidence is `READY FOR REVIEW`, run `bash scripts/check.sh` in the checkout. Its demo
+   includes failures on purpose, so only its exit code counts, and its runs are never taken for the evidence of step 7.
+   Anything but 0 gives `shared-checks-failed`. That code does not say if a tool or a test failed, and the criteria have
+   already passed, so a person looks at it.
+9. **`recheck`**. Unless an earlier step stopped, and also after a failed build or blocked evidence. The checkout is still
+   the candidate with no changes, the judge still matches, `evidence.json` has the hash that step 7 wrote, and `check` gives the
+   same decision and reasons as that evidence. Any difference stops, whatever the earlier result was.
 10. Complete the record.
 
 ## Rules
@@ -66,12 +76,14 @@ codes.
 - **Nothing is reused.** Each attempt has its own folder, checkout and build, also for the same commit. Nothing is
   overwritten or deleted. A person deletes old attempts.
 - **Every attempt leaves a record**, once step 3 has passed. It starts as `incomplete`. If the command is interrupted, it
-  stays that way, so a lost attempt can be seen. Earlier stops leave none, because nothing was attempted.
+  stays that way, so a lost attempt can be seen. A folder without a record was interrupted even earlier. Stops in steps 1
+  and 2 create nothing, because nothing was attempted.
 - **The environment is reduced.** Every `GIT_*` and `VERDICT_TRAIL_*` variable and `GITHUB_STEP_SUMMARY` are removed from
-  all the child processes. The commands of `verify` then add their own. Git ignores the settings of the user and of the
-  computer in the checkout, and runs no hooks.
+  all the child processes. In those that work in the checkout, including `verify` and the shared checks, Git ignores the
+  settings of the user and of the computer, so none of their hooks or monitors run. The commands of `verify` then add
+  their own variables.
 - **Every process has a limit.** Five minutes for the restore, for the build and for the suite, and 15 for the shared
-  checks, as in CI. Reaching one stops with 3.
+  checks, as in CI. Reaching one stops with 3. For the suite, the evidence also says `tool-timeout`.
 - **No retries.** The command never repeats a step to get a better result. The limit of corrections belongs to the next
   check of the plan, which can count these records.
 
@@ -81,10 +93,12 @@ codes.
 
 - it does not exist, is not a folder or cannot be a path.
 - it is inside the judge checkout or any other Git repository, which includes the agent's. Links are resolved first.
-- it or a folder above it has a file that the SDK reads from parent folders: `Directory.Build.props`,
-  `Directory.Build.targets`, `Directory.Build.rsp`, `Directory.Packages.props`, `Directory.Solution.props`,
+- it, or a folder above it or above the judge checkout, has a file that the SDK reads from parent folders:
+  `Directory.Build.props`, `Directory.Build.targets`, `Directory.Build.rsp`, `Directory.Packages.props`, `Directory.Solution.props`,
   `Directory.Solution.targets`, `NuGet.config`, `global.json`, `.editorconfig` or `.globalconfig`, in any case. The
   message names it.
+
+For the judge this check comes late, after its build. It still shows that the build may not be what was approved.
 
 The system's temporary folder is not the default, because every user can write there.
 
@@ -105,15 +119,17 @@ The attempt id has the form of a run id. `attempt.json` is strict and versioned,
 | `schemaVersion` | 1 |
 | `attemptId`, `startedAtUtc`, `finishedAtUtc` | The last one is null while it is incomplete |
 | `approvedRevision`, `candidateRevision`, `allowedPaths` | What was approved and what was examined |
-| `approvalSha256`, `bundleSha256` | The files that were used |
+| `approvalSha256`, `bundleSha256` | The approval that was read and the copy of the bundle |
+| `criteriaPath`, `linksPath`, `criteriaSha256`, `linksSha256` | The files of the judge |
 | `gitVersion`, `sdkVersion`, `toolRevision` | What judged it |
-| `outcome` | `incomplete`, `ready-for-review`, `blocked`, `needs-person` or `tool-error` |
-| `reasons` | Those of `guard`, of the evidence, `build-failed` or `shared-checks-failed`. For `tool-error`, the step that stopped |
-| `steps` | For each command: its name, exit code, whether it ran out of time, and the path and SHA-256 of its log |
-| `evidence` | Path and SHA-256 of `evidence.json`, or null |
+| `outcome`, `reasons` | Those of the [exit codes](#command), or `incomplete` with no reasons |
+| `steps` | Each step from 4 to 9 that started, in order: its name, its result (`passed`, `failed` or `timed-out`), and for a command also its exit code and the path and SHA-256 of its log |
+| `evidence` | Path and SHA-256 of `evidence.json`, or null when there is none |
 
-Paths are relative to the attempt's folder. The record is replaced in one step, so it is never half written. The evidence
-keeps `schemaVersion` 2 and can be checked from the checkout with `check`.
+Only `finishedAtUtc`, `evidence` and, in a step, the exit code and the log can be null. The log of `verify` is
+`test-output.log` in its run folder. All paths are relative to the attempt's folder, except those of the criteria and
+links. The record is replaced in one step, so it is never half written. The evidence keeps `schemaVersion` 2 and can be
+checked from the checkout with `check`.
 
 The output prints the attempt id, the candidate, the outcome and the reasons. Text from a log is never printed as a
 reason: the message gives the path of the log.
@@ -125,39 +141,56 @@ reason: the message gives the path of the log.
   can, including the judge. `attempt` protects against wrong work and mistakes, not against code written to deceive it.
   The independent review and the person must read the whole diff. An allowed change that touches files, processes, the
   environment or the end of the process has no place in the API.
-- **Use a separate user or a container** when the agent is not trusted. The tool cannot set that up or check it.
-- **Installed tools and the package cache are shared.** If the agent can write to them, it can change the build.
+- **A separate user for the agent is not enough.** It protects the judge while the agent works, but `attempt` then runs the
+  candidate's code as the person. To protect the judge, run `attempt` in a disposable container where the judge and the
+  approval are read only. The report can still be forged there.
+- **The person's own settings still count:** the NuGet configuration, installed tools, the package cache, and variables that
+  .NET, MSBuild and Bash read, such as `DOTNET_STARTUP_HOOKS` or `BASH_ENV`. If the agent can write to any of them, it can
+  change the build.
+- **The version of the verifier names a commit, not a clean build.** If someone edits the judge, builds it and undoes the
+  edit, step 2 does not see it. Tried on 2026-12-24. Build the judge in a new clone and do not work in it.
 - **The record is not signed.** It shows what happened, not who ran it.
-- **It takes more time and space.** One verified checkout was 97 MB here, without the shared checks.
+- **It takes more time and space.** The suite runs twice. One verified checkout was 97 MB here, without the shared checks.
 - **Windows is not checked**, as in the frozen checks.
 
 ## Acceptance checks
 
-Tests cite the number, such as `Attempts 4`. They use real disposable repositories with a small suite. The full path with
-this repository's own `check.sh` is run by hand and reported in the pull request.
+Tests cite the number, such as `Attempts 4`. They use real disposable repositories with a small solution and their own
+`check.sh`. The full path with this repository is run by hand and reported in the pull request. In 1 to 5 the tests also
+read the record: its outcome, its reasons and its steps.
 
-1. A correct candidate exits with 0. The record is `ready-for-review`, and names the exact candidate, the evidence and
-   every step. `check` accepts the evidence from the checkout.
-2. The boundary defect exits with 1 and `criterion-failed:AC-01`. The shared checks do not run.
-3. Code that does not compile exits with 1 and `build-failed`. A failed restore exits with 3.
-4. A change outside the scope exits with 4 and the same reasons as `guard`. There is no checkout and nothing of the
-   candidate runs.
-5. Shared checks that fail after a verified run exit with 1 and `shared-checks-failed`. A failing demo run inside them
-   changes nothing when they exit with 0.
-6. The bundle is replaced after the comparison: the attempt continues with its copy. Uncommitted work in the agent's
-   checkout never appears in the attempt.
-7. A verifier built from another commit, or without one, exits with 3 before anything is created.
-8. Each kind of refused attempts folder exits with 2, also through a link, and each file that the SDK would read from
-   above. The case of [Why](#why) no longer runs its command.
-9. These exit with 3 and leave a `tool-error` record that names the step: an incomplete bundle, a suite without a report,
-   a step out of time, and a checkout, an evidence file or a judge that changed during the attempt.
-10. An interrupted attempt stays `incomplete`. A second one for the same commit gets its own folder and leaves the first as
+1. A correct candidate exits with 0 and `ready-for-review`. The record names the exact candidate and every step. Its paths
+   are relative, and each hash matches its file. `check` accepts the evidence from the checkout.
+2. The boundary defect exits with 1, `blocked` and `criterion-failed:AC-01`. The shared checks do not run.
+3. Code that does not compile exits with 1, `blocked` and `build-failed`. A failed restore exits with 3 and
+   `attempt-stopped:restore`.
+4. A change outside the scope exits with 4, `needs-person` and the same reasons as `guard`. There is no checkout and
+   nothing of the candidate runs.
+5. Shared checks that fail after a verified run exit with 3 and `shared-checks-failed`, also when the script or a tool in it
+   is missing. A failing demo run inside them changes nothing when they exit with 0.
+6. The original bundle and approval are replaced once the record exists, by a script that stands in for `git`. The attempt
+   continues with its copies and the record has their hashes. Uncommitted work in the agent's checkout never appears.
+7. A verifier built from another commit, or without one, exits with 3. That case, an invalid option, a missing criteria file,
+   criteria, links or a suite under an allowed path, and a judge with changes all leave the attempts folder empty.
+8. Each kind of refused attempts folder exits with 2, also through a link. So does each file that the SDK would read from
+   above it, and one above the judge. The first case of [Why](#why) no longer runs its command.
+9. These exit with 3 and `attempt-stopped:<step>`, with the step that applies: an incomplete bundle, a suite without a
+   report, and a step out of time.
+10. During the shared checks, each of these stops at `recheck`: a change in the checkout, one in the judge, and an evidence
+    file replaced by a valid one from another run. A change in the judge while the build fails or the suite blocks does
+    too, and does not exit with 1.
+11. An interrupted attempt stays `incomplete`. A second one for the same commit gets its own folder and leaves the first as
     it was.
-11. `GIT_DIR`, `VERDICT_TRAIL_DEMO_FAULT` and `GITHUB_STEP_SUMMARY` in the environment change nothing. No hook from the
-    user's Git settings runs.
-12. On a disk that ignores case, two files whose names differ only in case exit with 3. This test runs only on macOS.
-13. The judge keeps the same files, including `.git`. `guard`, `verify`, `check` and the dashboard behave as before.
-14. The rules for the record are in Core, without Git or processes. The code that runs the steps is not public outside the
+12. `GIT_DIR`, `VERDICT_TRAIL_DEMO_FAULT` and `GITHUB_STEP_SUMMARY` in the environment change nothing. No hook or monitor
+    from the user's Git settings runs, also during the shared checks.
+13. Two files that differ only in case, with the same content, exit with 3 and `attempt-stopped:checkout` on every system. So
+    do two that differ only in the Unicode form of an accent.
+14. Text that a build, a suite or the shared checks print never appears in the reasons or in the output. The path of the
+    log does.
+15. Core refuses a record that is malformed or has an unknown property, another `schemaVersion` or a combination that cannot
+    happen, such as `ready-for-review` with reasons or without evidence.
+16. The judge keeps the same files, including `.git`. `guard`, `verify`, `check` and the dashboard behave as before.
+17. The rules for the record are in Core, without Git or processes. The code that runs the steps is not public outside the
     CLI.
 
 ## Outside this slice
