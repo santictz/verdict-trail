@@ -43,7 +43,7 @@ dotnet src/verdict-trail-cli/bin/Debug/net10.0/verdict-trail.dll review-record -
 | 0 | The packet is written | The verdict is `PASS` | A person |
 | 1 | Not used | The verdict is `FAIL` and corrections are left | The agent |
 | 2 | An option, a file or a place is invalid, there is no such attempt, it belongs to another approval, it is not ready for review, or it already has a packet | The same, except the last one. There is no packet, the answer has no valid verdict, or the attempt already has a review | A person |
-| 3 | The judge, the verifier or something in the attempts folder cannot be trusted, or a tool failed | The same | A person |
+| 3 | The judge, the verifier or something in the attempts folder cannot be trusted, a tool failed or a read ran out of time. There is a review without its packet | The same, except the last one, which has its own order below | A person |
 | 4 | Not used | The verdict is `FAIL` and no [corrections](corrections.md#the-limit) are left now | A person |
 
 Before they write anything, both do the checks of steps 1 and 2 of an attempt that apply: the options, the approval, the
@@ -54,7 +54,7 @@ judge, the places and the verifier. `REVIEW.md` must exist in the judge. Then th
 2. The record of this attempt has the hash of the approval and says `ready-for-review`. Its approved revision, its allowed
    paths and its verifier are those of the approval that was just read, not only consistent with each other.
 3. The criteria and links that it names have the same hashes in the judge.
-4. `candidate.bundle` is a regular file. It is copied once, with the time limit of [`--bundle`](corrections.md#the-command).
+4. `candidate.bundle` is a regular file, or a link to one, because the hash says if it is the right one. It is copied once, with the time limit of [`--bundle`](corrections.md#the-command).
    That copy has the hash of the record, and `guard` accepts the candidate in it again. The original is not read again.
 5. The last step of an attempt, [`recheck`](attempts.md#steps), passes again: the checkout is still the candidate without
    changes, and `check` on the evidence with the recorded hash gives `READY FOR REVIEW` with no reasons. The evidence is
@@ -62,12 +62,19 @@ judge, the places and the verifier. `REVIEW.md` must exist in the judge. Then th
 
 The first part of 2 gives exit code 2. Any other failure here gives 3.
 
-After that, `review-packet` stops with 2 if there is already a packet. `review-record` goes on in this order:
+After that, `review-packet` stops with 2 if there is already a packet. If there is none but there is a `review.json`, right
+or not, it stops with 3 and writes nothing. That review has lost its packet, and a new one would hide it.
 
-1. A `review.json` that is already there. With its packet and its `review.md` as it says, the attempt has a review: 2. In any
-   other case, also when one of those files is missing: 3.
+`review-record` goes on in this order:
+
+1. A `review.json` that is already there. If it belongs to this attempt, its packet is the one built again and its
+   `review.md` is as it says, the attempt has a review: 2. In any other case, also when one of those files is missing: 3.
 2. The saved packet. A missing one gives 2, and one that is not equal to the packet built again gives 3.
-3. The content of `--answer`. Without a valid verdict: 2.
+3. `--answer`: that it exists, is a regular file, has a valid size, and its content. Without a valid verdict: 2.
+
+Only the place of `--answer` is checked earlier. That it is outside the judge is checked with the options, before the state of
+the judge. That it is outside the attempt's folder is checked after the judge, the attempts folder and the verifier, and
+before anything in the attempt. Each of the two gives 2.
 
 ## The packet
 
@@ -115,8 +122,8 @@ Anything else is not a verdict: nothing is saved, and the person asks the review
 as one that the reviewer quotes, does not count.
 
 `--answer` must be a regular file of 1 MiB at most, outside the judge and outside the attempt's folder, after following
-links as [`guard`](frozen-checks.md) does. Its place is checked with the other options. It is read once, with the same time
-limit as the bundle. Those same bytes are parsed, saved and hashed.
+links as [`guard`](frozen-checks.md) does. [Commands](#commands) says when each of these is checked. It is read once, with the
+same time limit as the bundle, and running out of it gives 3. Those same bytes are parsed, saved and hashed.
 
 ## The record
 
@@ -180,13 +187,14 @@ Tests cite the number, such as `Reviews 3`. They use the repositories and the st
 5. These exit with 3 and create nothing: a change in the attempt's checkout, and evidence that does not support its saved
    `READY FOR REVIEW` although the record has its new hash. The evidence has, in turn, a failed criterion, uncommitted
    changes, an imported origin, another commit, and other criteria or links. If the checkout or `candidate.bundle` changes
-   after its own check, the packet still shows the candidate of the copy.
+   after its own check, the packet still shows the candidate of the copy, also when `review-record` builds it again.
 6. These exit with 2 and create nothing: an attempt that is `blocked`, `stopped`, `needs-person` or `incomplete`, an unknown
    id, an id that is a path, an attempt of another approval, and a judge without `REVIEW.md`.
 7. These exit with 3 and create nothing: a judge with changes, a verifier of another revision, a record of any attempt that
    cannot be read or is in another folder, a record with the right approval hash and another approved revision or other
-   allowed paths, a bundle, criteria, links or evidence with another hash, and a record and a bundle that agree on a
-   candidate outside the scope.
+   allowed paths, a bundle, criteria, links or evidence with another hash, a record and a bundle that agree on a
+   candidate outside the scope, and a `candidate.bundle` that is a folder, a pipe or a link to a pipe, without waiting for
+   ever. A link to the same bundle is accepted.
 8. An answer that ends with `PASS` exits with 0. One with `FAIL` exits with 1, or with 4 when the approval has no
    corrections left at that moment, also if this attempt was the first one. The record has the hashes of the packet and of
    the answer, and `attempt.json` keeps the same bytes.
@@ -194,13 +202,17 @@ Tests cite the number, such as `Reviews 3`. They use the repositories and the st
    the verdict, is inside the judge or the attempt's folder, directly or through a link, only quotes a verdict, has the
    two lines in the other order, apart or inside a code fence, joins two verdicts with a lone carriage return, names
    another commit or a short one, or uses other words. Spaces and empty lines at the end, a byte order mark, and lines
-   that end as in Windows, are accepted.
+   that end as in Windows, are accepted. An answer inside the attempt's folder exits with 2 also when the packet, the
+   bundle or `review.json` is wrong, and with 3 when the judge has changes. One inside the judge always exits with 2. One
+   that does not exist exits with 3 when something in the attempt is wrong.
 10. The answer is replaced after it is read. What is saved and hashed is what was parsed.
-11. A changed packet exits with 3 and a missing one with 2, and both save nothing. A second review of the same attempt exits
+11. A changed packet exits with 3, also when the answer is empty, does not exist or has no valid verdict. A missing one exits
+    with 2. Both save nothing. A second review of the same attempt exits
     with 2 and leaves the first as it was, also when the verdict is another one.
 12. An answer left without `review.json` is replaced, also when it is a link, and the target of the link keeps its content. A
     `review.json` that cannot be read, is of another attempt, does not match its files or has lost one of them exits with 3
-    and is not replaced, also when the answer has no valid verdict.
+    and is not replaced, also when the answer has no valid verdict. So does one copied from another attempt with its packet
+    and its answer. With any `review.json` and no packet, `review-packet` exits with 3 and writes nothing.
 13. No line of the answer, the change or the evidence is in the output, nor in an error.
 14. Core refuses a review record that is malformed or has an unknown property, another `schemaVersion`, a verdict that does
     not exist, a name of the reviewer that is empty, only spaces, too long or has a line feed or U+2028, or a hash, id or
