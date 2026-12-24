@@ -373,6 +373,24 @@ public sealed class HumanReviewTests : EvidenceFolder
         Assert.Equal(1, Rows());
     }
 
+    // Decisions 20. Nothing can stop a read halfway, so it is repeated: before the fix, about one in three of these failed.
+    [Fact]
+    public async Task AHistoryReadDuringTheFirstDecisionIsNotAProblem()
+    {
+        var store = new DecisionStore(new Repository(root), new FixedClock());
+        for (var round = 0; round < 25; round++)
+        {
+            File.Delete(Database);
+            var save = Task.Run(() => store.Add(ready, "id", HumanOutcome.Approved, "x"), TestContext.Current.CancellationToken);
+
+            IReadOnlyList<SavedDecision> history;
+            do history = store.Read(ready);
+            while (history.Count == 0 && !save.IsCompleted);
+
+            Assert.Equal([await save], store.Read(ready));
+        }
+    }
+
     [Fact]
     public async Task FirstDecisionsAtTheSameTimeAreAllKept()
     {
