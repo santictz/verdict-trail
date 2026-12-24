@@ -86,9 +86,9 @@ recordings/<name>/
 attempt are relative to its folder, and those of an evidence to the folder that has its `artifacts/runs/<run id>/`. So the
 records stay as they were written.
 
-The bundles, the source code, what the commands printed and the runs of the shared checks are left out. The packet has the
-complete change, and `replay` shows the records instead of a copy of the console. The exception is `check`, which writes no
-file.
+The bundles, the source code, what the commands printed, the runs of the shared checks, every `report.md`, and the
+`test-output.log` of a `verify` outside an attempt are left out, because no record names them. The packet has the complete
+change, and `replay` shows the records instead of a copy of the console. The exception is `check`, which writes no file.
 
 `recording.json` is strict and versioned, like the other files. Every text is one line of
 printable ASCII with something to see in it, and so is every path.
@@ -110,16 +110,16 @@ The events are of these kinds. A field that is not in the table is not allowed.
 | `kind` | Other fields |
 | --- | --- |
 | `note` | `by`: `person`, `agent` or `reviewer`. `title`: a text. `source`: a file in `notes/` |
-| `verify` | `source`: its `evidence.json` |
-| `attempt` | `source`: its `attempt.json`. `startedBy`: `command` or `stop-hook` |
-| `review` | `source`: its `review.json`. It stands for the packet, the answer and the record |
+| `verify` | `source`: its `evidence.json`, in `artifacts/runs/<run id>/` of `before/` or of `demonstrations/<name>/` |
+| `attempt` | `source`: its `attempt.json`, in `attempts/<attempt id>/` or `demonstrations/<name>/attempts/<attempt id>/`. `startedBy`: `command` or `stop-hook` |
+| `review` | `source`: its `review.json`, in `attempts/<attempt id>/`. It stands for the packet, the answer and the record |
 | `check` | `source`: the `evidence.json` of an earlier `verify`. `exitCode`: 0 or 1. `output`: a file in `notes/` with what it printed |
 
 A command that created nothing, such as an `attempt` without corrections left, can only be told in a `note`.
 
 Nobody writes the result of an event in `recording.json`: it comes from the record. An event is a demonstration when its
-`source` is under `demonstrations/`. A `note` about one says so in its title, and `person` is its only valid `by` once the
-first demonstration has started.
+`source` is under `demonstrations/`. A `note` never is one, so it has no such label, and once the first demonstration has
+started only a person can write one.
 
 Git must keep every byte, so `.gitattributes` says that nothing under `recordings/` is text to convert, and `.gitignore` stops
 ignoring what is there.
@@ -147,11 +147,11 @@ names the file or the number of the event.
 | --- | --- |
 | Every file | It is a regular file of 1 MiB at most, not a link or a pipe. This includes `recording.json`. The others have the hash of the list, and nothing else is in the folder |
 | The list | Every file has a use: it is the approval, the source or the output of an event, or a file that one of those records names. No record is the source of two events, apart from an evidence with its `verify` and its `check` |
-| The order | The time in the records never goes back from one event to the next: the start of a `verify` or an `attempt`, and the date of a `review`. The demonstrations come after everything else |
+| The order | The time in the records never goes back from one event to the next: the start of a `verify` or an `attempt`, and the date of a `review`. From the first demonstration on, there are only demonstrations and notes by a person |
 | Evidence | Read with the rules of Core. Evaluating its criteria, links, test report and observations again gives the same evidence. Its run id is the name of its folder. It is generated, about the real code and not about the demo fault, and without uncommitted changes |
 | The approval | Read with the rules of Core. There is one, and every attempt has its hash, its revision and its allowed paths |
 | An attempt | Read with the rules of Core. Its id is the name of its folder, and its logs and evidence have the hashes that it says |
-| The evidence of an attempt | It is about the candidate, with the criteria, the links and the exit code of the suite that the attempt says. If the attempt is blocked, it is blocked for the same reasons. If the attempt is ready, or reached the shared checks, it is ready. If the suite ran out of time, it says so |
+| The evidence of an attempt | It is about the candidate, with the criteria, the links and the exit code of the suite that the attempt says. If the step `verify` passed, it is ready. If it failed, it is blocked and not by `tool-timeout`. If it ran out of time, it is blocked with `tool-timeout`. If the attempt is blocked, both have the same reasons |
 | The limit | In one attempts folder, no attempt starts after three with a verdict |
 | A review | Read with the rules of Core. It is in the folder of its attempt, which is ready and is an earlier event, and has its id, candidate and approval. The packet and the answer have its hashes, and the answer gives the same verdict about the same candidate |
 | A `check` | On blocked evidence it gives 1. On ready evidence it can give 0 or 1 |
@@ -164,8 +164,8 @@ cannot be checked with these files. `replay` says so at the end. They are shown 
 1. That this is a recording, with its date, who took part, the other sessions, the protections and what was left out.
 2. Each event, with its number and its kind:
    - A `verify` shows the criteria and the decision, with its reasons.
-   - An `attempt` shows how it was started, its steps, outcome and reasons, the same criteria, and the corrections left after
-     it. The logs are named, not printed.
+   - An `attempt` shows how it was started, its steps, outcome and reasons, and the criteria of its evidence. If it is
+     blocked or ready, also the corrections left after it. The logs are named, not printed.
    - A `review` shows the verdict, the reviewer that the record names, and the answer. The packet is named, not printed.
    - A `check` shows its exit code and its output, with `printed by the command, not checked again`.
    - A `note` shows who wrote it, its title and its text, with `not checked`.
@@ -203,30 +203,34 @@ use the real one.
 
 1. A correct recording exits with 0. Each event appears once, in order, with its kind and the result of its record. Two runs
    print the same bytes. A field, a reason or a criterion that changes in a record changes what is shown.
-2. Every line of the output starts with `RECORDED `, also with a note, an output and an answer that have empty lines, a lone
-   carriage return, an escape character, U+2028, U+202E, a byte that is not UTF-8 or a text that copies a line of `replay`,
-   and with a criterion and a test name in the records that have those characters. None of them is printed as it is.
+2. Every line of the output starts with `RECORDED `, also with a note, a `check` output and an answer that have empty lines, a
+   lone carriage return, an escape character, U+2028, U+202E or a text that copies a line of `replay`, with a note and an
+   output that have a byte that is not UTF-8, with a criterion and a test name in the records that have those characters or a
+   line feed, and with a reviewer whose name is not ASCII. None of them is printed as it is, nor in the message about a file
+   that is not listed. An answer that is not UTF-8 exits with 3, as [reviews](reviews.md#the-reviewer) asks.
 3. These exit with 3 and show nothing of the session: each listed file with one more byte, missing, replaced by a link, by a
    folder or by a pipe, or longer than 1 MiB. So do a file that is not listed, a link to a folder anywhere in the recording,
    and a listed file without a use.
-4. With only the list updated, another log, packet, answer, criteria, links, test report, observations or evidence exits with 3,
-   because the record that names it has another hash.
+4. With only the list updated, another approval, log, packet, answer, criteria, links, test report, observations or evidence
+   exits with 3, because the record that names it has another hash.
 5. With the list and every hash that names it updated, these still exit with 3:
    - evidence with another verdict or decision, a test report with another result, an evidence that is imported, about the demo
      fault or with uncommitted changes, and one in a folder with another run id
    - an approval with another revision or other allowed paths than the attempt, and an attempt in a folder with another id
-   - an attempt, for each outcome that can have evidence, whose evidence has another decision, other reasons, another commit,
-     other criteria or links, or another exit code of the suite
+   - an attempt, for each outcome that can have evidence, whose evidence has another commit, other criteria or links, another
+     exit code of the suite, or a decision that is not the one of its step `verify`, also when it stopped at `recheck`
+   - a blocked attempt whose evidence has other reasons
    - a review with another attempt, candidate or approval, of an attempt that is not ready, or with another verdict than its
      answer
 6. These exit with 3 too: a fourth attempt after three with a verdict, two events with the same record, a review without its
-   attempt before it, times that go back, a demonstration before the end of the session, and a `check` with 0 on blocked
+   attempt before it, times that go back, an event of the session after a demonstration, and a `check` with 0 on blocked
    evidence or without its `verify`. These do not: a fourth attempt when one of the others was stopped, incomplete or needed a
    person, and a demonstration with its own attempts folder after three verdicts.
-7. The corrections left are those of the [limit](corrections.md#the-limit) after each attempt, with ready and blocked attempts
-   counted and the others not.
-8. A demonstration of each kind has its label. An event outside `demonstrations/` never has it. A `note` by the agent or the
-   reviewer after the first demonstration exits with 2.
+7. The corrections left are those of the [limit](corrections.md#the-limit): 2, 1 and 0 after each ready or blocked attempt. After
+   any other they are not shown, and it does not count.
+8. A `verify`, an `attempt` and a `check` under `demonstrations/` have the label, and one outside it never does. A `note` by a
+   person between two demonstrations and after the last one is correct and has no label. One by the agent or the reviewer
+   after the first demonstration exits with 3.
 9. These exit with 2: no option, a folder outside the repository, also through a link, one that does not exist, and a
    `recording.json` that is missing, a link, a folder, a pipe, longer than 1 MiB, malformed, not UTF-8, of another
    `schemaVersion`, or with an unknown property. None of them waits.
@@ -243,9 +247,10 @@ use the real one.
     `core.autocrlf=true`. Outside `demonstrations/` it has a `verify` with `criterion-failed:AC-01`, a ready `attempt` and its
     `review`. Under it, the records have an evidence with only `criterion-unverified:AC-01` and an attempt with
     `checks-changed:`, and a `check` of ready evidence gives 1 and its output says `evidence-stale`.
-15. In the real recording, the user and the computer of every test report are `session`. No file has a path of a home folder
-    outside `/session`, an email address, or the form of a known key or token. The test is shown to fail with one of each, and
-    with a user or a computer that has another name. A person also reads every file before it is published.
+15. In the real recording, every user and computer that a test report names, also in the name of the run, is `session`. No
+    file has a path of a home folder outside `/session`, an email address, or the form of a known key or token. The test is
+    shown to fail with one of each, and with a user or a computer that has another name. A person also reads every file before
+    it is published.
 
 ## Order of the work
 
