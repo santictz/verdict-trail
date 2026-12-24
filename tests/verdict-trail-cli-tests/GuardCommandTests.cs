@@ -403,6 +403,8 @@ public sealed class GuardCommandTests : IAsyncLifetime
     {
         await _scenario.Export();
         Directory.Move(_scenario.Agent, _scenario.PathOf("gone"));
+        // A newer time makes Git want to refresh its index, which would be a write.
+        File.SetLastWriteTimeUtc(Path.Combine(_scenario.Judge, "global.json"), DateTime.UtcNow.AddMinutes(-5));
         var before = Snapshot();
 
         Assert.Equal(0, await _scenario.Guard(_scenario.Approved));
@@ -410,6 +412,39 @@ public sealed class GuardCommandTests : IAsyncLifetime
 
         Assert.Equal(before, Snapshot());
         Assert.Empty(Directory.GetDirectories(Path.GetTempPath(), "verdict-trail-guard-*"));
+    }
+
+    // Frozen checks 10: the judge itself is reached through a link.
+    [Fact]
+    public async Task AJudgeReachedThroughALinkIsStillTheSameFolder()
+    {
+        await _scenario.Export();
+        Directory.CreateSymbolicLink(_scenario.PathOf("linked"), _scenario.Judge);
+        var inside = Path.Combine(_scenario.Judge, ".git", "inside");
+        File.Copy(_scenario.Bundle, inside);
+
+        Assert.Equal(2, await _scenario.Guard(_scenario.Approved, bundle: inside, from: _scenario.PathOf("linked")));
+        Assert.Contains("--bundle", _scenario.Error);
+    }
+
+    // Git sets GIT_DIR for the programs that its hooks start. It must not send guard to another repository.
+    [Fact]
+    public async Task VariablesOfAnotherRepositoryAreIgnored()
+    {
+        await _scenario.Stage(Test);
+        var candidate = await _scenario.Commit();
+        await _scenario.Export();
+
+        var result = await ChildProcess.RunAsync(
+            "dotnet",
+            [typeof(Application).Assembly.Location, "guard", "--approval", _scenario.Approval,
+                "--bundle", _scenario.Bundle, "--revision", candidate],
+            _scenario.Judge,
+            TimeSpan.FromSeconds(60),
+            new Dictionary<string, string?> { ["GIT_DIR"] = Path.Combine(_scenario.Agent, ".git") });
+
+        Assert.Equal(1, result.ExitCode);
+        Assert.Contains($"checks-changed:{Test}", System.Text.Encoding.UTF8.GetString(result.Output));
     }
 
     // Frozen checks 13

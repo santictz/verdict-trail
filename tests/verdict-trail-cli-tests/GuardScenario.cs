@@ -122,14 +122,14 @@ public sealed class GuardScenario : IDisposable
         return await Guard(candidate);
     }
 
-    public Task<int> Guard(string revision, string? approval = null, string? bundle = null) =>
-        Run("guard", "--approval", approval ?? Approval, "--bundle", bundle ?? Bundle, "--revision", revision);
+    public Task<int> Guard(string revision, string? approval = null, string? bundle = null, string? from = null) =>
+        Run(from ?? Judge, "guard", "--approval", approval ?? Approval, "--bundle", bundle ?? Bundle, "--revision", revision);
 
-    public async Task<int> Run(params string[] arguments)
+    private async Task<int> Run(string folder, params string[] arguments)
     {
         using var output = new StringWriter();
         using var error = new StringWriter();
-        var exitCode = await Application.RunAsync(arguments, Judge, output, error);
+        var exitCode = await Application.RunAsync(arguments, folder, output, error);
         Output = output.ToString();
         Error = error.ToString();
         return exitCode;
