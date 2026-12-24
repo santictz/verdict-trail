@@ -46,7 +46,8 @@ comment in this one checks it again.
 
 **These limits count only during a run.** The comment of someone else does not start one, and a new pull request checks
 only its own commit. So a `success` stays when one of them reaches the limit, and the next run blocks it. In a pull
-request with 100 comments or more not even `RISK-ACCEPTED` counts: delete comments, or open another pull request.
+request with 100 comments or more not even `RISK-ACCEPTED` counts. To continue, delete comments and publish the verdict
+again, or close the pull request and open another one.
 
 ## Accepting the risk
 
