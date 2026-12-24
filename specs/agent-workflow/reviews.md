@@ -74,7 +74,7 @@ or not, it stops with 3 and writes nothing. That review has lost its packet, and
 
 Only the place of `--answer` is checked earlier. That it is outside the judge is checked with the options, before the state of
 the judge. That it is outside the attempt's folder is checked after the judge, the attempts folder and the verifier, and
-before anything in the attempt. Each of the two gives 2.
+before anything in the attempt. Each of the two gives 2, also when `--answer` is that folder itself.
 
 ## The packet
 
@@ -194,7 +194,7 @@ Tests cite the number, such as `Reviews 3`. They use the repositories and the st
    cannot be read or is in another folder, a record with the right approval hash and another approved revision or other
    allowed paths, a bundle, criteria, links or evidence with another hash, a record and a bundle that agree on a
    candidate outside the scope, and a `candidate.bundle` that is a folder, a pipe or a link to a pipe, without waiting for
-   ever. A link to the same bundle is accepted.
+   ever. So does a copy of it that runs out of time. A link to the same bundle is accepted.
 8. An answer that ends with `PASS` exits with 0. One with `FAIL` exits with 1, or with 4 when the approval has no
    corrections left at that moment, also if this attempt was the first one. The record has the hashes of the packet and of
    the answer, and `attempt.json` keeps the same bytes.
@@ -203,8 +203,9 @@ Tests cite the number, such as `Reviews 3`. They use the repositories and the st
    two lines in the other order, apart or inside a code fence, joins two verdicts with a lone carriage return, names
    another commit or a short one, or uses other words. Spaces and empty lines at the end, a byte order mark, and lines
    that end as in Windows, are accepted. An answer inside the attempt's folder exits with 2 also when the packet, the
-   bundle or `review.json` is wrong, and with 3 when the judge has changes. One inside the judge always exits with 2. One
-   that does not exist exits with 3 when something in the attempt is wrong.
+   bundle or `review.json` is wrong, and with 3 when the judge has changes. One inside the judge always exits with 2. Each
+   of the two folders is treated as what is inside it, also through a link. An answer that does not exist exits with 3 when
+   something in the attempt is wrong. Reading one that runs out of time exits with 3 and saves nothing.
 10. The answer is replaced after it is read. What is saved and hashed is what was parsed.
 11. A changed packet exits with 3, also when the answer is empty, does not exist or has no valid verdict. A missing one exits
     with 2. Both save nothing. A second review of the same attempt exits
