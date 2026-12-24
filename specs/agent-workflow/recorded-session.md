@@ -1,6 +1,6 @@
 # Recorded session · Technical contract
 
-**Status.** Proposed, 2026-12-24. Not implemented. Fifth check of the
+**Status.** Accepted, 2026-12-24. Not implemented. Fifth check of the
 [M4 verification plan](../../docs/m4-verification.md#acceptance-checks), under
 [ADR-012](../../docs/decisions.md#adr-012--record-the-files-and-check-them-again-at-playback). It uses the terms of the
 [frozen checks](frozen-checks.md), [attempts](attempts.md), [corrections](corrections.md) and [reviews](reviews.md).

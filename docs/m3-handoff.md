@@ -34,9 +34,8 @@ in Chromium and WebKit.
 
 | Owner | Work |
 | --- | --- |
-| Neon | Review of the [contract of the recorded session](../specs/agent-workflow/recorded-session.md), the fifth and last check of the [M4 verification plan](m4-verification.md) |
-| Santiago | Accept that contract, and choose where the session runs, with which agent and which reviewer. The first four checks are merged: `guard` in PR #52, `attempt` in PR #55, `stop-hook` with the limit of corrections in PR #58, and `review-packet` with `review-record` in PR #64 and PR #65. The last fix of `guard`, only for Windows, was not reviewed, and that risk is accepted |
-| Claude Code | `replay`, after the contract is accepted. Then the session and its recording |
+| Santiago | Before the recorded session, choose where it runs, with which agent and which reviewer. The first four checks are merged: `guard` in PR #52, `attempt` in PR #55, `stop-hook` with the limit of corrections in PR #58, and `review-packet` with `review-record` in PR #64 and PR #65. The last fix of `guard`, only for Windows, was not reviewed, and that risk is accepted |
+| Claude Code | `replay`, from the accepted [contract](../specs/agent-workflow/recorded-session.md) of the fifth and last check of the [M4 verification plan](m4-verification.md). Then the session and its recording. The last corrections of that contract, `31ca0e5..284f59f`, were not reviewed |
 
 ## Run navigation A
 

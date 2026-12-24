@@ -301,7 +301,7 @@ carry two files.
 
 ## ADR-012 · Record the files, and check them again at playback
 
-**Status** — Proposed, 2026-12-24
+**Status** — Accepted, 2026-12-24
 
 **Context.** M4 ends with a real session that anyone can see without an agent, an account or a network. A video or a
 transcript would show it, but nobody could tell if what it says follows from what happened. The records and the evidence of
