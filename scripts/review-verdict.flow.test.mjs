@@ -35,10 +35,10 @@ const path = url.pathname.split("/").slice(4).join("/");
 const save = () => writeFileSync(file, JSON.stringify(github));
 const fail = (message) => { save(); console.error(message); process.exit(1); };
 github.requests = (github.requests ?? 0) + 1;
-if (github.failures > 0 && github.requests >= (github.failFrom ?? 0) && new RegExp(github.failOn).test(path)) {
-  github.failures--;
-  fail("HTTP 503");
-}
+const failing = github.failures > 0 && github.requests >= (github.failFrom ?? 0) && new RegExp(github.failOn).test(path);
+if (failing) github.failures--;
+// With answersLost, GitHub saves the status and only its answer fails.
+if (failing && !(github.answersLost && path.startsWith("statuses/"))) fail("HTTP 503");
 const page = (items) => {
   const size = Number(url.searchParams.get("per_page") ?? 30);
   const number = Number(url.searchParams.get("page") ?? 1);
@@ -66,10 +66,14 @@ else if ((match = /^statuses\\/(\\w+)$/.exec(path))) {
     const [key, ...value] = args[index + 1].split("=");
     status[key] = value.join("=");
   });
+  if (status.state === "success" && github.refusedSuccesses > 0) {
+    github.refusedSuccesses--;
+    fail("HTTP 503");
+  }
   // Other runs that write between the read and this write.
-  for (; github.burst > 0; github.burst--) github.statuses.push({ ...status, state: "pending" });
-  const same = github.statuses.filter((item) => item.sha === status.sha && item.context === status.context);
-  if (same.length >= 1000) fail("HTTP 422");
+  const used = () => github.statuses.filter((item) => item.sha === status.sha && item.context === status.context).length;
+  for (; github.burst > 0; github.burst--) if (used() < 1000) github.statuses.push({ ...status, state: "pending" });
+  if (used() >= 1000) fail("HTTP 422");
   github.statuses.push(status);
   if (status.state === "success" && github.opensAfterSuccess) {
     github.pulls.push(github.opensAfterSuccess);
@@ -82,6 +86,7 @@ else if ((match = /^statuses\\/(\\w+)$/.exec(path))) {
   if (status.state === "success" && github.failsAfterSuccess) {
     Object.assign(github, { failOn: github.failsAfterSuccess, failures: 1 });
   }
+  if (failing || (status.state === "success" && github.loseSuccess)) fail("The connection was closed");
   answer = {};
 } else fail("Unexpected request: " + path);
 save();
@@ -253,30 +258,52 @@ test("a status that cannot be withdrawn fails the run", (t) => {
   assert.equal(hub.status(), "failure");
 });
 
-test("four failures in a row, at any request, never leave a wrong success", (t) => {
-  const fail = comment(verdict("FAIL"));
-  const check = (failFrom, prepare) => {
-    const hub = github(t, pull(1, verdict("PASS")));
-    hub.run(1);
-    Object.assign(hub.state, {
-      failOn: "",
-      failures: 4,
-      failFrom,
-      requests: 0,
-    });
-    prepare(hub.state);
-    hub.run(1);
-    assert.notEqual(hub.status(), "success", `from request ${failFrom}`);
-    return hub.state.requests < failFrom;
-  };
-  for (const prepare of [
-    (state) => state.pulls[0].comments.push(fail),
-    (state) => (state.commentAfterSuccess = fail),
-  ]) {
-    let failFrom = 1;
-    while (!check(failFrom, prepare)) failFrom++;
-    assert.ok(failFrom > 5);
-  }
+for (const [title, failure] of [
+  ["four failures in a row", { failures: 4, failOn: "" }],
+  // Here five or more are not a limit, because each status is saved.
+  [
+    "five lost answers in a row",
+    { failures: 5, failOn: "^statuses/", answersLost: true },
+  ],
+  [
+    "only lost answers",
+    { failures: 1000, failOn: "^statuses/", answersLost: true },
+  ],
+]) {
+  test(`${title}, from any request, never leave a wrong success`, (t) => {
+    const fail = comment(verdict("FAIL"));
+    const check = (failFrom, prepare) => {
+      const hub = github(t, pull(1, verdict("PASS")));
+      hub.run(1);
+      Object.assign(hub.state, {
+        ...failure,
+
+        failFrom,
+        requests: 0,
+      });
+      prepare(hub.state);
+      hub.run(1);
+      assert.notEqual(hub.status(), "success", `from request ${failFrom}`);
+      return hub.state.requests < failFrom;
+    };
+    for (const prepare of [
+      (state) => state.pulls[0].comments.push(fail),
+      (state) => (state.commentAfterSuccess = fail),
+    ]) {
+      let failFrom = 1;
+      while (!check(failFrom, prepare)) failFrom++;
+      assert.ok(failFrom > 5);
+    }
+  });
+}
+
+test("a success whose fifth try is saved without an answer is withdrawn", (t) => {
+  const hub = github(t, pull(1, verdict("PASS")));
+  hub.state.refusedSuccesses = 4;
+  hub.state.commentAfterSuccess = comment(verdict("FAIL"));
+  hub.state.loseSuccess = true;
+  hub.run(1);
+  assert.equal(hub.status(), "pending");
 });
 
 test("comments deleted during the run cannot hide the last verdict", (t) => {
@@ -303,14 +330,25 @@ test("a list of open pull requests that may be incomplete never gives a success"
   assert.equal(hub.status(), "failure");
 });
 
-test("many statuses written at once do not use up the margin", (t) => {
+test("a success can be withdrawn after 890 statuses written at once", (t) => {
   const hub = github(t, pull(1, verdict("PASS")));
   const used = { sha: last, context: "review-verdict", state: "pending" };
-  hub.state.statuses = Array(800).fill(used);
-  hub.state.burstAfterRead = 198;
+  // With the first pending there are 99, the most that allows a success.
+  hub.state.statuses = Array(98).fill(used);
+  hub.state.burstAfterRead = 890;
   hub.state.commentAfterSuccess = comment(verdict("FAIL"));
   hub.run(1);
-  assert.notEqual(hub.status(), "success");
+  const states = hub.state.statuses.map((item) => item.state);
+  assert.equal(states.length, 991);
+  assert.deepEqual(states.slice(-2), ["success", "failure"]);
+});
+
+test("a commit with 100 statuses never gets a success", (t) => {
+  const hub = github(t, pull(1, verdict("PASS")));
+  const used = { sha: last, context: "review-verdict", state: "pending" };
+  hub.state.statuses = Array(99).fill(used);
+  hub.run(1);
+  assert.equal(hub.status(), "failure");
 });
 
 test("a comment of someone else never shares the queue of the owner", () => {
