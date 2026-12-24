@@ -33,8 +33,8 @@ that can run a shell command can use it, and the final approval is always yours.
 | Rewrites the tests to accept the defect | **Nothing, if every test that covers it changes** | Can be ready for review |
 
 The last row is why a person still reviews the diff, the tests and the links.
-[`guard`](#keep-the-agreed-checks-out-of-the-agents-reach) finds changes to the agreed checks. The rest of that protection is
-[planned](#planned-agent-workflow).
+[`guard`](#keep-the-agreed-checks-out-of-the-agents-reach) finds changes to the agreed checks, and [`attempt`](#verify-exactly-what-the-agent-handed-over)
+verifies that same commit. The rest of the workflow is [planned](#planned-agent-workflow).
 
 ## Use it with a coding agent
 
@@ -91,7 +91,7 @@ suite of your own needs xUnit v3 on Microsoft.Testing.Platform.
 opened for it. Run it from a separate clone at the approved revision, built before the agent starts:
 
 ```bash
-dotnet run --no-build --project src/verdict-trail-cli -- guard --approval <file> --bundle <file> --revision <full SHA>
+dotnet src/verdict-trail-cli/bin/Debug/net10.0/verdict-trail.dll guard --approval <file> --bundle <file> --revision <full SHA>
 ```
 
 You write the approval file and keep it where the agent cannot change it:
@@ -108,12 +108,34 @@ The agent hands over its work with `git bundle create <file> HEAD`, so its repos
 opened. Exit code 0 means that the changes stay in scope, not that the criteria pass. The
 [contract](specs/agent-workflow/frozen-checks.md) has the rules and the limits.
 
+### Verify exactly what the agent handed over
+
+`attempt` does the work of `guard` and then verifies that same commit: it creates a new checkout, builds it, runs the
+criteria with the verifier that you approved, and runs `scripts/check.sh`. Use it from the same clone:
+
+```bash
+dotnet src/verdict-trail-cli/bin/Debug/net10.0/verdict-trail.dll attempt --criteria specs/reservations/criteria.json --links specs/reservations/links.json --approval <file> --bundle <file> --revision <full SHA> --attempts <folder>
+```
+
+| Exit code | Meaning | Who continues |
+|---|---|---|
+| 0 | Ready for review | A reviewer, then you |
+| 1 | It does not compile, or a criterion blocks it | The agent |
+| 2 | An option, a file or a place is invalid | You |
+| 3 | The attempt stopped, or the shared checks failed | You |
+| 4 | It changes something outside the approved scope | You |
+
+Each attempt keeps its checkout and an `attempt.json` in the folder that you choose, outside any repository. Delete the old
+ones when you no longer need them.
+
+The API's code runs in the same process as the tests, so code written to deceive them can still forge a result. Read the
+whole diff. The [contract](specs/agent-workflow/attempts.md) has the steps, the record and the limits.
+
 ### Planned agent workflow
 
 This is the rest of milestone [M4](ROADMAP.md#m4-agent-workflow), with its own
 [verification plan](docs/m4-verification.md). None of it exists yet:
 
-- **Verified candidates.** Run the approved verifier on exactly the commit that `guard` examined, in a clean checkout.
 - **Claude Code Stop hook.** Optionally run the checks when the agent tries to finish, with at most two rounds of
   corrections.
 - **Independent review.** A separate read-only reviewer reports findings on the diff and the evidence. It cannot
@@ -276,11 +298,13 @@ dotnet run --project src/verdict-trail-cli -- evaluate --criteria specs/reservat
 
 `demo` exits with 0 when the three verdicts match and with 1 when any does not.
 `guard` exits with 1 when a change needs a person, and with 3 also when the bundle or the judge checkout cannot be trusted.
+`attempt` has [its own table](#verify-exactly-what-the-agent-handed-over).
 For `check`, replace `<run-id>` with the directory name printed by `verify`.
 
 Each run writes `evidence.json` and `report.md` to its own folder under `artifacts/runs/`.
 `verify` and `evaluate` accept `--summary-file <path>` to append the report to another file, such
-as `$GITHUB_STEP_SUMMARY`. Only this option and the files of `guard` accept a path outside the repository.
+as `$GITHUB_STEP_SUMMARY`. Only this option, the files of `guard` and `attempt`, and the attempts folder accept a path outside
+the repository.
 
 ## Linking criteria to tests
 
@@ -318,7 +342,10 @@ absent from the mapping also blocks review with `criterion-ambiguous:<id>`.
 | `tool-timeout` | The suite ran for more than five minutes |
 | `evidence-not-bound-to-code` | The report was imported |
 | `evidence-stale` | The code, the criteria or the links changed after the run |
-| `checks-changed:<path>` | `guard` found a change outside the scope that a person approved |
+| `build-failed` | The candidate of an `attempt` does not compile |
+| `shared-checks-failed` | The criteria of an `attempt` passed, but `scripts/check.sh` failed |
+| `attempt-stopped:<step>` | An `attempt` could not complete that step |
+| `checks-changed:<path>` | `guard` or `attempt` found a change outside the scope that a person approved |
 | `evidence-tampered-or-corrupt` | The report changed after the run, or the evidence does not follow from it. Also checked when the evidence is stale or imported |
 
 ## How a run is tied to the code

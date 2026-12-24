@@ -50,6 +50,6 @@ internal static class SummaryPrinter
     };
 
     // Values come from files, and control characters could rewrite the terminal.
-    private static string Clean(string text) =>
+    public static string Clean(string text) =>
         string.Concat(text.Select(character => char.IsControl(character) ? '?' : character));
 }

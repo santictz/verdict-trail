@@ -1,6 +1,6 @@
 # Attempts · Technical contract
 
-**Status.** Accepted by Santiago, 2026-12-24. Not implemented yet. Second check of the [M4 verification
+**Status.** Accepted by Santiago, 2026-12-24. Implemented by `attempt`. Second check of the [M4 verification
 plan](../../docs/m4-verification.md#acceptance-checks), under
 [ADR-008](../../docs/decisions.md#adr-008--verify-each-attempt-in-its-own-checkout). It continues the
 [frozen checks](frozen-checks.md) and uses their terms.
@@ -56,8 +56,8 @@ The names in bold are the ones used in the record and in `attempt-stopped:<step>
    of the approval that was read in step 1. Neither original is read again.
 4. **`compare`**. Compare the candidate, as `guard` does.
 5. **`checkout`**. Create the checkout from the same objects that were compared, at the exact candidate. Its `HEAD` must be
-   the candidate and it must have no changes. Two files whose paths differ only in case or in the Unicode form of an
-   accent stop here, on every system. The list of paths comes from Git, because on macOS two such files with the same
+   the candidate and it must have no changes. Two paths, of files or folders, that differ only in case or in the Unicode
+   form of an accent stop here, on every system. The list of paths comes from Git, because on macOS two such files with the same
    content leave one file and a clean `git status`.
 6. **`restore`**, then **`build`**: `dotnet restore` and `dotnet build --no-restore` for the whole solution. A failed
    restore stops, because the agent cannot change packages. A failed build gives `build-failed`.
@@ -101,7 +101,8 @@ The names in bold are the ones used in the record and in `attempt-stopped:<step>
   `Directory.Solution.targets`, `NuGet.config`, `global.json`, `.editorconfig` or `.globalconfig`, in any case. The
   message names it.
 
-For the judge this check comes late, after its build. It still shows that the build may not be what was approved.
+The judge is examined at its real path. A file above a link to the judge is not seen, and it only counts in a build that
+was started through that link. For the judge this check comes late, after its build. It still shows that the build may not be what was approved.
 
 The system's temporary folder is not the default, because every user can write there.
 
@@ -124,7 +125,7 @@ The attempt id has the form of a run id. `attempt.json` is strict and versioned,
 | `approvedRevision`, `candidateRevision`, `allowedPaths` | What was approved and what was examined |
 | `approvalSha256`, `bundleSha256` | The approval that was read and the copy of the bundle |
 | `criteriaPath`, `linksPath`, `criteriaSha256`, `linksSha256` | The files of the judge |
-| `gitVersion`, `sdkVersion`, `toolRevision` | What judged it |
+| `gitVersion`, `sdkVersion`, `toolRevision` | What judged it. `toolRevision` is always the approved revision |
 | `outcome`, `reasons` | Those of the [exit codes](#command), or `incomplete` with no reasons |
 | `steps` | Each step from 4 to 9 that started, in order: its name, its result (`passed`, `failed` or `timed-out`), and for a command also its exit code and the path and SHA-256 of its log |
 | `evidence` | Path and SHA-256 of `evidence.json`, or null when there is none |
@@ -133,6 +134,9 @@ Only `finishedAtUtc`, `evidence` and, in a step, the exit code and the log can b
 `test-output.log` in its run folder. All paths are relative to the attempt's folder, except those of the criteria and
 links. The record is replaced in one step, so it is never half written. The evidence keeps `schemaVersion` 2 and can be
 checked from the checkout with `check`.
+
+Core refuses a record that the steps above cannot produce. That covers the order and result of the steps, their exit codes,
+the place of each log and of the evidence, and the reasons.
 
 The output prints the attempt id, the candidate, the outcome and the reasons. Text from a log is never printed as a
 reason: the message gives the path of the log.
@@ -150,16 +154,20 @@ reason: the message gives the path of the log.
 - **The person's own settings still count:** the NuGet configuration, installed tools, the package cache, and variables that
   .NET, MSBuild and Bash read, such as `DOTNET_STARTUP_HOOKS` or `BASH_ENV`. If the agent can write to any of them, it can
   change the build.
+- **A process can outlive its limit.** `attempt` ends the command and what is still below it. A process whose parent already
+  ended is no longer below it, so it keeps running, although nobody waits for it.
 - **The version of the verifier names a commit, not a clean build.** If someone edits the judge, builds it and undoes the
   edit, step 2 does not see it. Tried on 2026-12-24. Build the judge in a new clone and do not work in it.
 - **The record is not signed.** It shows what happened, not who ran it.
-- **It takes more time and space.** The suite runs twice. One verified checkout was 97 MB here, without the shared checks.
+- **It takes more time and space.** The suite runs twice. With this repository, a complete attempt took 68 seconds and
+  213 MB on Linux.
 - **Windows is not checked**, as in the frozen checks.
 
 ## Acceptance checks
 
-Tests cite the number, such as `Attempts 4`. They use real disposable repositories with a small solution and their own
-`check.sh`. The full path with this repository is run by hand and reported in the pull request. In 1 to 5 the tests also
+Tests cite the number, such as `Attempts 4`. They use real disposable repositories with their own `check.sh`. In
+`AttemptCommandTests` a script stands in for the SDK, so that each kind of failure can be caused on purpose.
+`AttemptWithTheSdkTests` repeats 1, 2 and 3 with the real SDK and a small solution. `AttemptRecordTests` covers 15 and `AttemptEnvironmentTests` covers 12. The full path with this repository is run by hand and reported in the pull request. In 1 to 5 the tests also
 read the record: its outcome, its reasons and its steps.
 
 1. A correct candidate exits with 0 and `ready-for-review`. The record names the exact candidate and every step. Its paths
@@ -187,7 +195,7 @@ read the record: its outcome, its reasons and its steps.
 12. `GIT_DIR`, `VERDICT_TRAIL_DEMO_FAULT` and `GITHUB_STEP_SUMMARY` in the environment change nothing. No hook or monitor
     from the user's Git settings runs, also during the shared checks.
 13. Two files that differ only in case, with the same content, exit with 3 and `attempt-stopped:checkout` on every system. So
-    do two that differ only in the Unicode form of an accent.
+    do two that differ only in the Unicode form of an accent, two folders that differ only in case, and a file and a folder.
 14. Text that a build, a suite or the shared checks print never appears in the reasons or in the output. The path of the
     log does.
 15. Core refuses a record that is malformed or has an unknown property, another `schemaVersion` or a combination that cannot

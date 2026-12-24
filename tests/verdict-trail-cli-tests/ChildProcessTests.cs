@@ -28,6 +28,20 @@ public class ChildProcessTests
     }
 
     [Fact]
+    public async Task DoesNotWaitForWhatTheProcessLeftRunning()
+    {
+        Assert.SkipWhen(OperatingSystem.IsWindows(), "Uses the Unix sleep command.");
+        var clock = System.Diagnostics.Stopwatch.StartNew();
+
+        var result = await ChildProcess.RunAsync(
+            "sh", ["-c", "echo started; sleep 30 &"], Path.GetTempPath(), TimeSpan.FromSeconds(1));
+
+        Assert.True(result.TimedOut);
+        Assert.Equal("started\n", Encoding.UTF8.GetString(result.Output));
+        Assert.True(clock.Elapsed < TimeSpan.FromSeconds(15), $"It took {clock.Elapsed}.");
+    }
+
+    [Fact]
     public async Task SetsAndRemovesVariablesInTheChildOnly()
     {
         Assert.SkipWhen(OperatingSystem.IsWindows(), "Uses the Unix env command.");

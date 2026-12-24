@@ -10,8 +10,19 @@ internal static class ExitCodes
     public const int InvalidInput = 2;
     public const int ToolError = 3;
 
+    /// <summary>Only for <c>attempt</c>. In <c>guard</c> the same stop is <see cref="Blocked"/>.</summary>
+    public const int NeedsPerson = 4;
+
     public static int For(Decision decision) =>
         decision.Status == DecisionStatus.ReadyForReview ? ReadyForReview : Blocked;
+
+    public static int For(AttemptOutcome outcome) => outcome switch
+    {
+        AttemptOutcome.ReadyForReview => ReadyForReview,
+        AttemptOutcome.Blocked => Blocked,
+        AttemptOutcome.NeedsPerson => NeedsPerson,
+        _ => ToolError,
+    };
 }
 
 internal static class Application
@@ -21,12 +32,13 @@ internal static class Application
           verdict-trail evaluate --criteria <path> --links <path> --trx <path> [--observations <path>] [--exit-code <n>] [--summary-file <any path>]
           verdict-trail verify --criteria <path> --links <path> [--summary-file <any path>]
           verdict-trail check --evidence <path>
+          verdict-trail attempt --criteria <path> --links <path> --approval <any path> --bundle <any path> --revision <full SHA> --attempts <any folder>
           verdict-trail guard --approval <any path> --bundle <any path> --revision <full SHA>
           verdict-trail demo
         """;
 
     public static async Task<int> RunAsync(
-        string[] args, string workingDirectory, TextWriter output, TextWriter error)
+        string[] args, string workingDirectory, TextWriter output, TextWriter error, AttemptTools? tools = null)
     {
         try
         {
@@ -41,6 +53,8 @@ internal static class Application
                     return await CheckCommand.RunAsync(args[1..], repository, output);
                 case "guard":
                     return await GuardCommand.RunAsync(args[1..], repository, output);
+                case "attempt":
+                    return await AttemptCommand.RunAsync(args[1..], repository, output, tools ?? AttemptTools.Installed);
                 case "demo":
                     return await DemoCommand.RunAsync(args[1..], repository, output);
                 default:

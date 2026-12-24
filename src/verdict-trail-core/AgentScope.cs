@@ -17,15 +17,15 @@ public sealed partial class AgentScope
 
     private static readonly UTF8Encoding StrictUtf8 = new(encoderShouldEmitUTF8Identifier: false, throwOnInvalidBytes: true);
 
-    private readonly IReadOnlyList<string> _allowedPaths;
-
     private AgentScope(ApprovalFile approval)
     {
         ApprovedRevision = approval.ApprovedRevision;
-        _allowedPaths = approval.AllowedPaths;
+        AllowedPaths = approval.AllowedPaths;
     }
 
     public string ApprovedRevision { get; }
+
+    public IReadOnlyList<string> AllowedPaths { get; }
 
     /// <summary>
     /// The approved revision alone, so that a host can check the judge before it reads the protected paths from it.
@@ -68,6 +68,11 @@ public sealed partial class AgentScope
             .Select(change => $"{Reasons.ChecksChanged}:{ToPrintable(change.Path)}"),
     ];
 
+    /// <summary>Whether the agent may change what is at this path. Ignoring case, as some systems do.</summary>
+    /// <param name="path">Relative to the repository, with forward slashes.</param>
+    public bool Opens(string path) =>
+        AllowedPaths.Any(allowed => path.StartsWith(allowed, StringComparison.OrdinalIgnoreCase));
+
     private static ApprovalFile ReadApproval(string json)
     {
         var approval = StrictJson.DeserializeVersioned<ApprovalFile>(json, "approval", SupportedSchemaVersion);
@@ -94,7 +99,7 @@ public sealed partial class AgentScope
 
         return change.OldMode is AbsentMode or RegularFileMode
             && change.NewMode is AbsentMode or RegularFileMode
-            && _allowedPaths.Any(allowed => path.StartsWith(allowed, StringComparison.Ordinal))
+            && AllowedPaths.Any(allowed => path.StartsWith(allowed, StringComparison.Ordinal))
             && (path.EndsWith(".cs", StringComparison.Ordinal) || path.EndsWith(".sql", StringComparison.Ordinal))
             && !path.Split('/').Any(IsUnsafeName)
             && !path.Split('/')[..^1].Any(IsBuildFolder)
@@ -142,7 +147,8 @@ public sealed partial class AgentScope
         is UnicodeCategory.Control or UnicodeCategory.Format
         or UnicodeCategory.LineSeparator or UnicodeCategory.ParagraphSeparator;
 
-    private static void RequireFolders(IReadOnlyList<string> paths, string source)
+    /// <exception cref="InvalidInputException">There is no path, or one is not a plain folder of the repository.</exception>
+    internal static void RequireFolders(IReadOnlyList<string> paths, string source)
     {
         if (paths.Count == 0)
         {

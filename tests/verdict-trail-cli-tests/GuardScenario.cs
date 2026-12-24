@@ -28,11 +28,12 @@ public sealed class GuardScenario : IDisposable
     public string[] Reasons =>
         [.. Output.Split('\n').Where(line => line.StartsWith("    - ", StringComparison.Ordinal)).Select(line => line[6..].TrimEnd('\r'))];
 
-    public static async Task<GuardScenario> CreateAsync()
+    /// <param name="more">Files to add to the approved revision, or to replace in it.</param>
+    public static async Task<GuardScenario> CreateAsync(params (string Path, string Content)[] more)
     {
         var scenario = new GuardScenario();
-        foreach (var (path, content) in new[]
-        {
+        foreach (var (path, content) in ((string, string)[])
+        [
             ("specs/agent-workflow/protected-paths.json",
                 """{"schemaVersion":1,"protectedPaths":["samples/Reservations.Api.Tests/","specs/","src/"]}"""),
             ("specs/reservations/criteria.json", "criteria"),
@@ -48,7 +49,8 @@ public sealed class GuardScenario : IDisposable
             (".gitignore", "bin/\nobj/\n"),
             ("Directory.Build.props", "props"),
             ("global.json", "sdk"),
-        })
+            .. more,
+        ])
         {
             scenario.WriteInJudge(path, content);
         }
@@ -125,11 +127,17 @@ public sealed class GuardScenario : IDisposable
     public Task<int> Guard(string revision, string? approval = null, string? bundle = null, string? from = null) =>
         Run(from ?? Judge, "guard", "--approval", approval ?? Approval, "--bundle", bundle ?? Bundle, "--revision", revision);
 
-    private async Task<int> Run(string folder, params string[] arguments)
+    internal Task<int> Attempt(string revision, AttemptTools tools, params string[] arguments) =>
+        RunAsync((output, error) => Application.RunAsync(["attempt", "--revision", revision, .. arguments], Judge, output, error, tools));
+
+    private Task<int> Run(string folder, params string[] arguments) =>
+        RunAsync((output, error) => Application.RunAsync(arguments, folder, output, error));
+
+    private async Task<int> RunAsync(Func<TextWriter, TextWriter, Task<int>> run)
     {
         using var output = new StringWriter();
         using var error = new StringWriter();
-        var exitCode = await Application.RunAsync(arguments, folder, output, error);
+        var exitCode = await run(output, error);
         Output = output.ToString();
         Error = error.ToString();
         return exitCode;

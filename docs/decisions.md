@@ -186,7 +186,7 @@ checkout, so that protection depends on the environment.
 
 [Contract](../specs/agent-workflow/frozen-checks.md) ·
 [Rules](../src/verdict-trail-core/AgentScope.cs) ·
-[Git commands](../src/verdict-trail-cli/CandidateComparer.cs) ·
+[Git commands](../src/verdict-trail-cli/CandidateRepository.cs) ·
 [Tests](../tests/verdict-trail-cli-tests/GuardCommandTests.cs) ·
 [Verification plan](m4-verification.md)
 
@@ -212,4 +212,7 @@ judge's verifier and then runs the shared checks. Each attempt keeps its checkou
 with the user's permissions and can forge its own report, so a person has to read the diff.
 
 [Contract](../specs/agent-workflow/attempts.md) ·
+[Steps](../src/verdict-trail-cli/Attempt.cs) ·
+[Record](../src/verdict-trail-core/AttemptRecord.cs) ·
+[Tests](../tests/verdict-trail-cli-tests/AttemptCommandTests.cs) ·
 [Verification plan](m4-verification.md)

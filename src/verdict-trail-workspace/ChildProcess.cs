@@ -3,7 +3,7 @@ using System.Diagnostics;
 
 namespace VerdictTrail.Workspace;
 
-/// <param name="ExitCode">Null when the process was stopped because it ran out of time.</param>
+/// <param name="ExitCode">Null when the process, or one that it left holding its output, ran out of time.</param>
 internal sealed record ProcessResult(int? ExitCode, byte[] Output, byte[] Error)
 {
     public bool TimedOut => ExitCode is null;
@@ -37,24 +37,37 @@ internal static class ChildProcess
         using var process = Start(startInfo);
         using var output = new MemoryStream();
         using var error = new MemoryStream();
+        using var reading = new CancellationTokenSource();
         var copies = Task.WhenAll(
-            process.StandardOutput.BaseStream.CopyToAsync(output),
-            process.StandardError.BaseStream.CopyToAsync(error));
+            process.StandardOutput.BaseStream.CopyToAsync(output, reading.Token),
+            process.StandardError.BaseStream.CopyToAsync(error, reading.Token));
 
         using var timer = new CancellationTokenSource(timeout);
         int? exitCode;
         try
         {
             await process.WaitForExitAsync(timer.Token);
+            await copies.WaitAsync(timer.Token);
             exitCode = process.ExitCode;
         }
         catch (OperationCanceledException)
         {
-            process.Kill(entireProcessTree: true);
             exitCode = null;
+            try
+            {
+                process.Kill(entireProcessTree: true);
+            }
+            catch (Exception exception) when (exception is Win32Exception or InvalidOperationException or AggregateException)
+            {
+                // Something in the tree could not be stopped. The caller still has to know that the time ran out.
+            }
+
+            // What the child started may outlive it, out of its tree, and keep the output open. Nobody waits for that,
+            // not even where a read cannot be cancelled.
+            reading.CancelAfter(TimeSpan.FromSeconds(2));
+            await Task.WhenAny(copies.ContinueWith(_ => { }, TaskScheduler.Default), Task.Delay(TimeSpan.FromSeconds(4)));
         }
 
-        await copies;
         return new ProcessResult(exitCode, output.ToArray(), error.ToArray());
     }
 
