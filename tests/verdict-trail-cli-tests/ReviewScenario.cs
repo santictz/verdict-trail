@@ -60,7 +60,7 @@ internal sealed class ReviewScenario : IDisposable
         Work.InJudge(Attempts.Tools, ["review-record", .. RecordOptions(answer ?? Answer, reviewer ?? "Neon")]);
 
     /// <summary>Records the usual answer, which the command can only read with this function.</summary>
-    public Task<int> RecordWith(Func<string, Task<byte[]>> readAnswer) => ReviewRecordCommand.RunAsync(
+    public Task<int> RecordWith(Func<string, TimeSpan, Task<byte[]>> readAnswer) => ReviewRecordCommand.RunAsync(
         RecordOptions(Answer, "Neon"), new Repository(Work.Judge), TextWriter.Null, Attempts.Tools, readAnswer);
 
     private string[] RecordOptions(string answer, string reviewer) =>

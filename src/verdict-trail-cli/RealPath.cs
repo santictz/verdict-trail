@@ -42,11 +42,11 @@ internal static class RealPath
     }
 
     /// <summary>
-    /// Whether a path is under a folder, both with links resolved. Ignores case and the two ways to write an accent,
+    /// Whether a path is a folder or under it, both with links resolved. Ignores case and the two ways to write an accent,
     /// because on some systems they are the same folder.
     /// </summary>
-    public static bool IsInside(string folder, string path) => path.Normalize().StartsWith(
-        folder.Normalize() + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase);
+    public static bool IsInside(string folder, string path) => $"{path.Normalize()}{Path.DirectorySeparatorChar}".StartsWith(
+        $"{folder.Normalize()}{Path.DirectorySeparatorChar}", StringComparison.OrdinalIgnoreCase);
 
     /// <summary>The path with every link resolved, in its folders too.</summary>
     public static string Of(string path)

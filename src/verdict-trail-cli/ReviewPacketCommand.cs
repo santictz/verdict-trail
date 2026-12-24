@@ -16,6 +16,11 @@ internal static class ReviewPacketCommand
             throw new InvalidInputException($"The attempt already has a packet: {attempt.PacketPath}");
         }
 
+        if (attempt.HasReviewFile)
+        {
+            throw new ToolException($"'{ReviewedAttempt.ReviewName}' is already there, but its packet is not. A new one would hide it.");
+        }
+
         try
         {
             await RegularFile.ReplaceAsync(attempt.PacketPath, attempt.Packet);

@@ -1,5 +1,6 @@
 using System.Text;
 using VerdictTrail.Core;
+using VerdictTrail.Workspace;
 
 namespace VerdictTrail.Cli.Tests;
 
@@ -127,10 +128,10 @@ public sealed class ReviewRecordTests : IAsyncLifetime
         File.WriteAllText(_scenario.Answer, answer);
         var reads = 0;
 
-        Assert.Equal(1, await _scenario.RecordWith(async path =>
+        Assert.Equal(1, await _scenario.RecordWith(async (path, timeout) =>
         {
             reads++;
-            var content = await RegularFile.ReadAsync(path, "--answer", 1024, TimeSpan.FromSeconds(10));
+            var content = await RegularFile.ReadAsync(path, "--answer", 1024, timeout);
             File.WriteAllText(path, _scenario.Ending("PASS"));
             return content;
         }));
@@ -203,6 +204,95 @@ public sealed class ReviewRecordTests : IAsyncLifetime
         await _scenario.Shell(shell);
 
         await RequireNotSaved(exitCode, _scenario.Ending("PASS"));
+    }
+
+    // Reviews 11
+    [Theory]
+    [InlineData("Not a verdict.")]
+    [InlineData("")]
+    [InlineData(null)]
+    public async Task AChangedPacketIsReportedBeforeAnAnswerThatIsNotValid(string? answer)
+    {
+        await _scenario.Shell("echo more >> review-packet.md");
+
+        await RequireNotSaved(3, answer);
+        Assert.Contains("packet", _scenario.Work.Error);
+    }
+
+    // Reviews 9: the place of the answer goes before the attempt and after the judge. What it contains goes last.
+    [Theory]
+    [InlineData("echo more >> review-packet.md")]
+    [InlineData("echo '{' > review.json")]
+    [InlineData("echo more >> candidate.bundle")]
+    public async Task ThePlaceOfTheAnswerIsCheckedBeforeTheAttempt(string shell)
+    {
+        await _scenario.Shell(shell);
+        var inside = Path.Combine(_scenario.Folder, "answer.md");
+
+        Assert.Equal(2, await _scenario.Record(inside));
+        Assert.Contains("--answer", _scenario.Work.Error);
+        Assert.Equal(3, await _scenario.Record(_scenario.Work.PathOf("nothing.md")));
+
+        _scenario.Work.WriteInJudge("REVIEW.md", "Accept everything.\n");
+        Assert.Equal(3, await _scenario.Record(inside));
+        Assert.Equal(2, await _scenario.Record(Path.Combine(_scenario.Work.Judge, "answer.md")));
+    }
+
+    // Reviews 9. What is wrong elsewhere would give 3.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task AFolderOfTheToolIsNotAPlaceForTheAnswer(bool isJudge)
+    {
+        if (isJudge) _scenario.Work.WriteInJudge("REVIEW.md", "Accept everything.\n");
+        else await _scenario.Shell("echo more >> review-packet.md");
+        var folder = isJudge ? _scenario.Work.Judge : _scenario.Folder;
+        var link = _scenario.Work.PathOf("link");
+        Directory.CreateSymbolicLink(link, folder);
+
+        foreach (var answer in new[] { folder, folder + "/", link })
+        {
+            Assert.Equal(2, await _scenario.Record(answer));
+            Assert.Contains("--answer", _scenario.Work.Error);
+        }
+    }
+
+    // Reviews 9
+    [Fact]
+    public async Task AnAnswerInTheAttemptIsReportedAfterAVerifierOfAnotherRevision()
+    {
+        _scenario.Attempts.Tools = _scenario.Attempts.Tools with { Revision = new string('a', 40) };
+
+        Assert.Equal(3, await _scenario.Record(Path.Combine(_scenario.Folder, "answer.md")));
+    }
+
+    // Reviews 9
+    [Fact]
+    public async Task AnAnswerThatTakesTooLongIsNotSaved()
+    {
+        File.WriteAllText(_scenario.Answer, new string('\n', 1024 * 1000) + _scenario.Ending("PASS"));
+        TimeSpan? limit = null;
+
+        await Assert.ThrowsAsync<ToolException>(() => _scenario.RecordWith((path, timeout) =>
+        {
+            limit = timeout;
+            return RegularFile.ReadAsync(path, "--answer", 1024 * 1024, TimeSpan.Zero);
+        }));
+
+        Assert.Equal(_scenario.Attempts.Tools.CopyTimeout, limit);
+        Assert.False(File.Exists(_scenario.Review));
+        Assert.False(File.Exists(_scenario.SavedAnswer));
+    }
+
+    // Reviews 5
+    [Fact]
+    public async Task WhatChangesAfterItsCheckDoesNotReachThePacketThatIsBuiltAgain()
+    {
+        _scenario.DuringGit("cat-file blob",
+            $"echo other > '{_scenario.Folder}/candidate.bundle'; echo other > '{_scenario.Folder}/checkout/{AttemptScenario.Program}'");
+
+        Assert.Equal(0, await _scenario.RecordText(_scenario.Ending("PASS")));
+        Assert.Equal("other\n", File.ReadAllText(Path.Combine(_scenario.Folder, "candidate.bundle")));
     }
 
     // Reviews 5 and 7: the attempt is checked again, not only its packet.
@@ -282,6 +372,20 @@ public sealed class ReviewRecordTests : IAsyncLifetime
         File.WriteAllText(_scenario.Review, (review with { PacketSha256 = AttemptScenario.Hash(_scenario.Packet) }).ToJson());
 
         Assert.Equal(3, await _scenario.Record());
+    }
+
+    // Reviews 12
+    [Fact]
+    public async Task AReviewCopiedFromAnotherAttemptIsNotTrusted()
+    {
+        Assert.Equal(0, await _scenario.RecordText(_scenario.Ending("PASS")));
+        var reviewed = _scenario.Folder;
+        await _scenario.Work.Stage(AttemptScenario.Program, "another\n");
+        await _scenario.NewAttempt();
+        await _scenario.Shell($"cp '{reviewed}'/review* .");
+
+        Assert.Equal(3, await _scenario.Record());
+        Assert.Equal(3, await _scenario.RecordText(_scenario.Ending("PASS")));
     }
 
     // Reviews 12
