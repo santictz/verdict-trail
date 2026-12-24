@@ -34,8 +34,7 @@ in Chromium and WebKit.
 
 | Owner | Work |
 | --- | --- |
-| Neon | Review of `stop-hook` and the limit of corrections, the third check of the [M4 verification plan](m4-verification.md), against its [contract](../specs/agent-workflow/corrections.md) |
-| Santiago | Merge it. The first two checks are merged: `guard` in PR #52 and `attempt` in PR #55. The last fix of `guard`, only for Windows, was not reviewed, and that risk is accepted |
+| Santiago | Merge the third check of the [M4 verification plan](m4-verification.md), `stop-hook` and the limit of corrections, in PR #58. Neon reviewed it in two rounds and the last one passed. The first two are merged: `guard` in PR #52 and `attempt` in PR #55. The last fix of `guard`, only for Windows, was not reviewed, and that risk is accepted |
 | Claude Code | Contract of the fourth check, the independent review |
 
 ## Run navigation A
