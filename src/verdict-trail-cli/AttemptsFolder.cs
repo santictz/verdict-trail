@@ -34,6 +34,42 @@ internal static class AttemptsFolder
         return folder;
     }
 
+    /// <exception cref="ToolException">A record cannot be read, so nobody knows how many corrections are left.</exception>
+    public static async Task<IReadOnlyList<AttemptRecord>> ReadRecordsAsync(string folder)
+    {
+        var records = new List<AttemptRecord>();
+        foreach (var attempt in FoldersIn(folder).Where(attempt => AttemptRecord.IsAttemptId(attempt.Name)))
+        {
+            try
+            {
+                records.Add(AttemptRecord.Parse(await File.ReadAllTextAsync(Path.Combine(attempt.FullName, Attempt.RecordName))));
+            }
+            catch (FileNotFoundException)
+            {
+                // Interrupted before its record.
+            }
+            catch (Exception exception) when (exception is InvalidInputException or IOException or UnauthorizedAccessException)
+            {
+                // Its own message can repeat what the file says.
+                throw new ToolException($"--attempts: the record of '{attempt.Name}' cannot be read.", exception);
+            }
+        }
+
+        return records;
+    }
+
+    private static DirectoryInfo[] FoldersIn(string folder)
+    {
+        try
+        {
+            return new DirectoryInfo(folder).GetDirectories();
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            throw new ToolException("--attempts: the folder cannot be listed.", exception);
+        }
+    }
+
     private static IEnumerable<DirectoryInfo> WithParents(string folder)
     {
         for (var current = new DirectoryInfo(folder); current is not null; current = current.Parent)

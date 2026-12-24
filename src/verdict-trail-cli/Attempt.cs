@@ -43,6 +43,10 @@ internal sealed class Attempt
     /// <summary>Why it stopped, in words of this tool, or null.</summary>
     public string? Problem { get; private set; }
 
+    /// <summary>Full path of the log of the step that failed, or null.</summary>
+    public string? FailedLog =>
+        _steps.LastOrDefault(step => step.Result != AttemptStepResult.Passed)?.Log is { } log ? PathOf(log.Path) : null;
+
     private string Checkout => PathOf(CheckoutName);
 
     /// <summary>Creates the folder, the copy of the bundle and a record that says that the attempt is not complete.</summary>
