@@ -230,11 +230,11 @@ use the real one.
 9. These exit with 2: no option, a folder outside the repository, also through a link, one that does not exist, and a
    `recording.json` that is missing, a link, a folder, a pipe, longer than 1 MiB, malformed, not UTF-8, of another
    `schemaVersion`, or with an unknown property. None of them waits.
-10. Core refuses, and the command exits with 2: a list that cannot be empty and is, each text when it is missing, empty, or has
-    a line end, an escape character or U+202E, a path with one of them, a date in another form, an unknown `kind`, `by` or `startedBy`, a field that its
-    kind does not have, a missing one, a `source` or an `output` that is not listed or is in another folder than its kind asks,
-    a hash without its form, and a path that is absolute, repeated, `recording.json`, or has `..`, `.`, an empty part or a
-    backslash.
+10. Core refuses, and the command exits with 2: a list that cannot be empty and is, each text when it is missing, empty, or
+    has a line end, an escape character or U+202E, a path with one of them, a date in another form, an unknown `kind`, `by` or
+    `startedBy`, a field that its kind does not have, a missing one, a `source` or an `output` that is not listed or is in
+    another folder than its kind asks, a hash without its form, and a path that is absolute, repeated, `recording.json`, or
+    has `..`, `.`, an empty part or a backslash.
 11. The content of a file is never in the message of an error.
 12. No process starts, Git included, and no file changes. It works in a folder that has the repository's files and a `.git`
     that Git cannot read. The dashboard shows the same runs with and without a recording.
