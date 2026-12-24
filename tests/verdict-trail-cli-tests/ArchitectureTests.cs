@@ -28,4 +28,14 @@ public class ArchitectureTests
         Assert.False(typeof(ChildProcess).IsPublic);
         Assert.Equal(["verdict-trail", "verdict-trail-cli-tests"], friends.Order(StringComparer.Ordinal));
     }
+
+    // Frozen checks 14: a new public type could give the dashboard what only the CLI may do.
+    [Fact]
+    public void WorkspaceOffersOnlyWhatTheDashboardMayUse()
+    {
+        Assert.Equal(
+            ["CheckedEvidence", "EvidenceChecker", "Repository", "SourceFile", "ToolException", "ToolFailure"],
+            typeof(Repository).Assembly.GetExportedTypes().Select(type => type.Name).Order(StringComparer.Ordinal));
+        Assert.DoesNotContain(typeof(Application).Assembly.GetExportedTypes(), type => type.Namespace == typeof(Application).Namespace);
+    }
 }

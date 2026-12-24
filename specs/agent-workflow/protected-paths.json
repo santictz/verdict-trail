@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "protectedPaths": [
+    ".github/",
+    "samples/Reservations.Api.Tests/",
+    "scripts/",
+    "specs/",
+    "src/",
+    "tests/"
+  ]
+}

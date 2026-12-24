@@ -158,3 +158,34 @@ file, and deleting `artifacts/` deletes the history. Rows are unsigned and the d
 so a row proves that someone on this computer decided, not who.
 
 [Decision contract](../specs/dashboard/decisions.md)
+
+## ADR-007 · Judge the agent from the approved revision
+
+**Status** — Accepted, 2026-12-24
+
+**Context.** The verifier runs from the same checkout that the agent edits. Changing one line of the decision policy gave
+`READY FOR REVIEW` with AC-01 failed. CI does not prevent it either: a pull request can change the workflow and
+the script that the required job runs.
+
+**Decision.** A person approves one revision and the paths that the agent may change. A verifier built from that
+revision, in a checkout outside the agent's, compares the candidate commit before anything else runs. It reads that
+commit from a Git bundle and never opens the agent's repository, whose configuration can name programs to run. A change
+outside the scope pauses the workflow until a person approves a new revision. The work has to start from the approved
+revision, and a tracked list names the folders that no approval can open.
+
+| Alternative | Why not |
+| --- | --- |
+| List the protected paths | A forgotten path is open. A new `Directory.Build.targets` can change the tests from a folder that nobody listed |
+| Compare tree hashes | A hash shows that something changed, not what, nor that a person agreed |
+| Rely on CI alone | The candidate supplies its own workflow and scripts |
+| Fetch from the agent's repository | Git refuses it when another user owns it, which is the best way to keep the agent out of the judge. Declaring it safe turns that protection off |
+
+**Trade-off.** A legitimate change to a test or a project file always stops for a person. Each approval needs a new
+checkout and build, and each attempt needs an export. The tool cannot stop an agent that can write to the judge
+checkout, so that protection depends on the environment.
+
+[Contract](../specs/agent-workflow/frozen-checks.md) ·
+[Rules](../src/verdict-trail-core/AgentScope.cs) ·
+[Git commands](../src/verdict-trail-cli/CandidateComparer.cs) ·
+[Tests](../tests/verdict-trail-cli-tests/GuardCommandTests.cs) ·
+[Verification plan](m4-verification.md)
