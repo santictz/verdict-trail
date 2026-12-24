@@ -58,7 +58,7 @@ internal static class ReviewRecordCommand
     /// <exception cref="InvalidInputException">The answer has no verdict about this commit.</exception>
     private static async Task<ReviewRecord> SaveAsync(ReviewedAttempt attempt, string reviewer, byte[] answer)
     {
-        var review = Describe(attempt, reviewer, DateTimeOffset.UtcNow, attempt.Packet, answer);
+        var review = Describe(attempt, reviewer, DateTimeOffset.UtcNow, answer);
         try
         {
             // The record is the last one, because an answer without it is not a review yet.
@@ -92,7 +92,8 @@ internal static class ReviewRecordCommand
             var review = ReviewRecord.Parse(await ReadAsync(RecordName, MaxBytes));
             var answer = await ReadAsync(AnswerName, MaxBytes);
             var packet = await ReadAsync(ReviewedAttempt.PacketName, attempt.Packet.Length);
-            return review == Describe(attempt, review.Reviewer, review.RecordedAtUtc, packet, answer);
+            return packet.AsSpan().SequenceEqual(attempt.Packet)
+                && review == Describe(attempt, review.Reviewer, review.RecordedAtUtc, answer);
         }
         catch (InvalidInputException)
         {
@@ -128,14 +129,14 @@ internal static class ReviewRecordCommand
 
     /// <exception cref="InvalidInputException">The answer has no verdict about this commit.</exception>
     private static ReviewRecord Describe(
-        ReviewedAttempt attempt, string reviewer, DateTimeOffset recordedAt, byte[] packet, byte[] answer) => new(
+        ReviewedAttempt attempt, string reviewer, DateTimeOffset recordedAt, byte[] answer) => new(
             attempt.Record.AttemptId,
             attempt.Record.CandidateRevision,
             attempt.Record.ApprovalSha256,
             reviewer,
             ReviewAnswer.ReadVerdict(answer, attempt.Record.CandidateRevision),
             recordedAt,
-            Hash(packet),
+            Hash(attempt.Packet),
             Hash(answer));
 
     private static string Hash(byte[] content) => Convert.ToHexStringLower(SHA256.HashData(content));

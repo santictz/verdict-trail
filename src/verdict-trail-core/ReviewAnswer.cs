@@ -10,7 +10,7 @@ public static class ReviewAnswer
     public static ReviewVerdict ReadVerdict(ReadOnlySpan<byte> answer, string candidate)
     {
         // Only a line feed ends a line. The rest of what looks like one could hide another verdict.
-        var lines = Decode(answer).Split('\n');
+        var lines = Decode(answer, "The answer").Split('\n');
         for (var index = 0; index < lines.Length; index++)
         {
             var hasEnd = index < lines.Length - 1;
@@ -31,15 +31,17 @@ public static class ReviewAnswer
         };
     }
 
-    private static string Decode(ReadOnlySpan<byte> answer)
+    /// <summary>Without replacing what is not UTF-8, because then two different files would read the same.</summary>
+    /// <param name="name">For the error.</param>
+    internal static string Decode(ReadOnlySpan<byte> text, string name)
     {
         try
         {
-            return AgentScope.StrictUtf8.GetString(answer.StartsWith(Encoding.UTF8.Preamble) ? answer[3..] : answer);
+            return AgentScope.StrictUtf8.GetString(text.StartsWith(Encoding.UTF8.Preamble) ? text[3..] : text);
         }
         catch (DecoderFallbackException exception)
         {
-            throw new InvalidInputException("The answer is not UTF-8 text.", exception);
+            throw new InvalidInputException($"{name} is not UTF-8 text.", exception);
         }
     }
 }

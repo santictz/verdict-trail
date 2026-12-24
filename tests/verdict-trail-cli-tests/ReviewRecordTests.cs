@@ -153,6 +153,8 @@ public sealed class ReviewRecordTests : IAsyncLifetime
         await Print(_scenario.WritePacket(), 0);
         await Print(_scenario.WritePacket(), 2);
         await Print(_scenario.RecordText("a-line-of-the-answer"), 2);
+        await Print(_scenario.RecordText($"VERDICT: PASS\na-line-of-the-answer HEAD: {_scenario.Attempt.CandidateRevision}"), 2);
+        await Print(_scenario.RecordText($"a-line-of-the-answer\nHEAD: {_scenario.Attempt.CandidateRevision}"), 2);
         await Print(_scenario.RecordText($"a-line-of-the-answer\n{_scenario.Ending("PASS")}"), 0);
         await Print(_scenario.Record(), 2);
         await _scenario.Shell("echo a-line-of-the-answer > review.json");
