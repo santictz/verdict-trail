@@ -39,6 +39,7 @@ person chooses. `attempt` includes `guard`, which stays available on its own.
 | 2 | No record | A message: an option, a file, the approval or a place is invalid | A person |
 | 3 | `stopped`, or no record before step 3 | `shared-checks-failed` or `attempt-stopped:<step>` | A person |
 | 4 | `needs-person` | `checks-changed:<path>`, as in `guard` | A person |
+| 4 | `blocked`, or no record | No [corrections](corrections.md#the-limit) are left | A person |
 
 A record that says `incomplete` belongs to a command that is still running or was interrupted. `guard` keeps its own
 codes, where 1 means that a person is needed. `attempt` has two different stops, so they get two codes.
@@ -87,8 +88,8 @@ The names in bold are the ones used in the record and in `attempt-stopped:<step>
   their own variables.
 - **Every process has a limit.** Five minutes for the restore, for the build and for the suite, and 15 for the shared
   checks, as in CI. Reaching one stops with 3. For the suite, the evidence also says `tool-timeout`.
-- **No retries.** The command never repeats a step to get a better result. The limit of corrections belongs to the next
-  check of the plan, which can count these records.
+- **No retries.** The command never repeats a step to get a better result. The [limit of corrections](corrections.md#the-limit)
+  counts these records.
 
 ## Places
 
@@ -136,7 +137,7 @@ links. The record is replaced in one step, so it is never half written. The evid
 checked from the checkout with `check`.
 
 Core refuses a record that the steps above cannot produce. That covers the order and result of the steps, their exit codes,
-the place of each log and of the evidence, and the reasons.
+the place of each log and of the evidence, the reasons, and criteria or links that the agent could change.
 
 The output prints the attempt id, the candidate, the outcome and the reasons. Text from a log is never printed as a
 reason: the message gives the path of the log.

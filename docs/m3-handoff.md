@@ -34,9 +34,9 @@ in Chromium and WebKit.
 
 | Owner | Work |
 | --- | --- |
-| Claude Code | Implement the accepted [corrections contract](../specs/agent-workflow/corrections.md), the third check of the [M4 verification plan](m4-verification.md), including the three records that Neon found that Core should refuse |
-| Neon | Review that implementation |
+| Neon | Review of `stop-hook` and the limit of corrections, the third check of the [M4 verification plan](m4-verification.md), against its [contract](../specs/agent-workflow/corrections.md) |
 | Santiago | Merge it. The first two checks are merged: `guard` in PR #52 and `attempt` in PR #55. The last fix of `guard`, only for Windows, was not reviewed, and that risk is accepted |
+| Claude Code | Contract of the fourth check, the independent review |
 
 ## Run navigation A
 
