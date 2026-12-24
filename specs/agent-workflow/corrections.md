@@ -46,8 +46,9 @@ outcome `blocked` or `ready-for-review`.
 
 - **The other outcomes do not count**, because they say nothing about the work. The same commit counts again.
 - **The count comes after steps 1 and 2** of an attempt and before anything is created.
-- **A record that cannot be read stops with 3**, because the count would be a guess. A folder without `attempt.json` was
-  interrupted before its record and does not count. Only folders whose name has the form of an attempt id are read.
+- **A record that cannot be read stops with 3**, because the count would be a guess. So does one whose id is not
+  the name of its folder. A folder without `attempt.json` was interrupted before its record and does not count. Only
+  folders whose name has the form of an attempt id are read.
 - **The output says how many corrections are left** after each verdict.
 - **The limit is not an option.** A person who wants to continue chooses another attempts folder, or approves something
   else. The same approval written again has the same hash, so it does not start a new count.
@@ -143,8 +144,8 @@ Without the hook, a person or an orchestrator runs `attempt` with the same files
 ## The record is read again
 
 Until now nothing reads the records of other attempts. Core now also refuses the three cases that the review of `attempt`
-left open: a criteria or links path that is absolute, leaves the repository or is under an allowed path, `tool-timeout`
-as a reason of a blocked attempt, and a step result that does not exist. All three also when writing.
+left open: a criteria or links path that is absolute, leaves the repository, is a folder or is under an allowed path,
+`tool-timeout` as a reason of a blocked attempt, and a step result that does not exist. All three also when writing.
 
 ## Limits
 

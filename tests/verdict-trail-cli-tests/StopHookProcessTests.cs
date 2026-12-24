@@ -36,7 +36,9 @@ public sealed class StopHookProcessTests : IAsyncLifetime
                 await Task.Delay(100, TestContext.Current.CancellationToken);
             }
 
-            Assert.True(File.Exists(building), "The build did not start.");
+            Assert.True(
+                File.Exists(building),
+                hook.HasExited ? await hook.StandardOutput.ReadToEndAsync(TestContext.Current.CancellationToken) : "The build did not start.");
             var verifier = (await File.ReadAllTextAsync(building, TestContext.Current.CancellationToken)).Trim();
             using (var kill = Process.Start("kill", ["-TERM", verifier])) await kill.WaitForExitAsync(TestContext.Current.CancellationToken);
             await hook.WaitForExitAsync(TestContext.Current.CancellationToken);
@@ -55,25 +57,25 @@ public sealed class StopHookProcessTests : IAsyncLifetime
         Assert.Equal(0, next.ExitCode);
         Assert.StartsWith("{\"systemMessage\":", answer);
         Assert.Contains("ready for review", answer);
-        Assert.Equal([AttemptOutcome.ReadyForReview, AttemptOutcome.Incomplete], _scenario.Records.Select(record => record.Outcome).Order());
+        Assert.Equal([AttemptOutcome.Incomplete, AttemptOutcome.ReadyForReview], _scenario.Records.Select(record => record.Outcome));
         Assert.All(_scenario.Records, record => Assert.Equal(candidate, record.CandidateRevision));
     }
 
     private Process Start(string program)
     {
-        // The runtime of these tests, because "dotnet" is the stand-in for the program.
-        var dotnet = Path.GetFullPath(Path.Combine(RuntimeEnvironment.GetRuntimeDirectory(), "..", "..", "..", "dotnet"));
         var start = new ProcessStartInfo("sh",
         [
             "-c",
-            $"cd '{_scenario.Work.Judge}' && '{dotnet}' '{program}' stop-hook --criteria {_scenario.Criteria} --links {_scenario.Links} "
+            $"cd '{_scenario.Work.Judge}' && '{program}' stop-hook --criteria {_scenario.Criteria} --links {_scenario.Links} "
                 + $"--approval '{_scenario.Work.Approval}' --bundle '{_scenario.Work.Bundle}' --attempts '{_scenario.Attempts}' || exit 1",
         ])
         {
             RedirectStandardInput = true,
             RedirectStandardOutput = true,
         };
-        start.Environment["PATH"] = $"{_scenario.Work.PathOf("")}{Path.PathSeparator}{Environment.GetEnvironmentVariable("PATH")}";
+        // Where the copy of the bundle that an interruption leaves is deleted with the rest.
+        start.Environment["TMPDIR"] = _scenario.Work.PathOf("");
+        start.Environment["DOTNET_ROOT"] = Path.GetFullPath(Path.Combine(RuntimeEnvironment.GetRuntimeDirectory(), "..", "..", ".."));
         var hook = Process.Start(start)!;
         hook.StandardInput.Write("""{"hook_event_name":"Stop"}""");
         hook.StandardInput.Close();
@@ -90,12 +92,14 @@ public sealed class StopHookProcessTests : IAsyncLifetime
             file.CopyTo(Path.Combine(folder, file.Name));
         }
 
-        var program = Path.Combine(folder, "verdict-trail.dll");
-        var content = File.ReadAllBytes(program);
+        // A process looks for "dotnet" next to its own program first.
+        File.Copy(_scenario.Work.PathOf("dotnet"), Path.Combine(folder, "dotnet"));
+        var library = Path.Combine(folder, "verdict-trail.dll");
+        var content = File.ReadAllBytes(library);
         var place = content.AsSpan().IndexOf(Encoding.UTF8.GetBytes(revision!));
         Assert.True(place > 0);
         Encoding.UTF8.GetBytes(_scenario.Work.Approved).CopyTo(content, place);
-        File.WriteAllBytes(program, content);
-        return program;
+        File.WriteAllBytes(library, content);
+        return Path.Combine(folder, "verdict-trail");
     }
 }

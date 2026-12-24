@@ -81,7 +81,7 @@ internal static class StopHookCommand
                 The verification blocked your work. Attempt {record.AttemptId}, commit {record.CandidateRevision}.
                 {ToList(record.Reasons)}Log: {attempt.FailedLog}
                 Corrections left: {limit.AttemptsLeft}
-                To hand in a correction, commit it, run `git bundle create "{options.Required("--bundle")}" HEAD` in your checkout and finish.
+                To hand in a correction, commit it, run `git bundle create "{original}" HEAD` in your checkout and finish.
                 """);
     }
 

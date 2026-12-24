@@ -133,16 +133,17 @@ public sealed partial record AttemptRecord(
         Require(FollowsFromItsSteps(), "the outcome does not follow from the steps");
     }
 
-    // Inside the repository and not under an allowed path, as steps 1 and 2 require. Written as the person did, with either
+    // A file inside the repository and not under an allowed path, as steps 1 and 2 require. Written as the person did, with either
     // slash. Ignoring case, as some systems do.
     private bool IsOutOfReach(string path)
     {
         var names = path.Replace('\\', '/').Split('/');
         var plain = string.Join('/', names.Where(name => name is not ("" or ".")));
         return names[0].Length > 0
+            && names[^1] is not ("" or ".")
             && !Drive().IsMatch(path)
             && !names.Contains("..")
-            && !AllowedPaths.Any(allowed => plain.StartsWith(allowed, StringComparison.OrdinalIgnoreCase));
+            && !AllowedPaths.Any(allowed => $"{plain}/".StartsWith(allowed, StringComparison.OrdinalIgnoreCase));
     }
 
     // A command that ran has a log, and an exit code unless it ran out of time. One that could not start has neither.

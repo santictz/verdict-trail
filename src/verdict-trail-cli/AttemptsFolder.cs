@@ -46,7 +46,10 @@ internal static class AttemptsFolder
         {
             try
             {
-                records.Add(AttemptRecord.Parse(await File.ReadAllTextAsync(Path.Combine(attempt.FullName, Attempt.RecordName))));
+                var record = AttemptRecord.Parse(await File.ReadAllTextAsync(Path.Combine(attempt.FullName, Attempt.RecordName)));
+                records.Add(record.AttemptId == attempt.Name
+                    ? record
+                    : throw new InvalidInputException("attempt: the record belongs to another folder."));
             }
             catch (FileNotFoundException)
             {
