@@ -189,9 +189,9 @@ use the real one.
    whose evidence is blocked or of another commit, a review of another attempt or of one that is not ready, one with another
    verdict than its answer, and a packet or an answer with another hash.
 5. An event with an exit code that does not follow from its record exits with 3. A third blocked attempt with 4 is correct,
-   and with 1 it is not. An attempt of another approval, or in another
-   folder, does not count. A `stop-hook` with another exit code than 0, or whose output does not follow from its attempt, and a
-   `check` with 0 on blocked evidence exit with 3 too.
+   and with 1 it is not. An attempt of another approval, or in another folder, does not count.
+   A `stop-hook` with another exit code than 0, or whose output does not follow from its attempt, and a `check` with 0 on
+   blocked evidence exit with 3 too.
 6. These exit with 2: no option, a folder outside the repository, also through a link, one that does not exist, and a
    `recording.json` that is missing, malformed, not UTF-8, of another `schemaVersion`, or with an unknown property.
 7. Core refuses a recording without events, with an unknown `kind` or `by`, a title with more than one line, a `note` with a
