@@ -460,7 +460,7 @@ public sealed class GuardCommandTests : IAsyncLifetime
     {
         Assert.SkipWhen(OperatingSystem.IsWindows(), "The stand-in for the monitor is a shell script.");
         await _scenario.Export();
-        var monitor = StandInProgram.Write(
+        var monitor = TestFiles.WriteProgram(
             _scenario.PathOf("monitor.sh"), $"#!/bin/sh\ntouch '{_scenario.PathOf("started")}'\nexit 1\n");
         await _scenario.Git(_scenario.Judge, "config", "core.fsmonitor", monitor);
         await _scenario.Git(_scenario.Judge, "update-index", "--fsmonitor");

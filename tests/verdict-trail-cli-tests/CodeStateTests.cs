@@ -175,7 +175,7 @@ public sealed class CodeStateTests : IDisposable
     }
 
     private string FakeGit(string body) =>
-        StandInProgram.Write(Path.Combine(_root, "fake-git.sh"), $"#!/bin/sh\n{body}\n");
+        TestFiles.WriteProgram(Path.Combine(_root, "fake-git.sh"), $"#!/bin/sh\n{body}\n");
 
     private async Task CommitOneFile()
     {
