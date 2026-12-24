@@ -263,8 +263,9 @@ commit with a comment in the same form. He chose it over a label on 2026-12-24.
 | Ask the reviewer to check it | The error happens after the review, when a new commit arrives |
 
 **Trade-off.** It stops an oversight, not an agent that writes a false verdict with the owner's account. A status stays
-until another one replaces it, so a `FAIL` that GitHub does not process leaves an earlier `PASS` on that same commit. Santiago accepted that limit. Each review has to
-be published as a comment, and a change in `specs/` or in the instructions needs another round.
+until another one replaces it, so a `FAIL` that GitHub does not process leaves an earlier `PASS` on that same commit. Santiago accepted
+that limit. Each review has to be published as a comment, and a change in `specs/` or in the instructions needs another
+round.
 
 [Contract](../specs/agent-workflow/review-verdict.md) ·
 [Script](../scripts/review-verdict.mjs) ·

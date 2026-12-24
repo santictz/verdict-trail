@@ -20,7 +20,7 @@ last commit of each pull request. As a required check of `main`, only `success` 
 
 ## Result
 
-The first row that applies decides:
+The first row that applies when the workflow runs decides:
 
 | Case | Status |
 | --- | --- |
@@ -44,6 +44,10 @@ name, and gives the lists in pages of 100. A list that changes between two pages
 900 statuses leaves room to withdraw a `success`. After the other pull request closes or moves to another commit, a new
 comment in this one checks it again.
 
+**These limits count only during a run.** The comment of someone else does not start one, and a new pull request checks
+only its own commit. So a `success` stays when one of them reaches the limit, and the next run blocks it. In a pull
+request with 100 comments or more not even `RISK-ACCEPTED` counts: delete comments, or open another pull request.
+
 ## Accepting the risk
 
 Santiago writes a comment that ends with these two lines. No agent writes it for him:
@@ -64,7 +68,7 @@ comment withdraws it.
 - **It publishes `pending` first**, before the checkout, and tries five times in about two minutes. If a later step fails,
   the commit stays blocked.
 - **After a `success` it reads everything again**, and withdraws it, also with five tries, if something changed or cannot
-  be read.
+  be read. It does the same if publishing it fails, because GitHub may have saved it.
 - **The comments of other people do not replace a run that waits**, because they have their own group.
 
 ## Limits
@@ -74,8 +78,12 @@ comment withdraws it.
 - `main` can move after a `PASS`. The status is about the commit of the pull request, not about the result of the merge.
 - **A `success` stays until something replaces it.** After a `PASS`, a new `FAIL` on the same commit is not seen if GitHub
   does not start the workflow, if it refuses the five tries, or if the run is cancelled. In the last two cases the run does
-  not end in green: run it again. Santiago accepted this limit on 2026-12-24. A new commit is not affected, because it has
-  no status and stays blocked.
+  not end in green: run it again. Santiago accepted this limit on 2026-12-24. A commit that never had a status is not
+  affected, because it stays blocked.
+- **A commit keeps its statuses.** A force push that returns to an earlier commit also returns to its last status, until
+  the run that it starts replaces it.
+- **About 900 statuses written on one commit between the check and the `success`** would leave no room to withdraw it.
+  Santiago accepted this limit on 2026-12-24.
 - A pull request with more than 250 commits can stay blocked, because GitHub does not list the rest.
 
 [Script](../../scripts/review-verdict.mjs) ·

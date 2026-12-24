@@ -151,12 +151,13 @@ function main() {
   const { GITHUB_REPOSITORY: repository, NUMBER: number } = process.env;
   const head = api(`repos/${repository}/pulls/${number}`).head.sha;
   const result = review(repository, head);
-  publish(repository, head, result);
-  if (result.state !== "success") return;
+  if (result.state !== "success") return publish(repository, head, result);
 
-  // What changed before this second look is seen here. What changes later starts another run, which writes last.
+  // A success may be saved even if publishing it fails, so it is inside the try. What changed before the second look is
+  // seen here. What changes later starts another run, which writes last.
   let again = pending("The verdict could not be checked again");
   try {
+    publish(repository, head, result);
     again = review(repository, head);
   } finally {
     if (again.state !== "success") publish(repository, head, again);
