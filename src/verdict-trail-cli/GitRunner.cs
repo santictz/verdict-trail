@@ -11,7 +11,7 @@ internal sealed class GitRunner(string git = "git")
     private static readonly TimeSpan Timeout = TimeSpan.FromMinutes(1);
 
     // Git sets variables such as GIT_DIR for its hooks. Inherited, they would point these commands somewhere else.
-    private static readonly Dictionary<string, string?> WithoutGitVariables = Environment.GetEnvironmentVariables()
+    private static Dictionary<string, string?> WithoutGitVariables => Environment.GetEnvironmentVariables()
         .Cast<DictionaryEntry>()
         .Select(variable => (string)variable.Key)
         .Where(name => name.StartsWith("GIT_", StringComparison.OrdinalIgnoreCase))
@@ -21,7 +21,7 @@ internal sealed class GitRunner(string git = "git")
     /// For what comes from the agent, the settings of the user or the computer do not apply either: some of them
     /// relax "git fsck" or start programs.
     /// </summary>
-    public static IReadOnlyDictionary<string, string?> WithoutSettings { get; } =
+    public static IReadOnlyDictionary<string, string?> WithoutSettings =>
         new Dictionary<string, string?>(WithoutGitVariables)
         {
             ["GIT_CONFIG_NOSYSTEM"] = "1",

@@ -16,14 +16,20 @@ internal sealed record CodeState(string Commit, bool WorkingTreeDirty, string Tr
 
     /// <param name="git">The Git executable. Tests stand in for it to make Git fail.</param>
     /// <param name="timeout">How long each Git query may take. Defaults to 30 seconds.</param>
-    public static async Task<CodeState> ReadAsync(Repository repository, string git = "git", TimeSpan? timeout = null)
+    /// <param name="environment">Variables to set or remove for Git, or null to inherit them all.</param>
+    public static async Task<CodeState> ReadAsync(
+        Repository repository,
+        string git = "git",
+        TimeSpan? timeout = null,
+        IReadOnlyDictionary<string, string?>? environment = null)
     {
         var limit = timeout ?? DefaultGitTimeout;
-        var commit = (await GitAsync(git, limit, repository, "rev-parse", "HEAD")).Trim();
-        var status = await GitAsync(git, limit, repository, "--no-optional-locks", "status", "--porcelain");
-        var files = await GitAsync(
-            git, limit, repository, "ls-files", "--cached", "--others", "--exclude-standard", "-z");
+        var commit = (await QueryAsync("rev-parse", "HEAD")).Trim();
+        var status = await QueryAsync("--no-optional-locks", "status", "--porcelain");
+        var files = await QueryAsync("ls-files", "--cached", "--others", "--exclude-standard", "-z");
         return new CodeState(commit, status.Length > 0, HashTree(repository, files.Split('\0')));
+
+        Task<string> QueryAsync(params string[] arguments) => GitAsync(git, limit, environment, repository, arguments);
     }
 
     private static string HashTree(Repository repository, string[] paths)
@@ -74,12 +80,16 @@ internal sealed record CodeState(string Commit, bool WorkingTreeDirty, string Tr
     }
 
     private static async Task<string> GitAsync(
-        string git, TimeSpan timeout, Repository repository, params string[] arguments)
+        string git,
+        TimeSpan timeout,
+        IReadOnlyDictionary<string, string?>? environment,
+        Repository repository,
+        params string[] arguments)
     {
         ProcessResult result;
         try
         {
-            result = await ChildProcess.RunAsync(git, arguments, repository.Root, timeout);
+            result = await ChildProcess.RunAsync(git, arguments, repository.Root, timeout, environment);
         }
         catch (ToolException error) when (error.InnerException is Win32Exception)
         {

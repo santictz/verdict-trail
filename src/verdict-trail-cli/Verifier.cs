@@ -7,15 +7,28 @@ namespace VerdictTrail.Cli;
 
 internal sealed record VerifiedRun(RunDirectory Directory, TestReport Report, Evidence Evidence);
 
+/// <summary>How an attempt runs a suite that it has already built, in a checkout that is not the verifier's.</summary>
+/// <param name="Environment">Variables to set or remove in every child process.</param>
+internal sealed record PreparedSuite(string Dotnet, TimeSpan Timeout, IReadOnlyDictionary<string, string?> Environment);
+
 /// <summary>Runs the linked suite and turns what it left behind into evidence about the current code.</summary>
 internal static class Verifier
 {
     private static readonly TimeSpan SuiteTimeout = TimeSpan.FromMinutes(5);
     private static readonly TimeSpan QueryTimeout = TimeSpan.FromMinutes(1);
 
+    /// <summary>Build servers would outlive a command and keep its output streams open.</summary>
+    public static IReadOnlyDictionary<string, string?> WithoutBuildServers { get; } = new Dictionary<string, string?>
+    {
+        ["MSBUILDDISABLENODEREUSE"] = "1",
+        ["DOTNET_CLI_USE_MSBUILD_SERVER"] = "0",
+        ["UseSharedCompilation"] = "false",
+    };
+
     /// <param name="demoFault">Fault to activate in the test process only, or null to run the real code.</param>
+    /// <param name="prepared">Set when the suite is already built. Null to build it and inherit the environment.</param>
     public static async Task<VerifiedRun> RunAsync(
-        Repository repository, SpecificationFiles files, string? demoFault = null)
+        Repository repository, SpecificationFiles files, string? demoFault = null, PreparedSuite? prepared = null)
     {
         var suite = repository.Resolve(files.Specification.Suite);
         if (!File.Exists(suite))
@@ -23,32 +36,30 @@ internal static class Verifier
             throw new InvalidInputException($"Suite '{files.Specification.Suite}' does not exist.");
         }
 
-        var code = await CodeState.ReadAsync(repository);
-        var sdkVersion = await DotnetAsync(repository, "--version");
-        var assemblyPath = await DotnetAsync(repository, "msbuild", suite, "-getProperty:TargetPath");
+        var dotnet = prepared?.Dotnet ?? "dotnet";
+        var environment = prepared?.Environment ?? new Dictionary<string, string?>();
+        var code = await CodeState.ReadAsync(repository, environment: environment);
+        var sdkVersion = await DotnetAsync("--version");
+        var assemblyPath = await DotnetAsync("msbuild", suite, "-getProperty:TargetPath");
         var run = RunDirectory.Create(repository);
 
         var startedAt = DateTimeOffset.UtcNow;
         var process = await ChildProcess.RunAsync(
-            "dotnet",
+            dotnet,
             [
                 "test",
+                .. prepared is null ? Array.Empty<string>() : ["--no-build"],
                 "--project", suite,
                 "--results-directory", run.FullPath,
                 "--report-xunit-trx",
                 "--report-xunit-trx-filename", "results.trx",
             ],
             repository.Root,
-            SuiteTimeout,
-            new Dictionary<string, string?>
+            prepared?.Timeout ?? SuiteTimeout,
+            new Dictionary<string, string?>([.. environment, .. WithoutBuildServers.ExceptBy(environment.Keys, pair => pair.Key)])
             {
                 ["VERDICT_TRAIL_OBSERVATIONS_DIR"] = run.FullPath,
                 ["VERDICT_TRAIL_DEMO_FAULT"] = demoFault,
-
-                // Build servers would outlive the run and keep its output streams open.
-                ["MSBUILDDISABLENODEREUSE"] = "1",
-                ["DOTNET_CLI_USE_MSBUILD_SERVER"] = "0",
-                ["UseSharedCompilation"] = "false",
             });
         var finishedAt = DateTimeOffset.UtcNow;
         await File.WriteAllBytesAsync(run.File("test-output.log"), [.. process.Output, .. process.Error]);
@@ -64,7 +75,7 @@ internal static class Verifier
                 $"The suite exited with code {report.ExitCode} without a report. See {repository.ToRelative(run.File("test-output.log"))}.");
         }
 
-        if (await CodeState.ReadAsync(repository) != code)
+        if (await CodeState.ReadAsync(repository, environment: environment) != code)
         {
             throw new ToolException("The code changed during the run, so the results cannot be tied to it.");
         }
@@ -84,14 +95,14 @@ internal static class Verifier
         var evidence = EvidenceComposer.Compose(run.RunId, run.CreatedAtUtc, subject, execution, files, report);
         await run.SaveAsync(evidence, files.Specification);
         return new VerifiedRun(run, report, evidence);
-    }
 
-    private static async Task<string> DotnetAsync(Repository repository, params string[] arguments)
-    {
-        var result = await ChildProcess.RunAsync("dotnet", arguments, repository.Root, QueryTimeout);
-        return result.ExitCode == 0
-            ? Encoding.UTF8.GetString(result.Output).Trim()
-            : throw new ToolException($"'dotnet {arguments[0]}' failed: {Encoding.UTF8.GetString(result.Output).Trim()}");
+        async Task<string> DotnetAsync(params string[] arguments)
+        {
+            var result = await ChildProcess.RunAsync(dotnet, arguments, repository.Root, QueryTimeout, environment);
+            return result.ExitCode == 0
+                ? Encoding.UTF8.GetString(result.Output).Trim()
+                : throw new ToolException($"'dotnet {arguments[0]}' failed: {Encoding.UTF8.GetString(result.Output).Trim()}");
+        }
     }
 
     private static SourceFile? ReadIfExists(Repository repository, string fullPath) =>

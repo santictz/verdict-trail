@@ -11,6 +11,11 @@ public sealed class EvidenceChecker
     public static async Task<Decision> CheckAsync(Repository repository, Evidence evidence) =>
         (await CaptureAsync(repository)).Check(evidence).Decision;
 
+    /// <param name="environment">Variables to set or remove for Git.</param>
+    internal static async Task<Decision> CheckAsync(
+        Repository repository, Evidence evidence, IReadOnlyDictionary<string, string?> environment) =>
+        new EvidenceChecker(repository, await CodeState.ReadAsync(repository, environment: environment)).Check(evidence).Decision;
+
     private readonly Repository repository;
     private readonly string tree;
 

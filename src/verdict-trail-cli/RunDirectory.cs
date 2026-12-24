@@ -10,9 +10,15 @@ internal sealed record RunDirectory(string RunId, DateTimeOffset CreatedAtUtc, s
 {
     public static RunDirectory Create(Repository repository)
     {
+        var (id, now) = NewId();
+        return Create(repository, id, now);
+    }
+
+    public static (string Id, DateTimeOffset CreatedAtUtc) NewId()
+    {
         var now = DateTimeOffset.UtcNow;
         var timestamp = now.ToString("yyyyMMdd'T'HHmmss'Z'", CultureInfo.InvariantCulture);
-        return Create(repository, $"{timestamp}-{RandomNumberGenerator.GetHexString(8, lowercase: true)}", now);
+        return ($"{timestamp}-{RandomNumberGenerator.GetHexString(8, lowercase: true)}", now);
     }
 
     public static RunDirectory Create(Repository repository, string runId, DateTimeOffset createdAtUtc)

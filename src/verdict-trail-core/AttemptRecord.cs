@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using System.Text.RegularExpressions;
 
 namespace VerdictTrail.Core;
 
@@ -58,7 +59,7 @@ public sealed record AttemptFile(string Path, string Sha256);
 public sealed record AttemptStep(string Name, AttemptStepResult Result, int? ExitCode, AttemptFile? Log);
 
 /// <summary>What was examined, what judged it and how it ended. See specs/agent-workflow/attempts.md.</summary>
-public sealed record AttemptRecord(
+public sealed partial record AttemptRecord(
     string AttemptId,
     DateTimeOffset StartedAtUtc,
     DateTimeOffset? FinishedAtUtc,
@@ -101,11 +102,67 @@ public sealed record AttemptRecord(
     public static AttemptRecord Parse(string json)
     {
         var record = StrictJson.DeserializeVersioned<AttemptRecord>(json, "attempt", CurrentSchemaVersion);
-        Validate();
+        record.Validate();
         return record;
     }
 
-    private static void Validate()
+    private void Validate()
     {
+        Require(new[] { ApprovedRevision, CandidateRevision, ToolRevision }.All(AgentScope.IsRevision), "a revision is not a full SHA");
+        Require(Steps.All(step => step is not null) && Reasons.All(reason => !string.IsNullOrWhiteSpace(reason)), "an entry is empty");
+        Require(
+            new[] { ApprovalSha256, BundleSha256, CriteriaSha256, LinksSha256 }
+                .Concat(Steps.Select(step => step.Log).Append(Evidence).OfType<AttemptFile>().Select(file => file.Sha256))
+                .All(Sha256().IsMatch),
+            "a hash is not a SHA-256");
+
+        // Only the shared checks can be left out before the last step.
+        var names = Steps.Select(step => step.Name).ToArray();
+        var expected = AttemptSteps.InOrder.Where(name => name != AttemptSteps.SharedChecks || names.Contains(name))
+            .Where(name => name != AttemptSteps.Verify || names.Contains(name) || !names.Contains(AttemptSteps.Recheck));
+        Require(names.SequenceEqual(expected.Take(names.Length)), "the steps are not in order");
+        Require((Outcome == AttemptOutcome.Incomplete) == FinishedAtUtc is null, "only an incomplete attempt has no end");
+        Require(
+            Evidence is null || Outcome == AttemptOutcome.Incomplete || names.Contains(AttemptSteps.Verify),
+            "there is evidence without a verification");
+        Require(FollowsFromItsSteps(), "the outcome does not follow from the steps");
     }
+
+    private bool FollowsFromItsSteps()
+    {
+        var last = Steps.LastOrDefault();
+        var failed = Steps.Where(step => step.Result != AttemptStepResult.Passed).ToArray();
+        return Outcome switch
+        {
+            AttemptOutcome.Incomplete => Reasons.Count == 0,
+            AttemptOutcome.ReadyForReview => Reasons.Count == 0 && Evidence is not null
+                && failed.Length == 0 && Steps.Count == AttemptSteps.InOrder.Count,
+            AttemptOutcome.NeedsPerson => Reasons.Count > 0
+                && Reasons.All(reason => reason.StartsWith($"{Core.Reasons.ChecksChanged}:", StringComparison.Ordinal))
+                && Steps is [{ Name: AttemptSteps.Compare, Result: AttemptStepResult.Failed }],
+            AttemptOutcome.Blocked => last is { Name: AttemptSteps.Recheck, Result: AttemptStepResult.Passed }
+                && failed is [{ Result: AttemptStepResult.Failed } step]
+                && (step.Name == AttemptSteps.Build
+                    ? Evidence is null && Reasons is [Core.Reasons.BuildFailed]
+                    : step.Name == AttemptSteps.Verify && Evidence is not null && Reasons.Count > 0),
+            // With an exit code, the shared checks ran and failed. Without one, they could not start or finish.
+            AttemptOutcome.Stopped => last is not null && last.Result != AttemptStepResult.Passed
+                && Reasons is [var reason]
+                && reason == (last is { Name: AttemptSteps.SharedChecks, Result: AttemptStepResult.Failed, ExitCode: not null }
+                    ? Core.Reasons.SharedChecksFailed
+                    : $"{Core.Reasons.AttemptStopped}:{last.Name}"),
+            _ => false,
+        };
+    }
+
+    private static void Require(bool condition, string problem)
+    {
+        if (!condition)
+        {
+            throw new InvalidInputException($"attempt: {problem}.");
+        }
+    }
+
+    [GeneratedRegex(@"\A[0-9a-f]{64}\z")]
+    private static partial Regex Sha256();
 }
