@@ -192,7 +192,7 @@ checkout, so that protection depends on the environment.
 
 ## ADR-008 · Verify each attempt in its own checkout
 
-**Status** — Proposed, 2026-12-24
+**Status** — Accepted, 2026-12-24
 
 **Context.** `guard` accepts a commit, but `verify` runs on whatever is in a folder. Someone has to make sure by hand that
 both are the same, that the folder is clean and that the verifier is the approved one. A build also reads files from the

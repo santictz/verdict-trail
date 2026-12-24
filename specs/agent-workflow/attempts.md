@@ -1,6 +1,6 @@
 # Attempts · Technical contract
 
-**Status.** Proposed, 2026-12-24. Not implemented. Second check of the [M4 verification
+**Status.** Accepted by Santiago, 2026-12-24. Not implemented yet. Second check of the [M4 verification
 plan](../../docs/m4-verification.md#acceptance-checks), under
 [ADR-008](../../docs/decisions.md#adr-008--verify-each-attempt-in-its-own-checkout). It continues the
 [frozen checks](frozen-checks.md) and uses their terms.
