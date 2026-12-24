@@ -21,7 +21,7 @@ internal static class SummaryPrinter
 
             foreach (var test in result.Tests.Where(test => test.Outcome != TestOutcome.Passed))
             {
-                output.WriteLine($"         {Clean(test.TestId)}: {ToText(test.Outcome)}");
+                output.WriteLine($"         {Clean(test.TestId)}: {StatusText.Of(test.Outcome)}");
                 if (test.Expected is not null && test.Observed is not null)
                 {
                     output.WriteLine($"         expected {Clean(test.Expected)}, observed {Clean(test.Observed)}");
@@ -41,13 +41,6 @@ internal static class SummaryPrinter
             output.WriteLine($"    - {Clean(reason)}");
         }
     }
-
-    private static string ToText(TestOutcome outcome) => outcome switch
-    {
-        TestOutcome.NotExecuted => "not executed",
-        TestOutcome.Missing => "missing from the results",
-        _ => outcome.ToString().ToLowerInvariant(),
-    };
 
     // Values come from files, and control characters could rewrite the terminal.
     public static string Clean(string text) =>

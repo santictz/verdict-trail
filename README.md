@@ -163,9 +163,11 @@ starts a reviewer, uses the network or approves anything, and the tool cannot ch
 ### Planned agent workflow
 
 This is the rest of milestone [M4](ROADMAP.md#m4-agent-workflow), with its own
-[verification plan](docs/m4-verification.md). It does not exist yet:
+[verification plan](docs/m4-verification.md). There is no recording yet:
 
-- **Recorded session.** Replay a real agent session locally, without an AI subscription.
+- **Recorded session.** `replay` checks the files of a recorded session again and shows it, without an agent, an AI
+  subscription, Git or a network. Every line starts with `RECORDED`, and a fault that a person caused on purpose says so. The
+  real session comes next. The [contract](specs/agent-workflow/recorded-session.md) has the rules and the limits.
 
 ## One booking, three verdicts
 
@@ -324,6 +326,8 @@ dotnet run --project src/verdict-trail-cli -- evaluate --criteria specs/reservat
 `demo` exits with 0 when the three verdicts match and with 1 when any does not.
 `guard` exits with 1 when a change needs a person, and with 3 also when the bundle or the judge checkout cannot be trusted.
 `attempt` has [its own table](#verify-exactly-what-the-agent-handed-over).
+`replay --recording <folder>` exits with 0 when the files of a recording agree with each other, which decides nothing about them,
+and with 3 when they do not.
 For `check`, replace `<run-id>` with the directory name printed by `verify`.
 
 Each run writes `evidence.json` and `report.md` to its own folder under `artifacts/runs/`.

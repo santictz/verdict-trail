@@ -37,6 +37,7 @@ internal static class Application
           verdict-trail review-packet --approval <any path> --attempts <any folder> --attempt <attempt id>
           verdict-trail review-record --approval <any path> --attempts <any folder> --attempt <attempt id> --reviewer <name> --answer <any path>
           verdict-trail guard --approval <any path> --bundle <any path> --revision <full SHA>
+          verdict-trail replay --recording <path>
           verdict-trail demo
         """;
 
@@ -74,6 +75,8 @@ internal static class Application
                     return await ReviewPacketCommand.RunAsync(args[1..], repository, output, tools ?? AttemptTools.Installed);
                 case "review-record":
                     return await ReviewRecordCommand.RunAsync(args[1..], repository, output, tools ?? AttemptTools.Installed);
+                case "replay":
+                    return await ReplayCommand.RunAsync(args[1..], repository, output);
                 case "demo":
                     return await DemoCommand.RunAsync(args[1..], repository, output);
                 default:

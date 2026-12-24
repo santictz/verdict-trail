@@ -11,6 +11,8 @@ internal static class StrictJson
     private static readonly JsonSerializerOptions Options = new(JsonSerializerOptions.Strict)
     {
         PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
+        // Only for the kind of a recorded event, which a person can write in any place.
+        AllowOutOfOrderMetadataProperties = true,
         Converters = { new JsonStringEnumConverter(JsonNamingPolicy.CamelCase, allowIntegerValues: false) },
     };
 
@@ -49,8 +51,9 @@ internal static class StrictJson
             return JsonSerializer.Deserialize<T>(json, Options)
                 ?? throw new InvalidInputException($"{source}: the value is null.");
         }
-        catch (JsonException exception)
+        catch (Exception exception) when (exception is JsonException or NotSupportedException)
         {
+            // The second one is how the serializer reports an object without the kind that tells its type.
             throw new InvalidInputException($"{source}: {exception.Message}", exception);
         }
     }

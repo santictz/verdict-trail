@@ -19,9 +19,6 @@ internal sealed record PreparedSuite(
 /// <summary>Runs the linked suite and turns what it left behind into evidence about the current code.</summary>
 internal static class Verifier
 {
-    /// <summary>The variant of the evidence when no demo fault was active.</summary>
-    public const string RealCode = "production";
-
     private static readonly TimeSpan SuiteTimeout = TimeSpan.FromMinutes(5);
     private static readonly TimeSpan QueryTimeout = TimeSpan.FromMinutes(1);
 
@@ -96,7 +93,7 @@ internal static class Verifier
             code.Commit,
             code.WorkingTreeDirty,
             code.TreeSha256,
-            demoFault is null ? RealCode : $"demo-fault:{demoFault}");
+            demoFault is null ? EvidenceSubject.RealCode : $"demo-fault:{demoFault}");
         var execution = new EvidenceExecution(
             startedAt,
             finishedAt,

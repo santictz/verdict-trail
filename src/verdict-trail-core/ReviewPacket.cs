@@ -129,6 +129,14 @@ public static class ReviewPacket
         }
     }
 
+    /// <summary>The text of one line with everything outside printable ASCII written as its number.</summary>
+    internal static string ToVisible(ReadOnlySpan<byte> line)
+    {
+        var text = new StringBuilder();
+        AppendVisible(text, line);
+        return text.ToString();
+    }
+
     private static string Mark(LineChange change) => change switch
     {
         LineChange.Added => "+ ",

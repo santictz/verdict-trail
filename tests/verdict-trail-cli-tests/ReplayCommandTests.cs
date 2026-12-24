@@ -149,9 +149,9 @@ public sealed class ReplayCommandTests : IDisposable
     {
         Assert.SkipWhen(OperatingSystem.IsWindows() && problem is "link" or "pipe", "Uses Unix files.");
         var files = _scenario.Recording["files"]!.AsArray().Select(file => file!["path"]!.GetValue<string>()).ToArray();
-        // Each pipe that takes the place of an empty file is waited for, so only one of them.
-        foreach (var file in files.Where((file, index) => problem != "pipe" || index % 7 == 0 || file.EndsWith("restore.log")).DistinctBy(
-            file => problem == "pipe" && file.EndsWith("restore.log", StringComparison.Ordinal) ? "restore.log" : file))
+        // A pipe in the place of an empty file is waited for, so only one of them.
+        foreach (var file in files.DistinctBy(
+            file => problem == "pipe" && new FileInfo(_scenario.PathOf(file)).Length == 0 ? "" : file))
         {
             var path = _scenario.PathOf(file);
             var aside = Path.Combine(_scenario.Root, "aside");
@@ -199,7 +199,7 @@ public sealed class ReplayCommandTests : IDisposable
 
         _scenario.SaveList();
         Directory.CreateSymbolicLink(_scenario.PathOf("before/elsewhere"), _scenario.Root);
-        await AssertRefused(3, "before/elsewhere");
+        await AssertRefused(3, "before/elsewhere: it is a link");
     }
 
     // Recorded session 2
@@ -233,7 +233,8 @@ public sealed class ReplayCommandTests : IDisposable
             : $"{File.ReadAllText(_scenario.PathOf(file))}\n");
         _scenario.SaveList();
 
-        await AssertRefused(3, file);
+        // Every attempt names the approval, and the first one is where it shows.
+        await AssertRefused(3, file == "approval.json" ? $"{RecordingScenario.Blocked}/attempt.json" : file);
     }
 
     public static TheoryData<string, string, string> Evidence => new()
@@ -609,6 +610,17 @@ public sealed class ReplayCommandTests : IDisposable
         await AssertShown();
 
         Assert.Equal(before, _scenario.Snapshot());
+    }
+
+    // Recorded session 12: the dashboard finds its runs with this.
+    [Fact]
+    public void TheDashboardDoesNotFindARecording()
+    {
+        var repository = new Workspace.Repository(_scenario.Root);
+        Assert.Empty(repository.EvidencePaths());
+        _scenario.Write("../../artifacts/runs/one/evidence.json", "{}");
+
+        Assert.Equal(["artifacts/runs/one/evidence.json"], repository.EvidencePaths().Select(run => run.Path));
     }
 
     private void AddAttempt(string id, AttemptOutcome outcome)

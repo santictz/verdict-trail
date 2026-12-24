@@ -61,7 +61,7 @@ public sealed class EvidenceChecker
     }
 
     // The files are the ones that were evaluated, so evaluating them again must give the same evidence.
-    private static bool FollowsFromItsInputs(
+    internal static bool FollowsFromItsInputs(
         Evidence evidence, SourceFile criteria, SourceFile links, SourceFile? trx, SourceFile? observations)
     {
         var exitCode = evidence.Inputs.TestExitCode;

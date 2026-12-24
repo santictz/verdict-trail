@@ -176,7 +176,7 @@ internal sealed class RecordingScenario : IDisposable
         var evidence = EvidenceComposer.Compose(
             id,
             startedAt,
-            new EvidenceSubject(commit, WorkingTreeDirty: false, new string('0', 64), Verifier.RealCode),
+            new EvidenceSubject(commit, WorkingTreeDirty: false, new string('0', 64), EvidenceSubject.RealCode),
             new EvidenceExecution(startedAt, startedAt, "10.0.404", "0.2.0.0", "samples/Tests.csproj", SuiteAssemblySha256: null),
             SpecificationFiles.Read(new Repository(PathOf(checkout)), Criteria, Links),
             new TestReport(
