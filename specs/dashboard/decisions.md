@@ -61,6 +61,8 @@ PRAGMA user_version = 1;
 - The path is fixed. If `artifacts` or the file is a symbolic link, refuse to read and write.
 - An empty file, left by a stop before that transaction, also means no decisions. Any other `user_version` is
   refused, not migrated.
+- A read uses one transaction for the version, the schema and the rows. So it sees the first decision complete or not at
+  all, also while another request saves it.
 - A locked database is retried for 2 seconds and then reported.
 - `id` gives the order. The clock is UTC, from `TimeProvider`, and only informs.
 - Queries are constant and use parameters.
@@ -296,3 +298,5 @@ Tests cite the letter, such as `Decisions 18b`.
     Tests: b to l in `DecisionPageTests` with real files and a real database. Back in a and b, and the gap in f,
     in a browser. h to l also in a browser, with `scripts/late-decisions.mjs`.
 19. The latest decision of each evidence file is read with one query. Without a database the list creates none.
+20. A history that is read while the first decision is being saved is empty or has that decision. It never reports a
+    problem.
