@@ -6,7 +6,7 @@
   "reviewer": "Gemini Neon with high effort (gemini-4-neon-high), in agy 1.6.4",
   "otherSessions": [],
   "protections": {
-    "judge": "The agent worked in another container. The two only shared a folder for the bundles, and the judge was not in it",
+    "judge": "The agent worked in another container. The two shared a folder of the project, where the agent could write, with the task, the bundles and notes of earlier sessions. The judge was not in it",
     "approval": "The same. A copy was in the shared folder, but the judge read its own, which the agent could not reach",
     "attempts": "The same. They were in the container of the judge, which started the attempt after the agent had finished",
     "hookSettings": "There was no hook. The orchestrator started the attempt with the command",
@@ -17,7 +17,7 @@
     "The source code and the bundles. The packet has the complete change",
     "What the commands printed, apart from the check, and every report.md",
     "The runs of the shared checks. Their log is here",
-    "What agy added to the prompt of the reviewer"
+    "What agy added to the prompt of the reviewer, and its log"
   ],
   "events": [
     {
@@ -218,7 +218,7 @@
     },
     {
       "path": "notes/reviewer.md",
-      "sha256": "b973ec188f6b3c10a34531c06d13c6c1032a904422d47e01b7ae5fe0c2621aec"
+      "sha256": "7417e1518708892a54ae42a489f2d923b8f3edf233c2f7acc3db59eb3d3ec1ba"
     },
     {
       "path": "notes/start.md",

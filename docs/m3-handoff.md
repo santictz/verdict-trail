@@ -34,8 +34,8 @@ in Chromium and WebKit.
 
 | Owner | Work |
 | --- | --- |
-| Neon | Review of the pull request with the recorded session, the last check of the [M4 verification plan](m4-verification.md) |
-| Santiago | Read the [recording](../recordings/adjacent-booking/recording.json), accept the change in its [contract](../specs/agent-workflow/recorded-session.md) (the agent can work in another container than the judge), merge, and decide if M4 is closed. Two unreviewed fixes are accepted risks: the last one of `guard`, only for Windows, and `31ca0e5..284f59f` in that contract |
+| Neon | Second and last round of [PR #69](https://github.com/santictz/verdict-trail/pull/69), with the recorded session, the last check of the [M4 verification plan](m4-verification.md). The [first round](https://github.com/santictz/verdict-trail/pull/69#issuecomment-8049023226) was a `PASS` |
+| Santiago | Accept the changes in the [contract](../specs/agent-workflow/recorded-session.md), merge, and decide if M4 is closed. In the contract, the agent can work in another container than the judge, the reviewer can run on any computer, and someone can write the approval file for him. In the recorded session nothing prevented the reviewer from using tools, and `agy` added text to its prompt. Two unreviewed fixes are accepted risks: the last one of `guard`, only for Windows, and `31ca0e5..284f59f` in that contract |
 
 ## Run navigation A
 
