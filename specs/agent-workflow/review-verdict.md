@@ -72,6 +72,25 @@ comment withdraws it.
   be read. It does the same if publishing it fails, because GitHub may have saved it.
 - **The comments of other people do not replace a run that waits**, because they have their own group.
 
+## Settings on GitHub
+
+Two settings are not in the code. Only the owner can change them:
+
+- **An Actions policy that allows the events.** GitHub [blocks `pull_request_target` by default][policy] in public
+  repositories. The policy is in Settings, Actions, Policies. It has to be active, target only
+  `.github/workflows/review-verdict.yml` and allow `pull_request_target` and `issue_comment`. For all the workflows it would
+  also block the CI, which uses other events.
+- **`review-verdict` as a required check of `main`**, with GitHub Actions as its source. Until then the status informs but
+  does not block.
+
+Without the policy, the runs that a push or a new pull request starts end in `startup_failure` and publish nothing. A new
+commit then has no status, so it stays blocked if the check is required. If the file of the workflow changes its name, the
+policy has to change too.
+
+The policy is safe only while the workflow does not download or run the code of the pull request.
+
+[policy]: https://docs.github.com/en/actions/reference/security/securely-using-pull_request_target#default-policy-for-pull_request_target
+
 ## Limits
 
 - **It prevents an oversight, not a forgery.** An agent with the owner's account can write a `PASS`.
