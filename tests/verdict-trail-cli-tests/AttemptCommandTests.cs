@@ -560,4 +560,17 @@ public sealed class AttemptCommandTests : IAsyncLifetime
         .. Directory.GetFiles(folder, "*", SearchOption.AllDirectories).Order(StringComparer.Ordinal)
             .Select(file => $"{file} {AttemptScenario.Hash(file)}"),
     ];
+
+    // Reviews 12 has the same rule for a review: what ran in the checkout can leave a link where the record is written.
+    [Fact]
+    public async Task ALinkBesideTheRecordIsNotFollowed()
+    {
+        _scenario.During("check", "echo kept > \"$here/victim\"; ln -s \"$here/victim\" ../attempt.json.new");
+
+        Assert.Equal(0, await _scenario.Run(await _scenario.AllowedCandidate()));
+
+        Assert.Equal("kept\n", File.ReadAllText(_scenario.Work.PathOf("victim")));
+        Assert.Null(new FileInfo(Path.Combine(_scenario.Folder, "attempt.json")).LinkTarget);
+        Assert.Equal(AttemptOutcome.ReadyForReview, _scenario.Record.Outcome);
+    }
 }
