@@ -224,10 +224,11 @@ with the user's permissions and can forge its own report, so a person has to rea
 **Context.** The plan gives an agent two rounds to correct its work, with or without a Claude Code hook. The hook has a
 limit of its own, but it starts again each time the agent calls a tool. An agent that keeps its own count can lose it.
 
-**Decision.** `attempt` counts the blocked records of the same approval and stops for a person after the third. The hook is
-a thin command that reads the bundle that the agent leaves, runs an attempt and translates the outcome. Only a blocked
-attempt with corrections left makes the agent continue. Everything else, failures included, lets it stop, because
-stopping approves nothing.
+**Decision.** `attempt` counts the verdicts of the same approval, blocked or ready, and stops for a person after the third.
+The corrections that a reviewer asks for use the same count. The hook is a thin command that reads the bundle that the
+agent leaves, runs an attempt and translates the outcome. Only a blocked attempt with corrections left makes the agent
+continue. Everything else, failures included, lets it stop, because stopping approves nothing. The count protects against
+mistakes. It does not protect against code that deletes records on purpose.
 
 | Alternative | Why not |
 | --- | --- |
@@ -237,7 +238,8 @@ stopping approves nothing.
 | Track `.claude/settings.json` with the hook | It would apply to every session in this repository, and the agent can edit it |
 
 **Trade-off.** The agent has to export its own bundle, and if it forgets, nothing is verified. The hook also runs the
-candidate's code before a person reads it, so it needs an environment that can be thrown away.
+candidate's code before a person reads it, so it needs an environment that can be thrown away. A ready attempt that the
+review rejects uses the same limit, so a late review can leave no correction.
 
 [Contract](../specs/agent-workflow/corrections.md) ·
 [Verification plan](m4-verification.md)
