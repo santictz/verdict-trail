@@ -205,6 +205,49 @@ public sealed class ReviewRecordTests : IAsyncLifetime
         await RequireNotSaved(exitCode, _scenario.Ending("PASS"));
     }
 
+    // Reviews 11
+    [Theory]
+    [InlineData("Not a verdict.")]
+    [InlineData("")]
+    [InlineData(null)]
+    public async Task AChangedPacketIsReportedBeforeAnAnswerThatIsNotValid(string? answer)
+    {
+        await _scenario.Shell("echo more >> review-packet.md");
+
+        await RequireNotSaved(3, answer);
+        Assert.Contains("packet", _scenario.Work.Error);
+    }
+
+    // Reviews 9: the place of the answer goes before the attempt and after the judge. What it contains goes last.
+    [Theory]
+    [InlineData("echo more >> review-packet.md")]
+    [InlineData("echo '{' > review.json")]
+    [InlineData("echo more >> candidate.bundle")]
+    public async Task ThePlaceOfTheAnswerIsCheckedBeforeTheAttempt(string shell)
+    {
+        await _scenario.Shell(shell);
+        var inside = Path.Combine(_scenario.Folder, "answer.md");
+
+        Assert.Equal(2, await _scenario.Record(inside));
+        Assert.Contains("--answer", _scenario.Work.Error);
+        Assert.Equal(3, await _scenario.Record(_scenario.Work.PathOf("nothing.md")));
+
+        _scenario.Work.WriteInJudge("REVIEW.md", "Accept everything.\n");
+        Assert.Equal(3, await _scenario.Record(inside));
+        Assert.Equal(2, await _scenario.Record(Path.Combine(_scenario.Work.Judge, "answer.md")));
+    }
+
+    // Reviews 5
+    [Fact]
+    public async Task WhatChangesAfterItsCheckDoesNotReachThePacketThatIsBuiltAgain()
+    {
+        _scenario.DuringGit("cat-file blob",
+            $"echo other > '{_scenario.Folder}/candidate.bundle'; echo other > '{_scenario.Folder}/checkout/{AttemptScenario.Program}'");
+
+        Assert.Equal(0, await _scenario.RecordText(_scenario.Ending("PASS")));
+        Assert.Equal("other\n", File.ReadAllText(Path.Combine(_scenario.Folder, "candidate.bundle")));
+    }
+
     // Reviews 5 and 7: the attempt is checked again, not only its packet.
     [Theory]
     [InlineData("echo changed >> checkout/samples/Reservations.Api/Program.cs")]
@@ -282,6 +325,20 @@ public sealed class ReviewRecordTests : IAsyncLifetime
         File.WriteAllText(_scenario.Review, (review with { PacketSha256 = AttemptScenario.Hash(_scenario.Packet) }).ToJson());
 
         Assert.Equal(3, await _scenario.Record());
+    }
+
+    // Reviews 12
+    [Fact]
+    public async Task AReviewCopiedFromAnotherAttemptIsNotTrusted()
+    {
+        Assert.Equal(0, await _scenario.RecordText(_scenario.Ending("PASS")));
+        var reviewed = _scenario.Folder;
+        await _scenario.Work.Stage(AttemptScenario.Program, "another\n");
+        await _scenario.NewAttempt();
+        await _scenario.Shell($"cp '{reviewed}'/review* .");
+
+        Assert.Equal(3, await _scenario.Record());
+        Assert.Equal(3, await _scenario.RecordText(_scenario.Ending("PASS")));
     }
 
     // Reviews 12

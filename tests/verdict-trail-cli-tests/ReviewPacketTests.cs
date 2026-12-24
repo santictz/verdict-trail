@@ -305,7 +305,9 @@ public sealed class ReviewPacketTests : IAsyncLifetime
     [InlineData("echo '{' > attempt.json")]
     [InlineData("echo more >> candidate.bundle")]
     [InlineData("rm candidate.bundle")]
+    [InlineData("rm candidate.bundle; mkdir candidate.bundle")]
     [InlineData("rm candidate.bundle; mkfifo candidate.bundle")]
+    [InlineData("rm candidate.bundle; mkfifo ../pipe; ln -s ../pipe candidate.bundle")]
     [InlineData("echo >> $(ls checkout/artifacts/runs/*/evidence.json)")]
     [InlineData("rm checkout/artifacts/runs/*/evidence.json")]
     [InlineData("echo >> $(ls checkout/artifacts/runs/*/results.trx)")]
@@ -314,6 +316,30 @@ public sealed class ReviewPacketTests : IAsyncLifetime
         await _scenario.Shell($"mkdir ../20261224T000000Z-00000000; {shell}");
 
         await RequireRefused(3);
+    }
+
+    // Reviews 7
+    [Fact]
+    public async Task ALinkToTheSameBundleIsFollowed()
+    {
+        await _scenario.Shell("mv candidate.bundle ../moved; ln -s ../moved candidate.bundle");
+
+        Assert.Equal(0, await _scenario.WritePacket());
+    }
+
+    // Reviews 12
+    [Theory]
+    [InlineData("true")]
+    [InlineData("echo '{' > review.json")]
+    [InlineData("rm review.json; ln -s nothing review.json")]
+    public async Task ALostPacketIsNotWrittenAgainBesideAReview(string shell)
+    {
+        Assert.Equal(0, await _scenario.WritePacket());
+        Assert.Equal(0, await _scenario.RecordText(_scenario.Ending("PASS")));
+        await _scenario.Shell($"rm review-packet.md; {shell}");
+
+        await RequireRefused(3);
+        Assert.Contains("review.json", _scenario.Work.Error);
     }
 
     // Reviews 7
