@@ -271,3 +271,30 @@ round.
 [Script](../scripts/review-verdict.mjs) ·
 [Tests of the rules](../scripts/review-verdict.test.mjs) ·
 [Tests of the workflow](../scripts/review-verdict.flow.test.mjs)
+
+## ADR-011 · Hand the reviewer a file and record only its verdict
+
+**Status** — Accepted, 2026-12-24
+
+**Context.** Tests cannot prove that the agent did not deceive them, so someone has to read the change. An ordinary diff can
+hide code: a null byte makes Git show a whole file as binary, and some characters end a comment without a visible line.
+The reviewer can be a model of any provider or a person, and what it answers is only text.
+
+**Decision.** One command writes a packet with the rules, the criteria, the complete change and the evidence of an attempt,
+with every character outside printable ASCII written as its number. Another one saves the answer and its verdict beside the
+attempt, after checking that it names the same commit. The tool never starts the reviewer. Each attempt gets one review,
+and it changes neither the decision of the tool nor the record of the attempt.
+
+| Alternative | Why not |
+| --- | --- |
+| Start the reviewer from the tool | It ties the tool to a provider, its account and its network, and the permissions of the reviewer would still depend on the environment |
+| Give the reviewer read access to a checkout | It can read less than it should without anyone knowing, and it follows the files and settings that it finds there |
+| Refuse the special characters in `guard` | A legitimate string in another language would need a person. Showing them is enough for whoever reads the packet |
+| Add the review to `attempt.json` | The verdict of the tool would change after the fact, and a retry could replace it |
+
+**Trade-off.** The tool cannot prove who reviewed, with which permissions, or that the answer was not edited. A long change
+gives a long packet, and it can be too long for a model. Text in other languages is hard to read in it. A person has to
+carry two files.
+
+[Contract](../specs/agent-workflow/reviews.md) ·
+[Verification plan](m4-verification.md)
