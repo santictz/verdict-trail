@@ -79,6 +79,7 @@ Only 0 lets the workflow continue. Exit code 0 says nothing about the criteria: 
     files, whether they are added, edited or deleted.
   - A path with a backslash, a control character, an invisible one (Unicode format and line separators) or bytes that are
     not valid UTF-8.
+  - A path with an empty name, `.`, `..` or `.git`, in any case. `git fsck` refuses them first. This is a second lock.
 - **Renames** count as a deletion and an addition, so both paths are checked.
 - **Paths** are compared as the bytes that Git gives, before any decoding, with case, except for `bin` and `obj`.
 - **An allowed path** is one or more folder names, each followed by `/`. A name has only ASCII letters, digits, `.`, `_`
@@ -95,9 +96,12 @@ Only 0 lets the workflow continue. Exit code 0 says nothing about the criteria: 
 - **Only commits are judged.** `--revision` is 40 lowercase hexadecimal digits and names a commit, not a tag or a tree.
   Uncommitted work is not part of the candidate, for better or worse. The output names the exact commit.
 - **The judge must match.** Its `HEAD` is the approved revision and `git --no-optional-locks status --porcelain` prints
-  nothing. Ignored build output is expected. Otherwise the command stops with 3.
+  nothing. Untracked files and submodules always count, and a file system monitor is never started, whatever the
+  settings say. Ignored build output is expected. Otherwise the command stops with 3. The judge is checked before the
+  list of protected paths is read from it.
 - **Separate places.** The approval file and the bundle are regular files outside the judge checkout. Links are resolved
-  first. In the judge checkout `.git` must be a real folder, not a link or a linked worktree, which would share its
+  first, and a `..` after a link starts from where the link leads. Case and the two Unicode forms of an accent make no
+  difference. An option that is empty or cannot be a path stops with 2. In the judge checkout `.git` must be a real folder, not a link or a linked worktree, which would share its
   configuration and hooks with another checkout. Any of these stops with 2.
 
 A person who accepts a paused change approves a new revision: they update the approval file and create a new judge
@@ -117,6 +121,9 @@ written to the judge checkout. In order:
 4. `git fsck --strict --no-dangling <approved> <candidate>` must exit with 0.
 5. `git merge-base --is-ancestor <approved> <candidate>` must exit with 0.
 6. `git diff-tree -r --no-renames --raw -z <approved> <candidate>`
+
+These commands ignore the Git settings of the user and of the computer, because some of them relax `git fsck`. They also
+ignore every `GIT_*` variable.
 
 No object comes from the judge checkout. Otherwise its objects could fill the gaps of an incomplete bundle, or stand in
 for a candidate that is not in it. The approved SHA still comes from the approval file, and a SHA identifies its
@@ -194,10 +201,12 @@ Tests cite the number, such as `Frozen checks 4`. `GuardCommandTests` uses real 
 9. These exit with 3: an unknown commit, a tag, a tree, a crafted tree with `..`, a bundle that lacks a file, also when
    the judge has it, one cut short, one with only the new commits, one that lacks a candidate that the judge has, a text
    file that points to a repository, a judge at another revision, a Git failure, and a judge with an unstaged, a staged
-   or an untracked change.
+   or an untracked change, or one in a submodule. The crafted tree also does when the user's settings tell `git fsck` to
+   accept it. A missing or malformed list of protected paths that is not committed is a change in the judge.
 10. These exit with 2: an approval file or a bundle that is missing, a folder or inside the judge checkout, also through
-    a symbolic link, and a judge whose `.git` is a file or a symbolic link to a folder.
-11. The judge checkout keeps the same files, including `.git`. The temporary folder is gone, also after a failure. A
+    a symbolic link, a `..` after one, or another spelling of an accent, an option that is empty or has a null character,
+    and a judge whose `.git` is a file or a symbolic link to a folder.
+11. The judge checkout keeps the same files, including `.git`, and no file system monitor starts. The temporary folder is gone, also after a failure. A
     bundle from a repository that no longer exists still works.
 12. The two cases in [Why](#why) exit with 1. For the second one, the file is committed.
 13. Uncommitted work changes nothing: a protected edit still gives 0, and undoing a committed one without a commit still
