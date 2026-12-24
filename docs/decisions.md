@@ -168,18 +168,20 @@ so a row proves that someone on this computer decided, not who.
 the script that the required job runs.
 
 **Decision.** A person approves one revision and the paths that the agent may change. A verifier built from that
-revision, in a checkout outside the agent's, compares the candidate commit in a temporary repository before anything else runs. A change outside
-the scope pauses the workflow until a person approves a new revision.
+revision, in a checkout outside the agent's, compares the candidate commit before anything else runs. It reads that
+commit from a Git bundle and never opens the agent's repository, whose configuration can name programs to run. A change
+outside the scope pauses the workflow until a person approves a new revision.
 
 | Alternative | Why not |
 | --- | --- |
 | List the protected paths | A forgotten path is open. A new `Directory.Build.targets` can change the tests from a folder that nobody listed |
 | Compare tree hashes | A hash shows that something changed, not what, nor that a person agreed |
 | Rely on CI alone | The candidate supplies its own workflow and scripts |
+| Fetch from the agent's repository | Git refuses it when another user owns it, which is the best way to keep the agent out of the judge. Declaring it safe turns that protection off |
 
 **Trade-off.** A legitimate change to a test or a project file always stops for a person. Each approval needs a new
-checkout and build. The tool cannot stop an agent that can write to the judge checkout, so that protection depends on the
-environment.
+checkout and build, and each attempt needs an export. The tool cannot stop an agent that can write to the judge
+checkout, so that protection depends on the environment.
 
 [Contract](../specs/agent-workflow/frozen-checks.md) ·
 [Verification plan](m4-verification.md)
