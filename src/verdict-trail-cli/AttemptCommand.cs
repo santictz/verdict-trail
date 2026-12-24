@@ -7,11 +7,12 @@ namespace VerdictTrail.Cli;
 /// <summary>The programs and limits of an attempt. Tests stand in for them.</summary>
 /// <param name="Revision">The commit that this verifier was built from, or null when the build did not record it.</param>
 internal sealed record AttemptTools(
-    string? Revision, string Git, string Dotnet, string Bash, TimeSpan CommandTimeout, TimeSpan SharedChecksTimeout)
+    string? Revision, string Git, string Dotnet, string Bash, TimeSpan CommandTimeout, TimeSpan SharedChecksTimeout,
+    TimeSpan CopyTimeout)
 {
     public static AttemptTools Installed { get; } = new(
         RevisionIn(typeof(AttemptTools).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion),
-        "git", "dotnet", "bash", TimeSpan.FromMinutes(5), TimeSpan.FromMinutes(15));
+        "git", "dotnet", "bash", TimeSpan.FromMinutes(5), TimeSpan.FromMinutes(15), TimeSpan.FromMinutes(1));
 
     /// <summary>The SDK writes the version as "0.2.0+(commit)".</summary>
     public static string? RevisionIn(string? version) =>

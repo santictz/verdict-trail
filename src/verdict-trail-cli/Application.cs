@@ -38,7 +38,12 @@ internal static class Application
         """;
 
     public static async Task<int> RunAsync(
-        string[] args, string workingDirectory, TextWriter output, TextWriter error, AttemptTools? tools = null)
+        string[] args,
+        string workingDirectory,
+        TextWriter output,
+        TextWriter error,
+        AttemptTools? tools = null,
+        TextReader? input = null)
     {
         try
         {
