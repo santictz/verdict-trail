@@ -129,6 +129,10 @@ function github(t, ...pulls) {
   write("gh", fakeGh);
   write("sleep", "#!/bin/sh\n");
   const state = { pulls, statuses: [], failures: 0 };
+  const states = (sha = last) =>
+    state.statuses
+      .filter((item) => item.sha === sha && item.context === "review-verdict")
+      .map((item) => item.state);
   return {
     state,
     run(number) {
@@ -149,10 +153,9 @@ function github(t, ...pulls) {
       Object.assign(state, JSON.parse(readFileSync(file, "utf8")));
       return !failed;
     },
-    status: (sha = last) =>
-      state.statuses.findLast(
-        (item) => item.sha === sha && item.context === "review-verdict",
-      )?.state,
+    // Only the statuses of the check on this commit, so that another one never counts.
+    states,
+    status: (sha) => states(sha).at(-1),
   };
 }
 
@@ -305,8 +308,7 @@ test("a success whose fifth try is saved without an answer is withdrawn", (t) =>
   hub.run(1);
   assert.equal(hub.state.refusedSuccesses, 0);
   assert.equal(hub.state.pulls[0].comments.length, 2);
-  const states = hub.state.statuses.map((item) => item.state);
-  assert.deepEqual(states, ["pending", "success", "pending"]);
+  assert.deepEqual(hub.states(), ["pending", "success", "pending"]);
 });
 
 test("comments deleted during the run cannot hide the last verdict", (t) => {
@@ -341,9 +343,8 @@ test("a success can be withdrawn after 890 statuses written at once", (t) => {
   hub.state.burstAfterRead = 890;
   hub.state.commentAfterSuccess = comment(verdict("FAIL"));
   hub.run(1);
-  const states = hub.state.statuses.map((item) => item.state);
-  assert.equal(states.length, 991);
-  assert.deepEqual(states.slice(-2), ["success", "failure"]);
+  assert.equal(hub.states().length, 991);
+  assert.deepEqual(hub.states().slice(-2), ["success", "failure"]);
 });
 
 test("a commit with 100 statuses never gets a success", (t) => {
@@ -351,8 +352,7 @@ test("a commit with 100 statuses never gets a success", (t) => {
   const used = { sha: last, context: "review-verdict", state: "pending" };
   hub.state.statuses = Array(99).fill(used);
   hub.run(1);
-  const states = hub.state.statuses.slice(99).map((item) => item.state);
-  assert.deepEqual(states, ["pending", "failure"]);
+  assert.deepEqual(hub.states().slice(99), ["pending", "failure"]);
 });
 
 test("a comment of someone else never shares the queue of the owner", () => {
