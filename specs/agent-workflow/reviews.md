@@ -1,8 +1,8 @@
 # Reviews · Technical contract
 
-**Status.** Proposed, 2026-12-24. Nothing implements it yet. Fourth check of the [M4 verification
+**Status.** Accepted by Santiago, 2026-12-24. Nothing implements it yet. Fourth check of the [M4 verification
 plan](../../docs/m4-verification.md#acceptance-checks), under
-[ADR-010](../../docs/decisions.md#adr-010--hand-the-reviewer-a-file-and-record-only-its-verdict). It continues
+[ADR-011](../../docs/decisions.md#adr-011--hand-the-reviewer-a-file-and-record-only-its-verdict). It continues
 [corrections](corrections.md) and uses its terms, those of [attempts](attempts.md) and those of the
 [frozen checks](frozen-checks.md).
 
