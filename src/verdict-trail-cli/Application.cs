@@ -21,6 +21,7 @@ internal static class Application
           verdict-trail evaluate --criteria <path> --links <path> --trx <path> [--observations <path>] [--exit-code <n>] [--summary-file <any path>]
           verdict-trail verify --criteria <path> --links <path> [--summary-file <any path>]
           verdict-trail check --evidence <path>
+          verdict-trail guard --approval <any path> --bundle <any path> --revision <full SHA>
           verdict-trail demo
         """;
 
@@ -38,6 +39,8 @@ internal static class Application
                     return await VerifyCommand.RunAsync(args[1..], repository, output);
                 case "check":
                     return await CheckCommand.RunAsync(args[1..], repository, output);
+                case "guard":
+                    return await GuardCommand.RunAsync(args[1..], repository, output);
                 case "demo":
                     return await DemoCommand.RunAsync(args[1..], repository, output);
                 default:

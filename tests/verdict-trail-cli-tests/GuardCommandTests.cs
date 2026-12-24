@@ -129,7 +129,7 @@ public sealed class GuardCommandTests : IAsyncLifetime
     [Fact]
     public async Task UnusualNamesNeedAPersonAndNeverLookTheSame()
     {
-        string[] names = [@"a\012b", @"a\015b", @"a\033b", @"a\\\\b", @"a\\\\u000ab", @"a\376b", @"a\377b", @"a\342\200\213b"];
+        string[] names = [@"a\012b", @"a\015b", @"a\033b", @"a\\b", @"a\\u000ab", @"a\376b", @"a\377b", @"a\342\200\213b"];
         foreach (var name in names)
         {
             await _scenario.Stage($"{GuardScenario.Allowed}{name}.cs");
