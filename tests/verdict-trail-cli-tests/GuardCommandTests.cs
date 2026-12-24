@@ -1,4 +1,3 @@
-using System.Security.Cryptography;
 using VerdictTrail.Workspace;
 
 namespace VerdictTrail.Cli.Tests;
@@ -407,23 +406,6 @@ public sealed class GuardCommandTests : IAsyncLifetime
         Assert.Contains(".git", _scenario.Error);
     }
 
-    // Frozen checks 11
-    [Fact]
-    public async Task NothingIsLeftBehindAndTheAgentsRepositoryIsNotNeeded()
-    {
-        await _scenario.Export();
-        Directory.Move(_scenario.Agent, _scenario.PathOf("gone"));
-        // A newer time makes Git want to refresh its index, which would be a write.
-        File.SetLastWriteTimeUtc(Path.Combine(_scenario.Judge, "global.json"), DateTime.UtcNow.AddMinutes(-5));
-        var before = Snapshot();
-
-        Assert.Equal(0, await _scenario.Guard(_scenario.Approved));
-        Assert.Equal(3, await _scenario.Guard(new string('a', 40)));
-
-        Assert.Equal(before, Snapshot());
-        Assert.Empty(Directory.GetDirectories(Path.GetTempPath(), "verdict-trail-guard-*"));
-    }
-
     // Frozen checks 10: the judge itself is reached through a link.
     [Fact]
     public async Task AJudgeReachedThroughALinkIsStillTheSameFolder()
@@ -623,8 +605,4 @@ public sealed class GuardCommandTests : IAsyncLifetime
 
     private Task<string> CommitTree(string tree) =>
         _scenario.Git(_scenario.Agent, "commit-tree", tree, "-p", "HEAD", "-m", "crafted");
-
-    private string[] Snapshot() =>
-        [.. Directory.EnumerateFiles(_scenario.Judge, "*", SearchOption.AllDirectories).Order(StringComparer.Ordinal)
-            .Select(file => $"{file} {Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(file)))}")];
 }

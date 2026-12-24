@@ -81,7 +81,7 @@ public sealed class AttemptEnvironmentTests : IAsyncLifetime
     private Task<string> ReadAsync(string name) =>
         File.ReadAllTextAsync(_scenario.Work.PathOf(name), TestContext.Current.CancellationToken);
 
-    private static async Task With(Dictionary<string, string?> variables, Func<Task> action)
+    internal static async Task With(Dictionary<string, string?> variables, Func<Task> action)
     {
         var before = variables.Keys.ToDictionary(name => name, Environment.GetEnvironmentVariable);
         foreach (var (name, value) in variables) Environment.SetEnvironmentVariable(name, value);
