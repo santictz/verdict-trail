@@ -14,7 +14,7 @@ last commit of each pull request. As a required check of `main`, only `success` 
 - **The last two lines are the verdict**, as in REVIEW.md. `VEREDICTO` is also accepted, and so is the footer that Claude
   Code adds to its comments.
 - **The last verdict decides.** Other comments do not count.
-- **A comment that has a verdict line in any other form is unreadable**, and an unreadable verdict is not skipped.
+- **A comment with a line that starts as a verdict, in any other form, is unreadable**, and it is not skipped.
   Otherwise a badly written `FAIL` would leave an earlier `PASS` in force.
 
 ## Result
@@ -39,7 +39,7 @@ names. A list of 300 files, the most that GitHub returns, may be incomplete and 
 
 Santiago adds the label `review-risk-accepted`. It covers the commit that was the last one at that moment, which is kept as
 a second commit status with the name of the label. It counts only if Santiago added it and the label is still there. After
-another commit, remove the label and add it again.
+another commit, or if the status does not change, remove the label and add it again.
 
 ## Where it runs
 

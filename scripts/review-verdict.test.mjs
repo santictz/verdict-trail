@@ -104,6 +104,7 @@ test("an unreadable verdict never leaves an earlier PASS in force", () => {
     `**VERDICT:** FAIL\nHEAD: ${head}`,
     `**VERDICT**: FAIL\nHEAD: ${head}`,
     `Verdict: FAIL`,
+    `1. VERDICT: FAIL`,
     `> VERDICT: FAIL\n> HEAD: ${head}`,
     `VERDICT: FAIL\nHEAD: ${head.slice(0, 7)}`,
     `VERDICT: FAIL\n\nHEAD: ${head}`,
