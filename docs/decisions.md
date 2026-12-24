@@ -168,7 +168,7 @@ so a row proves that someone on this computer decided, not who.
 the script that the required job runs.
 
 **Decision.** A person approves one revision and the paths that the agent may change. A verifier built from that
-revision, in a checkout outside the agent's, compares the candidate commit before anything else runs. A change outside
+revision, in a checkout outside the agent's, compares the candidate commit in a temporary repository before anything else runs. A change outside
 the scope pauses the workflow until a person approves a new revision.
 
 | Alternative | Why not |
