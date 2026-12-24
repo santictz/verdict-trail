@@ -654,6 +654,20 @@ public sealed class ReplayCommandTests : IDisposable
         await AssertRefused(3, "before/");
     }
 
+    // Recorded session 5: a drive is a complete path on Windows. Elsewhere it can also be the name of a folder.
+    [Fact]
+    public async Task RefusesAnEvidenceWithAPathFromADrive()
+    {
+        Assert.SkipWhen(OperatingSystem.IsWindows(), "Windows cannot have a folder with that name.");
+        const string criteria = "specs/reservations/criteria.json";
+        _scenario.Write($"before/C:/{criteria}", File.ReadAllText(_scenario.PathOf($"before/{criteria}")));
+        File.Delete(_scenario.PathOf($"before/{criteria}"));
+        _scenario.Edit(RecordingScenario.Before, evidence => evidence["inputs"]!["criteriaPath"] = $"C:/{criteria}");
+        _scenario.SaveList();
+
+        await AssertRefused(3, "before/");
+    }
+
     // Recorded session 5 and 13: Core refuses it alone, before the evidence is evaluated again.
     [Theory]
     [InlineData("recheck", "faulty.trx", 2)]

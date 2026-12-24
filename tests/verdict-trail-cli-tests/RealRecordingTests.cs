@@ -65,13 +65,15 @@ public sealed class RealRecordingTests
         Directory.Delete(Path.Combine(repository.Root, "recordings"), recursive: true);
         await Git("checkout", "--", ".");
 
-        var recorded = new Repository(repository.Root);
-        Assert.All(Read().Recording.Files, file => Assert.Equal(file.Sha256, recorded.HashOf(file.Path)));
+        // recording.json too, which is not in its own list.
+        Assert.All(Read().Recording.Files.Select(file => file.Path).Append("recording.json"), file =>
+            Assert.Equal(File.ReadAllBytes(Path.Combine(Full, file)), File.ReadAllBytes(Path.Combine(repository.Root, Folder, file))));
 
         async Task Git(params string[] arguments)
         {
             var result = await Workspace.ChildProcess.RunAsync(
-                "git", ["-c", "core.autocrlf=true", "-c", "core.safecrlf=false", .. arguments], repository.Root, TimeSpan.FromMinutes(1));
+                "git", ["-c", "core.autocrlf=true", "-c", "core.safecrlf=false", .. arguments], repository.Root,
+                TimeSpan.FromMinutes(1), GitRunner.WithoutSettings);
             Assert.Equal(0, result.ExitCode);
         }
     }
@@ -89,6 +91,7 @@ public sealed class RealRecordingTests
     [InlineData(@"C:\Users\" + "someone")]
     [InlineData("in /root" + "/.nuget")]
     [InlineData("someone@" + "example.com")]
+    [InlineData("someone@" + "invalid.example.com")]
     [InlineData("ghp_" + "0123456789abcdefghij0123456789abcdef")]
     [InlineData("github_pat_" + "0123456789abcdefghij0123")]
     [InlineData("sk-" + "ant-0123456789abcdefghij")]
@@ -98,16 +101,26 @@ public sealed class RealRecordingTests
     public void FindsWhatIsPrivate(string text) =>
         Assert.Single(RecordingPrivacy.ProblemsOf("notes/one.md", Encoding.UTF8.GetBytes($"a\n{text}\n")));
 
+    // Recorded session 15: these cannot be the address of anybody.
+    [Theory]
+    [InlineData("session@example.invalid")]
+    [InlineData("session@one.two.invalid")]
+    [InlineData("session@EXAMPLE.INVALID")]
+    [InlineData("session@session")]
+    public void AcceptsAnAddressThatCannotExist(string text) =>
+        Assert.Empty(RecordingPrivacy.ProblemsOf("notes/one.md", Encoding.UTF8.GetBytes(text)));
+
     // Recorded session 15
     [Theory]
-    [InlineData("session", "session", "session", 0)]
-    [InlineData("someone", "session", "session", 1)]
-    [InlineData("session", "laptop", "session", 1)]
-    [InlineData("session", "session", "laptop", 1)]
-    public void FindsAnotherUserOrComputer(string user, string computerOfTheRun, string computer, int problems)
+    [InlineData("session", "session@session", "session", 0)]
+    [InlineData("someone", "session@session", "session", 1)]
+    [InlineData("session", "someone@session", "session", 1)]
+    [InlineData("session", "session@laptop", "session", 1)]
+    [InlineData("session", "session@session", "laptop", 1)]
+    public void FindsAnotherUserOrComputer(string user, string run, string computer, int problems)
     {
         var report = $"""
-            <TestRun name="session@{computerOfTheRun} 2030-01-01" runUser="{user}"><Results><UnitTestResult computerName="{computer}" /></Results></TestRun>
+            <TestRun name="{run} 2030-01-01" runUser="{user}"><Results><UnitTestResult computerName="{computer}" /></Results></TestRun>
             """;
 
         Assert.Equal(problems, RecordingPrivacy.ProblemsOf("results.trx", Encoding.UTF8.GetBytes(report)).Count());
@@ -125,11 +138,5 @@ public sealed class RealRecordingTests
         var folder = AppContext.BaseDirectory;
         while (!File.Exists(Path.Combine(folder, "global.json"))) folder = Path.GetDirectoryName(folder)!;
         return folder;
-    }
-
-    private sealed record Repository(string Root)
-    {
-        public string HashOf(string file) => Convert.ToHexStringLower(
-            System.Security.Cryptography.SHA256.HashData(File.ReadAllBytes(Path.Combine(Root, Folder, file))));
     }
 }
