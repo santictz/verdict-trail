@@ -34,7 +34,7 @@ that can run a shell command can use it, and the final approval is always yours.
 
 The last row is why a person still reviews the diff, the tests and the links.
 [`guard`](#keep-the-agreed-checks-out-of-the-agents-reach) finds changes to the agreed checks, and [`attempt`](#verify-exactly-what-the-agent-handed-over)
-verifies that same commit. The rest of the workflow is [planned](#planned-agent-workflow).
+verifies that same commit. A [recorded session](#replay-a-recorded-session) shows the whole workflow.
 
 ## Use it with a coding agent
 
@@ -282,7 +282,7 @@ Until December 22, 2026, Codex was responsible for the visual design, component 
 - The [review guide](REVIEW.md) asks first whether a weakened test or a changed link would let a defect pass. Each
   review ends with a verdict on one exact commit.
 
-The Blazor dashboard milestone closed on December 23, 2026. The next one is the [agent workflow](#planned-agent-workflow).
+The Blazor dashboard milestone closed on December 23, 2026. The checks of the next one, the [agent workflow](ROADMAP.md#m4-agent-workflow), are all implemented, and Santiago decides when it closes.
 The [roadmap](ROADMAP.md) shows what is left.
 
 ## Build and test
