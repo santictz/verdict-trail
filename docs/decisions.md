@@ -243,3 +243,31 @@ review rejects uses the same limit, so a late review can leave no correction.
 
 [Contract](../specs/agent-workflow/corrections.md) ·
 [Verification plan](m4-verification.md)
+
+## ADR-010 · Publish the review verdict as a commit status
+
+**Status** — Proposed, 2026-12-24
+
+**Context.** A verdict covers one commit, but only the instructions said so. Several pull requests were merged with a last
+version that had no clean review. The same kind of error appeared more than once, so it needs a control.
+
+**Decision.** A workflow reads the verdicts in the comments and publishes `review-verdict` on the last commit. It runs from
+`main`, reads only the owner's comments and never runs the code of the pull request. Santiago can accept the risk of one
+commit with a comment in the same form. He chose it over a label on 2026-12-24.
+
+| Alternative | Why not |
+| --- | --- |
+| A step in the CI of the pull request | It runs before the review exists, does not run again with a comment, and the pull request can edit it |
+| GitHub's required approvals | The reviews are published with the owner's account, which cannot approve its own pull requests |
+| A label to accept a risk | It belongs to the pull request, not to a commit, and an old one can come back into force |
+| Ask the reviewer to check it | The error happens after the review, when a new commit arrives |
+
+**Trade-off.** It stops an oversight, not an agent that writes a false verdict with the owner's account. A status stays
+until another one replaces it, so a `FAIL` that GitHub does not process leaves an earlier `PASS` on that same commit. Santiago accepted
+that limit. Each review has to be published as a comment, and a change in `specs/` or in the instructions needs another
+round.
+
+[Contract](../specs/agent-workflow/review-verdict.md) ·
+[Script](../scripts/review-verdict.mjs) ·
+[Tests of the rules](../scripts/review-verdict.test.mjs) ·
+[Tests of the workflow](../scripts/review-verdict.flow.test.mjs)
