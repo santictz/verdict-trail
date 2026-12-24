@@ -376,7 +376,7 @@ public sealed class GuardCommandTests : IAsyncLifetime
         await _scenario.Export();
         Directory.CreateSymbolicLink(_scenario.PathOf("linked"), _scenario.Judge);
         var inside = Path.Combine(_scenario.Judge, ".git", "inside");
-        File.Copy(_scenario.Approval, inside);
+        TestFiles.Copy(_scenario.Approval, inside);
         File.CreateSymbolicLink(_scenario.PathOf("to-inside"), inside);
         string[] places = [inside, _scenario.PathOf("linked/.git/inside"), _scenario.PathOf("to-inside"), _scenario.PathOf("missing"), _scenario.Agent];
 
@@ -413,7 +413,7 @@ public sealed class GuardCommandTests : IAsyncLifetime
         await _scenario.Export();
         Directory.CreateSymbolicLink(_scenario.PathOf("linked"), _scenario.Judge);
         var inside = Path.Combine(_scenario.Judge, ".git", "inside");
-        File.Copy(_scenario.Bundle, inside);
+        TestFiles.Copy(_scenario.Bundle, inside);
 
         Assert.Equal(2, await _scenario.Guard(_scenario.Approved, bundle: inside, from: _scenario.PathOf("linked")));
         Assert.Contains("--bundle", _scenario.Error);
@@ -460,13 +460,8 @@ public sealed class GuardCommandTests : IAsyncLifetime
     {
         Assert.SkipWhen(OperatingSystem.IsWindows(), "The stand-in for the monitor is a shell script.");
         await _scenario.Export();
-        var monitor = _scenario.PathOf("monitor.sh");
-        await File.WriteAllTextAsync(monitor, $"#!/bin/sh\ntouch '{_scenario.PathOf("started")}'\nexit 1\n", TestContext.Current.CancellationToken);
-        if (!OperatingSystem.IsWindows())
-        {
-            File.SetUnixFileMode(monitor, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
-        }
-
+        var monitor = TestFiles.WriteProgram(
+            _scenario.PathOf("monitor.sh"), $"#!/bin/sh\ntouch '{_scenario.PathOf("started")}'\nexit 1\n");
         await _scenario.Git(_scenario.Judge, "config", "core.fsmonitor", monitor);
         await _scenario.Git(_scenario.Judge, "update-index", "--fsmonitor");
         File.Delete(_scenario.PathOf("started"));
@@ -498,7 +493,7 @@ public sealed class GuardCommandTests : IAsyncLifetime
     public async Task AParentFolderIsTakenAfterFollowingTheLink()
     {
         await _scenario.Export();
-        File.Copy(_scenario.Bundle, Path.Combine(_scenario.Judge, ".git", "candidate.bundle"));
+        TestFiles.Copy(_scenario.Bundle, Path.Combine(_scenario.Judge, ".git", "candidate.bundle"));
         Directory.CreateSymbolicLink(_scenario.PathOf("into-judge"), Path.Combine(_scenario.Judge, ".git", "objects"));
 
         Assert.Equal(2, await _scenario.Guard(_scenario.Approved, bundle: _scenario.PathOf("into-judge") + "/../candidate.bundle"));
@@ -527,7 +522,7 @@ public sealed class GuardCommandTests : IAsyncLifetime
         Assert.SkipUnless(OperatingSystem.IsWindows(), "Elsewhere every rooted path is complete.");
         await _scenario.Export();
         var inside = Path.Combine(_scenario.Judge, ".git", "inside");
-        File.Copy(_scenario.Bundle, inside);
+        TestFiles.Copy(_scenario.Bundle, inside);
 
         foreach (var path in new[] { inside[2..], inside[..2] + @".git\inside" })
         {
@@ -542,7 +537,7 @@ public sealed class GuardCommandTests : IAsyncLifetime
     {
         Assert.SkipUnless(OperatingSystem.IsMacOS(), "Elsewhere they are two folders.");
         await _scenario.Export();
-        File.Copy(_scenario.Bundle, Path.Combine(_scenario.Judge, ".git", "inside"));
+        TestFiles.Copy(_scenario.Bundle, Path.Combine(_scenario.Judge, ".git", "inside"));
         Directory.Move(_scenario.Judge, _scenario.PathOf("caf\u00e9"));
 
         Assert.Equal(2, await _scenario.Guard(

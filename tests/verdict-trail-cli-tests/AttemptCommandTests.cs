@@ -361,7 +361,7 @@ public sealed class AttemptCommandTests : IAsyncLifetime
 
         void SetMode(UnixFileMode mode)
         {
-            if (!OperatingSystem.IsWindows()) File.SetUnixFileMode(closed, mode);
+            if (!OperatingSystem.IsWindows()) new DirectoryInfo(closed).UnixFileMode = mode;
         }
     }
 
@@ -456,7 +456,7 @@ public sealed class AttemptCommandTests : IAsyncLifetime
     {
         var candidate = await _scenario.AllowedCandidate();
         Assert.Equal(0, await _scenario.Run(candidate));
-        File.Copy(Path.Combine(_scenario.Folder, _scenario.Record.Evidence!.Path), _scenario.Work.PathOf("other.json"));
+        TestFiles.Copy(Path.Combine(_scenario.Folder, _scenario.Record.Evidence!.Path), _scenario.Work.PathOf("other.json"));
         Directory.Delete(_scenario.Folder, recursive: true);
         _scenario.During("check", "cp \"$here/other.json\" \"$(ls artifacts/runs/*/evidence.json)\"");
 
@@ -490,7 +490,7 @@ public sealed class AttemptCommandTests : IAsyncLifetime
         Assert.Null(interrupted.FinishedAtUtc);
 
         var first = _scenario.Folder;
-        File.Copy(Path.Combine(_scenario.Work.PathOf("interrupted"), "attempt.json"), Path.Combine(first, "attempt.json"), overwrite: true);
+        TestFiles.Copy(Path.Combine(_scenario.Work.PathOf("interrupted"), "attempt.json"), Path.Combine(first, "attempt.json"), overwrite: true);
         var before = Snapshot(first);
         _scenario.During("build", "");
         Assert.Equal(0, await _scenario.Run(candidate));
