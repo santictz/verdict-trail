@@ -219,7 +219,7 @@ with the user's permissions and can forge its own report, so a person has to rea
 
 ## ADR-009 · Count corrections in the records, not in the agent
 
-**Status** — Proposed, 2026-12-24
+**Status** — Accepted, 2026-12-24
 
 **Context.** The plan gives an agent two rounds to correct its work, with or without a Claude Code hook. The hook has a
 limit of its own, but it starts again each time the agent calls a tool. An agent that keeps its own count can lose it.

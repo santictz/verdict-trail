@@ -1,6 +1,6 @@
 # Corrections · Technical contract
 
-**Status.** Proposed, 2026-12-24. Nothing implements it yet. Third check of the [M4 verification
+**Status.** Accepted by Santiago, 2026-12-24. Nothing implements it yet. Third check of the [M4 verification
 plan](../../docs/m4-verification.md#acceptance-checks), under
 [ADR-009](../../docs/decisions.md#adr-009--count-corrections-in-the-records-not-in-the-agent). It continues
 [attempts](attempts.md) and uses its terms and those of the [frozen checks](frozen-checks.md).
