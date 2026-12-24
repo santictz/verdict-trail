@@ -48,7 +48,8 @@ codes, where 1 means that a person is needed. `attempt` has two different stops,
 The names in bold are the ones used in the record and in `attempt-stopped:<step>`.
 
 1. Do the checks of `guard` on the options, the files and the judge. Read the criteria and links from the judge. These two
-   files and the suite must not be under an allowed path. Check the [places](#places).
+   files and the suite must exist inside the judge, with links resolved, and must not be under an allowed path, ignoring
+   case. Otherwise it stops with 2. Check the [places](#places).
 2. Check that the verifier was built from the approved revision. The SDK writes the commit in the assembly's
    informational version. Another commit, or none, stops with 3 and the message says to build the judge again.
 3. Create a new folder for this attempt, copy the bundle into it and write the record. Its hashes are those of the copy and
@@ -64,11 +65,13 @@ The names in bold are the ones used in the record and in `attempt-stopped:<step>
    one in the candidate's checkout. The evidence is ordinary evidence. Without a report, or out of time, it stops.
 8. **`shared-checks`**. Only if the evidence is `READY FOR REVIEW`, run `bash scripts/check.sh` in the checkout. Its demo
    includes failures on purpose, so only its exit code counts, and its runs are never taken for the evidence of step 7.
-   Anything but 0 gives `shared-checks-failed`. That code does not say if a tool or a test failed, and the criteria have
+   Any other exit code gives `shared-checks-failed`. Out of time, or if `bash` cannot start, it is
+   `attempt-stopped:shared-checks`. An exit code does not say if a tool or a test failed, and the criteria have
    already passed, so a person looks at it.
-9. **`recheck`**. Unless an earlier step stopped, and also after a failed build or blocked evidence. The checkout is still
-   the candidate with no changes, the judge still matches, `evidence.json` has the hash that step 7 wrote, and `check` gives the
-   same decision and reasons as that evidence. Any difference stops, whatever the earlier result was.
+9. **`recheck`**. After a verified run, blocked evidence or a failed build. Not after a step that stopped, nor when a person
+   is needed, because then there is no checkout. The checkout is still the candidate with no changes and the judge still
+   matches. If step 7 produced evidence, `evidence.json` has the hash that it wrote, and `check` gives the same decision and
+   reasons. Any difference stops, whatever the earlier result was.
 10. Complete the record.
 
 ## Rules
@@ -170,12 +173,12 @@ read the record: its outcome, its reasons and its steps.
    is missing. A failing demo run inside them changes nothing when they exit with 0.
 6. The original bundle and approval are replaced once the record exists, by a script that stands in for `git`. The attempt
    continues with its copies and the record has their hashes. Uncommitted work in the agent's checkout never appears.
-7. A verifier built from another commit, or without one, exits with 3. That case, an invalid option, a missing criteria file,
-   criteria, links or a suite under an allowed path, and a judge with changes all leave the attempts folder empty.
+7. A verifier built from another commit, or without one, exits with 3. That case, an invalid option, a missing criteria file
+   or suite, a suite outside the judge, criteria, links or a suite under an allowed path, and a judge with changes all leave the attempts folder empty.
 8. Each kind of refused attempts folder exits with 2, also through a link. So does each file that the SDK would read from
    above it, and one above the judge. The first case of [Why](#why) no longer runs its command.
 9. These exit with 3 and `attempt-stopped:<step>`, with the step that applies: an incomplete bundle, a suite without a
-   report, and a step out of time.
+   report, and a step out of time, including the shared checks.
 10. During the shared checks, each of these stops at `recheck`: a change in the checkout, one in the judge, and an evidence
     file replaced by a valid one from another run. A change in the judge while the build fails or the suite blocks does
     too, and does not exit with 1.
