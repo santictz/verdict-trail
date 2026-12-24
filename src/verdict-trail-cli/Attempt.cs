@@ -19,7 +19,7 @@ internal sealed class Attempt
     private readonly GitRunner _git;
     private readonly AttemptTools _tools;
     private readonly List<AttemptStep> _steps = [];
-    private readonly Dictionary<string, string?> _environment;
+    private readonly Dictionary<string, string?> _environment = new([.. GitRunner.WithoutSettings, .. Verifier.WithoutBuildServers]);
     private AttemptRecord _record;
 
     private Attempt(
@@ -38,16 +38,6 @@ internal sealed class Attempt
         _git = git;
         _tools = tools;
         _record = record;
-
-        _environment = new Dictionary<string, string?>([.. GitRunner.WithoutSettings, .. Verifier.WithoutBuildServers])
-        {
-            ["GITHUB_STEP_SUMMARY"] = null,
-        };
-        foreach (var name in Environment.GetEnvironmentVariables().Keys.Cast<string>()
-            .Where(name => name.StartsWith("VERDICT_TRAIL_", StringComparison.OrdinalIgnoreCase)))
-        {
-            _environment[name] = null;
-        }
     }
 
     /// <summary>Why it stopped, in words of this tool, or null.</summary>
@@ -184,15 +174,20 @@ internal sealed class Attempt
     private async Task<Evidence> VerifyAsync()
     {
         VerifiedRun run;
+        AttemptStep? suite = null;
         try
         {
-            run = await Verifier.RunAsync(
-                new Repository(Checkout), _files, prepared: new PreparedSuite(_tools.Dotnet, _tools.CommandTimeout, _environment));
+            run = await Verifier.RunAsync(new Repository(Checkout), _files, prepared: new PreparedSuite(
+                _tools.Dotnet, _tools.CommandTimeout, _environment, async (directory, exitCode) => suite = new AttemptStep(
+                    AttemptSteps.Verify,
+                    exitCode is null ? AttemptStepResult.TimedOut : AttemptStepResult.Failed,
+                    exitCode,
+                    await DescribeAsync(ToRelative(directory.File("test-output.log"))))));
         }
         catch (Exception exception) when (IsFailure(exception))
         {
             // The message can repeat what the build or Git said, so only the log has it.
-            Add(AttemptSteps.Verify, passed: false, log: await FindSuiteLogAsync());
+            _steps.Add(suite ?? new AttemptStep(AttemptSteps.Verify, AttemptStepResult.Failed, ExitCode: null, Log: null));
             throw Stopped(AttemptSteps.Verify, "The suite did not give a result that can be tied to the candidate.");
         }
 
@@ -203,13 +198,9 @@ internal sealed class Attempt
                 ToRelative(run.Directory.File("evidence.json")),
                 Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(run.Evidence.ToJson())))),
         };
-        _steps.Add(new AttemptStep(
-            AttemptSteps.Verify,
-            run.Report.TimedOut ? AttemptStepResult.TimedOut
-                : run.Evidence.Decision.Status == DecisionStatus.ReadyForReview ? AttemptStepResult.Passed
-                : AttemptStepResult.Failed,
-            run.Report.ExitCode,
-            await DescribeAsync(ToRelative(run.Directory.File("test-output.log")))));
+        _steps.Add(run.Evidence.Decision.Status == DecisionStatus.ReadyForReview
+            ? suite! with { Result = AttemptStepResult.Passed }
+            : suite!);
         return run.Report.TimedOut
             ? throw Stopped(AttemptSteps.Verify, "The suite ran out of time.")
             : run.Evidence;
@@ -292,23 +283,13 @@ internal sealed class Attempt
         }
     }
 
-    private void Add(string step, bool passed, AttemptFile? log = null) =>
-        _steps.Add(new AttemptStep(step, passed ? AttemptStepResult.Passed : AttemptStepResult.Failed, ExitCode: null, log));
+    private void Add(string step, bool passed) =>
+        _steps.Add(new AttemptStep(step, passed ? AttemptStepResult.Passed : AttemptStepResult.Failed, ExitCode: null, Log: null));
 
     private static StepStoppedException Stopped(string step, string problem) => new($"{Reasons.AttemptStopped}:{step}", problem);
 
     private static bool IsFailure(Exception exception) =>
         exception is ToolException or InvalidInputException or IOException or UnauthorizedAccessException;
-
-    // Without a result nobody says which run folder it was, but until then there is only one.
-    private async Task<AttemptFile?> FindSuiteLogAsync()
-    {
-        var runs = Path.Combine(Checkout, "artifacts", "runs");
-        var log = Directory.Exists(runs)
-            ? Directory.EnumerateFiles(runs, "test-output.log", SearchOption.AllDirectories).FirstOrDefault()
-            : null;
-        return log is null ? null : await DescribeAsync(ToRelative(log));
-    }
 
     private string ToRelative(string path) => Path.GetRelativePath(_folder, path).Replace('\\', '/');
 

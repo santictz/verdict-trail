@@ -9,7 +9,12 @@ internal sealed record VerifiedRun(RunDirectory Directory, TestReport Report, Ev
 
 /// <summary>How an attempt runs a suite that it has already built, in a checkout that is not the verifier's.</summary>
 /// <param name="Environment">Variables to set or remove in every child process.</param>
-internal sealed record PreparedSuite(string Dotnet, TimeSpan Timeout, IReadOnlyDictionary<string, string?> Environment);
+/// <param name="Finished">
+/// Called when the suite ends and its log is written, with its exit code or null when it ran out of time. What comes
+/// after can still fail.
+/// </param>
+internal sealed record PreparedSuite(
+    string Dotnet, TimeSpan Timeout, IReadOnlyDictionary<string, string?> Environment, Func<RunDirectory, int?, Task> Finished);
 
 /// <summary>Runs the linked suite and turns what it left behind into evidence about the current code.</summary>
 internal static class Verifier
@@ -63,6 +68,10 @@ internal static class Verifier
             });
         var finishedAt = DateTimeOffset.UtcNow;
         await File.WriteAllBytesAsync(run.File("test-output.log"), [.. process.Output, .. process.Error]);
+        if (prepared is not null)
+        {
+            await prepared.Finished(run, process.ExitCode);
+        }
 
         var report = new TestReport(
             ReadIfExists(repository, run.File("results.trx")),

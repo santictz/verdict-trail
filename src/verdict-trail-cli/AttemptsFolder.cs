@@ -62,8 +62,9 @@ internal static class AttemptsFolder
         }
         catch (UnauthorizedAccessException)
         {
-            // Some parents can be crossed but not listed. The SDK can still open a file there by its name.
-            return ReadByTheSdk.Where(name => File.Exists(Path.Combine(folder.FullName, name)));
+            // Some parents can be crossed but not listed. The SDK can still open a file there by its name, and it
+            // tries NuGet's in three ways.
+            return ReadByTheSdk.Concat(["nuget.config", "NuGet.Config"]).Where(name => File.Exists(Path.Combine(folder.FullName, name)));
         }
     }
 }

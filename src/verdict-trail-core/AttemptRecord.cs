@@ -108,52 +108,115 @@ public sealed partial record AttemptRecord(
 
     private void Validate()
     {
-        Require(new[] { ApprovedRevision, CandidateRevision, ToolRevision }.All(AgentScope.IsRevision), "a revision is not a full SHA");
-        Require(Steps.All(step => step is not null) && Reasons.All(reason => !string.IsNullOrWhiteSpace(reason)), "an entry is empty");
+        Require(AttemptIds().IsMatch(AttemptId), "the id does not have the form of a run id");
+        Require(new[] { ApprovedRevision, CandidateRevision }.All(AgentScope.IsRevision), "a revision is not a full SHA");
+        Require(ToolRevision == ApprovedRevision, "the verifier is not the approved one");
+        AgentScope.RequireFolders(AllowedPaths, "attempt");
+        Require(
+            Steps.All(step => step is not null)
+                && Reasons.Concat([CriteriaPath, LinksPath, GitVersion, SdkVersion]).All(text => !string.IsNullOrWhiteSpace(text)),
+            "an entry is empty");
         Require(
             new[] { ApprovalSha256, BundleSha256, CriteriaSha256, LinksSha256 }
                 .Concat(Steps.Select(step => step.Log).Append(Evidence).OfType<AttemptFile>().Select(file => file.Sha256))
                 .All(Sha256().IsMatch),
             "a hash is not a SHA-256");
-
-        // Only the shared checks can be left out before the last step.
-        var names = Steps.Select(step => step.Name).ToArray();
-        var expected = AttemptSteps.InOrder.Where(name => name != AttemptSteps.SharedChecks || names.Contains(name))
-            .Where(name => name != AttemptSteps.Verify || names.Contains(name) || !names.Contains(AttemptSteps.Recheck));
-        Require(names.SequenceEqual(expected.Take(names.Length)), "the steps are not in order");
         Require((Outcome == AttemptOutcome.Incomplete) == FinishedAtUtc is null, "only an incomplete attempt has no end");
-        Require(
-            Evidence is null || Outcome == AttemptOutcome.Incomplete || names.Contains(AttemptSteps.Verify),
-            "there is evidence without a verification");
+        Require(Steps.All(HasItsShape), "a step has an exit code or a log that it cannot have");
+        Require(AreInOrder(), "the steps are not in order");
+        Require(HasItsEvidence(), "the evidence does not follow from the steps");
         Require(FollowsFromItsSteps(), "the outcome does not follow from the steps");
+    }
+
+    // A command that ran has a log, and an exit code unless it ran out of time. One that could not start has neither.
+    private static bool HasItsShape(AttemptStep step)
+    {
+        if (step.Name is AttemptSteps.Compare or AttemptSteps.Checkout or AttemptSteps.Recheck)
+        {
+            return step is { Result: not AttemptStepResult.TimedOut, ExitCode: null, Log: null };
+        }
+
+        var isItsLog = step.Log is { } log && step.Name switch
+        {
+            AttemptSteps.Restore => log.Path == "restore.log",
+            AttemptSteps.Build => log.Path == "build.log",
+            AttemptSteps.SharedChecks => log.Path == "checks.log",
+            AttemptSteps.Verify => SuiteLog().IsMatch(log.Path),
+            _ => false,
+        };
+        return step.Result switch
+        {
+            AttemptStepResult.Passed => isItsLog && step.ExitCode == 0,
+            AttemptStepResult.TimedOut => isItsLog && step.ExitCode is null,
+            // A suite can end with 0 and still fail, when its report is missing or does not cover the criteria.
+            _ => step.ExitCode is null
+                ? step.Log is null
+                : isItsLog && (step.ExitCode != 0 || step.Name == AttemptSteps.Verify),
+        };
+    }
+
+    // Every step needs the ones before it. The last one also follows a build or a suite that failed.
+    private bool AreInOrder()
+    {
+        var isRechecked = Steps.LastOrDefault()?.Name == AttemptSteps.Recheck;
+        var before = Steps.Take(Steps.Count - 1).ToArray();
+        var names = AttemptSteps.InOrder.Take(isRechecked ? before.Length : Steps.Count);
+        return (isRechecked ? before : Steps).Select(step => step.Name).SequenceEqual(names)
+            && (before.All(step => step.Result == AttemptStepResult.Passed)
+                ? !isRechecked || before.Length == AttemptSteps.InOrder.Count - 1
+                : isRechecked
+                    && before[..^1].All(step => step.Result == AttemptStepResult.Passed)
+                    && before[^1] is
+                        { Name: AttemptSteps.Build or AttemptSteps.Verify, Result: AttemptStepResult.Failed, ExitCode: not null });
+    }
+
+    private bool HasItsEvidence()
+    {
+        var verify = Steps.FirstOrDefault(step => step.Name == AttemptSteps.Verify);
+        if (Evidence is null)
+        {
+            // Without evidence nothing follows the suite.
+            return verify is null || (verify == Steps[^1] && verify.Result != AttemptStepResult.Passed);
+        }
+
+        return verify?.Log is { } log
+            && Evidence.Path == $"{log.Path[..log.Path.LastIndexOf('/')]}/evidence.json"
+            && (verify.Result != AttemptStepResult.Failed || verify != Steps[^1]);
     }
 
     private bool FollowsFromItsSteps()
     {
         var last = Steps.LastOrDefault();
-        var failed = Steps.Where(step => step.Result != AttemptStepResult.Passed).ToArray();
         return Outcome switch
         {
-            AttemptOutcome.Incomplete => Reasons.Count == 0,
-            AttemptOutcome.ReadyForReview => Reasons.Count == 0 && Evidence is not null
-                && failed.Length == 0 && Steps.Count == AttemptSteps.InOrder.Count,
-            AttemptOutcome.NeedsPerson => Reasons.Count > 0
-                && Reasons.All(reason => reason.StartsWith($"{Core.Reasons.ChecksChanged}:", StringComparison.Ordinal))
+            AttemptOutcome.Incomplete => Steps.Count == 0 && Reasons.Count == 0,
+            AttemptOutcome.ReadyForReview => Reasons.Count == 0
+                && Steps.Count == AttemptSteps.InOrder.Count && Steps.All(step => step.Result == AttemptStepResult.Passed),
+            AttemptOutcome.NeedsPerson => Reasons.Count > 0 && Reasons.All(NamesAChange)
                 && Steps is [{ Name: AttemptSteps.Compare, Result: AttemptStepResult.Failed }],
             AttemptOutcome.Blocked => last is { Name: AttemptSteps.Recheck, Result: AttemptStepResult.Passed }
-                && failed is [{ Result: AttemptStepResult.Failed } step]
+                && Steps[^2] is { Result: AttemptStepResult.Failed } step
                 && (step.Name == AttemptSteps.Build
-                    ? Evidence is null && Reasons is [Core.Reasons.BuildFailed]
-                    : step.Name == AttemptSteps.Verify && Evidence is not null && Reasons.Count > 0),
+                    ? Reasons is [Core.Reasons.BuildFailed]
+                    : Reasons.Count > 0 && !Reasons.Any(IsOfTheAttempt)),
             // With an exit code, the shared checks ran and failed. Without one, they could not start or finish.
             AttemptOutcome.Stopped => last is not null && last.Result != AttemptStepResult.Passed
+                && last is not { Name: AttemptSteps.Build, ExitCode: not null }
                 && Reasons is [var reason]
-                && reason == (last is { Name: AttemptSteps.SharedChecks, Result: AttemptStepResult.Failed, ExitCode: not null }
+                && reason == (last is { Name: AttemptSteps.SharedChecks, ExitCode: not null }
                     ? Core.Reasons.SharedChecksFailed
                     : $"{Core.Reasons.AttemptStopped}:{last.Name}"),
             _ => false,
         };
     }
+
+    private static bool NamesAChange(string reason) =>
+        reason.StartsWith($"{Core.Reasons.ChecksChanged}:", StringComparison.Ordinal)
+        && reason.Length > Core.Reasons.ChecksChanged.Length + 1;
+
+    // The reasons of the evidence are never these.
+    private static bool IsOfTheAttempt(string reason) => reason.Split(':')[0]
+        is Core.Reasons.BuildFailed or Core.Reasons.SharedChecksFailed or Core.Reasons.AttemptStopped or Core.Reasons.ChecksChanged;
 
     private static void Require(bool condition, string problem)
     {
@@ -165,4 +228,10 @@ public sealed partial record AttemptRecord(
 
     [GeneratedRegex(@"\A[0-9a-f]{64}\z")]
     private static partial Regex Sha256();
+
+    [GeneratedRegex(@"\A[0-9]{8}T[0-9]{6}Z-[0-9a-f]{8}\z")]
+    private static partial Regex AttemptIds();
+
+    [GeneratedRegex(@"\Acheckout/artifacts/runs/[0-9]{8}T[0-9]{6}Z-[0-9a-f]{8}/test-output\.log\z")]
+    private static partial Regex SuiteLog();
 }

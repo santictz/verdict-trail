@@ -147,7 +147,8 @@ public sealed partial class AgentScope
         is UnicodeCategory.Control or UnicodeCategory.Format
         or UnicodeCategory.LineSeparator or UnicodeCategory.ParagraphSeparator;
 
-    private static void RequireFolders(IReadOnlyList<string> paths, string source)
+    /// <exception cref="InvalidInputException">There is no path, or one is not a plain folder of the repository.</exception>
+    internal static void RequireFolders(IReadOnlyList<string> paths, string source)
     {
         if (paths.Count == 0)
         {

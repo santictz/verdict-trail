@@ -10,9 +10,19 @@ internal static class RealPath
     public static string OfOption(Options options, string name)
     {
         var option = options.Required(name);
-        return string.IsNullOrWhiteSpace(option) || option.Contains('\0')
-            ? throw new InvalidInputException($"{name}: a path is required.")
-            : Of(option);
+        if (string.IsNullOrWhiteSpace(option) || option.Contains('\0'))
+        {
+            throw new InvalidInputException($"{name}: a path is required.");
+        }
+
+        try
+        {
+            return Of(option);
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            throw new InvalidInputException($"{name}: the path cannot be read.", exception);
+        }
     }
 
     /// <summary>A file that exists and is not in the judge checkout.</summary>

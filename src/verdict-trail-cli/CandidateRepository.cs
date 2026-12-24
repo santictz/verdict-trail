@@ -54,11 +54,13 @@ internal sealed class CandidateRepository : IDisposable
     /// <exception cref="ToolException">The files on disk would not be exactly those of the candidate.</exception>
     public async Task CheckOutAsync(string folder)
     {
-        // Asked to Git, because on some systems two such files leave only one and a clean "git status".
-        var files = await _git.TextAsync(_repository, "ls-tree", "-r", "-z", "--name-only", _candidate);
-        if (files.Split('\0').GroupBy(path => path.Normalize(), StringComparer.OrdinalIgnoreCase).Any(group => group.Count() > 1))
+        // Asked to Git, because on some systems two such files leave only one and a clean "git status". With "-t" it
+        // lists the folders too.
+        var paths = Encoding.UTF8.GetString(
+            await _git.BytesAsync(_repository, "ls-tree", "-r", "-t", "-z", "--name-only", _candidate));
+        if (paths.Split('\0').GroupBy(path => path.Normalize(), StringComparer.OrdinalIgnoreCase).Any(group => group.Count() > 1))
         {
-            throw new ToolException("Two files of the candidate differ only in case or in how an accent is written.");
+            throw new ToolException("Two paths of the candidate differ only in case or in how an accent is written.");
         }
 
         Directory.CreateDirectory(folder);

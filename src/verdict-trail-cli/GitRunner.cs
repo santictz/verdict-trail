@@ -11,10 +11,13 @@ internal sealed class GitRunner(string git = "git")
     private static readonly TimeSpan Timeout = TimeSpan.FromMinutes(1);
 
     // Git sets variables such as GIT_DIR for its hooks. Inherited, they would point these commands somewhere else.
-    private static Dictionary<string, string?> WithoutGitVariables => Environment.GetEnvironmentVariables()
+    // Those of this tool and of CI are for the process that the user started, not for what it runs.
+    private static Dictionary<string, string?> WithoutUserVariables => Environment.GetEnvironmentVariables()
         .Cast<DictionaryEntry>()
         .Select(variable => (string)variable.Key)
-        .Where(name => name.StartsWith("GIT_", StringComparison.OrdinalIgnoreCase))
+        .Where(name => name.StartsWith("GIT_", StringComparison.OrdinalIgnoreCase)
+            || name.StartsWith("VERDICT_TRAIL_", StringComparison.OrdinalIgnoreCase)
+            || name.Equals("GITHUB_STEP_SUMMARY", StringComparison.OrdinalIgnoreCase))
         .ToDictionary(name => name, _ => (string?)null);
 
     /// <summary>
@@ -22,7 +25,7 @@ internal sealed class GitRunner(string git = "git")
     /// relax "git fsck" or start programs.
     /// </summary>
     public static IReadOnlyDictionary<string, string?> WithoutSettings =>
-        new Dictionary<string, string?>(WithoutGitVariables)
+        new Dictionary<string, string?>(WithoutUserVariables)
         {
             ["GIT_CONFIG_NOSYSTEM"] = "1",
             ["GIT_CONFIG_GLOBAL"] = "/dev/null",
@@ -34,12 +37,12 @@ internal sealed class GitRunner(string git = "git")
     public async Task RequireJudgeAtAsync(Repository judge, string approved)
     {
         // The judge belongs to the user, whose settings, such as line endings, decide what counts as a change.
-        if (await HeadAsync(judge.Root, WithoutGitVariables) != approved)
+        if (await HeadAsync(judge.Root, WithoutUserVariables) != approved)
         {
             throw new ToolException("The judge checkout is not at the approved revision.");
         }
 
-        if (await HasChangesAsync(judge.Root, WithoutGitVariables))
+        if (await HasChangesAsync(judge.Root, WithoutUserVariables))
         {
             throw new ToolException("The judge checkout has changes. Use a clean clone of the approved revision.");
         }
