@@ -34,7 +34,8 @@ const url = new URL(args[0], "https://github.test/");
 const path = url.pathname.split("/").slice(4).join("/");
 const save = () => writeFileSync(file, JSON.stringify(github));
 const fail = (message) => { save(); console.error(message); process.exit(1); };
-if (github.failures > 0 && new RegExp(github.failOn).test(path)) {
+github.requests = (github.requests ?? 0) + 1;
+if (github.failures > 0 && github.requests >= (github.failFrom ?? 0) && new RegExp(github.failOn).test(path)) {
   github.failures--;
   fail("HTTP 503");
 }
@@ -44,12 +45,19 @@ const page = (items) => {
   return items.slice((number - 1) * size, number * size);
 };
 const pull = (number) => github.pulls.find((item) => item.number === Number(number));
+if (path.endsWith("comments") && github.deletions?.[0]?.beforePage === Number(url.searchParams.get("page"))) {
+  github.pulls[0].comments.splice(1, github.deletions.shift().count);
+}
 let match, answer;
 if (path === "pulls") answer = page(github.pulls.filter((item) => item.state === "open"));
 else if ((match = /^pulls\\/(\\d+)$/.exec(path))) answer = pull(match[1]);
 else if ((match = /^pulls\\/(\\d+)\\/commits$/.exec(path))) answer = page(pull(match[1]).commits.map((sha) => ({ sha })));
 else if ((match = /^issues\\/(\\d+)\\/comments$/.exec(path))) answer = page(pull(match[1]).comments);
-else if ((match = /^commits\\/(\\w+)\\/statuses$/.exec(path))) answer = page(github.statuses.filter((item) => item.sha === match[1]).reverse());
+else if ((match = /^commits\\/(\\w+)\\/statuses$/.exec(path))) {
+  answer = page(github.statuses.filter((item) => item.sha === match[1]).reverse());
+  github.burst = github.burstAfterRead ?? 0;
+  delete github.burstAfterRead;
+}
 else if (/^compare\\//.test(path)) answer = github.comparison;
 else if ((match = /^statuses\\/(\\w+)$/.exec(path))) {
   const status = { sha: match[1], creator: { login: "github-actions[bot]" } };
@@ -58,12 +66,18 @@ else if ((match = /^statuses\\/(\\w+)$/.exec(path))) {
     const [key, ...value] = args[index + 1].split("=");
     status[key] = value.join("=");
   });
+  // Other runs that write between the read and this write.
+  for (; github.burst > 0; github.burst--) github.statuses.push({ ...status, state: "pending" });
   const same = github.statuses.filter((item) => item.sha === status.sha && item.context === status.context);
   if (same.length >= 1000) fail("HTTP 422");
   github.statuses.push(status);
   if (status.state === "success" && github.opensAfterSuccess) {
     github.pulls.push(github.opensAfterSuccess);
     delete github.opensAfterSuccess;
+  }
+  if (status.state === "success" && github.commentAfterSuccess) {
+    github.pulls[0].comments.push(github.commentAfterSuccess);
+    delete github.commentAfterSuccess;
   }
   if (status.state === "success" && github.failsAfterSuccess) {
     Object.assign(github, { failOn: github.failsAfterSuccess, failures: 1 });
@@ -228,8 +242,68 @@ test("an accepted risk ends with the comment of the owner", (t) => {
   assert.equal(hub.status(), "failure");
 });
 
+// The limit of the contract: GitHub refuses the five tries, or the run is cancelled before the first one.
 test("a status that cannot be withdrawn fails the run", (t) => {
   const hub = github(t, pull(1, verdict("PASS")));
-  Object.assign(hub.state, { failOn: "^statuses/", failures: 100 });
+  hub.run(1);
+  hub.state.pulls[0].comments.push(comment(verdict("FAIL")));
+  Object.assign(hub.state, { failOn: "^statuses/", failures: 5 });
   assert.equal(hub.run(1), false);
+  assert.ok(hub.run(1));
+  assert.equal(hub.status(), "failure");
+});
+
+test("four failures in a row, at any request, never leave a wrong success", (t) => {
+  const fail = comment(verdict("FAIL"));
+  const check = (failFrom, prepare) => {
+    const hub = github(t, pull(1, verdict("PASS")));
+    hub.run(1);
+    Object.assign(hub.state, {
+      failOn: "",
+      failures: 4,
+      failFrom,
+      requests: 0,
+    });
+    prepare(hub.state);
+    hub.run(1);
+    assert.notEqual(hub.status(), "success", `from request ${failFrom}`);
+    return hub.state.requests < failFrom;
+  };
+  for (const prepare of [
+    (state) => state.pulls[0].comments.push(fail),
+    (state) => (state.commentAfterSuccess = fail),
+  ]) {
+    let failFrom = 1;
+    while (!check(failFrom, prepare)) failFrom++;
+    assert.ok(failFrom > 5);
+  }
+});
+
+test("comments deleted during the run cannot hide the last verdict", (t) => {
+  const others = Array(199).fill("Hello");
+  const hub = github(t, pull(1, verdict("PASS"), ...others, verdict("FAIL")));
+  for (const item of hub.state.pulls[0].comments.slice(1, 200)) {
+    item.user = { login: "someone" };
+  }
+  hub.state.deletions = [
+    { beforePage: 3, count: 1 },
+    { beforePage: 2, count: 100 },
+  ];
+  hub.run(1);
+  assert.notEqual(hub.status(), "success");
+});
+
+test("many statuses written at once do not use up the margin", (t) => {
+  const hub = github(t, pull(1, verdict("PASS")));
+  const used = { sha: last, context: "review-verdict", state: "pending" };
+  hub.state.statuses = Array(800).fill(used);
+  hub.state.burstAfterRead = 198;
+  hub.state.commentAfterSuccess = comment(verdict("FAIL"));
+  hub.run(1);
+  assert.notEqual(hub.status(), "success");
+});
+
+test("a comment of someone else never shares the queue of the owner", () => {
+  const group = /^concurrency:\n(?: +#.*\n)* +group: (.+)$/m.exec(workflow)[1];
+  assert.match(group, /github\.event\.comment\.user\.login/);
 });
