@@ -303,7 +303,10 @@ test("a success whose fifth try is saved without an answer is withdrawn", (t) =>
   hub.state.commentAfterSuccess = comment(verdict("FAIL"));
   hub.state.loseSuccess = true;
   hub.run(1);
-  assert.equal(hub.status(), "pending");
+  assert.equal(hub.state.refusedSuccesses, 0);
+  assert.equal(hub.state.pulls[0].comments.length, 2);
+  const states = hub.state.statuses.map((item) => item.state);
+  assert.deepEqual(states, ["pending", "success", "pending"]);
 });
 
 test("comments deleted during the run cannot hide the last verdict", (t) => {
@@ -348,7 +351,8 @@ test("a commit with 100 statuses never gets a success", (t) => {
   const used = { sha: last, context: "review-verdict", state: "pending" };
   hub.state.statuses = Array(99).fill(used);
   hub.run(1);
-  assert.equal(hub.status(), "failure");
+  const states = hub.state.statuses.slice(99).map((item) => item.state);
+  assert.deepEqual(states, ["pending", "failure"]);
 });
 
 test("a comment of someone else never shares the queue of the owner", () => {
