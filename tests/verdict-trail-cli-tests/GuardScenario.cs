@@ -134,6 +134,9 @@ public sealed class GuardScenario : IDisposable
         RunAsync((output, error) =>
             Application.RunAsync(["stop-hook", .. arguments], from, output, error, tools, new StringReader(input)));
 
+    internal Task<int> InJudge(AttemptTools tools, params string[] arguments) =>
+        RunAsync((output, error) => Application.RunAsync(arguments, Judge, output, error, tools));
+
     private Task<int> Run(string folder, params string[] arguments) =>
         RunAsync((output, error) => Application.RunAsync(arguments, folder, output, error));
 

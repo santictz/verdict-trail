@@ -1,3 +1,4 @@
+using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 
@@ -25,6 +26,7 @@ public sealed record ReviewRecord(
     string AnswerSha256)
 {
     private const int CurrentSchemaVersion = 1;
+    private const int MaxReviewerLength = 100;
 
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web)
     {
@@ -36,11 +38,40 @@ public sealed record ReviewRecord(
     public int SchemaVersion => CurrentSchemaVersion;
 
     /// <summary>Whether it can name a reviewer: up to 100 characters on one line, with something to see.</summary>
-    public static bool IsReviewer(string text) => throw new NotImplementedException();
+    public static bool IsReviewer(string text) =>
+        !string.IsNullOrWhiteSpace(text)
+        && text.EnumerateRunes().Count() <= MaxReviewerLength
+        && !text.EnumerateRunes().Any(AgentScope.IsHidden);
 
     /// <exception cref="InvalidInputException">The record describes something that cannot happen.</exception>
-    public string ToJson() => throw new NotImplementedException();
+    public string ToJson()
+    {
+        Validate();
+        return JsonSerializer.Serialize(this, Json);
+    }
 
     /// <exception cref="InvalidInputException">The content is not a record this version can read.</exception>
-    public static ReviewRecord Parse(string json) => throw new NotImplementedException();
+    public static ReviewRecord Parse(string json)
+    {
+        var record = StrictJson.DeserializeVersioned<ReviewRecord>(json, "review", CurrentSchemaVersion);
+        record.Validate();
+        return record;
+    }
+
+    private void Validate()
+    {
+        Require(AttemptRecord.IsAttemptId(AttemptId), "the id does not have the form of a run id");
+        Require(AgentScope.IsRevision(CandidateRevision), "the candidate is not a full SHA");
+        Require(new[] { ApprovalSha256, PacketSha256, AnswerSha256 }.All(AttemptRecord.IsSha256), "a hash is not a SHA-256");
+        Require(IsReviewer(Reviewer), "the reviewer has no valid name");
+        Require(Enum.IsDefined(Verdict), "the verdict is unknown");
+    }
+
+    private static void Require(bool condition, string problem)
+    {
+        if (!condition)
+        {
+            throw new InvalidInputException($"review: {problem}.");
+        }
+    }
 }

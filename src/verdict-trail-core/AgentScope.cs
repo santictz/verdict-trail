@@ -15,7 +15,7 @@ public sealed partial class AgentScope
     private const string AbsentMode = "000000";
     private const string RegularFileMode = "100644";
 
-    private static readonly UTF8Encoding StrictUtf8 = new(encoderShouldEmitUTF8Identifier: false, throwOnInvalidBytes: true);
+    internal static readonly UTF8Encoding StrictUtf8 = new(encoderShouldEmitUTF8Identifier: false, throwOnInvalidBytes: true);
 
     private AgentScope(ApprovalFile approval)
     {
@@ -143,7 +143,10 @@ public sealed partial class AgentScope
         return text.ToString();
     }
 
-    private static bool NeedsEscape(Rune rune) => rune.Value == '\\' || Rune.GetUnicodeCategory(rune)
+    private static bool NeedsEscape(Rune rune) => rune.Value == '\\' || IsHidden(rune);
+
+    /// <summary>Whether it can break a line, or change how a text looks without being seen.</summary>
+    internal static bool IsHidden(Rune rune) => Rune.GetUnicodeCategory(rune)
         is UnicodeCategory.Control or UnicodeCategory.Format
         or UnicodeCategory.LineSeparator or UnicodeCategory.ParagraphSeparator;
 

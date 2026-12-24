@@ -101,6 +101,9 @@ public sealed partial record AttemptRecord(
     /// <summary>Whether a folder with this name belongs to an attempt.</summary>
     public static bool IsAttemptId(string name) => AttemptIds().IsMatch(name);
 
+    /// <summary>A SHA-256 as this tool writes it, in lowercase.</summary>
+    internal static bool IsSha256(string text) => Sha256().IsMatch(text);
+
     /// <exception cref="InvalidInputException">The content is not a record this version can read.</exception>
     public static AttemptRecord Parse(string json)
     {
@@ -123,7 +126,7 @@ public sealed partial record AttemptRecord(
         Require(
             new[] { ApprovalSha256, BundleSha256, CriteriaSha256, LinksSha256 }
                 .Concat(Steps.Select(step => step.Log).Append(Evidence).OfType<AttemptFile>().Select(file => file.Sha256))
-                .All(Sha256().IsMatch),
+                .All(IsSha256),
             "a hash is not a SHA-256");
         Require((Outcome == AttemptOutcome.Incomplete) == FinishedAtUtc is null, "only an incomplete attempt has no end");
         Require(Steps.All(step => Enum.IsDefined(step.Result)), "a step has an unknown result");
