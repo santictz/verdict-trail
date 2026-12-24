@@ -161,7 +161,7 @@ so a row proves that someone on this computer decided, not who.
 
 ## ADR-007 · Judge the agent from the approved revision
 
-**Status** — Proposed, 2026-12-24. Santiago agreed with the direction. The contract waits for his approval
+**Status** — Accepted, 2026-12-24. Not implemented
 
 **Context.** The verifier runs from the same checkout that the agent edits. Changing one line of the decision policy gave
 `READY FOR REVIEW` with AC-01 failed. CI does not prevent it either: a pull request can change the workflow and

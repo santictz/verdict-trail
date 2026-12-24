@@ -34,8 +34,9 @@ in Chromium and WebKit.
 
 | Owner | Work |
 | --- | --- |
-| Santiago | Approval of the [frozen checks contract](../specs/agent-workflow/frozen-checks.md), first check of the [M4 verification plan](m4-verification.md), before any code |
-| Claude Code | Acceptance tests that do not depend on the equality of `Reservation`, and the implementation, after that approval |
+| Santiago | Merge of PR #52. He accepted the [frozen checks contract](../specs/agent-workflow/frozen-checks.md) on 2026-12-24 |
+| Claude Code | Acceptance tests that do not depend on the equality of `Reservation`, in their own pull request. Then the implementation of `guard` |
+| Astra | Review of the code of `guard` |
 
 ## Run navigation A
 

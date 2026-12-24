@@ -1,6 +1,6 @@
 # Frozen checks · Technical contract
 
-**Status.** Draft for Santiago's approval. Not implemented. First check of the [M4 verification
+**Status.** Accepted by Santiago, 2026-12-24. Not implemented. First check of the [M4 verification
 plan](../../docs/m4-verification.md#acceptance-checks), under
 [ADR-007](../../docs/decisions.md#adr-007--judge-the-agent-from-the-approved-revision).
 
