@@ -28,11 +28,14 @@ internal static class RealPath
     /// <summary>A file that exists and is not in the judge checkout.</summary>
     public static string OfFileOutside(Repository judge, Options options, string name)
     {
+        var path = OfPathOutside(judge, options, name);
+        return File.Exists(path) ? path : throw new InvalidInputException($"{name}: the file does not exist.");
+    }
+
+    /// <summary>A path that is not in the judge checkout, with or without something there.</summary>
+    public static string OfPathOutside(Repository judge, Options options, string name)
+    {
         var path = OfOption(options, name);
-        if (!File.Exists(path))
-        {
-            throw new InvalidInputException($"{name}: the file does not exist.");
-        }
 
         // Ignoring case and the two ways to write an accent, because on some systems they are the same folder.
         var folder = Of(judge.Root).Normalize() + Path.DirectorySeparatorChar;

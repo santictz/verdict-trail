@@ -170,7 +170,7 @@ public sealed class StopHookTests : IAsyncLifetime
         await _scenario.AllowedCandidate();
 
         Assert.Contains("--revision", await Message(Stop, _scenario.Work.Judge, "--revision", _scenario.Work.Approved));
-        Assert.Contains("--criteria", await Message(Stop, _scenario.Work.Judge));
+        Assert.Contains("--bundle", await Message(Stop, _scenario.Work.Judge));
         Assert.Contains("repository", await Message(Stop, _scenario.Work.PathOf("")));
         var tools = _scenario.Tools;
         _scenario.Tools = tools with { Revision = new string('a', 40) };

@@ -5,6 +5,7 @@ using VerdictTrail.Workspace;
 namespace VerdictTrail.Cli;
 
 /// <summary>The programs and limits of an attempt. Tests stand in for them.</summary>
+/// <param name="CopyTimeout">For the copy of the bundle that the agent leaves for <c>stop-hook</c>.</param>
 /// <param name="Revision">The commit that this verifier was built from, or null when the build did not record it.</param>
 internal sealed record AttemptTools(
     string? Revision, string Git, string Dotnet, string Bash, TimeSpan CommandTimeout, TimeSpan SharedChecksTimeout,

@@ -33,6 +33,7 @@ internal static class Application
           verdict-trail verify --criteria <path> --links <path> [--summary-file <any path>]
           verdict-trail check --evidence <path>
           verdict-trail attempt --criteria <path> --links <path> --approval <any path> --bundle <any path> --revision <full SHA> --attempts <any folder>
+          verdict-trail stop-hook --criteria <path> --links <path> --approval <any path> --bundle <any path> --attempts <any folder>
           verdict-trail guard --approval <any path> --bundle <any path> --revision <full SHA>
           verdict-trail demo
         """;
@@ -45,6 +46,13 @@ internal static class Application
         AttemptTools? tools = null,
         TextReader? input = null)
     {
+        if (args.FirstOrDefault() == "stop-hook")
+        {
+            // Apart from the others, because its exit codes mean something else to the program that runs it.
+            return await StopHookCommand.RunAsync(
+                args[1..], workingDirectory, input ?? Console.In, output, tools ?? AttemptTools.Installed);
+        }
+
         try
         {
             var repository = Repository.Find(workingDirectory);

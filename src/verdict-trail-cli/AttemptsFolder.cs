@@ -24,7 +24,7 @@ internal static class AttemptsFolder
             throw new InvalidInputException($"{name}: the folder does not exist.");
         }
 
-        if (WithParents(folder).Any(parent => Path.Exists(Path.Combine(parent.FullName, ".git"))))
+        if (IsInRepository(folder))
         {
             throw new InvalidInputException($"{name}: the folder must be outside any Git repository.");
         }
@@ -33,6 +33,10 @@ internal static class AttemptsFolder
         RequireNothingForTheSdk(WithParents(RealPath.Of(judge.Root)).Skip(1), "The judge checkout");
         return folder;
     }
+
+    /// <param name="folder">With links resolved.</param>
+    public static bool IsInRepository(string folder) =>
+        WithParents(folder).Any(parent => Path.Exists(Path.Combine(parent.FullName, ".git")));
 
     /// <exception cref="ToolException">A record cannot be read, so nobody knows how many corrections are left.</exception>
     public static async Task<IReadOnlyList<AttemptRecord>> ReadRecordsAsync(string folder)
