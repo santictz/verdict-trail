@@ -24,6 +24,10 @@ public sealed record ReviewRecord(
     string PacketSha256,
     string AnswerSha256)
 {
+    /// <summary>The names of the other two files, in the folder of the attempt.</summary>
+    public const string PacketName = "review-packet.md";
+    public const string AnswerName = "review.md";
+
     private const int CurrentSchemaVersion = 1;
     private const int MaxReviewerLength = 100;
 

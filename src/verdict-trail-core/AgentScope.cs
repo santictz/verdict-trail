@@ -73,7 +73,8 @@ public sealed partial class AgentScope
     public bool Opens(string path) =>
         AllowedPaths.Any(allowed => path.StartsWith(allowed, StringComparison.OrdinalIgnoreCase));
 
-    private static ApprovalFile ReadApproval(string json)
+    /// <exception cref="InvalidInputException">The approval is malformed.</exception>
+    internal static ApprovalFile ReadApproval(string json)
     {
         var approval = StrictJson.DeserializeVersioned<ApprovalFile>(json, "approval", SupportedSchemaVersion);
         if (!IsRevision(approval.ApprovedRevision))
@@ -178,7 +179,7 @@ public sealed partial class AgentScope
     [GeneratedRegex(@"\A(?:[A-Za-z0-9._-]+/)+\z")]
     private static partial Regex Folders();
 
-    private sealed record ApprovalFile(int SchemaVersion, string ApprovedRevision, IReadOnlyList<string> AllowedPaths);
+    internal sealed record ApprovalFile(int SchemaVersion, string ApprovedRevision, IReadOnlyList<string> AllowedPaths);
 
     private sealed record ProtectedPathsFile(int SchemaVersion, IReadOnlyList<string> ProtectedPaths);
 }

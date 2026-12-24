@@ -11,7 +11,6 @@ namespace VerdictTrail.Cli;
 internal static class ReviewRecordCommand
 {
     private const string AnswerOption = "--answer";
-    private const string AnswerName = "review.md";
     private const int MaxBytes = 1024 * 1024;
 
     /// <param name="readAnswer">Reads the file of the answer within a time limit. Tests stand in for it.</param>
@@ -48,7 +47,7 @@ internal static class ReviewRecordCommand
             : left == 0 ? "FAIL. No corrections are left, so a person continues."
             : "FAIL. The agent may correct it.")}");
         await output.WriteLineAsync($"  Corrections left: {left}");
-        await output.WriteLineAsync($"  Answer:    {Path.Combine(attempt.Folder, AnswerName)}");
+        await output.WriteLineAsync($"  Answer:    {Path.Combine(attempt.Folder, ReviewRecord.AnswerName)}");
         await output.WriteLineAsync($"  Saved to:  {attempt.ReviewPath}");
         return isPass ? ExitCodes.ReadyForReview : left == 0 ? ExitCodes.NeedsPerson : ExitCodes.Blocked;
     }
@@ -61,7 +60,7 @@ internal static class ReviewRecordCommand
         try
         {
             // The record is the last one, because an answer without it is not a review yet.
-            await RegularFile.ReplaceAsync(Path.Combine(attempt.Folder, AnswerName), answer);
+            await RegularFile.ReplaceAsync(Path.Combine(attempt.Folder, ReviewRecord.AnswerName), answer);
             await RegularFile.ReplaceAsync(attempt.ReviewPath, Encoding.UTF8.GetBytes(review.ToJson()));
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
@@ -89,8 +88,8 @@ internal static class ReviewRecordCommand
         try
         {
             var review = ReviewRecord.Parse(await ReadAsync(ReviewedAttempt.ReviewName, MaxBytes));
-            var answer = await ReadAsync(AnswerName, MaxBytes);
-            var packet = await ReadAsync(ReviewedAttempt.PacketName, attempt.Packet.Length);
+            var answer = await ReadAsync(ReviewRecord.AnswerName, MaxBytes);
+            var packet = await ReadAsync(ReviewRecord.PacketName, attempt.Packet.Length);
             return packet.AsSpan().SequenceEqual(attempt.Packet)
                 && review == Describe(attempt, review.Reviewer, review.RecordedAtUtc, answer);
         }

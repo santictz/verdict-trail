@@ -5,7 +5,11 @@ namespace VerdictTrail.Core;
 
 /// <summary>The code a generated run was executed against.</summary>
 /// <param name="TreeSha256">Identifies the content of every file, committed or not.</param>
-public sealed record EvidenceSubject(string Commit, bool WorkingTreeDirty, string TreeSha256, string Variant);
+public sealed record EvidenceSubject(string Commit, bool WorkingTreeDirty, string TreeSha256, string Variant)
+{
+    /// <summary>The variant when no demo fault was active.</summary>
+    public const string RealCode = "production";
+}
 
 /// <summary>How a generated run was executed.</summary>
 /// <param name="SuiteAssemblySha256">Null when the run ended before the suite was built.</param>

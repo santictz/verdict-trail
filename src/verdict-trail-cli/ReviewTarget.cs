@@ -8,10 +8,9 @@ namespace VerdictTrail.Cli;
 /// <param name="Limit">With the records that were there before anything was saved.</param>
 internal sealed record ReviewedAttempt(AttemptRecord Record, string Folder, byte[] Packet, CorrectionLimit Limit)
 {
-    public const string PacketName = "review-packet.md";
     public const string ReviewName = "review.json";
 
-    public string PacketPath => Path.Combine(Folder, PacketName);
+    public string PacketPath => Path.Combine(Folder, ReviewRecord.PacketName);
 
     /// <summary>Whether something is in the place of the review, right or not.</summary>
     public bool HasReviewFile => Path.Exists(ReviewPath);
@@ -138,7 +137,7 @@ internal sealed class ReviewTarget
             {
                 Decision: { Status: DecisionStatus.ReadyForReview, Reasons.Count: 0 },
                 Source: EvidenceSource.Generated,
-                Subject: { WorkingTreeDirty: false, Variant: Verifier.RealCode },
+                Subject: { WorkingTreeDirty: false, Variant: EvidenceSubject.RealCode },
             }
                 && evidence.Subject.Commit == record.CandidateRevision
                 && (evidence.Inputs.CriteriaPath, evidence.Inputs.CriteriaSha256) == (record.CriteriaPath, record.CriteriaSha256)
