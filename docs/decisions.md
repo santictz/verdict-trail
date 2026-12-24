@@ -161,7 +161,7 @@ so a row proves that someone on this computer decided, not who.
 
 ## ADR-007 · Judge the agent from the approved revision
 
-**Status** — Accepted, 2026-12-24. Not implemented
+**Status** — Accepted, 2026-12-24
 
 **Context.** The verifier runs from the same checkout that the agent edits. Changing one line of the decision policy gave
 `READY FOR REVIEW` with AC-01 failed. CI does not prevent it either: a pull request can change the workflow and
@@ -185,4 +185,7 @@ checkout and build, and each attempt needs an export. The tool cannot stop an ag
 checkout, so that protection depends on the environment.
 
 [Contract](../specs/agent-workflow/frozen-checks.md) ·
+[Rules](../src/verdict-trail-core/AgentScope.cs) ·
+[Git commands](../src/verdict-trail-cli/CandidateComparer.cs) ·
+[Tests](../tests/verdict-trail-cli-tests/GuardCommandTests.cs) ·
 [Verification plan](m4-verification.md)

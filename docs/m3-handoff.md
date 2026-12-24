@@ -34,9 +34,9 @@ in Chromium and WebKit.
 
 | Owner | Work |
 | --- | --- |
-| Santiago | Merge of PR #52. He accepted the [frozen checks contract](../specs/agent-workflow/frozen-checks.md) on 2026-12-24 |
-| Claude Code | Acceptance tests that do not depend on the equality of `Reservation`, in their own pull request. Then the implementation of `guard` |
-| Astra | Review of the code of `guard` |
+| Neon | Review of `guard`, in PR #52. Santiago chose Neon for it on 2026-12-24 |
+| Santiago | Merge of PR #53, and of PR #52 after that review. He accepted the [frozen checks contract](../specs/agent-workflow/frozen-checks.md) on 2026-12-24 |
+| Claude Code | Specification of the second check of the [M4 verification plan](m4-verification.md): run the approved verifier on the examined commit |
 
 ## Run navigation A
 

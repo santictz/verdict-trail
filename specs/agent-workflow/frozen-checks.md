@@ -1,6 +1,6 @@
 # Frozen checks · Technical contract
 
-**Status.** Accepted by Santiago, 2026-12-24. Not implemented. First check of the [M4 verification
+**Status.** Accepted by Santiago, 2026-12-24. Implemented by `guard`. First check of the [M4 verification
 plan](../../docs/m4-verification.md#acceptance-checks), under
 [ADR-007](../../docs/decisions.md#adr-007--judge-the-agent-from-the-approved-revision).
 
@@ -166,7 +166,8 @@ demo fault.
 
 ## Acceptance checks
 
-Tests cite the number, such as `Frozen checks 4`. They use real disposable repositories.
+Tests cite the number, such as `Frozen checks 4`. `GuardCommandTests` uses real disposable repositories, and
+`AgentScopeTests` covers the rules that need none.
 
 1. A candidate that edits, adds, deletes and renames `.cs` and `.sql` files inside the allowed path exits with 0. The
    output has the full SHA of the candidate and no reasons.

@@ -33,7 +33,8 @@ that can run a shell command can use it, and the final approval is always yours.
 | Rewrites the tests to accept the defect | **Nothing, if every test that covers it changes** | Can be ready for review |
 
 The last row is why a person still reviews the diff, the tests and the links.
-Protecting the agreed checks from the agent is [planned](#planned-agent-workflow).
+[`guard`](#keep-the-agreed-checks-out-of-the-agents-reach) finds changes to the agreed checks. The rest of that protection is
+[planned](#planned-agent-workflow).
 
 ## Use it with a coding agent
 
@@ -84,13 +85,35 @@ the commit and a [hash of the working tree](#how-a-run-is-tied-to-the-code).
 This repository links only its sample API. `verify` runs `dotnet test` with xUnit's TRX report option, so a
 suite of your own needs xUnit v3 on Microsoft.Testing.Platform.
 
+### Keep the agreed checks out of the agent's reach
+
+`guard` compares the agent's commit with a revision that you approved, and lists every change outside the folders that you
+opened for it. Run it from a separate clone at the approved revision, built before the agent starts:
+
+```bash
+dotnet run --no-build --project src/verdict-trail-cli -- guard --approval <file> --bundle <file> --revision <full SHA>
+```
+
+You write the approval file and keep it where the agent cannot change it:
+
+```json
+{
+  "schemaVersion": 1,
+  "approvedRevision": "<full SHA>",
+  "allowedPaths": ["samples/Reservations.Api/"]
+}
+```
+
+The agent hands over its work with `git bundle create <file> HEAD`, so its repository and its Git configuration are never
+opened. Exit code 0 means that the changes stay in scope, not that the criteria pass. The
+[contract](specs/agent-workflow/frozen-checks.md) has the rules and the limits.
+
 ### Planned agent workflow
 
-None of this exists yet. It is milestone [M4](ROADMAP.md#m4-agent-workflow), with its own
-[verification plan](docs/m4-verification.md):
+This is the rest of milestone [M4](ROADMAP.md#m4-agent-workflow), with its own
+[verification plan](docs/m4-verification.md). None of it exists yet:
 
-- **Protected checks.** Compare the criteria, links, tests and scripts with a revision that a person approved,
-  kept outside the agent's checkout.
+- **Verified candidates.** Run the approved verifier on exactly the commit that `guard` examined, in a clean checkout.
 - **Claude Code Stop hook.** Optionally run the checks when the agent tries to finish, with at most two rounds of
   corrections.
 - **Independent review.** A separate read-only reviewer reports findings on the diff and the evidence. It cannot
@@ -252,11 +275,12 @@ dotnet run --project src/verdict-trail-cli -- evaluate --criteria specs/reservat
 | 3 | Tool error: the suite could not start, timed out or left no report, or the code changed during the run |
 
 `demo` exits with 0 when the three verdicts match and with 1 when any does not.
+`guard` exits with 1 when a change needs a person, and with 3 also when the bundle or the judge checkout cannot be trusted.
 For `check`, replace `<run-id>` with the directory name printed by `verify`.
 
 Each run writes `evidence.json` and `report.md` to its own folder under `artifacts/runs/`.
 `verify` and `evaluate` accept `--summary-file <path>` to append the report to another file, such
-as `$GITHUB_STEP_SUMMARY`. It is the only option that accepts a path outside the repository.
+as `$GITHUB_STEP_SUMMARY`. Only this option and the files of `guard` accept a path outside the repository.
 
 ## Linking criteria to tests
 
@@ -294,6 +318,7 @@ absent from the mapping also blocks review with `criterion-ambiguous:<id>`.
 | `tool-timeout` | The suite ran for more than five minutes |
 | `evidence-not-bound-to-code` | The report was imported |
 | `evidence-stale` | The code, the criteria or the links changed after the run |
+| `checks-changed:<path>` | `guard` found a change outside the scope that a person approved |
 | `evidence-tampered-or-corrupt` | The report changed after the run, or the evidence does not follow from it. Also checked when the evidence is stale or imported |
 
 ## How a run is tied to the code
