@@ -61,6 +61,10 @@ so use it only then.
 - TDD where it applies: see the test fail for the right reason before fixing it. Commit the failing
   test first, with `(red)` in the subject. Every other commit keeps the suite green.
 - If a new test passes from the start, break the code on purpose to prove that it can fail.
+- When the same kind of error appears a second time, in a review or in a correction from Santiago, add a control that
+  detects it in that same change. Prefer, in this order, a structure or a type that prevents it, a lint rule, a test and
+  a CI step. Write an instruction only if none of them can express it. Prove that the control fails with the original error.
+- If an approval limits the paths of the task, propose a control outside them to Santiago instead of adding it.
 - Atomic commits with conventional messages, such as `feat(core): ...`.
 - Significant architectural decisions are discussed with the owner before implementation.
 - Code, tests and public documentation are written in English.
