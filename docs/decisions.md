@@ -158,3 +158,28 @@ file, and deleting `artifacts/` deletes the history. Rows are unsigned and the d
 so a row proves that someone on this computer decided, not who.
 
 [Decision contract](../specs/dashboard/decisions.md)
+
+## ADR-007 · Judge the agent from the approved revision
+
+**Status** — Proposed, 2026-12-24. Santiago agreed with the direction. The contract waits for his approval
+
+**Context.** The verifier runs from the same checkout that the agent edits. Changing one line of the decision policy gave
+`READY FOR REVIEW` with AC-01 failed. CI does not prevent it either: a pull request can change the workflow and
+the script that the required job runs.
+
+**Decision.** A person approves one revision and the paths that the agent may change. A verifier built from that
+revision, in a checkout outside the agent's, compares the candidate commit before anything else runs. A change outside
+the scope pauses the workflow until a person approves a new revision.
+
+| Alternative | Why not |
+| --- | --- |
+| List the protected paths | A forgotten path is open. A new `Directory.Build.targets` can change the tests from a folder that nobody listed |
+| Compare tree hashes | A hash shows that something changed, not what, nor that a person agreed |
+| Rely on CI alone | The candidate supplies its own workflow and scripts |
+
+**Trade-off.** A legitimate change to a test or a project file always stops for a person. Each approval needs a new
+checkout and build. The tool cannot stop an agent that can write to the judge checkout, so that protection depends on the
+environment.
+
+[Contract](../specs/agent-workflow/frozen-checks.md) ·
+[Verification plan](m4-verification.md)

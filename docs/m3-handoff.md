@@ -34,9 +34,9 @@ in Chromium and WebKit.
 
 | Owner | Work |
 | --- | --- |
-| Santiago | Merge of PR #50 |
-| Claude Code | Specification of the first check in the [M4 verification plan](m4-verification.md): freeze the agreed checks |
-| Santiago | Approval of that specification before any code |
+| Santiago | Approval of the [frozen checks contract](../specs/agent-workflow/frozen-checks.md), first check of the [M4 verification plan](m4-verification.md), before any code |
+| Astra | Critique of that contract and of [ADR-007](decisions.md#adr-007--judge-the-agent-from-the-approved-revision) before the implementation |
+| Claude Code | Implementation, once both are done |
 
 ## Run navigation A
 
