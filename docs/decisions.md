@@ -298,3 +298,29 @@ carry two files.
 
 [Contract](../specs/agent-workflow/reviews.md) ·
 [Verification plan](m4-verification.md)
+
+## ADR-012 · Record the files, and check them again at playback
+
+**Status** — Accepted, 2026-12-24
+
+**Context.** M4 ends with a real session that anyone can see without an agent, an account or a network. A video or a
+transcript would show it, but nobody could tell if what it says follows from what happened. The records and the evidence of
+the session already have what is needed, and `check` cannot use them later because it compares with the current code.
+
+**Decision.** The recording is the files that the tool wrote, unchanged, in `recordings/`, with one list of events and
+hashes. `replay` evaluates the evidence again from its test report, checks that every record agrees with the others, and only
+then prints the session. The results come from those records, not from a copy of the console, and what cannot be checked says
+so. Every line says that it is recorded. It starts nothing and decides nothing.
+
+| Alternative | Why not |
+| --- | --- |
+| A video or a terminal recording | It cannot be checked, searched or compared, and it looks the same if it is invented |
+| Run the session again with a stand-in for the agent | It would be a simulation, and the plan asks for a real session |
+| Show it in the dashboard | Its runs could be taken for current ones. It can come later, once the files exist |
+| Clean the private details from the files | The hashes of the records would no longer match. Recording in a neutral place avoids it |
+
+**Trade-off.** The hashes find mistakes, not a forgery, and who took part is only a statement. The files add weight to the
+repository and must keep a format that later versions can read. Recording again costs a whole session.
+
+[Contract](../specs/agent-workflow/recorded-session.md) ·
+[Verification plan](m4-verification.md)
