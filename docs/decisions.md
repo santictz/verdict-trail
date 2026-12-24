@@ -189,3 +189,27 @@ checkout, so that protection depends on the environment.
 [Git commands](../src/verdict-trail-cli/CandidateComparer.cs) ·
 [Tests](../tests/verdict-trail-cli-tests/GuardCommandTests.cs) ·
 [Verification plan](m4-verification.md)
+
+## ADR-008 · Verify each attempt in its own checkout
+
+**Status** — Proposed, 2026-12-24
+
+**Context.** `guard` accepts a commit, but `verify` runs on whatever is in a folder. Someone has to make sure by hand that
+both are the same, that the folder is clean and that the verifier is the approved one. A build also reads files from the
+folders above it: one of them ran a command in a clean clone, without a trace in its tree hash.
+
+**Decision.** One command compares the commit, creates a new checkout from the same objects, verifies it with the
+judge's verifier and then runs the shared checks. Each attempt keeps its checkout and a record, also when it fails.
+
+| Alternative | Why not |
+| --- | --- |
+| Run `guard` and then `verify` by hand or from a script | Two steps can see two different commits, and an interrupted one leaves nothing |
+| Only run `scripts/check.sh` in the checkout | It runs a verifier from a folder that the candidate's code can write to while the tests run |
+| Only run `verify` | It leaves out the build of the whole solution, the other tests and the demo, which the plan requires |
+| Use one checkout and clean it each time | Ignored files survive, and the previous attempt is lost |
+
+**Trade-off.** Each attempt takes a full build, a second run of the suite and more disk. The candidate's code still runs
+with the user's permissions and can forge its own report, so a person has to read the diff.
+
+[Contract](../specs/agent-workflow/attempts.md) ·
+[Verification plan](m4-verification.md)

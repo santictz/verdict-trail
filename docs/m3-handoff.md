@@ -34,8 +34,8 @@ in Chromium and WebKit.
 
 | Owner | Work |
 | --- | --- |
-| Santiago | Merge of PR #52, or a third review of its last fix. Neon did the two rounds that REVIEW.md allows, and its last finding, only for Windows, was fixed after them. PR #53 is merged. He accepted the [frozen checks contract](../specs/agent-workflow/frozen-checks.md) on 2026-12-24 |
-| Claude Code | Specification of the second check of the [M4 verification plan](m4-verification.md): run the approved verifier on the examined commit |
+| Santiago | Approve or change the [attempts contract](../specs/agent-workflow/attempts.md), the second check of the [M4 verification plan](m4-verification.md). The first one, `guard`, is merged in PR #52. Its last fix, only for Windows, was not reviewed, and he accepted that |
+| Claude Code | Implement it once it is approved |
 
 ## Run navigation A
 
