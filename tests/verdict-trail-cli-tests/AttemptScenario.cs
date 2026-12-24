@@ -31,6 +31,10 @@ internal sealed class AttemptScenario : IDisposable
 
     public string Checkout => Path.Combine(Folder, "checkout");
 
+    /// <summary>The record of every attempt, the oldest first.</summary>
+    public AttemptRecord[] Records =>
+        [.. Directory.GetDirectories(Attempts).Select(ReadRecord).OrderBy(record => record.StartedAtUtc)];
+
     public AttemptRecord Record => ReadRecord(Folder);
 
     public string[] Calls => File.Exists(Work.PathOf("calls")) ? File.ReadAllLines(Work.PathOf("calls")) : [];
@@ -105,6 +109,13 @@ internal sealed class AttemptScenario : IDisposable
         var candidate = await Work.Commit();
         await Work.Export();
         return candidate;
+    }
+
+    /// <summary>Verifies a new candidate that a criterion blocks, or one that is ready.</summary>
+    public async Task<int> RunNew(string content, bool ready = false)
+    {
+        Report(ready ? "correct.trx" : "faulty.trx", ready ? 0 : 2);
+        return await Run(await AllowedCandidate(content));
     }
 
     public Task<int> Run(string candidate, string? attempts = null) => Work.Attempt(candidate, Tools,
