@@ -25,6 +25,9 @@ internal sealed class AttemptScenario : IDisposable
 
     public string Links { get; set; } = "specs/reservations/links.json";
 
+    /// <summary>Another place for the approval, or null for the usual one.</summary>
+    public string? Approval { get; set; }
+
     public string Attempts => Work.PathOf("attempts");
 
     public string Folder => Assert.Single(Directory.GetDirectories(Attempts));
@@ -120,7 +123,7 @@ internal sealed class AttemptScenario : IDisposable
 
     public Task<int> Run(string candidate, string? attempts = null) => Work.Attempt(candidate, Tools,
         "--criteria", Criteria, "--links", Links,
-        "--approval", Work.Approval, "--bundle", Work.Bundle, "--attempts", attempts ?? Attempts);
+        "--approval", Approval ?? Work.Approval, "--bundle", Work.Bundle, "--attempts", attempts ?? Attempts);
 
     public static AttemptRecord ReadRecord(string folder) =>
         AttemptRecord.Parse(File.ReadAllText(Path.Combine(folder, "attempt.json")));

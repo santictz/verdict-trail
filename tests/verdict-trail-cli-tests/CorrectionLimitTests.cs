@@ -80,11 +80,12 @@ public sealed class CorrectionLimitTests : IAsyncLifetime
         await _scenario.Work.Git(_scenario.Work.Agent, "reset", "--quiet", "--hard", "HEAD^");
 
         // The same content in another file is the same approval.
-        File.Move(_scenario.Work.Approval, _scenario.Work.PathOf("moved"));
-        File.Copy(_scenario.Work.PathOf("moved"), _scenario.Work.Approval);
+        _scenario.Approval = _scenario.Work.PathOf("copied.json");
+        File.Copy(_scenario.Work.Approval, _scenario.Approval);
         Assert.Equal(4, await _scenario.RunNew("four"));
         await RequireNotStarted("five");
 
+        _scenario.Approval = null;
         _scenario.Work.Approve(GuardScenario.Allowed, "samples/Other/");
         Assert.Equal(1, await _scenario.RunNew("six"));
         Assert.Contains("Corrections left: 2", _scenario.Work.Output);
@@ -106,6 +107,20 @@ public sealed class CorrectionLimitTests : IAsyncLifetime
         Assert.Contains(id, _scenario.Work.Error);
         Assert.DoesNotContain("INJECTED", _scenario.Work.Error);
         Assert.Equal(2, Directory.GetDirectories(_scenario.Attempts).Length);
+    }
+
+    // Corrections 4
+    [Fact]
+    public async Task ARecordInTheFolderOfAnotherAttemptStops()
+    {
+        Assert.Equal(1, await _scenario.RunNew("one"));
+        const string id = "20200101T000000Z-00000000";
+        var original = Path.Combine(_scenario.Folder, "attempt.json");
+        Directory.CreateDirectory(Path.Combine(_scenario.Attempts, id));
+        File.Copy(original, Path.Combine(_scenario.Attempts, id, "attempt.json"));
+
+        Assert.Equal(3, await _scenario.RunNew("two"));
+        Assert.Contains(id, _scenario.Work.Error);
     }
 
     // Corrections 4

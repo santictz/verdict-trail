@@ -35,13 +35,26 @@ public sealed class StopHookTests : IAsyncLifetime
         Assert.Contains("- criterion-failed:AC-01\n", reason);
         Assert.Contains(RealPath.Of(Path.Combine(_scenario.Folder, record.Steps[^2].Log!.Path)), reason);
         Assert.Contains("Corrections left: 2", reason);
-        Assert.Contains($"git bundle create \"{_scenario.Work.Bundle}\" HEAD", reason);
+        Assert.Contains($"git bundle create \"{RealPath.Of(_scenario.Work.Bundle)}\" HEAD", reason);
 
         _scenario.Report("correct.trx", exitCode: 0);
         await _scenario.AllowedCandidate("two");
         var message = await RequireStop();
         Assert.Contains("ready for review", message);
         Assert.Contains(RecordPathOf(_scenario.Records[^1]), message);
+    }
+
+    // Corrections 6
+    [Fact]
+    public async Task TheAgentGetsACompletePathForTheNextBundle()
+    {
+        _scenario.Report("faulty.trx", exitCode: 2);
+        await _scenario.AllowedCandidate();
+        var relative = Path.GetRelativePath(Directory.GetCurrentDirectory(), _scenario.Work.Bundle);
+
+        var answer = await Answer(Stop, relative);
+
+        Assert.Contains($"git bundle create \"{RealPath.Of(_scenario.Work.Bundle)}\" HEAD", answer["reason"]);
     }
 
     // Corrections 7
@@ -151,6 +164,24 @@ public sealed class StopHookTests : IAsyncLifetime
         await _scenario.Work.Git(_scenario.Work.Agent, "branch", "INJECTED");
         await _scenario.Work.Export("HEAD", "INJECTED");
         Assert.Contains("one commit", await RequireNothingNew());
+    }
+
+    // Corrections 9
+    [Fact]
+    public async Task ALinkIsFollowedButNotIntoTheJudge()
+    {
+        var bundle = _scenario.Work.Bundle;
+        var link = _scenario.Work.PathOf("link");
+        File.CreateSymbolicLink(link, bundle);
+        Assert.Contains("no bundle was handed in", await RequireStop(Stop, link));
+
+        await _scenario.AllowedCandidate();
+        Assert.Contains("ready for review", await RequireStop(Stop, link));
+
+        var inJudge = _scenario.Work.PathOf("other-link");
+        File.CreateSymbolicLink(inJudge, Path.Combine(_scenario.Work.Judge, "global.json"));
+        Assert.Contains("outside the judge", await RequireStop(Stop, inJudge));
+        Assert.Single(_scenario.Records);
     }
 
     // Corrections 9
