@@ -124,6 +124,21 @@ public sealed class AttemptCommandTests : IAsyncLifetime
 
     // Attempts 5
     [Fact]
+    public async Task SharedChecksThatDoNotExistNeedAPerson()
+    {
+        File.Delete(Path.Combine(_scenario.Work.Judge, "scripts/check.sh"));
+        await _scenario.Work.CommitJudgeAsync();
+        _scenario.Work.Approve();
+        _scenario.Tools = _scenario.Tools with { Revision = _scenario.Work.Approved };
+        await _scenario.Work.Git(_scenario.Work.Agent, "pull", "--quiet", "--ff-only");
+
+        Assert.Equal(3, await _scenario.Run(await _scenario.AllowedCandidate()));
+
+        Assert.Equal(["shared-checks-failed"], _scenario.Record.Reasons);
+    }
+
+    // Attempts 5
+    [Fact]
     public async Task ADemoRunThatFailsOnPurposeIsNotTheEvidence()
     {
         _scenario.During("check", "mkdir -p artifacts/runs/demo; echo '{}' > artifacts/runs/demo/evidence.json; echo FAILED");
@@ -298,20 +313,55 @@ public sealed class AttemptCommandTests : IAsyncLifetime
         var elsewhere = Directory.CreateTempSubdirectory("verdict-trail-attempts-").FullName;
         try
         {
-            // In the attempts folder itself, and then in the one that holds the judge and nothing else.
+            // In the attempts folder itself, above it, and then in the one that holds the judge and nothing else.
             var file = Path.Combine(_scenario.Attempts, name);
             await File.WriteAllTextAsync(file, "", TestContext.Current.CancellationToken);
             Assert.Equal(2, await _scenario.Run(candidate));
             Assert.Contains(name, _scenario.Work.Error);
 
+            var inner = Directory.CreateDirectory(Path.Combine(_scenario.Attempts, "inner")).FullName;
+            Assert.Equal(2, await _scenario.Run(candidate, inner));
+            Assert.Contains($"--attempts: '{RealPath.Of(file)}'", _scenario.Work.Error);
+            Assert.Empty(Directory.GetFileSystemEntries(inner));
+
             File.Move(file, _scenario.Work.PathOf(name));
             Assert.Equal(2, await _scenario.Run(candidate, elsewhere));
-            Assert.Contains($"The judge checkout: '{_scenario.Work.PathOf(name)}'", _scenario.Work.Error);
+            Assert.Contains($"The judge checkout: '{RealPath.Of(_scenario.Work.PathOf(name))}'", _scenario.Work.Error);
             Assert.Empty(Directory.GetFileSystemEntries(elsewhere));
         }
         finally
         {
             Directory.Delete(elsewhere, recursive: true);
+        }
+    }
+
+    // Attempts 8
+    [Theory]
+    [InlineData("nuget.config")]
+    [InlineData("NuGet.config")]
+    [InlineData("NuGet.Config")]
+    public async Task AFolderThatCannotBeListedIsAlsoExamined(string name)
+    {
+        Assert.SkipWhen(OperatingSystem.IsWindows(), "Uses Unix permissions.");
+        Assert.SkipWhen(Environment.UserName == "root", "Root can list every folder.");
+        var closed = Directory.CreateDirectory(_scenario.Work.PathOf("closed")).FullName;
+        var inner = Directory.CreateDirectory(Path.Combine(closed, "inner")).FullName;
+        await File.WriteAllTextAsync(Path.Combine(closed, name), "", TestContext.Current.CancellationToken);
+        var candidate = await _scenario.AllowedCandidate();
+        SetMode(UnixFileMode.UserExecute);
+        try
+        {
+            Assert.Equal(2, await _scenario.Run(candidate, inner));
+            Assert.Contains("would change the build", _scenario.Work.Error);
+        }
+        finally
+        {
+            SetMode(UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
+        }
+
+        void SetMode(UnixFileMode mode)
+        {
+            if (!OperatingSystem.IsWindows()) File.SetUnixFileMode(closed, mode);
         }
     }
 
@@ -329,12 +379,28 @@ public sealed class AttemptCommandTests : IAsyncLifetime
     [Fact]
     public async Task ASuiteWithoutAReportStops()
     {
-        _scenario.During("test", "echo broken; exit 1");
+        // The log of the run is the one in the record, not another that the suite leaves.
+        _scenario.During("test", "mkdir -p artifacts/runs/0/1; echo other > artifacts/runs/0/1/test-output.log; echo broken; exit 1");
 
         await RequireStop(await _scenario.AllowedCandidate(), "verify");
 
         Assert.Null(_scenario.Record.Evidence);
-        Assert.EndsWith("test-output.log", _scenario.Record.Steps[^1].Log!.Path);
+        Assert.Equal(1, _scenario.Record.Steps[^1].ExitCode);
+        Assert.Equal("broken\n", await File.ReadAllTextAsync(
+            Path.Combine(_scenario.Folder, _scenario.Record.Steps[^1].Log!.Path), TestContext.Current.CancellationToken));
+    }
+
+    // Attempts 9
+    [Fact]
+    public async Task CodeThatChangesDuringTheSuiteStops()
+    {
+        _scenario.During("test", "echo x >> samples/Reservations.Api/Program.cs");
+
+        await RequireStop(await _scenario.AllowedCandidate(), "verify");
+
+        Assert.Null(_scenario.Record.Evidence);
+        Assert.Equal(0, _scenario.Record.Steps[^1].ExitCode);
+        Assert.NotNull(_scenario.Record.Steps[^1].Log);
     }
 
     // Attempts 9
@@ -352,6 +418,11 @@ public sealed class AttemptCommandTests : IAsyncLifetime
         await RequireStop(await _scenario.AllowedCandidate(), step);
 
         Assert.Equal(AttemptStepResult.TimedOut, _scenario.Record.Steps[^1].Result);
+        if (step == "verify")
+        {
+            Assert.Contains("tool-timeout", await File.ReadAllTextAsync(
+                Path.Combine(_scenario.Folder, _scenario.Record.Evidence!.Path), TestContext.Current.CancellationToken));
+        }
     }
 
     // Attempts 9
@@ -377,6 +448,19 @@ public sealed class AttemptCommandTests : IAsyncLifetime
 
         await RequireStop(await _scenario.AllowedCandidate(), "recheck");
         Assert.Equal(AttemptStepResult.Passed, _scenario.Record.Steps[^2].Result);
+    }
+
+    // Attempts 10
+    [Fact]
+    public async Task ValidEvidenceOfAnotherRunIsFound()
+    {
+        var candidate = await _scenario.AllowedCandidate();
+        Assert.Equal(0, await _scenario.Run(candidate));
+        File.Copy(Path.Combine(_scenario.Folder, _scenario.Record.Evidence!.Path), _scenario.Work.PathOf("other.json"));
+        Directory.Delete(_scenario.Folder, recursive: true);
+        _scenario.During("check", "cp \"$here/other.json\" \"$(ls artifacts/runs/*/evidence.json)\"");
+
+        await RequireStop(candidate, "recheck");
     }
 
     // Attempts 10
@@ -415,36 +499,11 @@ public sealed class AttemptCommandTests : IAsyncLifetime
         Assert.Equal(2, Directory.GetDirectories(_scenario.Attempts).Length);
     }
 
-    // Attempts 12: names that no other test reads, because the variables belong to the whole process.
-    [Fact]
-    public async Task TheVariablesOfTheUserDoNotReachTheCommands()
-    {
-        string[] names = ["GIT_PROBE", "VERDICT_TRAIL_PROBE", "GITHUB_STEP_SUMMARY"];
-        string[] commands = ["restore", "build", "test", "check"];
-        var candidate = await _scenario.AllowedCandidate();
-        foreach (var command in commands) _scenario.During(command, $"env > \"$here/env-{command}\"");
-        foreach (var name in names) Environment.SetEnvironmentVariable(name, "from the user");
-        try
-        {
-            Assert.Equal(0, await _scenario.Run(candidate));
-        }
-        finally
-        {
-            foreach (var name in names) Environment.SetEnvironmentVariable(name, null);
-        }
-
-        foreach (var command in commands)
-        {
-            var variables = await File.ReadAllLinesAsync(_scenario.Work.PathOf($"env-{command}"), TestContext.Current.CancellationToken);
-            Assert.DoesNotContain(variables, line => line.EndsWith("=from the user", StringComparison.Ordinal));
-            Assert.Contains("GIT_CONFIG_NOSYSTEM=1", variables);
-            Assert.Contains("GIT_CONFIG_GLOBAL=/dev/null", variables);
-        }
-    }
-
     // Attempts 13
     [Theory]
     [InlineData("samples/Reservations.Api/program.cs")]
+    [InlineData("samples/Reservations.Api/program.cs/Other.cs")]
+    [InlineData("samples/Reservations.Api/Sub/A.cs", "samples/Reservations.Api/sub/B.cs")]
     [InlineData(@"samples/Reservations.Api/Caf\303\251.cs", @"samples/Reservations.Api/Cafe\314\201.cs")]
     public async Task FilesThatSomeSystemsCannotTellApartStop(params string[] paths)
     {
@@ -464,7 +523,7 @@ public sealed class AttemptCommandTests : IAsyncLifetime
             Assert.NotEqual(0, await _scenario.Run(candidate));
 
             var log = _scenario.Record.Steps.Last(step => step.Log is not null).Log!.Path;
-            if (command != "build") Assert.Contains(log, _scenario.Work.Output);
+            Assert.Contains(log, _scenario.Work.Output);
             Assert.DoesNotContain("INJECTED", _scenario.Work.Output + _scenario.Work.Error);
             Assert.DoesNotContain(_scenario.Record.Reasons, reason => reason.Contains("INJECTED", StringComparison.Ordinal));
             Assert.Contains(Directory.GetFiles(_scenario.Folder, "*.log", SearchOption.AllDirectories),

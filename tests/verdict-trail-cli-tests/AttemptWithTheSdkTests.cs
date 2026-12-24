@@ -52,10 +52,11 @@ public sealed class AttemptWithTheSdkTests : IAsyncLifetime
 
     // Attempts 1, 2 and 3
     [Theory]
-    [InlineData("<", 0, AttemptOutcome.ReadyForReview, null)]
-    [InlineData("<=", 1, AttemptOutcome.Blocked, "criterion-failed:AC-01")]
-    [InlineData("does not compile", 1, AttemptOutcome.Blocked, "build-failed")]
-    public async Task TheRealSdkGivesTheSameOutcomes(string sign, int exitCode, AttemptOutcome outcome, string? reason)
+    [InlineData("<", 0, AttemptOutcome.ReadyForReview, null, "compare checkout restore build verify shared-checks recheck")]
+    [InlineData("<=", 1, AttemptOutcome.Blocked, "criterion-failed:AC-01", "compare checkout restore build verify recheck")]
+    [InlineData("does not compile", 1, AttemptOutcome.Blocked, "build-failed", "compare checkout restore build recheck")]
+    public async Task TheRealSdkGivesTheSameOutcomes(
+        string sign, int exitCode, AttemptOutcome outcome, string? reason, string steps)
     {
         var candidate = await _scenario.AllowedCandidate($"// changed\n{Rule.Replace("SIGN", sign)}");
 
@@ -65,5 +66,43 @@ public sealed class AttemptWithTheSdkTests : IAsyncLifetime
         Assert.Equal(outcome, _scenario.Record.Outcome);
         Assert.Equal(reason is null, _scenario.Record.Reasons.Count == 0);
         if (reason is not null) Assert.Contains(reason, _scenario.Record.Reasons);
+        Assert.Equal(steps, string.Join(' ', _scenario.Record.Steps.Select(step => step.Name)));
+    }
+
+    // Attempts 3
+    [Fact]
+    public async Task ARestoreThatFailsIsNotForTheAgent()
+    {
+        _scenario.Work.WriteInJudge(
+            "nuget.config", """<configuration><packageSources><clear /><add key="none" value="./missing" /></packageSources></configuration>""");
+        _scenario.Work.WriteInJudge("samples/Reservations.Api/Reservations.Api.csproj", """
+            <Project Sdk="Microsoft.NET.Sdk">
+              <ItemGroup><PackageReference Include="VerdictTrail.DoesNotExist" Version="1.0.0" /></ItemGroup>
+            </Project>
+            """);
+        await _scenario.Work.CommitJudgeAsync();
+        _scenario.Work.Approve();
+        _scenario.Tools = _scenario.Tools with { Revision = _scenario.Work.Approved };
+        await _scenario.Work.Git(_scenario.Work.Agent, "pull", "--quiet", "--ff-only");
+
+        Assert.Equal(3, await _scenario.Run(await _scenario.AllowedCandidate()));
+
+        Assert.Equal(["attempt-stopped:restore"], _scenario.Record.Reasons);
+        Assert.Equal(["compare", "checkout", "restore"], _scenario.Record.Steps.Select(step => step.Name));
+    }
+
+    // Attempts 8: the first case of "Why" in the specification.
+    [Fact]
+    public async Task ACommandAboveTheAttemptsDoesNotRun()
+    {
+        var ran = _scenario.Work.PathOf("ran");
+        await File.WriteAllTextAsync(
+            Path.Combine(_scenario.Attempts, "Directory.Build.targets"),
+            $"""<Project><Target Name="Above" BeforeTargets="Restore;Build"><Touch Files="{ran}" AlwaysCreate="true" /></Target></Project>""",
+            TestContext.Current.CancellationToken);
+
+        Assert.Equal(2, await _scenario.Run(await _scenario.AllowedCandidate()));
+
+        Assert.False(File.Exists(ran));
     }
 }
