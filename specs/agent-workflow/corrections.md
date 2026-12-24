@@ -160,7 +160,8 @@ as a reason of a blocked attempt, and a step result that does not exist. All thr
 - **The person's own settings and environment still count**, as in `attempt`.
 - **One attempt at a time.** Two at once can both see that a correction is left.
 - **An interrupted attempt stays `incomplete` and does not count.** If Claude Code is killed, the attempt can go on by
-  itself and complete its record. If it reaches a verdict, it counts.
+  itself and complete its record. If it reaches a verdict, it counts. A copy of the bundle can stay in the temporary
+  folder.
 - **A hook that fails does nothing.** If the judge or .NET is missing, the agent stops without a record. Without a record,
   nothing was verified.
 - **In print mode the person does not see the message.** The record is what counts.
