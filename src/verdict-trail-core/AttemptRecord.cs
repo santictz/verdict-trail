@@ -98,6 +98,9 @@ public sealed partial record AttemptRecord(
         return JsonSerializer.Serialize(this, Json);
     }
 
+    /// <summary>Whether a folder with this name belongs to an attempt.</summary>
+    public static bool IsAttemptId(string name) => AttemptIds().IsMatch(name);
+
     /// <exception cref="InvalidInputException">The content is not a record this version can read.</exception>
     public static AttemptRecord Parse(string json)
     {
@@ -108,7 +111,7 @@ public sealed partial record AttemptRecord(
 
     private void Validate()
     {
-        Require(AttemptIds().IsMatch(AttemptId), "the id does not have the form of a run id");
+        Require(IsAttemptId(AttemptId), "the id does not have the form of a run id");
         Require(new[] { ApprovedRevision, CandidateRevision }.All(AgentScope.IsRevision), "a revision is not a full SHA");
         Require(ToolRevision == ApprovedRevision, "the verifier is not the approved one");
         AgentScope.RequireFolders(AllowedPaths, "attempt");
@@ -116,16 +119,30 @@ public sealed partial record AttemptRecord(
             Steps.All(step => step is not null)
                 && Reasons.Concat([CriteriaPath, LinksPath, GitVersion, SdkVersion]).All(text => !string.IsNullOrWhiteSpace(text)),
             "an entry is empty");
+        Require(new[] { CriteriaPath, LinksPath }.All(IsOutOfReach), "the criteria or the links are not where a person put them");
         Require(
             new[] { ApprovalSha256, BundleSha256, CriteriaSha256, LinksSha256 }
                 .Concat(Steps.Select(step => step.Log).Append(Evidence).OfType<AttemptFile>().Select(file => file.Sha256))
                 .All(Sha256().IsMatch),
             "a hash is not a SHA-256");
         Require((Outcome == AttemptOutcome.Incomplete) == FinishedAtUtc is null, "only an incomplete attempt has no end");
+        Require(Steps.All(step => Enum.IsDefined(step.Result)), "a step has an unknown result");
         Require(Steps.All(HasItsShape), "a step has an exit code or a log that it cannot have");
         Require(AreInOrder(), "the steps are not in order");
         Require(HasItsEvidence(), "the evidence does not follow from the steps");
         Require(FollowsFromItsSteps(), "the outcome does not follow from the steps");
+    }
+
+    // Inside the repository and not under an allowed path, as steps 1 and 2 require. Written as the person did, with either
+    // slash. Ignoring case, as some systems do.
+    private bool IsOutOfReach(string path)
+    {
+        var names = path.Replace('\\', '/').Split('/');
+        var plain = string.Join('/', names.Where(name => name is not ("" or ".")));
+        return names[0].Length > 0
+            && !Drive().IsMatch(path)
+            && !names.Contains("..")
+            && !AllowedPaths.Any(allowed => plain.StartsWith(allowed, StringComparison.OrdinalIgnoreCase));
     }
 
     // A command that ran has a log, and an exit code unless it ran out of time. One that could not start has neither.
@@ -214,9 +231,10 @@ public sealed partial record AttemptRecord(
         reason.StartsWith($"{Core.Reasons.ChecksChanged}:", StringComparison.Ordinal)
         && reason.Length > Core.Reasons.ChecksChanged.Length + 1;
 
-    // The reasons of the evidence are never these.
+    // The evidence never gives the first ones. It gives the last one, but then the attempt stops.
     private static bool IsOfTheAttempt(string reason) => reason.Split(':')[0]
-        is Core.Reasons.BuildFailed or Core.Reasons.SharedChecksFailed or Core.Reasons.AttemptStopped or Core.Reasons.ChecksChanged;
+        is Core.Reasons.BuildFailed or Core.Reasons.SharedChecksFailed or Core.Reasons.AttemptStopped or Core.Reasons.ChecksChanged
+        or Core.Reasons.ToolTimeout;
 
     private static void Require(bool condition, string problem)
     {
@@ -228,6 +246,9 @@ public sealed partial record AttemptRecord(
 
     [GeneratedRegex(@"\A[0-9a-f]{64}\z")]
     private static partial Regex Sha256();
+
+    [GeneratedRegex(@"\A[A-Za-z]:")]
+    private static partial Regex Drive();
 
     [GeneratedRegex(@"\A[0-9]{8}T[0-9]{6}Z-[0-9a-f]{8}\z")]
     private static partial Regex AttemptIds();

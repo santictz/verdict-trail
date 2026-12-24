@@ -66,7 +66,7 @@ public static class DecisionPolicy
 
         if (timedOut)
         {
-            reasons.Add("tool-timeout");
+            reasons.Add(Reasons.ToolTimeout);
         }
 
         return new Decision(reasons.Count == 0 ? DecisionStatus.ReadyForReview : DecisionStatus.Blocked, reasons);
