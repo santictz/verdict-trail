@@ -78,6 +78,16 @@ public sealed class GuardScenario : IDisposable
         Approved = await Git(Judge, "rev-parse", "HEAD");
     }
 
+    /// <summary>Approves a revision with another file, and starts the agent's work from it.</summary>
+    public async Task WithApproved(string path, string content)
+    {
+        WriteInJudge(path, content);
+        await CommitJudgeAsync();
+        Approve();
+        await Git(Agent, "fetch", "--quiet", "origin");
+        await Git(Agent, "reset", "--quiet", "--hard", "origin/main");
+    }
+
     /// <summary>Approves the revision that the judge has now.</summary>
     public async Task AdoptJudge()
     {
@@ -133,6 +143,9 @@ public sealed class GuardScenario : IDisposable
     internal Task<int> StopHook(string from, string input, AttemptTools tools, params string[] arguments) =>
         RunAsync((output, error) =>
             Application.RunAsync(["stop-hook", .. arguments], from, output, error, tools, new StringReader(input)));
+
+    internal Task<int> InJudge(AttemptTools tools, params string[] arguments) =>
+        RunAsync((output, error) => Application.RunAsync(arguments, Judge, output, error, tools));
 
     private Task<int> Run(string folder, params string[] arguments) =>
         RunAsync((output, error) => Application.RunAsync(arguments, folder, output, error));

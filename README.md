@@ -140,13 +140,31 @@ gets the reasons and corrects it, twice at most. It is off unless you configure 
 permissions before anyone reads it, so use it only in a container or a virtual machine that you can throw away. The
 [contract](specs/agent-workflow/corrections.md#setting-it-up) has the settings and the limits.
 
+### Hand a ready attempt to an independent reviewer
+
+`review-packet` writes one file with everything that a reviewer needs: the rules, the criteria, the complete change and the
+evidence. An ordinary diff can hide code that runs. In this file every special character is visible, and the text of the
+agent is always quoted:
+
+```bash
+dotnet src/verdict-trail-cli/bin/Debug/net10.0/verdict-trail.dll review-packet --approval <file> --attempts <folder> --attempt <attempt id>
+```
+
+Give that file to a person or to a model without tools, save the answer as it is, and record it:
+
+```bash
+dotnet src/verdict-trail-cli/bin/Debug/net10.0/verdict-trail.dll review-record --approval <file> --attempts <folder> --attempt <attempt id> --reviewer <name> --answer <file>
+```
+
+It exits with 0 for a `PASS`, 1 for a `FAIL` that the agent may correct, and 4 when no corrections are left. Neither command
+starts a reviewer, uses the network or approves anything, and the tool cannot check who reviewed. The
+[contract](specs/agent-workflow/reviews.md) has the rules and the limits.
+
 ### Planned agent workflow
 
 This is the rest of milestone [M4](ROADMAP.md#m4-agent-workflow), with its own
-[verification plan](docs/m4-verification.md). None of it exists yet:
+[verification plan](docs/m4-verification.md). It does not exist yet:
 
-- **Independent review.** A separate read-only reviewer reports findings on the diff and the evidence. It cannot
-  edit or approve.
 - **Recorded session.** Replay a real agent session locally, without an AI subscription.
 
 ## One booking, three verdicts

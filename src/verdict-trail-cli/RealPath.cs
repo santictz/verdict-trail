@@ -36,13 +36,17 @@ internal static class RealPath
     public static string OfPathOutside(Repository judge, Options options, string name)
     {
         var path = OfOption(options, name);
-
-        // Ignoring case and the two ways to write an accent, because on some systems they are the same folder.
-        var folder = Of(judge.Root).Normalize() + Path.DirectorySeparatorChar;
-        return path.Normalize().StartsWith(folder, StringComparison.OrdinalIgnoreCase)
+        return IsInside(Of(judge.Root), path)
             ? throw new InvalidInputException($"{name}: the file must be outside the judge checkout.")
             : path;
     }
+
+    /// <summary>
+    /// Whether a path is under a folder, both with links resolved. Ignores case and the two ways to write an accent,
+    /// because on some systems they are the same folder.
+    /// </summary>
+    public static bool IsInside(string folder, string path) => path.Normalize().StartsWith(
+        folder.Normalize() + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase);
 
     /// <summary>The path with every link resolved, in its folders too.</summary>
     public static string Of(string path)

@@ -49,9 +49,10 @@ internal static class StopHookCommand
             return Answer.ToPerson("The agent stopped, but no bundle was handed in, so nothing was verified.");
         }
 
-        using var bundle = await HandedInBundle.CopyAsync(original, git, tools.CopyTimeout);
+        using var bundle = await HandedInBundle.CopyAsync(original, tools.CopyTimeout);
+        var candidate = await bundle.ReadCandidateAsync(git);
         var limit = new CorrectionLimit(await AttemptsFolder.ReadRecordsAsync(setup.Folder), approval.Sha256);
-        if (limit.FindExamined(bundle.Candidate) is { } earlier)
+        if (limit.FindExamined(candidate) is { } earlier)
         {
             return Answer.ToPerson(
                 $"The agent handed in nothing new, so nothing was verified now. Attempt {earlier.AttemptId} of the same commit: "
@@ -63,7 +64,7 @@ internal static class StopHookCommand
             return Answer.ToPerson($"{NoCorrectionsLeft} The last candidate was not verified. Attempts: {setup.Folder}");
         }
 
-        var work = new ApprovedWork(approval.Scope, approval.Sha256, bundle.File, bundle.Candidate);
+        var work = new ApprovedWork(approval.Scope, approval.Sha256, bundle.File, candidate);
         var attempt = await Attempt.StartAsync(setup.Folder, judge, work, setup.Files, git, tools);
         var record = await attempt.RunAsync();
         limit = limit.With(record);

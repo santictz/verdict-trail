@@ -9,8 +9,8 @@ namespace VerdictTrail.Cli;
 internal sealed class Attempt
 {
     public const string RecordName = "attempt.json";
-    private const string BundleName = "candidate.bundle";
-    private const string CheckoutName = "checkout";
+    public const string BundleName = "candidate.bundle";
+    public const string CheckoutName = "checkout";
 
     private readonly string _folder;
     private readonly Repository _judge;
@@ -19,7 +19,7 @@ internal sealed class Attempt
     private readonly GitRunner _git;
     private readonly AttemptTools _tools;
     private readonly List<AttemptStep> _steps = [];
-    private readonly Dictionary<string, string?> _environment = new([.. GitRunner.WithoutSettings, .. Verifier.WithoutBuildServers]);
+    private readonly Dictionary<string, string?> _environment = CommandEnvironment();
     private AttemptRecord _record;
 
     private Attempt(
@@ -99,6 +99,37 @@ internal sealed class Attempt
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
             throw new ToolException($"The attempt could not be created: {exception.Message}", exception);
+        }
+    }
+
+    /// <summary>For every command that runs in a checkout of the candidate.</summary>
+    public static Dictionary<string, string?> CommandEnvironment() =>
+        new([.. GitRunner.WithoutSettings, .. Verifier.WithoutBuildServers]);
+
+    public static async Task<string> HashAsync(string path)
+    {
+        await using var file = File.OpenRead(path);
+        return Convert.ToHexStringLower(await SHA256.HashDataAsync(file));
+    }
+
+    /// <summary>Whether what the evidence says still follows from the checkout and from its own files.</summary>
+    /// <exception cref="ToolException">It does not, or it could not be checked.</exception>
+    public static async Task RequireCurrentAsync(
+        Repository checkout, Evidence evidence, IReadOnlyDictionary<string, string?> environment)
+    {
+        Decision current;
+        try
+        {
+            current = await EvidenceChecker.CheckAsync(checkout, evidence, environment);
+        }
+        catch (Exception exception) when (IsFailure(exception))
+        {
+            throw new ToolException("The evidence could not be checked again.", exception);
+        }
+
+        if (current.Status != evidence.Decision.Status || !current.Reasons.SequenceEqual(evidence.Decision.Reasons))
+        {
+            throw new ToolException("The evidence no longer describes the checkout.");
         }
     }
 
@@ -225,19 +256,8 @@ internal sealed class Attempt
             throw new ToolException("The evidence is not the one that the verification saved.");
         }
 
-        Decision current;
-        try
-        {
-            current = await EvidenceChecker.CheckAsync(new Repository(Checkout), evidence, _environment);
-        }
-        catch (Exception exception) when (IsFailure(exception))
-        {
-            throw new ToolException("The evidence could not be checked again.", exception);
-        }
-
-        return current.Status == evidence.Decision.Status && current.Reasons.SequenceEqual(evidence.Decision.Reasons)
-            ? true
-            : throw new ToolException("The evidence no longer describes the checkout.");
+        await RequireCurrentAsync(new Repository(Checkout), evidence, _environment);
+        return true;
     }
 
     /// <returns>Whether it succeeded. Only a failed build is something that the agent may correct.</returns>
@@ -299,19 +319,7 @@ internal sealed class Attempt
 
     private async Task<AttemptFile> DescribeAsync(string relativePath) => new(relativePath, await HashAsync(PathOf(relativePath)));
 
-    private static async Task<string> HashAsync(string path)
-    {
-        await using var file = File.OpenRead(path);
-        return Convert.ToHexStringLower(await SHA256.HashDataAsync(file));
-    }
-
-    // Written aside and then renamed, so that nobody finds half a record.
-    private async Task SaveAsync()
-    {
-        var path = PathOf(RecordName);
-        await File.WriteAllTextAsync($"{path}.new", _record.ToJson());
-        File.Move($"{path}.new", path, overwrite: true);
-    }
+    private Task SaveAsync() => RegularFile.ReplaceAsync(PathOf(RecordName), Encoding.UTF8.GetBytes(_record.ToJson()));
 
     private sealed class StepStoppedException(string reason, string message) : Exception(message)
     {
