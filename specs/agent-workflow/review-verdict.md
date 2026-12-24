@@ -41,7 +41,8 @@ names. A list of 300 files, the most that GitHub returns, may be incomplete and 
 
 **The first three rows** exist because GitHub keeps the statuses of a commit, not of a pull request, accepts 1,000 of each
 name, and gives the lists in pages of 100. A list that changes between two pages can hide the last verdict, and a margin of
-900 statuses leaves room to withdraw a `success`. After the other pull request closes or moves to another commit, a new comment in this one checks it again.
+900 statuses leaves room to withdraw a `success`. After the other pull request closes or moves to another commit, a new
+comment in this one checks it again.
 
 ## Accepting the risk
 
