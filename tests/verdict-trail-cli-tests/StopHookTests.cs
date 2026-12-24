@@ -135,11 +135,11 @@ public sealed class StopHookTests : IAsyncLifetime
     {
         var bundle = _scenario.Work.Bundle;
         Directory.CreateDirectory(bundle);
-        Assert.Contains("--bundle", await RequireNothingNew());
+        Assert.Contains("--bundle: it is not a file", await RequireNothingNew());
         Directory.Delete(bundle);
 
         await ChildProcess("mkfifo", bundle);
-        Assert.Contains("--bundle", await RequireNothingNew());
+        Assert.Contains("--bundle: it is not a file", await RequireNothingNew());
         File.Delete(bundle);
 
         await File.WriteAllTextAsync(bundle, "INJECTED", TestContext.Current.CancellationToken);
