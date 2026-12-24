@@ -321,7 +321,7 @@ public sealed class ReviewPacketTests : IAsyncLifetime
     public async Task AnotherBundleOfTheSameCandidateIsNotTrusted()
     {
         await _scenario.Work.Export("HEAD", "main");
-        File.Copy(_scenario.Work.Bundle, Path.Combine(_scenario.Folder, "candidate.bundle"), overwrite: true);
+        TestFiles.Copy(_scenario.Work.Bundle, Path.Combine(_scenario.Folder, "candidate.bundle"), overwrite: true);
 
         await RequireRefused(3);
     }
@@ -358,7 +358,7 @@ public sealed class ReviewPacketTests : IAsyncLifetime
         await _scenario.Work.Stage("specs/reservations/links.json", "{}");
         var candidate = await _scenario.Attempts.Export();
         var bundle = Path.Combine(_scenario.Folder, "candidate.bundle");
-        File.Copy(_scenario.Work.Bundle, bundle, overwrite: true);
+        TestFiles.Copy(_scenario.Work.Bundle, bundle, overwrite: true);
         _scenario.Save(_scenario.Attempt with { CandidateRevision = candidate, BundleSha256 = AttemptScenario.Hash(bundle) });
 
         await RequireRefused(3);

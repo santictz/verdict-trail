@@ -31,7 +31,7 @@ public sealed class ReviewRecordTests : IAsyncLifetime
 
         Assert.Equal(exitCode, await _scenario.RecordText(answer));
 
-        var review = ReviewRecord.Parse(File.ReadAllText(_scenario.Review));
+        var review = ReviewRecord.Parse(File.ReadAllBytes(_scenario.Review));
         Assert.Equal(new ReviewRecord(
             _scenario.Id, _scenario.Attempt.CandidateRevision, AttemptScenario.Hash(_scenario.Work.Approval), "Neon", verdict,
             review.RecordedAtUtc, AttemptScenario.Hash(_scenario.Packet), AttemptScenario.Hash(_scenario.Answer)), review);
@@ -103,7 +103,7 @@ public sealed class ReviewRecordTests : IAsyncLifetime
         foreach (var folder in new[] { _scenario.Folder, Path.Combine(_scenario.Folder, "checkout"), _scenario.Work.Judge })
         {
             var inside = Path.Combine(folder, "answer.md");
-            File.Copy(_scenario.Answer, inside);
+            TestFiles.Copy(_scenario.Answer, inside);
             Assert.Equal(2, await _scenario.Record(inside));
             Assert.Contains("--answer", _scenario.Work.Error);
 
@@ -121,20 +121,71 @@ public sealed class ReviewRecordTests : IAsyncLifetime
 
     // Reviews 10
     [Fact]
-    public async Task WhatIsSavedIsWhatWasRead()
+    public async Task TheAnswerIsReadOnceAndThatIsWhatIsSaved()
     {
         var answer = $"First.\n{_scenario.Ending("FAIL")}";
         File.WriteAllText(_scenario.Answer, answer);
-        var attempt = await _scenario.ReadForReview();
-        var read = await RegularFile.ReadAsync(_scenario.Answer, "--answer", 1024, TimeSpan.FromSeconds(10));
-        File.WriteAllText(_scenario.Answer, _scenario.Ending("PASS"));
+        var reads = 0;
 
-        var review = await ReviewRecordCommand.SaveAsync(attempt, "Neon", read);
+        Assert.Equal(1, await _scenario.RecordWith(async path =>
+        {
+            reads++;
+            var content = await RegularFile.ReadAsync(path, "--answer", 1024, TimeSpan.FromSeconds(10));
+            File.WriteAllText(path, _scenario.Ending("PASS"));
+            return content;
+        }));
 
-        Assert.Equal(ReviewVerdict.Fail, review.Verdict);
+        Assert.Equal(1, reads);
         Assert.Equal(answer, File.ReadAllText(_scenario.SavedAnswer));
+        var review = ReviewRecord.Parse(File.ReadAllBytes(_scenario.Review));
+        Assert.Equal(ReviewVerdict.Fail, review.Verdict);
         Assert.Equal(AttemptScenario.Hash(_scenario.SavedAnswer), review.AnswerSha256);
-        Assert.Equal(review, ReviewRecord.Parse(File.ReadAllText(_scenario.Review)));
+    }
+
+    // Reviews 13
+    [Fact]
+    public async Task NoLineOfWhatIsReviewedIsPrinted()
+    {
+        await _scenario.Work.Stage(AttemptScenario.Program, "a-line-of-the-change\n");
+        await _scenario.NewAttempt();
+        var printed = new StringBuilder();
+        File.WriteAllText(_scenario.Answer, $"a-line-of-the-answer\n{_scenario.Ending("PASS")}");
+        await Print(_scenario.WritePacket(), 0);
+        await Print(_scenario.WritePacket(), 2);
+        await Print(_scenario.RecordText("a-line-of-the-answer"), 2);
+        await Print(_scenario.RecordText($"a-line-of-the-answer\n{_scenario.Ending("PASS")}"), 0);
+        await Print(_scenario.Record(), 2);
+        await _scenario.Shell("echo a-line-of-the-answer > review.json");
+        await Print(_scenario.Record(), 3);
+        await _scenario.Shell("rm review.json; echo a-line-of-the-change >> review-packet.md");
+        await Print(_scenario.Record(), 3);
+        _scenario.ForgeEvidence(evidence => evidence with { Subject = evidence.Subject! with { WorkingTreeDirty = true } });
+        await Print(_scenario.Record(), 3);
+        await _scenario.Shell("echo a-line-of-the-change >> checkout/samples/Reservations.Api/Program.cs");
+        await Print(_scenario.Record(), 3);
+        await _scenario.Shell("echo a-line-of-the-change > attempt.json");
+        await Print(_scenario.Record(), 3);
+
+        Assert.DoesNotContain("a-line-of", printed.ToString());
+        Assert.DoesNotContain("AdjacentBookingIsAccepted", printed.ToString());
+        Assert.DoesNotContain("AC-01", printed.ToString());
+
+        async Task Print(Task<int> command, int exitCode)
+        {
+            Assert.Equal(exitCode, await command);
+            printed.Append(_scenario.Work.Output).Append(_scenario.Work.Error);
+        }
+    }
+
+    // Reviews 16
+    [Fact]
+    public async Task OnlyGitIsStarted()
+    {
+        var calls = _scenario.Attempts.Calls;
+
+        Assert.Equal(0, await _scenario.RecordText(_scenario.Ending("PASS")));
+
+        Assert.Equal(calls, _scenario.Attempts.Calls);
     }
 
     // Reviews 11
@@ -217,6 +268,30 @@ public sealed class ReviewRecordTests : IAsyncLifetime
         Assert.Equal(3, await _scenario.RecordText("Not a verdict."));
 
         Assert.Equal(files, _scenario.Files);
+    }
+
+    // Reviews 12
+    [Fact]
+    public async Task AReviewOfAnotherPacketIsNotTrustedThoughItsHashAgrees()
+    {
+        Assert.Equal(0, await _scenario.RecordText(_scenario.Ending("PASS")));
+        File.WriteAllText(_scenario.Packet, "fake\n");
+        var review = ReviewRecord.Parse(File.ReadAllBytes(_scenario.Review));
+        File.WriteAllText(_scenario.Review, (review with { PacketSha256 = AttemptScenario.Hash(_scenario.Packet) }).ToJson());
+
+        Assert.Equal(3, await _scenario.Record());
+    }
+
+    // Reviews 12
+    [Fact]
+    public async Task AReviewThatIsNotUtf8IsNotTrusted()
+    {
+        Assert.Equal(0, await _scenario.RecordText(_scenario.Ending("PASS")));
+        var content = File.ReadAllBytes(_scenario.Review);
+        content[content.AsSpan().IndexOf("Neon"u8)] = 0xFF;
+        File.WriteAllBytes(_scenario.Review, content);
+
+        Assert.Equal(3, await _scenario.Record());
     }
 
     // Reviews 14

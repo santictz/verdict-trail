@@ -15,8 +15,11 @@ internal static class ReviewRecordCommand
     private const string RecordName = "review.json";
     private const int MaxBytes = 1024 * 1024;
 
-    public static async Task<int> RunAsync(string[] args, Repository judge, TextWriter output, AttemptTools tools)
+    /// <param name="readAnswer">Reads the file of the answer. Tests stand in for it.</param>
+    public static async Task<int> RunAsync(
+        string[] args, Repository judge, TextWriter output, AttemptTools tools, Func<string, Task<byte[]>>? readAnswer = null)
     {
+        readAnswer ??= path => RegularFile.ReadAsync(path, AnswerOption, MaxBytes, tools.CopyTimeout);
         var options = new Options(args, "--approval", "--attempts", "--attempt", "--reviewer", AnswerOption);
         var reviewer = options.Required("--reviewer");
         if (!ReviewRecord.IsReviewer(reviewer))
@@ -34,7 +37,7 @@ internal static class ReviewRecordCommand
         var attempt = await target.CheckAsync();
         await RequireNoReviewAsync(attempt, tools);
         await RequirePacketAsync(attempt, tools);
-        var answer = await RegularFile.ReadAsync(answerPath, AnswerOption, MaxBytes, tools.CopyTimeout);
+        var answer = await readAnswer(answerPath);
         var review = await SaveAsync(attempt, reviewer, answer);
 
         var left = attempt.Limit.AttemptsLeft;
@@ -53,7 +56,7 @@ internal static class ReviewRecordCommand
 
     /// <param name="answer">What is parsed, saved and hashed. Its file is not read again.</param>
     /// <exception cref="InvalidInputException">The answer has no verdict about this commit.</exception>
-    public static async Task<ReviewRecord> SaveAsync(ReviewedAttempt attempt, string reviewer, byte[] answer)
+    private static async Task<ReviewRecord> SaveAsync(ReviewedAttempt attempt, string reviewer, byte[] answer)
     {
         var review = Describe(attempt, reviewer, DateTimeOffset.UtcNow, attempt.Packet, answer);
         try
@@ -86,7 +89,7 @@ internal static class ReviewRecordCommand
     {
         try
         {
-            var review = ReviewRecord.Parse(Encoding.UTF8.GetString(await ReadAsync(RecordName, MaxBytes)));
+            var review = ReviewRecord.Parse(await ReadAsync(RecordName, MaxBytes));
             var answer = await ReadAsync(AnswerName, MaxBytes);
             var packet = await ReadAsync(ReviewedAttempt.PacketName, attempt.Packet.Length);
             return review == Describe(attempt, review.Reviewer, review.RecordedAtUtc, packet, answer);

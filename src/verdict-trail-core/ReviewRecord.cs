@@ -51,9 +51,9 @@ public sealed record ReviewRecord(
     }
 
     /// <exception cref="InvalidInputException">The content is not a record this version can read.</exception>
-    public static ReviewRecord Parse(string json)
+    public static ReviewRecord Parse(ReadOnlySpan<byte> json)
     {
-        var record = StrictJson.DeserializeVersioned<ReviewRecord>(json, "review", CurrentSchemaVersion);
+        var record = StrictJson.DeserializeVersioned<ReviewRecord>(Encoding.UTF8.GetString(json), "review", CurrentSchemaVersion);
         record.Validate();
         return record;
     }

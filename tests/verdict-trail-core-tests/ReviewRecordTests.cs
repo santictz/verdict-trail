@@ -1,3 +1,4 @@
+using System.Text;
 using System.Text.Json.Nodes;
 
 namespace VerdictTrail.Core.Tests;
@@ -31,7 +32,7 @@ public class ReviewRecordTests
     {
         foreach (var record in new[] { Valid, Valid with { Verdict = ReviewVerdict.Fail, Reviewer = "Ñandú 審査" } })
         {
-            Assert.Equal(record, ReviewRecord.Parse(record.ToJson()));
+            Assert.Equal(record, Parse(record.ToJson()));
         }
 
         Assert.Equal("pass", (string?)JsonNode.Parse(Valid.ToJson())!["verdict"]);
@@ -60,7 +61,7 @@ public class ReviewRecordTests
         var json = JsonNode.Parse(Valid.ToJson())!;
         json[property] = JsonNode.Parse(value);
 
-        Assert.Throws<InvalidInputException>(() => ReviewRecord.Parse(json.ToJsonString()));
+        Assert.Throws<InvalidInputException>(() => Parse(json.ToJsonString()));
     }
 
     [Theory]
@@ -68,7 +69,7 @@ public class ReviewRecordTests
     [InlineData("{")]
     [InlineData("[]")]
     [InlineData("""{"schemaVersion":1}""")]
-    public void SomethingElseIsNotARecord(string json) => Assert.Throws<InvalidInputException>(() => ReviewRecord.Parse(json));
+    public void SomethingElseIsNotARecord(string json) => Assert.Throws<InvalidInputException>(() => Parse(json));
 
     [Theory]
     [MemberData(nameof(Reviewers))]
@@ -77,4 +78,15 @@ public class ReviewRecordTests
     [Theory]
     [MemberData(nameof(NotReviewers))]
     public void AnEmptyLongOrHiddenNameIsNot(string name) => Assert.False(ReviewRecord.IsReviewer(name));
+
+    [Fact]
+    public void ARecordThatIsNotUtf8IsNotRead()
+    {
+        var json = Encoding.UTF8.GetBytes(Valid.ToJson());
+        json[json.AsSpan().IndexOf("Neon"u8)] = 0xFF;
+
+        Assert.Throws<InvalidInputException>(() => ReviewRecord.Parse(json));
+    }
+
+    private static ReviewRecord Parse(string json) => ReviewRecord.Parse(Encoding.UTF8.GetBytes(json));
 }

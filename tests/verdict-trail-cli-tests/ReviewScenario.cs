@@ -56,19 +56,17 @@ internal sealed class ReviewScenario : IDisposable
     public Task<int> WritePacket(string? id = null) => Work.InJudge(Attempts.Tools, "review-packet",
         "--approval", Work.Approval, "--attempts", Attempts.Attempts, "--attempt", id ?? Id);
 
-    public async Task<ReviewedAttempt> ReadForReview()
-    {
-        var git = new GitRunner(Attempts.Tools.Git);
-        var target = await ReviewTarget.ReadAsync(
-            new Options(["--approval", Work.Approval, "--attempts", Attempts.Attempts, "--attempt", Id],
-                "--approval", "--attempts", "--attempt"),
-            new Repository(Work.Judge), git, Attempts.Tools);
-        return await target.CheckAsync();
-    }
+    public Task<int> Record(string? answer = null, string? reviewer = null) =>
+        Work.InJudge(Attempts.Tools, ["review-record", .. RecordOptions(answer ?? Answer, reviewer ?? "Neon")]);
 
-    public Task<int> Record(string? answer = null, string? reviewer = null) => Work.InJudge(Attempts.Tools, "review-record",
-        "--approval", Work.Approval, "--attempts", Attempts.Attempts, "--attempt", Id,
-        "--reviewer", reviewer ?? "Neon", "--answer", answer ?? Answer);
+    /// <summary>Records the usual answer, which the command can only read with this function.</summary>
+    public Task<int> RecordWith(Func<string, Task<byte[]>> readAnswer) => ReviewRecordCommand.RunAsync(
+        RecordOptions(Answer, "Neon"), new Repository(Work.Judge), TextWriter.Null, Attempts.Tools, readAnswer);
+
+    private string[] RecordOptions(string answer, string reviewer) =>
+    [
+        "--approval", Work.Approval, "--attempts", Attempts.Attempts, "--attempt", Id, "--reviewer", reviewer, "--answer", answer,
+    ];
 
     public async Task<int> RecordText(string text)
     {
