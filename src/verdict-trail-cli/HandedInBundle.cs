@@ -16,7 +16,7 @@ internal sealed class HandedInBundle : IDisposable
 
     public string File { get; }
 
-    /// <param name="original">With links resolved. Something exists there.</param>
+    /// <param name="original">Something exists there. A link is resolved here, so that no caller has to.</param>
     /// <exception cref="InvalidInputException">It is not a file with content.</exception>
     /// <exception cref="ToolException">It could not be copied.</exception>
     public static async Task<HandedInBundle> CopyAsync(string original, TimeSpan timeout)
@@ -24,7 +24,7 @@ internal sealed class HandedInBundle : IDisposable
         var bundle = new HandedInBundle();
         try
         {
-            await bundle.CopyFromAsync(original, timeout);
+            await bundle.CopyFromAsync(RealPath.Of(original), timeout);
             return bundle;
         }
         catch
