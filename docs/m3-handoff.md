@@ -34,8 +34,9 @@ in Chromium and WebKit.
 
 | Owner | Work |
 | --- | --- |
-| Santiago | Merge PR #66, a fix in the dashboard with a `PASS` from Neon: a history read while the first decision was being saved could say that `decisions.db` was not created by this version. The first four checks of the [M4 verification plan](m4-verification.md) are merged: `guard` in PR #52, `attempt` in PR #55, `stop-hook` with the limit of corrections in PR #58, and `review-packet` with `review-record` in PR #64 and PR #65. The last fix of `guard`, only for Windows, was not reviewed, and that risk is accepted |
-| Claude Code | Specification of the fifth check, the recorded session |
+| Neon | Review of the [contract of the recorded session](../specs/agent-workflow/recorded-session.md), the fifth and last check of the [M4 verification plan](m4-verification.md) |
+| Santiago | Accept that contract, and choose where the session runs, with which agent and which reviewer. The first four checks are merged: `guard` in PR #52, `attempt` in PR #55, `stop-hook` with the limit of corrections in PR #58, and `review-packet` with `review-record` in PR #64 and PR #65. The last fix of `guard`, only for Windows, was not reviewed, and that risk is accepted |
+| Claude Code | `replay`, after the contract is accepted. Then the session and its recording |
 
 ## Run navigation A
 
