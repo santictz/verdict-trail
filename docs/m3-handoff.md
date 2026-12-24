@@ -35,8 +35,7 @@ in Chromium and WebKit.
 | Owner | Work |
 | --- | --- |
 | Santiago | Approval of the [frozen checks contract](../specs/agent-workflow/frozen-checks.md), first check of the [M4 verification plan](m4-verification.md), before any code |
-| Astra | Critique of that contract and of [ADR-007](decisions.md#adr-007--judge-the-agent-from-the-approved-revision) before the implementation |
-| Claude Code | Implementation, once both are done |
+| Claude Code | Acceptance tests that do not depend on the equality of `Reservation`, and the implementation, after that approval |
 
 ## Run navigation A
 

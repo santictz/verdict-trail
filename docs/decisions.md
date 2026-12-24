@@ -170,7 +170,8 @@ the script that the required job runs.
 **Decision.** A person approves one revision and the paths that the agent may change. A verifier built from that
 revision, in a checkout outside the agent's, compares the candidate commit before anything else runs. It reads that
 commit from a Git bundle and never opens the agent's repository, whose configuration can name programs to run. A change
-outside the scope pauses the workflow until a person approves a new revision.
+outside the scope pauses the workflow until a person approves a new revision. The work has to start from the approved
+revision, and a tracked list names the folders that no approval can open.
 
 | Alternative | Why not |
 | --- | --- |
