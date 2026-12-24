@@ -25,7 +25,8 @@ The first row that applies decides:
 | Case | Status |
 | --- | --- |
 | More than one open pull request ends in this commit | `failure` |
-| The commit already has more than 900 statuses | `failure` |
+| The commit already has 100 statuses or more | `failure` |
+| The pull request has 100 comments or more, or 100 pull requests are open | `failure` |
 | There is no verdict | `pending` |
 | The last verdict is unreadable, or is `FAIL` | `failure` |
 | `PASS` or `RISK-ACCEPTED` on the last commit | `success` |
@@ -38,8 +39,9 @@ The first row that applies decides:
 or what they must meet: `AGENTS.md`, `CLAUDE.md`, `REVIEW.md`, `DESIGN.md` and `specs/`. A rename counts with both of its
 names. A list of 300 files, the most that GitHub returns, may be incomplete and counts as anything else.
 
-**The first two rows** exist because GitHub keeps the statuses of a commit, not of a pull request, and accepts 1,000 of
-each name. After the other pull request closes or moves to another commit, a new comment in this one checks it again.
+**The first three rows** exist because GitHub keeps the statuses of a commit, not of a pull request, accepts 1,000 of each
+name, and gives the lists in pages of 100. A list that changes between two pages can hide the last verdict, and a margin of
+900 statuses leaves room to withdraw a `success`. After the other pull request closes or moves to another commit, a new comment in this one checks it again.
 
 ## Accepting the risk
 
@@ -60,16 +62,19 @@ comment withdraws it.
 - It can read the repository and write commit statuses. It cannot comment, approve or merge.
 - **It publishes `pending` first**, before the checkout, and tries five times in about two minutes. If a later step fails,
   the commit stays blocked.
-- **After a `success` it reads everything again**, and withdraws it if something changed or cannot be read.
+- **After a `success` it reads everything again**, and withdraws it, also with five tries, if something changed or cannot
+  be read.
+- **The comments of other people do not replace a run that waits**, because they have their own group.
 
 ## Limits
 
 - **It prevents an oversight, not a forgery.** An agent with the owner's account can write a `PASS`.
 - It reads the verdict, not the review. It does not know who reviewed or how well.
 - `main` can move after a `PASS`. The status is about the commit of the pull request, not about the result of the merge.
-- **A `success` stays until something replaces it.** If GitHub does not start the workflow, or refuses the five tries, a
-  new `FAIL` on the same commit is not seen. In the second case the run fails: run it again. A new commit is always safe,
-  because it has no status and stays blocked.
+- **A `success` stays until something replaces it.** After a `PASS`, a new `FAIL` on the same commit is not seen if GitHub
+  does not start the workflow, if it refuses the five tries, or if the run is cancelled. In the last two cases the run does
+  not end in green: run it again. Santiago accepted this limit on 2026-12-24. A new commit is not affected, because it has
+  no status and stays blocked.
 - A pull request with more than 250 commits can stay blocked, because GitHub does not list the rest.
 
 [Script](../../scripts/review-verdict.mjs) ·

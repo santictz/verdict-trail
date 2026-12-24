@@ -253,7 +253,7 @@ version that had no clean review. The same kind of error appeared more than once
 
 **Decision.** A workflow reads the verdicts in the comments and publishes `review-verdict` on the last commit. It runs from
 `main`, reads only the owner's comments and never runs the code of the pull request. Santiago can accept the risk of one
-commit with a comment in the same form.
+commit with a comment in the same form. He chose it over a label on 2026-12-24.
 
 | Alternative | Why not |
 | --- | --- |
@@ -263,7 +263,7 @@ commit with a comment in the same form.
 | Ask the reviewer to check it | The error happens after the review, when a new commit arrives |
 
 **Trade-off.** It stops an oversight, not an agent that writes a false verdict with the owner's account. A status stays
-until another one replaces it, so a `FAIL` that GitHub does not process leaves an earlier `PASS` on that same commit. Each review has to
+until another one replaces it, so a `FAIL` that GitHub does not process leaves an earlier `PASS` on that same commit. Santiago accepted that limit. Each review has to
 be published as a comment, and a change in `specs/` or in the instructions needs another round.
 
 [Contract](../specs/agent-workflow/review-verdict.md) ·

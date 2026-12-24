@@ -193,7 +193,7 @@ test("the earlier status is withdrawn before the checkout", () => {
 test("the last status that GitHub allows is never a success", (t) => {
   const hub = github(t, pull(1, verdict("PASS")));
   const used = { sha: last, context: "review-verdict", state: "pending" };
-  for (const count of [900, 997, 998, 999]) {
+  for (const count of [100, 997, 998, 999]) {
     hub.state.statuses = Array(count).fill(used);
     hub.run(1);
     assert.notEqual(hub.status(), "success", String(count));
@@ -291,6 +291,16 @@ test("comments deleted during the run cannot hide the last verdict", (t) => {
   ];
   hub.run(1);
   assert.notEqual(hub.status(), "success");
+});
+
+test("a list of open pull requests that may be incomplete never gives a success", (t) => {
+  const others = Array.from({ length: 99 }, (_, i) => ({
+    ...pull(i + 2),
+    head: { sha: "f".repeat(40) },
+  }));
+  const hub = github(t, pull(1, verdict("PASS")), ...others);
+  hub.run(1);
+  assert.equal(hub.status(), "failure");
 });
 
 test("many statuses written at once do not use up the margin", (t) => {
