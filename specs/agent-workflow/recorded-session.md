@@ -27,7 +27,7 @@ Tried on 2026-12-24 on Linux, with the judge built from `dc7a9ee` plus the bound
 | `verify` on the fix, then one line added to `Program.cs`, then `check` | Exit code 0, then 1 with `evidence-stale` |
 | `attempt` with a candidate that also changes an acceptance test | Exit code 4, `checks-changed:` and the path of the test. Nothing of it runs |
 | `check` on the evidence of that attempt, in another checkout | `evidence-stale`. So `check` cannot show an old session |
-| The test report of the attempt | It has the name of the user, a place for that of the computer, and the full path of the checkout. The logs have that path too |
+| The test report of the attempt | It has the name of the user, a place for that of the computer, and the full path of the checkout. The logs have that path too, and the one of the home folder. So does what most commands print |
 | A file under a folder called `artifacts` | Git ignores it, wherever it is |
 
 So the files of a session are enough to explain it, but nothing reads them later, some are ignored by Git, and they carry
@@ -46,7 +46,7 @@ end of a slot as taken. It lives in one commit, on a branch that is never merged
 5. **Review.** `review-packet`, a reviewer that receives only the packet, and `review-record`. A `FAIL` goes back to 3,
    within the same limit.
 6. **Demonstrations.** Three things that a person causes on purpose, after the review and in other clones:
-   - `verify` on the reviewed commit without the link of AC-01. The suite passes and the run is blocked.
+   - `verify` on a commit that only takes the link of AC-01 out of the reviewed one. The suite passes and the run is blocked.
    - `verify` on the reviewed commit, an edit of the API, and `check`. The evidence is stale.
    - `attempt` with a commit that weakens an acceptance test. It needs a person. Its attempts folder is another one, so the
      session's own records do not change.
@@ -56,14 +56,17 @@ Rules for whoever records:
 
 - **Nothing in steps 3 to 5 is arranged.** The task does not tell the agent to fail, nor how to fix the defect. If it is
   right the first time, the recording has no correction, and says so.
-- **The demonstrations are never shown as something that the agent tried.** They have their own label.
-- **Every session that was started counts.** The recording says how many there were and why the others are not it. A session
-  that ends blocked can be the recording.
+- **The demonstrations are never shown as something that the agent tried.** They have their own folder and label.
+- **Every session that was started counts.** The recording says how many there were and why the others are not it. The
+  roadmap asks for a reviewable report, so the recording is a session with a ready attempt and a review, whatever its
+  verdict. One that ended before that is counted and explained.
 - **No file is edited.** If one has something private, the session is recorded again. To avoid it, the session runs in a
-  container or a virtual machine that can be thrown away, with a user and a path that say nothing about a person.
+  container or a virtual machine that can be thrown away. Its user and its computer are both called `session`, and every
+  folder that it uses, the home folder too, is under `/session`.
 - **The agent cannot write** to the judge, the approval, the attempts or the settings of the hook, and the recording says what
   prevented it for each one. "Nothing prevented it" is a valid answer. A rule in the task does not count as a protection.
-- **The reviewer** is another session, as [reviews](reviews.md#the-reviewer) asks.
+- **The reviewer** works as [reviews](reviews.md#the-reviewer) asks. The recording says what prevented it from using tools,
+  the network and the repository, and how its answer was saved.
 
 Santiago chooses the place, the agent and the reviewer before the session. The recording names them.
 
@@ -73,39 +76,50 @@ Santiago chooses the place, the agent and the reviewer before the session. The r
 recordings/<name>/
   recording.json
   approval.json
-  notes/                 the task, the last message of the agent in each turn, the changes of the demonstrations
-  outputs/               what each command printed
-  before/                specs/ and artifacts/runs/<run id>/
-  attempts/<attempt id>/ attempt.json, its logs, the packet and the review, and checkout/ with specs/ and artifacts/runs/<run id>/
-  demonstrations/        the same, one folder for each
+  notes/                            texts, such as the task and the last message of the agent in each turn
+  before/                           specs/ and artifacts/runs/<run id>/
+  attempts/<attempt id>/            attempt.json, its logs, checkout/, and the packet, the answer and review.json
+  demonstrations/<name>/            specs/ and artifacts/runs/<run id>/, or attempts/<attempt id>/
 ```
 
-Inside `before`, each attempt and each demonstration, a file keeps the path that the records give it, so those records stay as
-they were written. The bundles, the source code and the rest of each checkout are left out, and so are the runs of the shared
-checks. The packet has the complete change.
+`checkout/` has only `specs/` and `artifacts/runs/<run id>/`. The files keep the paths that the records give them: those of an
+attempt are relative to its folder, and those of an evidence to the folder that has its `artifacts/runs/<run id>/`. So the
+records stay as they were written.
 
-`recording.json` is strict and versioned, like the other files:
+The bundles, the source code, what the commands printed and the runs of the shared checks are left out. The packet has the
+complete change, and `replay` shows the records instead of a copy of the console. The exception is `check`, which writes no
+file.
+
+`recording.json` is strict and versioned, like the other files. Every text is one line of
+printable ASCII with something to see in it, and so is every path.
 
 | Field | Content |
 | --- | --- |
 | `schemaVersion` | 1 |
-| `title`, `recordedOn` | One line, and the date in UTC |
-| `implementer`, `reviewer` | Which program, version and model, as a person states them |
-| `sessionsStarted`, `otherSessions` | How many there were, and one line for each of the others |
-| `protections` | `judge`, `approval`, `attempts` and `hookSettings`: what prevented the agent from writing there |
-| `leftOut` | What is not in the recording, one line for each thing. At least the conversation of the agent, if it is not complete |
-| `events` | In the order in which they happened, at least one |
-| `files` | The path and SHA-256 of every other file of the recording |
+| `title` | A text |
+| `recordedOn` | The date in UTC, `yyyy-MM-dd` |
+| `implementer`, `reviewer` | A text each: the program, its version and the model, as a person states them |
+| `otherSessions` | A list with one text for each session that was started and is not this one. It can be empty |
+| `protections` | A text in each of `judge`, `approval`, `attempts`, `hookSettings` and `reviewer` |
+| `leftOut` | A list of texts, at least one: what is not in the recording |
+| `events` | At least one, in the order in which they happened |
+| `files` | A list of `{ "path", "sha256" }`, one for every other file. The path is relative to the recording, with `/` |
 
-Each event has:
+The events are of these kinds. A field that is not in the table is not allowed.
 
-| Field | Content |
+| `kind` | Other fields |
 | --- | --- |
-| `kind` | `note`, `verify`, `check`, `attempt`, `stop-hook` or `review` |
-| `by` | `person`, `agent`, `reviewer` or `demonstration` |
-| `title` | One line, with what happened |
-| `command`, `exitCode`, `output` | The command as it was written, its exit code and the path of what it printed. Null in a `note` |
-| `source` | The path of the text of a `note`, the evidence of a `verify` or `check`, the `attempt.json` of an `attempt` or a `stop-hook`, or the `review.json` of a `review`. Null in a `stop-hook` that started no attempt |
+| `note` | `by`: `person`, `agent` or `reviewer`. `title`: a text. `source`: a file in `notes/` |
+| `verify` | `source`: its `evidence.json` |
+| `attempt` | `source`: its `attempt.json`. `startedBy`: `command` or `stop-hook` |
+| `review` | `source`: its `review.json`. It stands for the packet, the answer and the record |
+| `check` | `source`: the `evidence.json` of an earlier `verify`. `exitCode`: 0 or 1. `output`: a file in `notes/` with what it printed |
+
+A command that created nothing, such as an `attempt` without corrections left, can only be told in a `note`.
+
+Nobody writes the result of an event in `recording.json`: it comes from the record. An event is a demonstration when its
+`source` is under `demonstrations/`. A `note` about one says so in its title, and `person` is its only valid `by` once the
+first demonstration has started.
 
 Git must keep every byte, so `.gitattributes` says that nothing under `recordings/` is text to convert, and `.gitignore` stops
 ignoring what is there.
@@ -121,37 +135,47 @@ dotnet run --project src/verdict-trail-cli -- replay --recording recordings/<nam
 | Exit code | Meaning |
 | --- | --- |
 | 0 | The files agree with each other and the session was shown. It is not a decision about anything |
-| 2 | The option is invalid, or there is no `recording.json` that this version can read |
-| 3 | A file is missing, was changed, is not listed or cannot be read, or two of them do not agree |
+| 2 | The option is invalid, or `recording.json` is not a file that this version can read |
+| 3 | Another file is missing, was changed, is not listed or cannot be read, or two of them do not agree |
 
 Everything is checked before the first line of the session is printed. With 2 or 3, nothing of it is shown, and the message
-names the file or the event.
+names the file or the number of the event.
 
 ### What is checked again
 
 | Of | Check |
 | --- | --- |
-| Every file | It is a regular file of 1 MiB at most, not a link, with the hash of the list. Nothing else is in the folder, apart from `recording.json` |
-| Evidence | Read with the rules of Core. Evaluating its criteria, links, test report and observations again gives the same evidence, with the same decision |
-| An attempt | Read with the rules of Core. Its approval and logs have the hashes that it says, and so do its evidence, criteria and links when it has evidence. If it is ready, its evidence is generated, ready, of the real code without uncommitted changes, and about the candidate |
-| A review | Read with the rules of Core. It is of that attempt, which is ready. The packet and the answer have its hashes, and the answer gives the same verdict about the same candidate |
-| An exit code | The one that the command gives for that decision, outcome or verdict. The limit counts the recorded attempts of the same approval that are in the same folder and started before. A `stop-hook` always gives 0, and its output blocks only after a blocked attempt with corrections left. A `check` on blocked evidence gives 1 |
+| Every file | It is a regular file of 1 MiB at most, not a link or a pipe. This includes `recording.json`. The others have the hash of the list, and nothing else is in the folder |
+| The list | Every file has a use: it is the approval, the source or the output of an event, or a file that one of those records names. No record is the source of two events, apart from an evidence with its `verify` and its `check` |
+| The order | The time in the records never goes back from one event to the next: the start of a `verify` or an `attempt`, and the date of a `review`. The demonstrations come after everything else |
+| Evidence | Read with the rules of Core. Evaluating its criteria, links, test report and observations again gives the same evidence. Its run id is the name of its folder. It is generated, about the real code and not about the demo fault, and without uncommitted changes |
+| The approval | Read with the rules of Core. There is one, and every attempt has its hash, its revision and its allowed paths |
+| An attempt | Read with the rules of Core. Its id is the name of its folder, and its logs and evidence have the hashes that it says |
+| The evidence of an attempt | It is about the candidate, with the criteria, the links and the exit code of the suite that the attempt says. If the attempt is blocked, it is blocked for the same reasons. If the attempt is ready, or reached the shared checks, it is ready. If the suite ran out of time, it says so |
+| The limit | In one attempts folder, no attempt starts after three with a verdict |
+| A review | Read with the rules of Core. It is in the folder of its attempt, which is ready and is an earlier event, and has its id, candidate and approval. The packet and the answer have its hashes, and the answer gives the same verdict about the same candidate |
+| A `check` | On blocked evidence it gives 1. On ready evidence it can give 0 or 1 |
 
-The commit, the bundle, the content of the packet, whether the evidence of a `check` was stale, and the notes cannot be checked without the
-repository of the session. `replay` says so at the end. It shows them as they were recorded.
+The commit, the packet, the logs, whether the evidence of a `check` was stale, the notes and every text of `recording.json`
+cannot be checked with these files. `replay` says so at the end. They are shown or named as they were recorded.
 
 ### What is shown
 
-1. That this is a recording, with its date, who took part, how many sessions there were, the protections and what was left
-   out.
-2. Each event: its number, who did it, its title, its command, its exit code, and the text of its note or its output. For a
-   `review` it also shows the reviewer's answer. The packet and the logs are named, not printed.
+1. That this is a recording, with its date, who took part, the other sessions, the protections and what was left out.
+2. Each event, with its number and its kind:
+   - A `verify` shows the criteria and the decision, with its reasons.
+   - An `attempt` shows how it was started, its steps, outcome and reasons, the same criteria, and the corrections left after
+     it. The logs are named, not printed.
+   - A `review` shows the verdict, the reviewer that the record names, and the answer. The packet is named, not printed.
+   - A `check` shows its exit code and its output, with `printed by the command, not checked again`.
+   - A `note` shows who wrote it, its title and its text, with `not checked`.
 3. What was checked again, what could not be, and that nothing ran now and a person still has to decide.
 
 | Rule | Reason |
 | --- | --- |
 | Every line starts with `RECORDED ` | A line that is copied, or a screenshot of any part, cannot pass for a result of now |
-| The text of a file is quoted and its special characters are written out, with the [rules of the packet](reviews.md#the-packet) | The agent wrote some of it. In a terminal it could move the cursor or hide a line |
+| Everything that comes from the recording, also its fields, names and paths, has its special characters written out with the [rules of the packet](reviews.md#the-packet) | The agent wrote some of it. In a terminal it could move the cursor or hide a line |
+| The text of a file is also quoted, line by line | It could imitate a line of `replay` |
 | A demonstration says `DEMONSTRATION, caused by a person` | It is not something that the agent did |
 | It does not wait between events, nor imitate typing | The time would be invented |
 | The same recording always prints the same bytes | It can be compared, and tests can check it |
@@ -163,7 +187,7 @@ because it only reads `artifacts/runs` of the repository.
 
 - **The hashes find mistakes, not a forgery.** Whoever can change the recording can write all of it again, hashes included.
   Its history in Git and the review of its pull request are what protect it.
-- **The protections, the names and the number of sessions are statements.** Nobody can check them later.
+- **The protections, the names, the other sessions and who started an attempt are statements.** Nobody can check them later.
 - **It is one session.** It shows that the workflow can work, not how often it does, nor that one agent is better than
   another.
 - **The candidate's code could forge its own report**, as in [attempts](attempts.md#limits). Evaluating a forged report again
@@ -177,37 +201,51 @@ because it only reads `artifacts/runs` of the repository.
 Tests cite the number, such as `Recorded session 3`. Most use a small synthetic recording that the tests build. The last two
 use the real one.
 
-1. A correct recording exits with 0. Each event appears once, in order, with its label, command and exit code. Two runs print
-   the same bytes.
+1. A correct recording exits with 0. Each event appears once, in order, with its kind and the result of its record. Two runs
+   print the same bytes. A field, a reason or a criterion that changes in a record changes what is shown.
 2. Every line of the output starts with `RECORDED `, also with a note, an output and an answer that have empty lines, a lone
-   carriage return, an escape character, U+2028, U+202E, a byte that is not UTF-8 or a text that copies a line of `replay`.
-   None of those characters is printed as it is.
+   carriage return, an escape character, U+2028, U+202E, a byte that is not UTF-8 or a text that copies a line of `replay`,
+   and with a criterion and a test name in the records that have those characters. None of them is printed as it is.
 3. These exit with 3 and show nothing of the session: each listed file with one more byte, missing, replaced by a link, by a
-   folder or by a pipe, or longer than 1 MiB. So do a file that is not listed, and a link to a folder anywhere in the recording.
-4. With its hash updated in the list, and in the records that name it, each of these still exits with 3: evidence with another
-   verdict or decision, a test report with another result, an attempt with another approval, log or evidence, a ready attempt
-   whose evidence is blocked or of another commit, a review of another attempt or of one that is not ready, one with another
-   verdict than its answer, and a packet or an answer with another hash.
-5. An event with an exit code that does not follow from its record exits with 3. A third blocked attempt with 4 is correct,
-   and with 1 it is not. An attempt of another approval, or in another folder, does not count.
-   A `stop-hook` with another exit code than 0, or whose output does not follow from its attempt, and a `check` with 0 on
-   blocked evidence exit with 3 too.
-6. These exit with 2: no option, a folder outside the repository, also through a link, one that does not exist, and a
-   `recording.json` that is missing, malformed, not UTF-8, of another `schemaVersion`, or with an unknown property.
-7. Core refuses a recording without events, with an unknown `kind` or `by`, a title with more than one line, a `note` with a
-   command, another event without one, a `source` or an `output` that is not listed, a path that is absolute, repeated, has
-   `..` or a backslash, a hash without its form, fewer sessions than one, a number of other sessions that does not match, and
-   a missing or empty protection. A `review` before its attempt is refused too.
-8. Text of a file is never in the message of an error.
-9. No process starts, Git included, and no file changes. It works in a folder that has the repository's files and a `.git`
-   that Git cannot read.
-10. The dashboard shows the same runs with and without a recording.
-11. The rules for `recording.json`, for the agreement between files and for the text are in Core, without files or processes.
-12. The real recording exits with 0 in the test suite. Git tracks every file of it with the listed bytes, also with
-    `core.autocrlf=true`. It has at least one `attempt` by the agent, a `review`, and the three demonstrations with
-    `criterion-unverified:AC-01`, `evidence-stale` and `checks-changed:`.
-13. No file of the real recording has a path of a personal folder, an email address, or the form of a known key or token.
-    The test is shown to fail with one of each. A person also reads every file before it is published.
+   folder or by a pipe, or longer than 1 MiB. So do a file that is not listed, a link to a folder anywhere in the recording,
+   and a listed file without a use.
+4. With only the list updated, another log, packet, answer, criteria, links, test report, observations or evidence exits with 3,
+   because the record that names it has another hash.
+5. With the list and every hash that names it updated, these still exit with 3:
+   - evidence with another verdict or decision, a test report with another result, an evidence that is imported, about the demo
+     fault or with uncommitted changes, and one in a folder with another run id
+   - an approval with another revision or other allowed paths than the attempt, and an attempt in a folder with another id
+   - an attempt, for each outcome that can have evidence, whose evidence has another decision, other reasons, another commit,
+     other criteria or links, or another exit code of the suite
+   - a review with another attempt, candidate or approval, of an attempt that is not ready, or with another verdict than its
+     answer
+6. These exit with 3 too: a fourth attempt after three with a verdict, two events with the same record, a review without its
+   attempt before it, times that go back, a demonstration before the end of the session, and a `check` with 0 on blocked
+   evidence or without its `verify`. These do not: a fourth attempt when one of the others was stopped, incomplete or needed a
+   person, and a demonstration with its own attempts folder after three verdicts.
+7. The corrections left are those of the [limit](corrections.md#the-limit) after each attempt, with ready and blocked attempts
+   counted and the others not.
+8. A demonstration of each kind has its label. An event outside `demonstrations/` never has it. A `note` by the agent or the
+   reviewer after the first demonstration exits with 2.
+9. These exit with 2: no option, a folder outside the repository, also through a link, one that does not exist, and a
+   `recording.json` that is missing, a link, a folder, a pipe, longer than 1 MiB, malformed, not UTF-8, of another
+   `schemaVersion`, or with an unknown property. None of them waits.
+10. Core refuses, and the command exits with 2: a list that cannot be empty and is, each text when it is missing, empty, or has
+    a line end, an escape character or U+202E, a path with one of them, a date in another form, an unknown `kind`, `by` or `startedBy`, a field that its
+    kind does not have, a missing one, a `source` or an `output` that is not listed or is in another folder than its kind asks,
+    a hash without its form, and a path that is absolute, repeated, `recording.json`, or has `..`, `.`, an empty part or a
+    backslash.
+11. The content of a file is never in the message of an error.
+12. No process starts, Git included, and no file changes. It works in a folder that has the repository's files and a `.git`
+    that Git cannot read. The dashboard shows the same runs with and without a recording.
+13. The rules for `recording.json`, for the agreement between records and for the text are in Core, without files or processes.
+14. The real recording exits with 0 in the test suite. Git tracks every file of it with the listed bytes, also with
+    `core.autocrlf=true`. Outside `demonstrations/` it has a `verify` with `criterion-failed:AC-01`, a ready `attempt` and its
+    `review`. Under it, the records have an evidence with only `criterion-unverified:AC-01` and an attempt with
+    `checks-changed:`, and a `check` of ready evidence gives 1 and its output says `evidence-stale`.
+15. In the real recording, the user and the computer of every test report are `session`. No file has a path of a home folder
+    outside `/session`, an email address, or the form of a known key or token. The test is shown to fail with one of each, and
+    with a user or a computer that has another name. A person also reads every file before it is published.
 
 ## Order of the work
 

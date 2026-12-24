@@ -309,7 +309,8 @@ the session already have what is needed, and `check` cannot use them later becau
 
 **Decision.** The recording is the files that the tool wrote, unchanged, in `recordings/`, with one list of events and
 hashes. `replay` evaluates the evidence again from its test report, checks that every record agrees with the others, and only
-then prints the session. Every line says that it is recorded. It starts nothing and decides nothing.
+then prints the session. The results come from those records, not from a copy of the console, and what cannot be checked says
+so. Every line says that it is recorded. It starts nothing and decides nothing.
 
 | Alternative | Why not |
 | --- | --- |
