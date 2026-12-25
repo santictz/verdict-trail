@@ -14,19 +14,19 @@
     <script src="verdict-trail.js" defer></script>
   </head>
   <body id="top">
+    <header class="top in">
+      <a class="brand" href="#top"
+        ><img alt="" width="34" height="34" src="verdict-trail-mark.svg" /><span
+          >Verdict<span>Trail</span></span
+        ></a
+      >
+      <nav aria-label="Primary">
+        <a href="#agents">Agent workflow</a><a href="#review">Dashboard</a
+        ><a href="#start">Setup</a>
+      </nav>
+    </header>
     <main>
       <div class="hero">
-        <header class="top in">
-          <a class="brand" href="#top"
-            ><img alt="" width="36" height="36" src="verdict-trail-mark.svg" /><span
-              >Verdict<span>Trail</span></span
-            ></a
-          >
-          <nav aria-label="Primary">
-            <a href="#agents">Agent workflow</a><a href="#review">Dashboard</a
-            ><a href="#start">Setup</a>
-          </nav>
-        </header>
         <div class="words in">
           <h1>The path to approval, with nothing missing</h1>
           <p>
@@ -218,13 +218,21 @@
             </p>
           </div>
           <div class="shot">
-            <img
-              src="verdict-trail-dashboard.webp"
-              width="1440"
-              height="1277"
-              alt="VerdictTrail dashboard: a blocked run with AC-01 failed, four criteria passed, and approval unavailable"
-              loading="lazy"
-            />
+            <picture>
+              <source
+                media="(max-width: 600px)"
+                srcset="verdict-trail-dashboard-narrow.webp"
+                width="360"
+                height="1202"
+              />
+              <img
+                src="verdict-trail-dashboard.webp"
+                width="1440"
+                height="1277"
+                alt="VerdictTrail dashboard: a blocked run with AC-01 failed, four criteria passed, and approval unavailable"
+                loading="lazy"
+              />
+            </picture>
           </div>
         </div>
       </section>

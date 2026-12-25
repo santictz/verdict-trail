@@ -5,7 +5,16 @@ import { readFileSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 
-test("public preview is noindex and serves only the standalone landing", async () => {
+const types = {
+  html: "text/html; charset=utf-8",
+  css: "text/css; charset=utf-8",
+  js: "text/javascript; charset=utf-8",
+  svg: "image/svg+xml; charset=utf-8",
+  txt: "text/plain; charset=utf-8",
+  webp: "image/webp",
+  woff2: "font/woff2",
+};
+async function preview() {
   const builder = fileURLToPath(
     new URL("./landing-preview.mjs", import.meta.url),
   );
@@ -15,6 +24,11 @@ test("public preview is noindex and serves only the standalone landing", async (
   const { default: worker } = await import(
     "data:text/javascript;base64," + code.toString("base64")
   );
+  return (path) => worker.fetch(new Request("https://example.org" + path));
+}
+
+test("public preview is noindex and serves only the standalone landing", async () => {
+  const get = await preview();
   for (const path of [
     "/",
     "/verdict-trail.css",
@@ -29,6 +43,8 @@ test("public preview is noindex and serves only the standalone landing", async (
     "/verdict-trail-verify.webp",
     "/verdict-trail-review.webp",
     "/verdict-trail-dashboard.webp",
+    "/verdict-trail-dashboard-narrow.webp",
+    "/verdict-trail-fonts-license.txt",
     "/verdict-trail-switchback.svg",
     "/runs",
     "/.git/config",
@@ -36,9 +52,7 @@ test("public preview is noindex and serves only the standalone landing", async (
     "/README.md",
     "/constructor",
   ]) {
-    const response = await worker.fetch(
-      new Request("https://example.org" + path),
-    );
+    const response = await get(path);
     assert.match(response.headers.get("X-Robots-Tag"), /noindex/);
     const allowed =
       path === "/" ||
@@ -47,6 +61,11 @@ test("public preview is noindex and serves only the standalone landing", async (
     assert.equal(response.status, allowed ? 200 : 404, path);
     if (!allowed) continue;
     const file = path === "/" ? "/index.html" : path;
+    assert.equal(
+      response.headers.get("Content-Type"),
+      types[file.split(".").pop()],
+      path,
+    );
     const bytes = Buffer.from(await response.arrayBuffer());
     assert.deepEqual(
       bytes,
@@ -61,22 +80,26 @@ test("public preview is noindex and serves only the standalone landing", async (
   }
 });
 
-test("the landing asks for nothing outside its own folder, and every file that it names is served", () => {
+test("the landing asks for nothing outside its own folder, and every file that it names is served", async () => {
   const landing = new URL("../landing/", import.meta.url);
   const page = readFileSync(new URL("index.html", landing), "utf8");
   const styles = readFileSync(new URL("verdict-trail.css", landing), "utf8");
   const named = [
-    ...[...page.matchAll(/(?:src|href)="([^"#][^"]*)"/g)].map((m) => m[1]),
+    ...[...page.matchAll(/(?:src|href|srcset)="([^"#][^"]*)"/g)].map((m) => m[1]),
     ...[...styles.matchAll(/url\("?([^")]+)"?\)/g)].map((m) => m[1]),
   ];
-  const builder = readFileSync(
-    new URL("./landing-preview.mjs", import.meta.url),
-    "utf8",
-  );
+  const get = await preview();
   assert.ok(named.length > 0);
   for (const name of named) {
     assert.match(name, /^verdict-trail[a-z.-]*[a-z0-9]+$/, name);
-    assert.ok(builder.includes(`"${name}"`), name + " is not served");
+    assert.equal((await get("/" + name)).status, 200, name + " is not served");
   }
   assert.doesNotMatch(styles, /@import/);
+  const script = readFileSync(new URL("verdict-trail.js", landing), "utf8");
+  assert.doesNotMatch(script, /https?:|\bfetch\(|\bimport\b/);
+  // The Open Font License travels with the fonts.
+  const license = await (await get("/verdict-trail-fonts-license.txt")).text();
+  for (const font of named.filter((name) => name.endsWith(".woff2"))) {
+    assert.ok(license.includes(font), font + " has no license");
+  }
 });

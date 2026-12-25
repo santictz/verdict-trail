@@ -17,7 +17,8 @@ Opening it must not start a suite, read a workspace or replace the dashboard at 
   amber when it is unverified or waits for a person, red when it failed. The verdict is red for the defect and amber for
   the missing link. The human decision is always amber.
 - Show the dashboard with its shared header and without a side list of runs. Say
-  that a person decides, and that a blocked run cannot be approved.
+  that a person decides, and that a blocked run cannot be approved. At 360 px use the capture of a narrow window, so that
+  the verdict and Human decision stay in view.
 - Compare two illustrative agent changes. Distinguish changing an assertion
   from fixing the code.
 - Describe the agent workflow with the commands that do each step: `guard`,
@@ -47,5 +48,7 @@ Opening it must not start a suite, read a workspace or replace the dashboard at 
   The outline is `#12352B` on pale surfaces and `#F3F7F2` on forest, at 3:1 or better against each one.
 - Back and Forward restore the URL's sample in the selector, the illustration and the
   facts. A missing or invalid run parameter selects Link removed.
+- With forced colors, every button has a border, the pressed one is distinct from the rest, and the focus is distinct from both.
+- The text over the painting has a contrast of 4.5:1 or better in the three states.
 - With reduced motion, the illustration changes without a transition.
 - Without JavaScript, the page shows Link removed, hides the selectors and keeps every text and the command.

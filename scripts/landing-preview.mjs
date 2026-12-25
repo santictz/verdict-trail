@@ -15,6 +15,8 @@ for (const [name, type] of Object.entries({
   "verdict-trail-verify.webp": "image/webp",
   "verdict-trail-review.webp": "image/webp",
   "verdict-trail-dashboard.webp": "image/webp",
+  "verdict-trail-dashboard-narrow.webp": "image/webp",
+  "verdict-trail-fonts-license.txt": "text/plain",
 })) {
   files["/" + name] = [
     /^text|svg/.test(type) ? type + "; charset=utf-8" : type,

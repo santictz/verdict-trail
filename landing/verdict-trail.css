@@ -1,4 +1,5 @@
-/* Painted trail identity. Roles and values come from DESIGN.md. */
+/* Painted trail identity. Roles and values come from DESIGN.md.
+   The fonts are under the SIL Open Font License: verdict-trail-fonts-license.txt */
 @font-face {
   font-family: Mulish;
   src: url("verdict-trail-mulish.woff2") format("woff2");
@@ -44,6 +45,7 @@ dd {
   margin: 0;
 }
 body {
+  position: relative;
   overflow-x: clip;
   background: var(--paper);
   color: var(--forest);
@@ -188,7 +190,7 @@ footer a {
 .words {
   position: absolute;
   z-index: 1;
-  inset: 12.5% 0 auto;
+  inset: max(12.5%, 92px) 0 auto;
 }
 .words h1 {
   width: min(640px, 54%);
@@ -215,6 +217,17 @@ footer a {
   transition:
     opacity 0.45s,
     visibility 0.45s;
+}
+/* Keeps the text legible over the painted ridges. */
+.scene::after {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    56% 46% at 12% 38%,
+    #cfe3e699 62%,
+    #cfe3e600
+  );
+  content: "";
 }
 .pass [data-tone="pass"],
 .fail [data-tone="fail"],
@@ -449,6 +462,12 @@ footer {
     position: relative;
     inset: auto;
   }
+  .top {
+    background: var(--sky);
+  }
+  .scene::after {
+    content: none;
+  }
   .words {
     padding-block: 12px 20px;
   }
@@ -505,15 +524,11 @@ footer {
   nav {
     gap: 0 18px;
   }
-  .shot {
-    max-height: 460px;
-  }
-  .shot img {
-    width: 760px;
-    max-width: none;
-  }
 }
 @media (max-width: 600px) {
+  .shot {
+    max-height: none;
+  }
   .code {
     font-size: 14px;
   }
@@ -529,9 +544,18 @@ footer {
     transition: none;
   }
 }
+/* Forced colors drop the fills. Selection swaps the system colors, and the outline stays free for the focus. */
 @media (forced-colors: active) {
+  button {
+    border: 1px solid ButtonText;
+  }
   .switch button[aria-pressed="true"] {
-    outline: 3px solid ButtonText;
-    outline-offset: -5px;
+    forced-color-adjust: none;
+    background: ButtonText;
+    color: ButtonFace;
+  }
+  a:focus-visible,
+  button:focus-visible {
+    outline-color: Highlight;
   }
 }

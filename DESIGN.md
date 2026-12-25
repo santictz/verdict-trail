@@ -37,7 +37,7 @@ dark-background version on the forest header in both themes.
 | Forest or dark | `docs/design/verdict-trail-mark-dark.svg` | `#8CC7A1` | `#F3F7F2` | `#FF8A66` |
 
 - Set the name in Young Serif with no space, 22 px type, −0.02em tracking, a 34 px mark and a
-  10 px gap. **Verdict** is `#12352B` and Trail `#3C7552`. On dark they are `#F3F7F2` and `#A9D8B9`.
+  10 px gap. **Verdict** is `#12352B` and Trail `#3C7552`, or `#2F6547` on sky. On dark they are `#F3F7F2` and `#A9D8B9`.
 - In the compact header use 18 px type and a 28 px mark. Use the symbol alone
   for the favicon. Check the silhouette at 16, 24 and 36 px.
 - Keep the mark flat and proportional. Its color stays constant across verdicts.
@@ -63,7 +63,8 @@ Use roles throughout the interface. The logo has its own fixed colors above.
 | Failed, foreground and fill | `#A3223A` / `#FDECEE` | `#FF9DAB` / `#47262D` |
 | Unverified / caution, foreground and fill | `#80500A` / `#FDF1D8` | `#F6CD7C` / `#40361D` |
 
-The landing also uses sky `#CFE3E6` for its opening and dawn `#F7C9B2` for its limits.
+The landing also uses sky `#CFE3E6` for its opening and dawn `#F7C9B2` for its limits. Its one Copy command
+button is `#B8402A` with white text, and `#9C3220` on hover. No other control uses that color.
 
 Text that needs attention takes a tone. It also has an icon or words that say why.
 
