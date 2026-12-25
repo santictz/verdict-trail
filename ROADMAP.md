@@ -39,7 +39,7 @@ The [standalone product page](landing/index.html) has a public preview that sear
 
 The [quick start](README.md#run-the-demo), [animated walkthrough](docs/verdict-trail-demo.gif), [architecture diagram](README.md#how-verification-works), [decision records](docs/decisions.md), [evidence limits](README.md#limits-of-the-evidence) and [license](LICENSE) are already available.
 
-Add a short user guide in `docs/`, reviewed with the code and without a separate wiki: what VerdictTrail is, how to install it, how to link your criteria to your tests, how to read a result, and frequent questions. Santiago asked for it on 2026-12-25.
+Add a short user guide in `docs/`, reviewed with the code and without a separate wiki: what VerdictTrail is, how to install it, how to link your criteria to your tests, how to read a result, and frequent questions. One part is only about working with agents and AI: how to connect a coding agent, which checks it has to pass, how an independent review is recorded, and what the tool does not protect against. Santiago asked for it on 2026-12-25.
 
 **Exit criteria.** Reproduce all three scenarios from a clean checkout, confirm CI passes on the release candidate, and review what changed in the repository history, sample data, public documentation and license since the [review of 2026-12-25](docs/public-review.md). The repository is already public.
 
