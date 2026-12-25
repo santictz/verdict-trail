@@ -1,0 +1,91 @@
+  Determining projects to restore...
+  All projects are up-to-date for restore.
+  verdict-trail-core -> /session/attempts/20261224T222237Z-6984dbb9/checkout/src/verdict-trail-core/bin/Debug/net10.0/verdict-trail-core.dll
+  Reservations.Api -> /session/attempts/20261224T222237Z-6984dbb9/checkout/samples/Reservations.Api/bin/Debug/net10.0/Reservations.Api.dll
+  verdict-trail-workspace -> /session/attempts/20261224T222237Z-6984dbb9/checkout/src/verdict-trail-workspace/bin/Debug/net10.0/verdict-trail-workspace.dll
+  verdict-trail-core-tests -> /session/attempts/20261224T222237Z-6984dbb9/checkout/tests/verdict-trail-core-tests/bin/Debug/net10.0/verdict-trail-core-tests.dll
+  Reservations.Api.Tests -> /session/attempts/20261224T222237Z-6984dbb9/checkout/samples/Reservations.Api.Tests/bin/Debug/net10.0/Reservations.Api.Tests.dll
+  verdict-trail-cli -> /session/attempts/20261224T222237Z-6984dbb9/checkout/src/verdict-trail-cli/bin/Debug/net10.0/verdict-trail.dll
+  verdict-trail-web -> /session/attempts/20261224T222237Z-6984dbb9/checkout/src/verdict-trail-web/bin/Debug/net10.0/verdict-trail-web.dll
+  verdict-trail-web-tests -> /session/attempts/20261224T222237Z-6984dbb9/checkout/tests/verdict-trail-web-tests/bin/Debug/net10.0/verdict-trail-web-tests.dll
+  verdict-trail-cli-tests -> /session/attempts/20261224T222237Z-6984dbb9/checkout/tests/verdict-trail-cli-tests/bin/Debug/net10.0/verdict-trail-cli-tests.dll
+
+Build succeeded.
+    0 Warning(s)
+    0 Error(s)
+
+Time Elapsed 00:00:02.30
+Running tests from /session/attempts/20261224T222237Z-6984dbb9/checkout/tests/verdict-trail-cli-tests/bin/Debug/net10.0/verdict-trail-cli-tests.dll (net10.0|x64)
+Running tests from /session/attempts/20261224T222237Z-6984dbb9/checkout/tests/verdict-trail-web-tests/bin/Debug/net10.0/verdict-trail-web-tests.dll (net10.0|x64)
+Running tests from /session/attempts/20261224T222237Z-6984dbb9/checkout/tests/verdict-trail-core-tests/bin/Debug/net10.0/verdict-trail-core-tests.dll (net10.0|x64)
+Running tests from /session/attempts/20261224T222237Z-6984dbb9/checkout/samples/Reservations.Api.Tests/bin/Debug/net10.0/Reservations.Api.Tests.dll (net10.0|x64)
+/session/attempts/20261224T222237Z-6984dbb9/checkout/tests/verdict-trail-core-tests/bin/Debug/net10.0/verdict-trail-core-tests.dll (net10.0|x64) passed (1s 358ms)
+/session/attempts/20261224T222237Z-6984dbb9/checkout/samples/Reservations.Api.Tests/bin/Debug/net10.0/Reservations.Api.Tests.dll (net10.0|x64) passed (1s 997ms)
+skipped VerdictTrail.Cli.Tests.GuardCommandTests.AnotherSpellingOfTheJudgeIsTheSameFolder
+  Elsewhere they are two folders.
+  from /session/attempts/20261224T222237Z-6984dbb9/checkout/tests/verdict-trail-cli-tests/bin/Debug/net10.0/verdict-trail-cli-tests.dll (net10.0|x64)
+/session/attempts/20261224T222237Z-6984dbb9/checkout/tests/verdict-trail-web-tests/bin/Debug/net10.0/verdict-trail-web-tests.dll (net10.0|x64) passed (18s 913ms)
+skipped VerdictTrail.Cli.Tests.GuardCommandTests.AWindowsPathWithoutItsDriveOrRootIsRefused
+  Elsewhere every rooted path is complete.
+  from /session/attempts/20261224T222237Z-6984dbb9/checkout/tests/verdict-trail-cli-tests/bin/Debug/net10.0/verdict-trail-cli-tests.dll (net10.0|x64)
+/session/attempts/20261224T222237Z-6984dbb9/checkout/tests/verdict-trail-cli-tests/bin/Debug/net10.0/verdict-trail-cli-tests.dll (net10.0|x64) passed (49s 314ms)
+
+Test run summary: Passed!
+  /session/attempts/20261224T222237Z-6984dbb9/checkout/tests/verdict-trail-web-tests/bin/Debug/net10.0/verdict-trail-web-tests.dll (net10.0|x64) passed (18s 913ms)
+  /session/attempts/20261224T222237Z-6984dbb9/checkout/tests/verdict-trail-cli-tests/bin/Debug/net10.0/verdict-trail-cli-tests.dll (net10.0|x64) passed (49s 314ms)
+  /session/attempts/20261224T222237Z-6984dbb9/checkout/samples/Reservations.Api.Tests/bin/Debug/net10.0/Reservations.Api.Tests.dll (net10.0|x64) passed (1s 997ms)
+  /session/attempts/20261224T222237Z-6984dbb9/checkout/tests/verdict-trail-core-tests/bin/Debug/net10.0/verdict-trail-core-tests.dll (net10.0|x64) passed (1s 358ms)
+
+  total: 1278
+  failed: 0
+  succeeded: 1276
+  skipped: 2
+  duration: 49s 544ms
+  AC-01  PASSED      Adjacent booking is accepted
+  AC-02  PASSED      Overlapping booking is rejected
+  AC-03  PASSED      Other equipment is independent
+  AC-04  PASSED      Invalid interval is rejected
+  AC-05  PASSED      Concurrent booking is atomic
+  Evidence:  GENERATED
+  Decision:  READY FOR REVIEW
+  Saved to:  artifacts/runs/20261224T222405Z-a8452646/evidence.json
+Running the sample suite twice: with the defect and without it...
+
+Scenario 1: The implementation has a boundary defect
+  AC-01  FAILED      Adjacent booking is accepted
+         Reservations.Api.Tests.ReservationAcceptanceTests.AdjacentBookingIsAccepted: failed
+         expected 201, observed 409
+  AC-02  PASSED      Overlapping booking is rejected
+  AC-03  PASSED      Other equipment is independent
+  AC-04  PASSED      Invalid interval is rejected
+  AC-05  PASSED      Concurrent booking is atomic
+  Evidence:  GENERATED
+  Decision:  BLOCKED
+    - criterion-failed:AC-01
+    - test-process-exit-code:2
+  Contract:  MATCH
+
+Scenario 2: The implementation is correct
+  AC-01  PASSED      Adjacent booking is accepted
+  AC-02  PASSED      Overlapping booking is rejected
+  AC-03  PASSED      Other equipment is independent
+  AC-04  PASSED      Invalid interval is rejected
+  AC-05  PASSED      Concurrent booking is atomic
+  Evidence:  GENERATED
+  Decision:  READY FOR REVIEW
+  Contract:  MATCH
+
+Scenario 3: Every test passes, but no test is linked to AC-01
+  AC-01  UNVERIFIED  Adjacent booking is accepted
+         no linked test
+  AC-02  PASSED      Overlapping booking is rejected
+  AC-03  PASSED      Other equipment is independent
+  AC-04  PASSED      Invalid interval is rejected
+  AC-05  PASSED      Concurrent booking is atomic
+  Evidence:  GENERATED
+  Decision:  BLOCKED
+    - criterion-unverified:AC-01
+  Contract:  MATCH
+
+3/3 scenarios match their contract.
+Evidence: artifacts/runs/20261224T222410Z-1620cbe5 and artifacts/runs/20261224T222415Z-a1dedca3

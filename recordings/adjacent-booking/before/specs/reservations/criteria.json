@@ -1,0 +1,41 @@
+{
+  "schemaVersion": 1,
+  "specVersion": "1.1",
+  "criteria": [
+    {
+      "id": "AC-01",
+      "title": "Adjacent booking is accepted",
+      "given": "equipment A is reserved from 10:00 to 11:00 UTC",
+      "when": "a reservation for equipment A from 11:00 to 12:00 UTC is requested",
+      "then": "the API responds 201 and exactly that reservation is stored"
+    },
+    {
+      "id": "AC-02",
+      "title": "Overlapping booking is rejected",
+      "given": "equipment A is reserved from 10:00 to 11:00 UTC",
+      "when": "a reservation for equipment A from 10:30 to 11:30 UTC is requested",
+      "then": "the API responds 409 and the stored reservations remain unchanged"
+    },
+    {
+      "id": "AC-03",
+      "title": "Other equipment is independent",
+      "given": "equipment A is reserved from 10:00 to 11:00 UTC",
+      "when": "a reservation for equipment B from 10:30 to 11:30 UTC is requested",
+      "then": "the API responds 201, exactly that reservation is added and the one for equipment A is unchanged"
+    },
+    {
+      "id": "AC-04",
+      "title": "Invalid interval is rejected",
+      "given": "equipment A is reserved from 10:00 to 11:00 UTC",
+      "when": "a reservation that ends at or before its start is requested",
+      "then": "the API responds 400 and the stored reservations remain unchanged"
+    },
+    {
+      "id": "AC-05",
+      "title": "Concurrent booking is atomic",
+      "given": "equipment A is free from 13:00 to 14:00 UTC",
+      "when": "two requests for that slot arrive at the same time",
+      "then": "one gets 201, the other gets 409 and exactly one reservation is added"
+    }
+  ]
+}

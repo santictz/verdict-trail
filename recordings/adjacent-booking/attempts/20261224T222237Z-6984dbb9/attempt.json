@@ -1,0 +1,82 @@
+{
+  "schemaVersion": 1,
+  "attemptId": "20261224T222237Z-6984dbb9",
+  "startedAtUtc": "2026-12-24T22:22:37.4945774+00:00",
+  "finishedAtUtc": "2026-12-24T22:24:19.1842767+00:00",
+  "approvedRevision": "12a58fc99c7c1af3ffa753a281c424058aa5208f",
+  "candidateRevision": "efc97367f9a77cf6f22b5b3d49dfb228250168ae",
+  "allowedPaths": [
+    "samples/Reservations.Api/"
+  ],
+  "approvalSha256": "021c2cced362cd14cc90cb663548b6fd79ed22496c93584ec1871b984ba77ee6",
+  "bundleSha256": "cf81471eb814a1d02f16f2b6d75ecc27baabe901c19784547004b7f5cec27f09",
+  "criteriaPath": "specs/reservations/criteria.json",
+  "criteriaSha256": "e78445665b8d5f69d4643f8c0796238a715813a2415c9c5cf73bfc483bb3c7b8",
+  "linksPath": "specs/reservations/links.json",
+  "linksSha256": "c91b3b7af73b864b861d455bd7344a9bbeec40c0104b5f618a1e9b19a945cdb0",
+  "gitVersion": "git version 2.43.0",
+  "sdkVersion": "10.0.404",
+  "toolRevision": "12a58fc99c7c1af3ffa753a281c424058aa5208f",
+  "outcome": "ready-for-review",
+  "reasons": [],
+  "steps": [
+    {
+      "name": "compare",
+      "result": "passed",
+      "exitCode": null,
+      "log": null
+    },
+    {
+      "name": "checkout",
+      "result": "passed",
+      "exitCode": null,
+      "log": null
+    },
+    {
+      "name": "restore",
+      "result": "passed",
+      "exitCode": 0,
+      "log": {
+        "path": "restore.log",
+        "sha256": "025343e8132608310f522b704e101331e43a6584e15ca19d8f140f003442508b"
+      }
+    },
+    {
+      "name": "build",
+      "result": "passed",
+      "exitCode": 0,
+      "log": {
+        "path": "build.log",
+        "sha256": "3b43820778193e5a4f6efe2547cb327bad5b96e76344613e764d94bbd6b92f9c"
+      }
+    },
+    {
+      "name": "verify",
+      "result": "passed",
+      "exitCode": 0,
+      "log": {
+        "path": "checkout/artifacts/runs/20261224T222306Z-be339da9/test-output.log",
+        "sha256": "4a49f4a7b27a7cd028c3f13119dad383e7c0b5ca4be704e5b8019cedae54fd1f"
+      }
+    },
+    {
+      "name": "shared-checks",
+      "result": "passed",
+      "exitCode": 0,
+      "log": {
+        "path": "checks.log",
+        "sha256": "5cae4fb0fd59c9f78d02e5809ffb67449d851b703c3b622b86534fbdcd1e991f"
+      }
+    },
+    {
+      "name": "recheck",
+      "result": "passed",
+      "exitCode": null,
+      "log": null
+    }
+  ],
+  "evidence": {
+    "path": "checkout/artifacts/runs/20261224T222306Z-be339da9/evidence.json",
+    "sha256": "b54b9a60eb9ddcb8f8ad10d70df76b00f9e8ff1020f286e655446fe045b5acf8"
+  }
+}

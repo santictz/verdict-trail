@@ -1,0 +1,10 @@
+  Determining projects to restore...
+  Restored /session/attempts/20261224T222237Z-6984dbb9/checkout/src/verdict-trail-core/verdict-trail-core.csproj (in 146 ms).
+  Restored /session/attempts/20261224T222237Z-6984dbb9/checkout/src/verdict-trail-cli/verdict-trail-cli.csproj (in 159 ms).
+  Restored /session/attempts/20261224T222237Z-6984dbb9/checkout/src/verdict-trail-workspace/verdict-trail-workspace.csproj (in 4 ms).
+  Restored /session/attempts/20261224T222237Z-6984dbb9/checkout/samples/Reservations.Api/Reservations.Api.csproj (in 1.83 sec).
+  Restored /session/attempts/20261224T222237Z-6984dbb9/checkout/src/verdict-trail-web/verdict-trail-web.csproj (in 1.83 sec).
+  Restored /session/attempts/20261224T222237Z-6984dbb9/checkout/tests/verdict-trail-core-tests/verdict-trail-core-tests.csproj (in 56 ms).
+  Restored /session/attempts/20261224T222237Z-6984dbb9/checkout/tests/verdict-trail-cli-tests/verdict-trail-cli-tests.csproj (in 56 ms).
+  Restored /session/attempts/20261224T222237Z-6984dbb9/checkout/samples/Reservations.Api.Tests/Reservations.Api.Tests.csproj (in 1.72 sec).
+  Restored /session/attempts/20261224T222237Z-6984dbb9/checkout/tests/verdict-trail-web-tests/verdict-trail-web-tests.csproj (in 1.71 sec).

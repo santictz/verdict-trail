@@ -320,6 +320,7 @@ public sealed class ReplayCommandTests : IDisposable
         { AttemptOutcome.Stopped, "recheck", "faulty.trx", 2 },
         { AttemptOutcome.Stopped, "verify", "correct.trx", null },
         { AttemptOutcome.Stopped, "shared-checks", "correct.trx", 0 },
+        { AttemptOutcome.ReadyForReview, null, "correct.trx", 0 },
     };
 
     // Recorded session 5
@@ -349,21 +350,18 @@ public sealed class ReplayCommandTests : IDisposable
             if (outcome != AttemptOutcome.Stopped || last != "recheck") await AssertRefused(3, evidence);
         }
 
-        Prepare();
-        _scenario.Edit($"{RecordingScenario.Blocked}/attempt.json", attempt => attempt["linksPath"] = "specs/other/links.json");
-        _scenario.Write($"{RecordingScenario.Blocked}/checkout/specs/other/links.json", "{}");
-        _scenario.SaveList();
-        await AssertRefused(3, evidence);
+        foreach (var name in new[] { "criteria", "links" })
+        {
+            Prepare();
+            _scenario.Edit($"{RecordingScenario.Blocked}/attempt.json", attempt => attempt[$"{name}Path"] = $"specs/other/{name}.json");
+            _scenario.SaveList();
+            await AssertRefused(3, evidence);
+        }
 
         void Prepare()
         {
             _scenario.WriteEvidence(evidence, RecordingScenario.FirstCandidate, trx, exitCode);
             _scenario.WriteAttempt(RecordingScenario.Blocked, RecordingScenario.FirstCandidate, outcome, RecordingScenario.BlockedRun, last);
-            if (File.Exists(_scenario.PathOf($"{RecordingScenario.Blocked}/checkout/specs/other/links.json")))
-            {
-                Directory.Delete(_scenario.PathOf($"{RecordingScenario.Blocked}/checkout/specs/other"), recursive: true);
-            }
-
             _scenario.SaveList();
         }
     }
@@ -426,6 +424,7 @@ public sealed class ReplayCommandTests : IDisposable
     [InlineData(AttemptOutcome.Blocked, 3)]
     [InlineData(AttemptOutcome.Incomplete, 0)]
     [InlineData(AttemptOutcome.NeedsPerson, 0)]
+    [InlineData(AttemptOutcome.Stopped, 0)]
     public async Task RefusesAnAttemptAfterThreeWithAVerdict(AttemptOutcome third, int exitCode)
     {
         AddAttempt("20300101T100610Z-0000000a", third);
@@ -450,6 +449,23 @@ public sealed class ReplayCommandTests : IDisposable
         Assert.DoesNotContain("Corrections left", EventOf(output, 11));
     }
 
+    // Recorded session 7
+    [Theory]
+    [InlineData(AttemptOutcome.Stopped)]
+    [InlineData(AttemptOutcome.Incomplete)]
+    [InlineData(AttemptOutcome.NeedsPerson)]
+    public async Task AnAttemptWithoutAVerdictShowsNoCorrectionsLeft(AttemptOutcome outcome)
+    {
+        AddAttempt("20300101T100610Z-0000000a", outcome);
+        AddAttempt("20300101T100620Z-0000000b", AttemptOutcome.Blocked);
+        _scenario.SaveList();
+
+        var output = await AssertShown();
+
+        Assert.DoesNotContain("Corrections left", EventOf(output, 7));
+        Assert.Matches("Corrections left: +0\n", EventOf(output, 8));
+    }
+
     public static TheoryData<string, int[], string> Orders => new()
     {
         { "the same record twice", [1, 2, 3, 3, 4, 5, 6, 7, 8, 9, 10, 11], $"{RecordingScenario.Blocked}/attempt.json" },
@@ -471,6 +487,19 @@ public sealed class ReplayCommandTests : IDisposable
         _scenario.Save();
 
         await AssertRefused(3, named);
+    }
+
+    // Recorded session 8
+    [Theory]
+    [InlineData("agent", 3)]
+    [InlineData("reviewer", 3)]
+    [InlineData("person", 0)]
+    public async Task OnlyAPersonWritesAfterADemonstration(string by, int exitCode)
+    {
+        _scenario.Events[10]!["by"] = by;
+        _scenario.Save();
+
+        if (exitCode == 0) await AssertShown(); else await AssertRefused(3, "notes/end.md");
     }
 
     // Recorded session 6
@@ -599,6 +628,72 @@ public sealed class ReplayCommandTests : IDisposable
         Assert.DoesNotContain("SECRET", await AssertRefused(3, RecordingScenario.Before));
     }
 
+    // Recorded session 11
+    [Fact]
+    public async Task AnErrorDoesNotRepeatTheAnswer()
+    {
+        _scenario.Write($"{RecordingScenario.Ready}/review.md", "SECRET\nVERDICT: SECRET\nHEAD: SECRET\n");
+        _scenario.SaveHashes();
+
+        Assert.DoesNotContain("SECRET", await AssertRefused(3, $"{RecordingScenario.Ready}/review.json"));
+    }
+
+    // Recorded session 5: every other command refuses a path that starts at the root.
+    [Theory]
+    [InlineData("criteria", "/")]
+    [InlineData("links", "/")]
+    [InlineData("trx", "/")]
+    [InlineData("observations", "/")]
+    [InlineData("criteria", "\\")]
+    public async Task RefusesAnEvidenceWithAPathFromTheRoot(string name, string root)
+    {
+        _scenario.Edit(RecordingScenario.Before, evidence =>
+            evidence["inputs"]![$"{name}Path"] = root + evidence["inputs"]![$"{name}Path"]);
+        _scenario.SaveList();
+
+        await AssertRefused(3, "before/");
+    }
+
+    // Recorded session 5: a drive is a complete path on Windows. Elsewhere it can also be the name of a folder.
+    [Fact]
+    public async Task RefusesAnEvidenceWithAPathFromADrive()
+    {
+        Assert.SkipWhen(OperatingSystem.IsWindows(), "Windows cannot have a folder with that name.");
+        const string criteria = "specs/reservations/criteria.json";
+        _scenario.Write($"before/C:/{criteria}", File.ReadAllText(_scenario.PathOf($"before/{criteria}")));
+        File.Delete(_scenario.PathOf($"before/{criteria}"));
+        _scenario.Edit(RecordingScenario.Before, evidence => evidence["inputs"]!["criteriaPath"] = $"C:/{criteria}");
+        _scenario.SaveList();
+
+        await AssertRefused(3, "before/");
+    }
+
+    // Recorded session 5 and 13: Core refuses it alone, before the evidence is evaluated again.
+    [Theory]
+    [InlineData("recheck", "faulty.trx", 2)]
+    [InlineData("verify", "correct.trx", null)]
+    public void CoreComparesATimeoutWithItsStep(string last, string trx, int? exitCode)
+    {
+        const string evidence = $"{RecordingScenario.BlockedRun}/evidence.json";
+        _scenario.WriteEvidence(evidence, RecordingScenario.FirstCandidate, trx, exitCode);
+        _scenario.WriteAttempt(RecordingScenario.Blocked, RecordingScenario.FirstCandidate, AttemptOutcome.Stopped, RecordingScenario.BlockedRun, last);
+        _scenario.SaveHashes();
+        Read();
+
+        _scenario.Edit(evidence, content => content["decision"]!["reasons"] =
+            exitCode is null ? new JsonArray("test-exit-code-unknown") : new JsonArray("criterion-failed:AC-01", Reasons.ToolTimeout));
+        _scenario.SaveHashes();
+
+        Assert.StartsWith(evidence, Assert.Throws<InvalidInputException>(Read).Message);
+
+        void Read()
+        {
+            var recording = Recording.Parse(File.ReadAllBytes(_scenario.PathOf("recording.json")));
+            RecordedSession.Read(recording, recording.Files.ToDictionary(
+                file => file.Path, file => File.ReadAllBytes(_scenario.PathOf(file.Path))));
+        }
+    }
+
     // Recorded session 12
     [Fact]
     public async Task ReadsOnlyAndNeedsNoGit()
@@ -626,7 +721,7 @@ public sealed class ReplayCommandTests : IDisposable
     private void AddAttempt(string id, AttemptOutcome outcome)
     {
         var folder = $"attempts/{id}";
-        var run = outcome == AttemptOutcome.Blocked ? $"{folder}/checkout/artifacts/runs/{id[..^1]}f" : null;
+        var run = outcome is AttemptOutcome.Blocked or AttemptOutcome.Stopped ? $"{folder}/checkout/artifacts/runs/{id[..^1]}f" : null;
         if (run is not null) _scenario.WriteEvidence($"{run}/evidence.json", RecordingScenario.FirstCandidate, "faulty.trx", exitCode: 2);
         _scenario.WriteAttempt(folder, RecordingScenario.FirstCandidate, outcome, run);
         var position = _scenario.Events.Index().First(item => item.Item!["source"]!.GetValue<string>() == RecordingScenario.Unlinked).Index;

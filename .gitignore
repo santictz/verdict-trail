@@ -1,6 +1,7 @@
 bin/
 obj/
 artifacts/
+!recordings/**/artifacts/
 TestResults/
 *.db
 *.db-shm

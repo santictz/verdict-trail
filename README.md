@@ -34,7 +34,7 @@ that can run a shell command can use it, and the final approval is always yours.
 
 The last row is why a person still reviews the diff, the tests and the links.
 [`guard`](#keep-the-agreed-checks-out-of-the-agents-reach) finds changes to the agreed checks, and [`attempt`](#verify-exactly-what-the-agent-handed-over)
-verifies that same commit. The rest of the workflow is [planned](#planned-agent-workflow).
+verifies that same commit. A [recorded session](#replay-a-recorded-session) shows the whole workflow.
 
 ## Use it with a coding agent
 
@@ -160,14 +160,21 @@ It exits with 0 for a `PASS`, 1 for a `FAIL` that the agent may correct, and 4 w
 starts a reviewer, uses the network or approves anything, and the tool cannot check who reviewed. The
 [contract](specs/agent-workflow/reviews.md) has the rules and the limits.
 
-### Planned agent workflow
+### Replay a recorded session
 
-This is the rest of milestone [M4](ROADMAP.md#m4-agent-workflow), with its own
-[verification plan](docs/m4-verification.md). There is no recording yet:
+An agent fixed a real defect in the API of the example, another model reviewed the change, and three faults were caused on
+purpose to show how each one is blocked. This command checks the files of that session again and shows it:
 
-- **Recorded session.** `replay` checks the files of a recorded session again and shows it, without an agent, an AI
-  subscription, Git or a network. Every line starts with `RECORDED`, and a fault that a person caused on purpose says so. The
-  real session comes next. The [contract](specs/agent-workflow/recorded-session.md) has the rules and the limits.
+```bash
+dotnet run --project src/verdict-trail-cli -- replay --recording recordings/adjacent-booking
+```
+
+It needs no agent, AI subscription, Git or network, and it runs nothing of what was recorded. Every line starts with `RECORDED`,
+and a fault that was caused on purpose says so. In this session the agent was right the first time, so there is no
+correction in it, and nothing prevented it from reading earlier versions without the defect. It shows how the workflow
+judges a change, not how good an agent is. The [contract](specs/agent-workflow/recorded-session.md) has the rules and the
+limits. This is the last check of the [verification plan](docs/m4-verification.md) of milestone
+[M4](ROADMAP.md#m4-agent-workflow).
 
 ## One booking, three verdicts
 
@@ -275,7 +282,7 @@ Until December 22, 2026, Codex was responsible for the visual design, component 
 - The [review guide](REVIEW.md) asks first whether a weakened test or a changed link would let a defect pass. Each
   review ends with a verdict on one exact commit.
 
-The Blazor dashboard milestone closed on December 23, 2026. The next one is the [agent workflow](#planned-agent-workflow).
+The Blazor dashboard milestone closed on December 23, 2026. The checks of the next one, the [agent workflow](ROADMAP.md#m4-agent-workflow), are all implemented, and Santiago decides when it closes.
 The [roadmap](ROADMAP.md) shows what is left.
 
 ## Build and test

@@ -1,0 +1,118 @@
+{
+  "schemaVersion": 2,
+  "runId": "20261224T221646Z-0e6dca2c",
+  "createdAtUtc": "2026-12-24T22:16:46.5515426+00:00",
+  "source": "generated",
+  "subject": {
+    "commit": "12a58fc99c7c1af3ffa753a281c424058aa5208f",
+    "workingTreeDirty": false,
+    "treeSha256": "0956ab91cff00c356a5de64553630596731cf066f7f932bac9d65665819fef97",
+    "variant": "production"
+  },
+  "execution": {
+    "startedAtUtc": "2026-12-24T22:16:46.5556587+00:00",
+    "finishedAtUtc": "2026-12-24T22:16:59.1634368+00:00",
+    "sdkVersion": "10.0.404",
+    "toolVersion": "0.2.0.0",
+    "suitePath": "samples/Reservations.Api.Tests/Reservations.Api.Tests.csproj",
+    "suiteAssemblySha256": "54cd782ada91dd427807d914bd8c337ffbc74d5e98fce8bdb2dd1286a29df7fa"
+  },
+  "inputs": {
+    "specVersion": "1.1",
+    "criteriaPath": "specs/reservations/criteria.json",
+    "criteriaSha256": "e78445665b8d5f69d4643f8c0796238a715813a2415c9c5cf73bfc483bb3c7b8",
+    "linksPath": "specs/reservations/links.json",
+    "linksSha256": "c91b3b7af73b864b861d455bd7344a9bbeec40c0104b5f618a1e9b19a945cdb0",
+    "trxPath": "artifacts/runs/20261224T221646Z-0e6dca2c/results.trx",
+    "trxSha256": "91e64d48649a5020e938962a24a5d2196bc0e583ce85fae7415a891d5adb8b9e",
+    "observationsPath": "artifacts/runs/20261224T221646Z-0e6dca2c/observations.jsonl",
+    "observationsSha256": "a539887ca2a68b3f0af1136b10658adb1000657945334f8eeba85864371c4722",
+    "testExitCode": 2
+  },
+  "criteria": [
+    {
+      "criterionId": "AC-01",
+      "status": "failed",
+      "tests": [
+        {
+          "testId": "Reservations.Api.Tests.ReservationAcceptanceTests.AdjacentBookingIsAccepted",
+          "outcome": "failed",
+          "message": "Assert.Equal() Failure: Values differ\nExpected: Created\nActual:   Conflict",
+          "expected": "201",
+          "observed": "409"
+        }
+      ],
+      "unlistedCases": []
+    },
+    {
+      "criterionId": "AC-02",
+      "status": "passed",
+      "tests": [
+        {
+          "testId": "Reservations.Api.Tests.ReservationAcceptanceTests.OverlapIsRejected",
+          "outcome": "passed",
+          "message": null,
+          "expected": "409",
+          "observed": "409"
+        }
+      ],
+      "unlistedCases": []
+    },
+    {
+      "criterionId": "AC-03",
+      "status": "passed",
+      "tests": [
+        {
+          "testId": "Reservations.Api.Tests.ReservationAcceptanceTests.OtherEquipmentIsIndependent",
+          "outcome": "passed",
+          "message": null,
+          "expected": "201",
+          "observed": "201"
+        }
+      ],
+      "unlistedCases": []
+    },
+    {
+      "criterionId": "AC-04",
+      "status": "passed",
+      "tests": [
+        {
+          "testId": "Reservations.Api.Tests.ReservationAcceptanceTests.InvalidIntervalIsRejected [end equals start]",
+          "outcome": "passed",
+          "message": null,
+          "expected": "400",
+          "observed": "400"
+        },
+        {
+          "testId": "Reservations.Api.Tests.ReservationAcceptanceTests.InvalidIntervalIsRejected [end before start]",
+          "outcome": "passed",
+          "message": null,
+          "expected": "400",
+          "observed": "400"
+        }
+      ],
+      "unlistedCases": []
+    },
+    {
+      "criterionId": "AC-05",
+      "status": "passed",
+      "tests": [
+        {
+          "testId": "Reservations.Api.Tests.ReservationAcceptanceTests.ConcurrentBookingIsAtomic",
+          "outcome": "passed",
+          "message": null,
+          "expected": "201, 409",
+          "observed": "201, 409"
+        }
+      ],
+      "unlistedCases": []
+    }
+  ],
+  "decision": {
+    "status": "blocked",
+    "reasons": [
+      "criterion-failed:AC-01",
+      "test-process-exit-code:2"
+    ]
+  }
+}

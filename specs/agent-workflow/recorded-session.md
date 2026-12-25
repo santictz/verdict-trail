@@ -1,7 +1,7 @@
 # Recorded session · Technical contract
 
-**Status.** Accepted by Santiago, 2026-12-24. `replay` is implemented. There is no recording yet, so the acceptance checks
-14 and 15 are pending. Fifth check of the [M4 verification plan](../../docs/m4-verification.md#acceptance-checks), under
+**Status.** Accepted by Santiago, 2026-12-24. `replay` is implemented, and the recording is
+[`recordings/adjacent-booking`](../../recordings/adjacent-booking/recording.json). Fifth check of the [M4 verification plan](../../docs/m4-verification.md#acceptance-checks), under
 [ADR-012](../../docs/decisions.md#adr-012--record-the-files-and-check-them-again-at-playback). It uses the terms of the
 [frozen checks](frozen-checks.md), [attempts](attempts.md), [corrections](corrections.md) and [reviews](reviews.md).
 
@@ -38,7 +38,8 @@ the details of the computer where it ran.
 It uses the defect that [frozen checks](frozen-checks.md#recorded-session) agreed: `HalfOpenIntervalOverlapRule` treats the
 end of a slot as taken. It lives in one commit, on a branch that is never merged. The API on `main` stays correct.
 
-1. **Approve.** Santiago approves that commit and writes the approval file. The judge is a new clone at it, built once.
+1. **Approve.** Santiago approves that commit. He writes the approval file, or someone does it for him and the
+   recording says who. The judge is a new clone at it, built once.
 2. **Before.** `verify` in the judge gives `criterion-failed:AC-01`.
 3. **Implement.** The agent receives a written task and works in its own checkout. It hands in a bundle.
 4. **Attempt.** `attempt` or `stop-hook` verifies it. If it is blocked, the agent corrects it, within the
@@ -60,13 +61,21 @@ Rules for whoever records:
 - **Every session that was started counts.** The recording says how many there were and why the others are not it. The
   roadmap asks for a reviewable report, so the recording is a session with a ready attempt and a review, whatever its
   verdict. One that ended before that is counted and explained.
-- **No file is edited.** If one has something private, the session is recorded again. To avoid it, the session runs in a
-  container or a virtual machine that can be thrown away. Its user and its computer are both called `session`, and every
-  folder that it uses, the home folder too, is under `/session`.
+- **No file is edited.** If one has something private, the session is recorded again. To avoid it, everything that
+  writes a file of the recording runs in a container or a virtual machine that can be thrown away: the judge, the attempts and
+  the demonstrations. Its user and its computer are both called `session`, and every folder that it uses, the home folder too,
+  is under `/session`.
+- **The agent can work in another container**, which can also be thrown away. Only its bundle and its messages go into the
+  first one, and nobody edits them, so the task asks it to leave personal details out. The recording says what the two
+  containers share and whether the agent could write there.
+- **The reviewer can run on any computer**, because only its answer goes into the recording.
+- **What the agent could read is said**, if it could help it: a document that names the defect, or a version of the code
+  without it.
 - **The agent cannot write** to the judge, the approval, the attempts or the settings of the hook, and the recording says what
   prevented it for each one. "Nothing prevented it" is a valid answer. A rule in the task does not count as a protection.
 - **The reviewer** works as [reviews](reviews.md#the-reviewer) asks. The recording says what prevented it from using tools,
-  the network and the repository, and how its answer was saved.
+  the network and the repository, what it received besides the packet, and how its answer was saved. If one of those rules
+  was not enforced or not met, the recording says so.
 
 Santiago chooses the place, the agent and the reviewer before the session. The recording names them.
 

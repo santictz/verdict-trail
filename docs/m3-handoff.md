@@ -34,8 +34,8 @@ in Chromium and WebKit.
 
 | Owner | Work |
 | --- | --- |
-| Santiago | Before the recorded session, choose where it runs, with which agent and which reviewer. The first four checks are merged: `guard` in PR #52, `attempt` in PR #55, `stop-hook` with the limit of corrections in PR #58, and `review-packet` with `review-record` in PR #64 and PR #65. The last fix of `guard`, only for Windows, was not reviewed, and that risk is accepted |
-| Claude Code | `replay` is in PR #68, and Neon gave it a `PASS`. Next, the session and its recording, from the accepted [contract](../specs/agent-workflow/recorded-session.md) of the fifth and last check of the [M4 verification plan](m4-verification.md). That pull request also adds the rules of Git for `recordings/`. It also fixes the two low findings and the gaps in the tests of the [review of `replay`](https://github.com/santictz/verdict-trail/pull/68#issuecomment-8046604401). The last corrections of that contract, `31ca0e5..284f59f`, were not reviewed |
+| Santiago | Accept the changes in the [contract](../specs/agent-workflow/recorded-session.md), merge [PR #69](https://github.com/santictz/verdict-trail/pull/69) with the recorded session, the last check of the [M4 verification plan](m4-verification.md), and decide if M4 is closed. In the contract, the agent can work in another container than the judge, the reviewer can run on any computer, someone can write the approval file for him, and a rule for the reviewer may be unmet if the recording says so. In the recorded session nothing prevented the reviewer from using tools or the network, and `agy` added text to its prompt. Two unreviewed fixes are accepted risks: the last one of `guard`, only for Windows, and `31ca0e5..284f59f` in that contract |
+| Claude Code | After that merge, one pull request for the tests: the two findings about `RecordingPrivacy` in the [second review](https://github.com/santictz/verdict-trail/pull/69#issuecomment-8053117752), and the race in `ASavingStatusThatRefreshHidDoesNotTakeTheFocusLater` |
 
 ## Run navigation A
 

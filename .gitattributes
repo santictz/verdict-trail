@@ -1,0 +1,2 @@
+# Nothing here is converted: replay compares every byte with its hash.
+recordings/** -text
