@@ -211,5 +211,5 @@ pull request.
 
 ## Outside this slice
 
-The independent reviewer, the recorded session with its playback, showing attempts in the dashboard, hooks for other
-agents, and an orchestrator. Each one gets its own specification.
+The independent [review](reviews.md) and the [recorded session](recorded-session.md) have their own contracts. Showing attempts
+in the dashboard, hooks for other agents and an orchestrator are ideas for [after M5](../../ROADMAP.md#after-m5).

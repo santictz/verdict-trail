@@ -223,5 +223,6 @@ Tests cite the number, such as `Reviews 3`. They use the repositories and the st
 
 ## Outside this slice
 
-The recorded session with its playback, showing attempts and reviews in the dashboard, and starting a reviewer from the
-tool. The dashboard keeps saying that no independent review is recorded.
+The [recorded session](recorded-session.md) has its own contract. Showing attempts and reviews in the dashboard is an idea for
+[after M5](../../ROADMAP.md#after-m5). Until then it keeps saying that no independent review is recorded. The tool does not
+start a reviewer, by [ADR-011](../../docs/decisions.md#adr-011--hand-the-reviewer-a-file-and-record-only-its-verdict).

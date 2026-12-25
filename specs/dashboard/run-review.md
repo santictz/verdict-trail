@@ -1,11 +1,11 @@
 # Run review · Technical contract
 
 First dashboard slice: open a recorded run, see why it is blocked and inspect AC-01. Read only.
-Later slices: [comparison](comparison.md) and [human decisions](decisions.md). [Ownership](../../AGENTS.md) ·
+See also [comparison](comparison.md) and [human decisions](decisions.md). [Ownership](../../AGENTS.md) ·
 [Walkthrough steps 1 and 2](../../ROADMAP.md#m3-blazor-review)
 
 **Status.** Implemented. Santiago chose layout A and approved its six open decisions on 2026-12-21. The
-[navigation contract](#navigation-contract) and checks 19–23 describe it. Visual acceptance is still open.
+[navigation contract](#navigation-contract) and checks 19–23 describe it. Santiago accepted how it looks on 2026-12-21.
 
 ## Routes
 
@@ -98,8 +98,8 @@ Every status has text and an icon. Color only reinforces it.
 ## Functional rules
 
 - **One snapshot per load.** The tree hash is read once and reused for every run. A check takes about
-  0.2 s today, so checking 20 runs one by one would take about 4 s. `EvidenceChecker` needs an overload
-  that receives the snapshot.
+  0.2 s, so checking 20 runs one by one would take about 4 s. `EvidenceChecker.CaptureAsync` takes the
+  snapshot once.
 - **Isolated failures.** Evidence that cannot be parsed or checked goes to `Unreadable`. Only a failure
   to read the repository itself produces `Failed`.
 - **Explained failure.** `Failed` says which cause stopped the check, in one sentence and without Git's own
@@ -116,9 +116,8 @@ Every status has text and an icon. Color only reinforces it.
 
   Anything else keeps the general sentence. List and detail show the same text. The one button that says
   Refresh after a successful load says Retry in `Failed`: there is never a second control.
-- **No links out of the repository.** `Repository` must refuse a path that leaves the root through a
-  symbolic link. Today it follows it: `evaluate --trx` accepts a link to a file outside. Fix it in
-  Workspace before the dashboard reads anything, so the CLI gains the same protection.
+- **No links out of the repository.** `Repository` refuses a path that leaves the root through a
+  symbolic link. The rule is in Workspace, so the CLI has the same protection.
 - **Local only.** Listen on loopback and accept only local host names. Configuration cannot add a
   listener: `Kestrel__Endpoints__*`, `ASPNETCORE_URLS`, `--urls` and the like never widen the binding.
   Rejecting a foreign `Host` header is a second layer, not proof that the socket is limited.
@@ -211,7 +210,7 @@ Tests cite the letter, such as `Run review 20c`.
 ## Navigation contract
 
 Based on the [study](../../docs/design/run-navigation/README.md). Santiago approved the choices marked **Nav 1–6**, listed in the
-[handoff](../../docs/m3-handoff.md#decisions-approved-by-santiago-for-navigation-a).
+[history](../../docs/m3-history.md#decisions-approved-by-santiago-for-navigation-a).
 
 ### Components and state
 

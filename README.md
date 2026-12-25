@@ -333,14 +333,16 @@ dotnet run --project src/verdict-trail-cli -- evaluate --criteria specs/reservat
 `demo` exits with 0 when the three verdicts match and with 1 when any does not.
 `guard` exits with 1 when a change needs a person, and with 3 also when the bundle or the judge checkout cannot be trusted.
 `attempt` has [its own table](#verify-exactly-what-the-agent-handed-over).
+`stop-hook` always exits with 0 and prints a JSON object that says whether the agent continues ([contract](specs/agent-workflow/corrections.md)).
+`review-packet` and `review-record` share a table in their [contract](specs/agent-workflow/reviews.md).
 `replay --recording <folder>` exits with 0 when the files of a recording agree with each other, which decides nothing about them,
 and with 3 when they do not.
 For `check`, replace `<run-id>` with the directory name printed by `verify`.
 
 Each run writes `evidence.json` and `report.md` to its own folder under `artifacts/runs/`.
 `verify` and `evaluate` accept `--summary-file <path>` to append the report to another file, such
-as `$GITHUB_STEP_SUMMARY`. Only this option, the files of `guard` and `attempt`, and the attempts folder accept a path outside
-the repository.
+as `$GITHUB_STEP_SUMMARY`. Only this option accepts a path outside the repository, and these need one:
+`--approval`, `--bundle`, `--attempts` and `--answer`.
 
 ## Linking criteria to tests
 

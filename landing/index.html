@@ -179,7 +179,7 @@
             </aside>
             <div class="board">
               <div class="row appbar">
-                Reservations API <span>Read only</span>
+                Reservations API <span>Local review</span>
               </div>
               <div class="missing" id="inspection" aria-live="polite">
                 <div class="row">
@@ -207,6 +207,10 @@
                   ><code id="mapping">links-missing-ac01.json</code>
                 </div>
                 <div data-mirror="verdict">! Review blocked</div>
+                <div class="row human">
+                  <small>Human decision</small
+                  ><b data-mirror="human">Approval unavailable</b>
+                </div>
               </div>
             </div>
           </div>
@@ -218,7 +222,7 @@
     </div>
     <section id="agents" tabindex="-1">
       <div class="agent-intro">
-        <div class="label">AI agent workflow <span>Planned · M4</span></div>
+        <div class="label">AI agent workflow <span>In the CLI</span></div>
         <h2>Did the agent fix the code<br />or change the test?</h2>
         <p>
           Both changes can make a test pass. Only one gives the customer their
@@ -256,37 +260,42 @@
           </div>
         </div>
         <div class="workflow">
-          <h3>How the integration would work</h3>
+          <h3>How it works</h3>
           <ol>
             <li>
               <strong>Protect the agreed checks.</strong>
               <p>
-                Keep the approved rules, tests and mappings outside the coding
-                agent’s workspace.
+                <code>guard</code> compares the agent’s commit with the revision
+                you approved. A change outside the folders you opened waits for
+                you.
               </p>
             </li>
             <li>
               <strong>Verify each attempt.</strong>
               <p>
-                An optional Claude Code hook could run the checks after each
-                attempt. Save the revision, report and evidence together.
+                <code>attempt</code> builds that exact commit in a new checkout
+                and saves its evidence. The agent gets two corrections at most.
+                A Claude Code hook can run it, but it is optional.
               </p>
             </li>
             <li>
               <strong>Review independently.</strong>
               <p>
-                A separate, read-only reviewer inspects the diff and evidence.
-                You decide whether to approve.
+                <code>review-packet</code> puts the complete change and the
+                evidence in one file. VerdictTrail does not start the reviewer:
+                you give the file to a person or a model, and you decide whether
+                to approve.
               </p>
             </li>
           </ol>
         </div>
       </div>
       <div class="today">
-        <b>Available today</b>
+        <b>Know the limits</b>
         <p>
-          Run the .NET CLI on changes from any coding agent and inspect the
-          evidence locally. No AI account required.
+          Code written to deceive the tests can still forge a result, so read
+          the whole diff. The repository includes a recorded session with a real
+          agent. <code>replay</code> shows it without an AI account.
         </p>
         <a href="#start">Try the CLI ↓</a>
       </div>
@@ -296,7 +305,7 @@
         <div class="label">Local quick start</div>
         <h2>Try all three outcomes.</h2>
         <p>
-          From a private checkout of VerdictTrail, run this command at the
+          From a clone of VerdictTrail, run this command at the
           repository root. Use Git and .NET SDK 10.0.404 or a later 10.0.4xx
           patch. The demo runs the suite twice and reuses the passing report
           with one link removed.

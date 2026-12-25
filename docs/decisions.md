@@ -246,7 +246,7 @@ review rejects uses the same limit, so a late review can leave no correction.
 
 ## ADR-010 · Publish the review verdict as a commit status
 
-**Status** — Proposed, 2026-12-24
+**Status** — Accepted, 2026-12-24
 
 **Context.** A verdict covers one commit, but only the instructions said so. Several pull requests were merged with a last
 version that had no clean review. The same kind of error appeared more than once, so it needs a control.

@@ -53,7 +53,7 @@ stay out of `src/`, which never refers to the sample.
 Build the judge checkout once, before the agent starts. Then run from it:
 
 ```bash
-dotnet run --no-build --project src/verdict-trail-cli -- guard --approval <any path> --bundle <any path> --revision <full SHA>
+dotnet src/verdict-trail-cli/bin/Debug/net10.0/verdict-trail.dll guard --approval <any path> --bundle <any path> --revision <full SHA>
 ```
 
 `--approval` and `--bundle` accept paths outside the repository, like `--summary-file`.
@@ -157,20 +157,18 @@ Only the CLI runs these commands. The dashboard keeps the three queries of ADR-0
 - **Git still parses a file from the agent.** Keep Git up to date where the judge runs.
 - **The file is not a signature.** It records what was approved, not who approved it.
 - **Intact tests are not independent tests.** Allowed code runs in the test process and can change what a test sees.
-  `Reservation` belongs to the API, and AC-01 compares two of them with `Assert.Equal`. Reproduced on 2026-12-24: with
-  equality by ID and an end time stored one minute late, `verify` passes all five criteria and exits with 0. Only
-  `ReservationStore.cs` changed. The independent review and the person look for that in the diff.
-- `guard` does not verify anything. The next check of the plan builds each candidate in a clean checkout and runs the
-  approved verifier on it. Until then, a 0 from `guard` is not enough to trust a `verify` that ran in the agent's
-  checkout.
+  Until 2026-12-24, AC-01 compared two `Reservation` objects of the API with `Assert.Equal`. With equality by ID and an end time
+  stored one minute late, `verify` passed all five criteria. The tests now compare each stored value, but allowed code can
+  still [forge the report](attempts.md#why). The independent review and the person look for that in the diff.
+- `guard` does not verify anything, and its 0 is not enough to trust a `verify` that ran in the agent's checkout.
+  [`attempt`](attempts.md) builds each candidate in a clean checkout and runs the approved verifier on it.
 
 ## Recorded session
 
 The current demo puts its fault in the test project, where the agent may not write. The session uses a separate branch
 instead, never merged, with the same boundary defect in `HalfOpenIntervalOverlapRule`. The existing AC-01 test fails
-there with 201 expected and 409 observed. The acceptance tests must stop depending on the equality of `Reservation`
-before a person approves that commit: they compare each stored value, and a deliberate fault with equality by ID must
-fail. That change goes to `main` in its own pull request. The API on `main` stays correct and does not know about the
+there with 201 expected and 409 observed. The acceptance tests do not depend on the equality of `Reservation`: they compare
+each stored value, and a deliberate fault with equality by ID fails. The API on `main` stays correct and does not know about the
 demo fault.
 
 ## Acceptance checks
@@ -219,5 +217,5 @@ Tests cite the number, such as `Frozen checks 4`. `GuardCommandTests` uses real 
 
 ## Outside this slice
 
-Running exactly the examined commit with the approved verifier and saving each attempt, the Stop hook with its limit of
-two corrections, the independent reviewer, the recording and its playback. Each one gets its own specification.
+Verifying the commit ([attempts](attempts.md)), limiting the corrections ([corrections](corrections.md)), the independent
+[review](reviews.md) and the [recorded session](recorded-session.md). Each one has its own contract.

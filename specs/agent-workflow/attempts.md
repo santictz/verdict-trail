@@ -207,5 +207,6 @@ read the record: its outcome, its reasons and its steps.
 
 ## Outside this slice
 
-The Stop hook and the limit of two corrections, the independent reviewer, showing attempts in the dashboard, the recorded
-session and its playback. Each one gets its own specification.
+The Stop hook and the limit of two [corrections](corrections.md), the independent [review](reviews.md) and the
+[recorded session](recorded-session.md) have their own contracts. Showing attempts in the dashboard is an idea for
+[after M5](../../ROADMAP.md#after-m5).

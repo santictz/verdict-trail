@@ -1,18 +1,18 @@
 # VerdictTrail collaboration
 
-Read this file first. For the current slice and handoff, see [M3 handoff](docs/m3-handoff.md).
+Read this file first. For the current slice and handoff, see the [handoff](docs/m3-handoff.md).
 Use [the roadmap](ROADMAP.md) for product scope and [the ADRs](docs/decisions.md) for design rationale.
 
 ## Naming
 
-Use **VerdictTrail** in prose and PascalCase in C# namespaces and types. Use `verdict-trail` for the repository, checkout, CLI and file prefixes. Name future projects `src/verdict-trail-web/verdict-trail-web.csproj` and `tests/verdict-trail-web-tests/verdict-trail-web-tests.csproj`, with explicit C# root namespaces. Use `VERDICT_TRAIL_` for environment variables.
+Use **VerdictTrail** in prose and PascalCase in C# namespaces and types. Use `verdict-trail` for the repository, checkout, CLI and file prefixes. Name projects like `src/verdict-trail-web/verdict-trail-web.csproj` and `tests/verdict-trail-web-tests/verdict-trail-web-tests.csproj`, with explicit C# root namespaces. Use `VERDICT_TRAIL_` for environment variables.
 
 ## Ownership
 
 | Owner | Responsibility |
 | --- | --- |
 | Santiago | Product scope, architecture decisions, visual acceptance, final PR review and merge |
-| Claude Code, with Opus 5.6 | All implementation, technical and visual. Planning, specifications, architecture, code, markup, styles, tests, CI, documentation and M4 |
+| Claude Code, with Opus 5.6 | All implementation, technical and visual. Planning, specifications, architecture, code, markup, styles, tests, CI and documentation |
 | Astra (GPT Astra, in Codex) | Critical code reviews. Critique of the plan before a large architectural change is implemented |
 | Neon (Gemini Neon, high effort) | All other reviews |
 
@@ -39,6 +39,7 @@ so use it only then.
 - `VerdictTrail.Workspace` reads the repository for every host: files inside it, the tree hash and the
   check of saved evidence. Starting processes is internal to it and visible only to the CLI.
 - `VerdictTrail.Cli` runs suites and owns the clock, the console and the files a run writes.
+- `VerdictTrail.Web` shows evidence and adds human decisions (ADR-006). It writes nothing else and never runs a suite.
 - `samples/` is the system under verification. `src/` never references it.
 - `expected` and `observed` are opaque strings to Core. Never parse assertion messages to get them.
 - The demo fault lives only in `samples/Reservations.Api.Tests`. The API must not know it exists.
@@ -72,4 +73,4 @@ so use it only then.
 - Significant architectural decisions are discussed with the owner before implementation.
 - Code, tests and public documentation are written in English.
 
-Skills and specialized agents arrive in M4. Do not add them earlier.
+Skills and specialized agents follow the [M4.1 plan](docs/m4-1-plan.md#proposal-for-skills-and-agents), which Santiago accepted. Do not add others.

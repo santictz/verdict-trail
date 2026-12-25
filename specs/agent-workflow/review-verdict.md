@@ -1,6 +1,6 @@
 # Review verdict · Technical contract
 
-**Status.** Proposed, 2026-12-24. Santiago accepts it by merging the pull request that adds it. Decision:
+**Status.** Accepted by Santiago, 2026-12-24. Decision:
 [ADR-010](../../docs/decisions.md#adr-010--publish-the-review-verdict-as-a-commit-status).
 
 [REVIEW.md](../../REVIEW.md#verdict) says that a verdict covers one commit. Nothing checked it, and pull requests were
@@ -80,8 +80,8 @@ Two settings are not in the code. Only the owner can change them:
   repositories. The policy is in Settings, Actions, Policies. It has to be active, target only
   `.github/workflows/review-verdict.yml` and allow `pull_request_target` and `issue_comment`. For all the workflows it would
   also block the CI, which uses other events.
-- **`review-verdict` as a required check of `main`**, with GitHub Actions as its source. Until then the status informs but
-  does not block.
+- **`review-verdict` as a required check of `main`**, with GitHub Actions as its source. Without it, the status informs
+  but does not block.
 
 Without the policy, the runs that a push or a new pull request starts end in `startup_failure` and publish nothing. A new
 commit then has no status, so it stays blocked if the check is required. If the file of the workflow changes its name, the
