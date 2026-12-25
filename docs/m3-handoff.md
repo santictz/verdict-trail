@@ -34,8 +34,8 @@ in Chromium and WebKit.
 
 | Owner | Work |
 | --- | --- |
-| Neon | Second and last round of [PR #69](https://github.com/santictz/verdict-trail/pull/69), with the recorded session, the last check of the [M4 verification plan](m4-verification.md). The [first round](https://github.com/santictz/verdict-trail/pull/69#issuecomment-8049023226) was a `PASS` |
-| Santiago | Accept the changes in the [contract](../specs/agent-workflow/recorded-session.md), merge, and decide if M4 is closed. In the contract, the agent can work in another container than the judge, the reviewer can run on any computer, and someone can write the approval file for him. In the recorded session nothing prevented the reviewer from using tools, and `agy` added text to its prompt. Two unreviewed fixes are accepted risks: the last one of `guard`, only for Windows, and `31ca0e5..284f59f` in that contract |
+| Santiago | Accept the changes in the [contract](../specs/agent-workflow/recorded-session.md), merge [PR #69](https://github.com/santictz/verdict-trail/pull/69) with the recorded session, the last check of the [M4 verification plan](m4-verification.md), and decide if M4 is closed. In the contract, the agent can work in another container than the judge, the reviewer can run on any computer, someone can write the approval file for him, and a rule for the reviewer may be unmet if the recording says so. In the recorded session nothing prevented the reviewer from using tools or the network, and `agy` added text to its prompt. Two unreviewed fixes are accepted risks: the last one of `guard`, only for Windows, and `31ca0e5..284f59f` in that contract |
+| Claude Code | After that merge, one pull request for the tests: the two findings about `RecordingPrivacy` in the [second review](https://github.com/santictz/verdict-trail/pull/69#issuecomment-8053117752), and the race in `ASavingStatusThatRefreshHidDoesNotTakeTheFocusLater` |
 
 ## Run navigation A
 
