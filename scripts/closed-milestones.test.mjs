@@ -100,7 +100,7 @@ test("open milestones and plain mentions are allowed", () => {
     "The M4 verification plan",
     "The dashboard was read-only until M4.",
     "It came with M4, and `replay` ships in M4.",
-    'd="m4 7h18"',
+    "Planned for m4.example.",
   ])
     assert.deepEqual(promises(text, ["M4"]), [], text);
 });

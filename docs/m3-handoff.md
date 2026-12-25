@@ -13,21 +13,34 @@
 | M4 | 2026-12-25 | `e32a96c` | Its five checks and [a recorded session](../recordings/adjacent-booking/recording.json) that can be replayed without a model |
 
 Santiago accepted the design of the dashboard on 2026-12-21, and confirmed it on 2026-12-25. The change to the
-[comparison choice](m3-history.md#after-closing-m3) was accepted on 2026-12-23.
+[comparison choice](m3-history.md#after-closing-m3) was accepted on 2026-12-23. The landing of PR #73 was accepted on 2026-12-25 as a base: Santiago finds it clean but generic,
+and asked for at least five alternatives, as a separate task.
 
 ## Next
 
 | Owner | Work |
 | --- | --- |
 | Claude Code | Skills and agent, slice 3 of the [plan](m4-1-plan.md#slices). Then close M4.1 |
-| Neon | The fixes of PR #47 (`34b2ea4..55ce5bf`), #48 (`91be9df..9645ca5`) and #50 (`b5a75f9..0359872`) |
-| Santiago | Accept how the landing looks and decide if its [preview](https://verdict-trail-demo.sanfctz.workers.dev/) is published again. Then decide how to start [M5](../ROADMAP.md#m5-public-release) |
+| Santiago | Choose among the alternatives for the landing, and decide if its [preview](https://verdict-trail-demo.sanfctz.workers.dev/) is published again. Then decide how to start [M5](../ROADMAP.md#m5-public-release) |
+
+## Review of the fixes of PR #47, #48 and #50
+
+Neon reviewed them on 2026-12-25: `34b2ea4..55ce5bf`, `91be9df..9645ca5` and `b5a75f9..0359872`. It found nothing in the first one and
+four problems in the others.
+
+| Finding | Result |
+| --- | --- |
+| P3. The search came back after choosing for a run that was not found or could not be checked | Fixed. `LookingForARunThatIsMissingDropsTheSearch` |
+| P3. No test had exactly 12 other runs | Added. It fails with `>=` instead of `>` |
+| P2. Refresh on a screen that was about to go away left the focus on the body of the next one | Fixed. A new scenario of `scripts/late-decisions.mjs` reproduces it |
+| P2. After a press that never reached the server and another Refresh, the result of a save does not take the focus. The scenario for it could not fail | Not fixed: the count of the button cannot tell a lost press from one on its way. The contract says so, and the scenario is gone |
+
+Checked in Chromium, on Linux: 56 scenarios of `scripts/late-decisions.mjs`, 354 checks, no failures. WebKit was not run.
 
 ## Open
 
 Closing a milestone does not mean that everything was checked.
 
-- **Merged without a review**, and without a record that Santiago accepted the risk: the three ranges above.
 - **Merged without a review, with the risk accepted:** the last fix of `guard`, only for Windows, and `31ca0e5..284f59f` in the
   contract of the recorded session.
 - **The recorded session** has no correction and used no hook, and nothing prevented its reviewer from using tools or the
@@ -40,6 +53,8 @@ Closing a milestone does not mean that everything was checked.
   - `AResultThatArrivesAfterLeaving...`, a dashboard test, failed once because its folder was not empty when it deleted it. The
     cause is not known. Writing files there during its loads did not repeat it.
   - The comparison does not follow late results, so its verdicts can be out of date until Refresh.
+  - If a press of Refresh never reaches the server, the next ones keep the focus on the button, also when a save ends, until the
+    person uses something else. See [URL and focus](../specs/dashboard/run-review.md#url-and-focus).
   - No test covers the default time limit of the answer that `review-record` reads.
 
 ## Run and check
