@@ -24,8 +24,7 @@ internal static class RegularFile
 
         try
         {
-            // Opening a pipe that nobody writes to cannot be cancelled, so it is left behind.
-            return await Task.Run(() => Read(path, maxBytes)).WaitAsync(timeout)
+            return await TimeLimit.RunAsync(() => Read(path, maxBytes), timeout)
                 ?? throw new InvalidInputException($"{name}: it is longer than {maxBytes} bytes.");
         }
         catch (TimeoutException exception)

@@ -282,7 +282,7 @@ Until December 22, 2026, Codex was responsible for the visual design, component 
 - The [review guide](REVIEW.md) asks first whether a weakened test or a changed link would let a defect pass. Each
   review ends with a verdict on one exact commit.
 
-The Blazor dashboard milestone closed on December 23, 2026. The checks of the next one, the [agent workflow](ROADMAP.md#m4-agent-workflow), are all implemented, and Santiago decides when it closes.
+The Blazor dashboard milestone closed on December 23, 2026, and the [agent workflow](ROADMAP.md#m4-agent-workflow) on December 25.
 The [roadmap](ROADMAP.md) shows what is left.
 
 ## Build and test

@@ -836,16 +836,15 @@ public sealed partial class DecisionPageTests
 
     /// <summary>Opens the ready run on a connection that a test can slow down, and submits an approval that has not ended.</summary>
     /// <param name="slow">The browser does not confirm "Saving" either.</param>
-    private async Task<(SlowBrowser, DecisionPanel)> ApproveOnASlowConnection(bool slow = false)
+    private async Task<SlowBrowser> ApproveOnASlowConnection(bool slow = false)
     {
         var browser = new SlowBrowser(context.Services);
         await browser.ShowAsync<RunBrowser>(new() { [nameof(RunBrowser.RunKey)] = ready });
-        var panel = browser.Find<DecisionPanel>();
         reader.Hold();
-        browser.Slow = slow;
-        await browser.RaiseAsync(() => panel.OnDecide.InvokeAsync(new(HumanOutcome.Approved, "Late approval")));
-        Assert.IsType<SubmitState.Saving>(panel.Submit);
-        return (browser, panel);
+        if (slow) await browser.SlowDownAsync();
+        await browser.RaiseAsync((DecisionPanel panel) => panel.OnDecide.InvokeAsync(new(HumanOutcome.Approved, "Late approval")));
+        Assert.IsType<SubmitState.Saving>(await browser.ReadAsync((DecisionPanel panel) => panel.Submit));
+        return browser;
     }
 
     // Decisions 18l, Keyboard 4: the history is on the server before the browser confirms "Decision saved.", whose request for
@@ -854,29 +853,29 @@ public sealed partial class DecisionPageTests
     public async Task ASaveWithADelayedRenderDoesNotFocusTheTitleBeforeItsRow()
     {
         await ApproveBefore();
-        var (browser, panel) = await ApproveOnASlowConnection();
-        await using var _ = browser;
-        await browser.RaiseAsync(() => panel.OnDraft.InvokeAsync("My next reason"));
+        await using var browser = await ApproveOnASlowConnection();
+        await browser.RaiseAsync((DecisionPanel panel) => panel.OnDraft.InvokeAsync("My next reason"));
         reader.FailAfter = 0;
-        await browser.RaiseAsync(() => browser.Find<RunWorkspace>().OnRefresh.InvokeAsync());
-        await Until(() => Task.FromResult(browser.Find<RunWorkspace>().Failed));
+        await browser.RaiseAsync((RunWorkspace header) => header.OnRefresh.InvokeAsync());
+        await Until(() => browser.ReadAsync((RunWorkspace header) => header.Failed));
         reader.FailAfter = null;
 
         var (focused, recovered) = (Focused, Recovered);
-        browser.Slow = true;
+        await browser.SlowDownAsync();
         reader.ReleaseOne();
-        await Until(() => Task.FromResult(panel is { Submit: SubmitState.Saved, State: ViewState<DecisionHistory>.Failed }));
+        await Until(() => browser.ReadAsync((DecisionPanel panel) => panel is { Submit: SubmitState.Saved, State: ViewState<DecisionHistory>.Failed }));
         reader.ReleaseAll();
-        await Until(() => Task.FromResult(panel.State is ViewState<DecisionHistory>.Ready { Value.Decisions.Count: 2 }));
+        await Until(() => browser.ReadAsync((DecisionPanel panel) => panel.State is ViewState<DecisionHistory>.Ready { Value.Decisions.Count: 2 }));
         await Settle();
         Assert.Equal((focused, recovered), (Focused, Recovered));
 
         await browser.ConfirmAsync();
         await Settle();
-        var saved = Assert.IsType<SubmitState.Saved>(panel.Submit).Decision;
+        var (submit, draft) = await browser.ReadAsync((DecisionPanel panel) => (panel.Submit, panel.Draft));
+        var saved = Assert.IsType<SubmitState.Saved>(submit).Decision;
         Assert.Equal((focused + 1, recovered), (Focused, Recovered));
-        Assert.Equal(saved.Id, browser.Element(LastFocused).Key);
-        Assert.Equal("My next reason", panel.Draft);
+        Assert.Equal(saved.Id, (await browser.ElementAsync(LastFocused)).Key);
+        Assert.Equal("My next reason", draft);
         Assert.Equal([(HumanOutcome.Approved, "Late approval"), (HumanOutcome.Approved, "Earlier approval")], Rows(ready));
     }
 
@@ -884,23 +883,22 @@ public sealed partial class DecisionPageTests
     [Fact]
     public async Task AProblemWithADelayedRenderMovesTheFocusOnce()
     {
-        var (browser, panel) = await ApproveOnASlowConnection();
-        await using var _ = browser;
+        await using var browser = await ApproveOnASlowConnection();
         var (focused, recovered, loads) = (Focused, Recovered, reader.Loads);
-        browser.Slow = true;
+        await browser.SlowDownAsync();
         Apply(Change.Blocked);
         reader.ReleaseOne();
-        await Until(() => Task.FromResult(panel.Submit is SubmitState.NoLongerReady && reader.Loads == loads + 1));
+        await Until(() => browser.ReadAsync((DecisionPanel panel) => panel.Submit is SubmitState.NoLongerReady && reader.Loads == loads + 1));
         File.WriteAllText(Database, new string('x', 5000));
         reader.ReleaseAll();
-        await Until(() => Task.FromResult(panel.State is ViewState<DecisionHistory>.Failed));
+        await Until(() => browser.ReadAsync((DecisionPanel panel) => panel.State is ViewState<DecisionHistory>.Failed));
         await Settle();
         Assert.Equal((focused, recovered), (Focused, Recovered));
 
         await browser.ConfirmAsync();
         await Settle();
         Assert.Equal((focused + 1, recovered), (Focused, Recovered));
-        Assert.Equal("decision-problem", browser.Element(LastFocused).Id);
+        Assert.Equal("decision-problem", (await browser.ElementAsync(LastFocused)).Id);
     }
 
     // Keyboard 4, Run review, URL and focus: Refresh or Retry keeps the focus, also when the browser confirms "Saving" after it.
@@ -910,8 +908,7 @@ public sealed partial class DecisionPageTests
     [InlineData(Next.EvidenceIsGone)]
     public async Task ASavingStatusThatRefreshHidDoesNotTakeTheFocusLater(Next next)
     {
-        var (browser, panel) = await ApproveOnASlowConnection(slow: true);
-        await using var _ = browser;
+        await using var browser = await ApproveOnASlowConnection(slow: true);
         var (focused, evidence) = (Focused, File.ReadAllBytes(ReadyFile));
         reader.Pass();
         if (next != Next.EverythingWorks)
@@ -919,13 +916,13 @@ public sealed partial class DecisionPageTests
             if (next == Next.CheckFails) reader.FailAfter = 0;
             else File.Delete(ReadyFile);
             await RefreshAsync();
-            Assert.True(panel.Hidden);
+            Assert.True(await browser.ReadAsync((DecisionPanel panel) => panel.Hidden));
             reader.FailAfter = null;
             File.WriteAllBytes(ReadyFile, evidence);
         }
 
         await RefreshAsync();
-        Assert.True(panel is { Hidden: false, Submit: SubmitState.Saving });
+        Assert.True(await browser.ReadAsync((DecisionPanel panel) => panel is { Hidden: false, Submit: SubmitState.Saving }));
         await browser.ConfirmAsync();
         Assert.Equal(focused, Focused);
 
@@ -934,13 +931,15 @@ public sealed partial class DecisionPageTests
         await Until(() => Task.FromResult(Focused > focused));
         await Settle();
         Assert.Equal(focused + 1, Focused);
-        Assert.Equal(Assert.IsType<SubmitState.Saved>(panel.Submit).Decision.Id, browser.Element(LastFocused).Key);
+        var result = await browser.ReadAsync((DecisionPanel panel) => panel.Submit);
+        Assert.Equal(Assert.IsType<SubmitState.Saved>(result).Decision.Id, (await browser.ElementAsync(LastFocused)).Key);
 
         async Task RefreshAsync()
         {
             var given = reader.Given;
-            await browser.RaiseAsync(() => browser.Find<RunWorkspace>().OnRefresh.InvokeAsync());
-            await Until(() => Task.FromResult(reader.Given == given + 1 && browser.Find<RunDetailView>().State is not ViewState<RunDetail?>.Loading));
+            await browser.RaiseAsync((RunWorkspace header) => header.OnRefresh.InvokeAsync());
+            await Until(() => browser.ReadAsync((RunDetailView view) =>
+                reader.Given == given + 1 && view.State is not ViewState<RunDetail?>.Loading));
         }
     }
 

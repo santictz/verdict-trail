@@ -40,11 +40,13 @@ internal static partial class RecordingPrivacy
         if (computers.Length == 0 || computers.Any(computer => computer != Allowed)) yield return $"{path}: the computer";
     }
 
-    [GeneratedRegex(@"/(home|Users)/[\w.-]|(?<![\w/.-])/root\b|[A-Za-z]:\\+Users\\", RegexOptions.IgnoreCase)]
+    [GeneratedRegex(@"/(home|Users)/[\w.-]|(?<![\w/.-])/root\b|[A-Za-z]:\\+Users\\", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
     private static partial Regex HomeFolder();
 
     // Nobody can have an address in .invalid, which is reserved.
-    [GeneratedRegex(@"[a-z0-9._%+-]+@(?![a-z0-9.-]*\.invalid(?![a-z0-9-]|\.[a-z0-9]))([a-z0-9-]+\.)+[a-z]{2,}", RegexOptions.IgnoreCase)]
+    [GeneratedRegex(
+        @"[a-z0-9._%+-]+@(?!([a-z0-9-]+\.)+invalid(?![a-z0-9-]|\.[a-z0-9]))([a-z0-9-]+\.)+[a-z]{2,}",
+        RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
     private static partial Regex Email();
 
     [GeneratedRegex(

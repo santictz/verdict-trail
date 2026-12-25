@@ -15,7 +15,8 @@ Implemented, with the panel placed by the [navigation contract](run-review.md#na
 - **Imported evidence** can never be approved.
 - **History only grows.** Changing your mind adds a row. There is no edit or delete.
 - **Two separate facts.** The tool's decision and the person's are shown side by side. Neither changes the other.
-- **Independent review** still says "none recorded" until M4. A human approval does not fill it.
+- **Independent review** says "none recorded". The reviews of the [agent workflow](../agent-workflow/reviews.md) stay with its
+  attempts, and the dashboard does not read them. A human approval does not fill it.
 
 ## Does an approval still apply?
 

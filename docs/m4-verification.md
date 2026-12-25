@@ -1,6 +1,6 @@
 # M4 verification plan
 
-Planned after the Blazor review milestone. The CLI remains usable without an agent,
+M4 followed this plan and closed on 2026-12-25. The CLI remains usable without an agent,
 a provider account or a network connection once dependencies are installed.
 
 ## Acceptance checks
