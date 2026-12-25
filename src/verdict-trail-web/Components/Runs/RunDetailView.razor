@@ -115,9 +115,7 @@
     <div class="rest">
       <nav id="criteria" tabindex="-1" aria-labelledby="criteria-title">
         <div class="space wrap"><h2 id="criteria-title">Acceptance criteria</h2><small>@run.PassedCriteria of @run.TotalCriteria passed</small></div>
-        <div class="progress" aria-hidden="true">
-          @foreach (var item in detail.Criteria) { <i class="@item.Status"></i> }
-        </div>
+        <CriteriaTrail Criteria="[.. detail.Criteria.Select(item => item.Status)]" />
         @foreach (var item in detail.Criteria)
         {
           <a class="criterion" href="@($"/runs/{run.Key}?criterion={Uri.EscapeDataString(item.Id)}")"

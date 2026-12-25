@@ -2,8 +2,8 @@
   margin: 16px 0;
   padding: 10px 14px;
   border-radius: 7px;
-  background: var(--sand);
-  color: var(--gold);
+  background: var(--caution-fill);
+  color: var(--caution);
   font-size: 14px;
 }
 summary { font-weight: 600; cursor: pointer; }
@@ -14,7 +14,7 @@ summary { font-weight: 600; cursor: pointer; }
 .filters, .verdicts { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .filters { margin: 20px 0 12px; }
 .filter { font-weight: 550; }
-.filter[aria-pressed="true"] { background: var(--teal); border-color: var(--teal); color: var(--paper); }
+.filter[aria-pressed="true"] { background: var(--action); border-color: var(--action); color: var(--on-action); }
 @media (forced-colors: active) {
   .filter[aria-pressed="true"] { forced-color-adjust: none; background: ButtonText; border-color: ButtonText; color: ButtonFace; }
 }
@@ -40,7 +40,7 @@ select { flex: 0 1 275px; min-width: 0; text-overflow: ellipsis; }
 .why { display: block; margin-top: 4px; font-weight: 550; }
 .human { display: block; margin-top: 4px; font-size: 14px; font-weight: 550; }
 .count { font-variant-numeric: tabular-nums; }
-.open { justify-self: end; color: var(--teal); font-size: 14px; font-weight: 600; white-space: nowrap; }
+.open { justify-self: end; color: var(--link); font-size: 14px; font-weight: 600; white-space: nowrap; }
 .run:hover .open { text-decoration: underline; text-underline-offset: 3px; }
 
 .empty { margin-top: 32px; padding-block: 24px; border-top: 1px solid var(--line); }

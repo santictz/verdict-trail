@@ -60,6 +60,42 @@ public class RunViewTests : BunitContext
         }
     }
 
+    // Visual checks: one stop per criterion, and a flag only when every one passed.
+    [Theory]
+    [InlineData(2, false)]
+    [InlineData(3, true)]
+    [InlineData(4, false)]
+    public void TheTrailRaisesItsFlagOnlyWhenEveryCriterionPassed(int index, bool raised)
+    {
+        var run = Examples.Details[index];
+        var view = Show(run);
+        var trail = view.Find("#criteria svg.trail");
+        Assert.Equal("true", trail.GetAttribute("aria-hidden"));
+        Assert.Equal(run.Criteria.Select(item => item.Status.ToString()),
+            trail.QuerySelectorAll("g.stop").Select(stop => stop.ClassList.Single(name => name != "stop")));
+        Assert.Equal(raised, trail.QuerySelector(".flag")!.ClassList.Contains("raised"));
+    }
+
+    // Only what needs attention gets a fill.
+    [Theory]
+    [InlineData(CriterionStatus.Passed, true)]
+    [InlineData(CriterionStatus.Failed, false)]
+    [InlineData(CriterionStatus.Unverified, false)]
+    public void APassedCriterionHasNoFill(CriterionStatus status, bool quiet)
+    {
+        var badge = Render<RunStatus>(p => p.Add(v => v.Criterion, status)).Find(".badge");
+        Assert.Equal(quiet, badge.ClassList.Contains("quiet"));
+        Assert.Equal(status.ToString(), badge.TextContent.Trim());
+    }
+
+    [Fact]
+    public void TheTrailOfNoCriteriaKeepsItsFlagDown()
+    {
+        var view = Render<CriteriaTrail>(p => p.Add(v => v.Criteria, []));
+        Assert.Empty(view.FindAll("g.stop"));
+        Assert.DoesNotContain("raised", view.Find(".flag").ClassList);
+    }
+
     // Run review 13. FocusTitle focuses the loading heading, which the result then replaces.
     [Fact]
     public void MovesFocusToTheFinalHeadingOnceForEachRun()

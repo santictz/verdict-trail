@@ -187,6 +187,9 @@ footer a {
   min-height: 44px;
   font-weight: 600;
 }
+.repo {
+  gap: 8px;
+}
 .words {
   position: absolute;
   z-index: 1;
@@ -407,6 +410,8 @@ footer a {
   max-height: 720px;
   margin-top: 44px;
   border-radius: 18px;
+  /* The header of the capture has the green of this section. */
+  box-shadow: 0 0 0 1px #ffffff40;
 }
 
 /* Setup */
@@ -525,9 +530,20 @@ footer {
     gap: 0 18px;
   }
 }
+/* The four links do not fit in one row here, so the last one goes beside the name. */
+@media (max-width: 480px) {
+  .repo {
+    position: absolute;
+    top: 14px;
+    right: 16px;
+  }
+}
 @media (max-width: 600px) {
   .shot {
     max-height: none;
+  }
+  .shot img {
+    width: 100%;
   }
   .code {
     font-size: 14px;

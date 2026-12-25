@@ -15,15 +15,14 @@ M3, M4 and M4.1 are complete. [M5](../ROADMAP.md#m5-public-release) is next, and
 
 Santiago accepted the design of the dashboard on 2026-12-21, and confirmed it on 2026-12-25. The change to the
 [comparison choice](m3-history.md#after-closing-m3) was accepted on 2026-12-23. On 2026-12-25 Santiago chose the
-[painted trail](../DESIGN.md#trail-mark) among the alternatives for the landing. The landing has it. The dashboard still has the earlier colors, type and logo.
+[painted trail](../DESIGN.md#trail-mark) among the alternatives for the landing. The landing and the dashboard have it, and he accepted how both look.
 
 ## Next
 
 | Owner | Work |
 | --- | --- |
-| Claude Code | Skills and agent, slice 3 of the [plan](m4-1-plan.md#slices). Then close M4.1 |
-| Claude Code | Bring the painted trail to the dashboard, without changing its texts, routes or states |
-| Santiago | Decide if the landing's [preview](https://verdict-trail-demo.sanfctz.workers.dev/) is published again. Then decide how to start [M5](../ROADMAP.md#m5-public-release) |
+| Claude Code | Publish the landing's [preview](https://verdict-trail-demo.sanfctz.workers.dev/) again after the pull request of the dashboard is merged. Santiago approved it on 2026-12-25 |
+| Santiago | Decide how to start [M5](../ROADMAP.md#m5-public-release) |
 
 ## Review of the fixes of PR #47, #48 and #50
 

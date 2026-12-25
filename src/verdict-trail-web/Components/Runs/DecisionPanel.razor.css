@@ -24,12 +24,12 @@ textarea {
   background: var(--paper);
   resize: vertical;
 }
-textarea[aria-invalid] { border-color: var(--red); }
+textarea[aria-invalid] { border-color: var(--failed); }
 
 .actions { margin-top: 12px; }
-.actions .approve { color: var(--paper); background: var(--teal); border-color: var(--teal); }
-.actions .reject { color: var(--red); border-color: var(--red); }
-.actions .reject:hover { background: var(--pink); }
+.actions .approve { color: var(--on-action); background: var(--action); border-color: var(--action); }
+.actions .reject { color: var(--failed); border-color: var(--failed); }
+.actions .reject:hover { background: var(--failed-fill); }
 .actions button:enabled:not([aria-disabled]):hover { text-decoration: underline; text-underline-offset: 3px; }
 /* Unavailable, but still legible and reachable. */
 .actions button:is(:disabled, [aria-disabled]) {
@@ -40,7 +40,7 @@ textarea[aria-invalid] { border-color: var(--red); }
 }
 
 .decision, [role="alert"] { padding: 12px 15px; border-radius: 7px; background: var(--tint); font-size: 14px; }
-[role="alert"] { --tint: var(--pink); margin: 12px 0 8px; color: var(--red); }
+[role="alert"] { --tint: var(--failed-fill); margin: 12px 0 8px; color: var(--failed); }
 [role="status"]:not(:empty) { margin-top: 12px; font-size: 14px; }
 [role="alert"] svg, [role="status"] svg { margin-right: 4px; }
 .decision + .decision { margin-top: 12px; }

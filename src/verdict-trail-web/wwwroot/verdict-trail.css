@@ -1,41 +1,55 @@
+/* Painted trail identity. Roles and values come from DESIGN.md. */
+@font-face { font-family: Mulish; src: url("verdict-trail-mulish.woff2") format("woff2"); font-weight: 400 900; font-display: swap; }
+@font-face { font-family: "Young Serif"; src: url("verdict-trail-young-serif.woff2") format("woff2"); font-display: swap; }
+
 * { box-sizing: border-box; }
 body { margin: 0; }
 
 .shell {
   min-height: 100vh;
-  font: 15px/1.48 -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif;
+  font: 15px/1.48 Mulish, Arial, sans-serif;
   -webkit-font-smoothing: antialiased;
   overflow-wrap: anywhere;
   --paper: #fff;
-  --ink: #172538;
-  --mut: #536579;
-  --line: #dfe5ea;
-  --soft: #f5f8fa;
-  --teal: #006b60;
-  --wash: #e4f6f1;
-  --red: #b63728;
-  --pink: #fff1ee;
-  --gold: #885108;
-  --sand: #fff5dc;
+  --ink: #12352b;
+  --mut: #4c665a;
+  --line: #d5e0d8;
+  --soft: #f0f5ef;
+  --header: #12352b;
+  --link: #1f6a47;
+  --action: #12352b;
+  --on-action: #fff;
+  --passed: #0c6847;
+  --passed-fill: #e0f2e7;
+  --failed: #a3223a;
+  --failed-fill: #fdecee;
+  --caution: #80500a;
+  --caution-fill: #fdf1d8;
+  --flag: #e0563b;
   background: var(--paper);
   color: var(--ink);
 }
 .shell.dark {
   color-scheme: dark;
-  --paper: #151f2d;
-  --ink: #edf4ff;
-  --mut: #afbdce;
-  --line: #334254;
-  --soft: #1d2939;
-  --teal: #66e1c5;
-  --wash: #173b3b;
-  --red: #ff9989;
-  --pink: #432c30;
-  --gold: #ffcf74;
-  --sand: #433927;
+  --paper: #10241d;
+  --ink: #ecf4ee;
+  --mut: #a9c2b4;
+  --line: #2c473b;
+  --soft: #18332a;
+  --header: #0a1a14;
+  --link: #8fd6ab;
+  --action: #a9d8b9;
+  --on-action: #10241d;
+  --passed: #83dfae;
+  --passed-fill: #173f2f;
+  --failed: #ff9dab;
+  --failed-fill: #47262d;
+  --caution: #f6cd7c;
+  --caution-fill: #40361d;
+  --flag: #ff8a66;
 }
 
-/* Header. The same on every screen and in both themes. */
+/* Header. The same on every screen. */
 header {
   display: flex;
   align-items: center;
@@ -43,25 +57,24 @@ header {
   gap: 12px;
   height: 68px;
   padding: 0 max(4%, (100% - 1180px) / 2);
-  background: #102032;
-  color: #f2f7fc;
+  background: var(--header);
+  color: #f3f7f2;
 }
 .brand {
   display: flex;
   align-items: center;
   gap: 10px;
-  font-size: 22px;
-  font-weight: 670;
-  letter-spacing: -1px;
+  font: 400 22px/1 "Young Serif", Georgia, serif;
+  letter-spacing: -0.02em;
   color: inherit;
 }
-.brand span span { font-weight: 450; }
+.brand span span { color: #a9d8b9; }
 .brand img { flex: none; width: 34px; height: 34px; }
 a.brand:hover { text-decoration: none; }
-header .context { color: #a8b9cc; }
+header .context { color: #a9c2b4; }
 header .tools { display: flex; gap: 12px; }
-header .btn { background: #20354b; border-color: #617489; color: #fff; font-weight: 600; }
-header .btn:hover { background: #304963; }
+header .btn { background: #1f4a3d; border-color: #5f8a78; color: #fff; font-weight: 600; }
+header .btn:hover { background: #2c5d4e; }
 header .theme { padding-inline: 11px; }
 
 main {
@@ -76,18 +89,18 @@ main {
 
 /* Type */
 h1, h2, h3, p { margin: 0; }
-h1 { font-size: clamp(29px, 2.5vw, 40px); font-weight: 650; line-height: 1.2; letter-spacing: -0.045em; }
-h2 { font-size: 21px; font-weight: 610; line-height: 1.25; letter-spacing: -0.035em; }
-h3 { font-size: 16px; font-weight: 600; letter-spacing: -0.25px; }
+h1 { font-size: clamp(29px, 2.5vw, 40px); font-weight: 800; line-height: 1.2; letter-spacing: -0.03em; }
+h2 { font: 400 21px/1.25 "Young Serif", Georgia, serif; letter-spacing: -0.02em; }
+h3 { font-size: 16px; font-weight: 600; }
 strong { font-weight: 600; }
 small { font-size: 14px; color: var(--mut); }
 code { font: 13px/1.55 ui-monospace, Menlo, monospace; }
 .mut { color: var(--mut); }
-.eyebrow { font-size: 12px; font-weight: 650; letter-spacing: 0.09em; text-transform: uppercase; color: var(--mut); }
+.eyebrow { font: 650 12px/1.48 Mulish, Arial, sans-serif; letter-spacing: 0.09em; text-transform: uppercase; color: var(--mut); }
 svg { flex: none; width: 17px; height: 17px; vertical-align: -3px; }
 
 /* Links and controls */
-a { color: var(--teal); font-weight: 600; text-decoration: none; }
+a { color: var(--link); font-weight: 600; text-decoration: none; }
 a:hover { text-decoration: underline; text-underline-offset: 3px; }
 .back { display: inline-block; margin-bottom: 14px; }
 button, input, select, textarea { font: inherit; color: inherit; }
@@ -113,13 +126,14 @@ select { cursor: pointer; }
 :is(h1, h2):focus-visible, #criteria:focus-visible h2 {
   margin-left: -10px;
   padding-left: 10px;
-  box-shadow: -4px 0 var(--teal);
+  box-shadow: -4px 0 var(--link);
 }
 #criteria:focus { outline: none; }
 /* What takes focus from a script keeps its focus mark inside the window. */
 :is(h1, h2, .run, .choice) { scroll-margin-block: 20px; }
 @media (forced-colors: active) {
   :is(h1, h2):focus-visible, #criteria:focus-visible h2 { outline: 2px solid Highlight; }
+  .banner { border: 1px solid CanvasText; }
 }
 
 /* Layout */
@@ -128,9 +142,9 @@ select { cursor: pointer; }
 .wrap { flex-wrap: wrap; }
 
 /* Verdicts and messages. Tone always comes with an icon or a word. */
-.ok { color: var(--teal); --tint: var(--wash); }
-.bad { color: var(--red); --tint: var(--pink); }
-.warn { color: var(--gold); --tint: var(--sand); }
+.ok { color: var(--passed); --tint: var(--passed-fill); }
+.bad { color: var(--failed); --tint: var(--failed-fill); }
+.warn { color: var(--caution); --tint: var(--caution-fill); }
 .badge {
   flex: none;
   display: inline-flex;
@@ -144,11 +158,11 @@ select { cursor: pointer; }
   white-space: nowrap;
 }
 .badge svg { width: 13px; height: 13px; }
+.badge.quiet { padding-inline: 0; background: none; }
 .banner {
   margin: 16px 0;
   padding: 12px 16px;
-  border-left: 3px solid currentColor;
-  border-radius: 0 7px 7px 0;
+  border-radius: 7px;
   background: var(--tint);
 }
 .message { margin-top: 20px; }

@@ -8,8 +8,8 @@ On 2026-12-25 Santiago chose the **painted trail** identity: the mark, colors an
 type below, for the dashboard and the [landing](specs/landing/page.md). It changes no
 route, text, state or order of the dashboard.
 
-These captures show the Blazor viewer with synthetic evidence. Santiago
-accepted them on 2026-12-21. They set the hierarchy, and their colors, type and logo are the earlier ones.
+These captures show the Blazor viewer with synthetic evidence, at twice their size. Santiago accepted
+the hierarchy on 2026-12-21. The colors, type and logo are those of the painted trail.
 
 ![Run summary with criteria beside Human decision at 1440 px](docs/design/run-navigation/implementation/run.png)
 
@@ -75,7 +75,8 @@ Text that needs attention takes a tone. It also has an icon or words that say wh
 - **Neutral:** plain facts, counts, “Changed” in a comparison and “Independent review: none
   recorded”, which every run shows. A tone that is always there stops meaning something.
 
-The selected criterion uses the subtle surface with a neutral bar. Its badge carries the status.
+A passed criterion is colored text with its check, without a fill, so that fills mark what needs attention.
+Notices have a fill and no colored bar at their side. The selected criterion uses the subtle surface with a neutral bar. Its badge carries the status.
 
 Forced colors remove fills and shadows. There, the active filter swaps the system colors of its text
 and fill, and the bar of the selected criterion is a border in the text color. `SelectedItem` can be too
@@ -95,9 +96,9 @@ reason codes and comparison values. Let long strings wrap anywhere.
 | Element | Size | Weight |
 | --- | --- | --- |
 | Run title | clamp(29px, 2.5vw, 40px) | 800, Mulish |
-| Criterion title | clamp(22px, 1.85vw, 30px) | 610 |
+| Criterion title | clamp(22px, 1.85vw, 30px) | 400, Young Serif |
 | Expected and observed values | clamp(22px, 2vw, 31px) | 600 |
-| Region heading | 21 px | 610 |
+| Region heading | 21 px | 400, Young Serif |
 | Section heading | 16 px | 600 |
 | Body | 15 px, line height 1.48 | 400 |
 | Navigation and actions | 14–15 px | 500–600 |

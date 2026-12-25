@@ -28,6 +28,16 @@ async (page) => {
     await work();
     await page.emulateMedia({ forcedColors: "none" });
   };
+  // Young Serif comes in one weight. The browser fakes any other one, usually where a rule for h2 meets a smaller label.
+  const checkType = async place => {
+    const wrong = await page.evaluate(() => [...document.querySelectorAll("body *")].filter(el => {
+      const { fontFamily, fontWeight } = getComputedStyle(el);
+      return [...el.childNodes].some(node => node.nodeType === Node.TEXT_NODE && node.data.trim()) &&
+        fontFamily.startsWith('"Young Serif"') && fontWeight !== "400";
+    }).map(el => el.textContent.trim()));
+    check(wrong.length === 0, "Young Serif with a fake weight in " + place + ": " + wrong.join(" / "));
+  };
+  await checkType("the list");
   for (const width of widths) {
     await page.setViewportSize({ width, height: 900 });
     check(await rows.evaluateAll(links => links.every(link =>
@@ -63,6 +73,7 @@ async (page) => {
   await page.locator(".compare").first().waitFor();
   const heading = page.locator("#selected-criterion:focus");
   await heading.waitFor();
+  await checkType("a run");
   check(await heading.evaluate(el => el.matches(":focus") &&
     getComputedStyle(el).outlineStyle === "none" &&
     getComputedStyle(el).boxShadow !== "none"), "Heading focus cue");
@@ -129,5 +140,11 @@ async (page) => {
   }), "Visible focus after Back");
   await page.goBack();
   await page.locator(".summary h1:focus").waitFor({timeout: 2000});
+  await page.locator(".jumps a", { hasText: "Compare" }).press("Enter");
+  await page.locator(".choice").first().waitFor();
+  await checkType("the comparison choice");
+  await page.locator(".choice").first().press("Enter");
+  await page.locator(".summaries").waitFor();
+  await checkType("a comparison");
   if (errors.length) throw Error(errors.join(", "));
 }
