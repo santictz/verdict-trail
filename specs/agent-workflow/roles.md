@@ -30,5 +30,5 @@ dashboard and CI do not read them, and nothing in `src/` refers to them.
 ## Acceptance checks
 
 1. An approval that allows `.claude/` stops `guard` with exit code 2, with the real list of the repository.
-2. Every relative link of the three files leads to a file and a heading that exist.
+2. Every relative link of the three files, and of the other documents, leads to a file and a heading that exist.
 3. Each one is used once in a real task. The pull request says what happened, what it left out and if it stays.
