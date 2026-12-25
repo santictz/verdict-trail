@@ -81,7 +81,7 @@ With 12 other runs or fewer, all of them are listed and nothing else is shown. W
 region. It has no verdict or reason filter.
 
 - The search and the page last for the visit, so Back from a comparison finds them. They belong to the selected run:
-  choosing for another one starts over. Typing goes to the first page.
+  choosing for another one starts over, also if that one is not found or cannot be checked. Typing goes to the first page.
 - A page that no longer exists after Refresh shows the last one and stays there, also if there are more runs later.
   While loading or failed, the search is hidden and kept.
 - If a check leaves 12 other runs or fewer, the search is dropped, because its field is gone.
