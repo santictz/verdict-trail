@@ -34,8 +34,20 @@ in Chromium and WebKit.
 
 | Owner | Work |
 | --- | --- |
-| Santiago | Accept the changes in the [contract](../specs/agent-workflow/recorded-session.md), merge [PR #69](https://github.com/santictz/verdict-trail/pull/69) with the recorded session, the last check of the [M4 verification plan](m4-verification.md), and decide if M4 is closed. In the contract, the agent can work in another container than the judge, the reviewer can run on any computer, someone can write the approval file for him, and a rule for the reviewer may be unmet if the recording says so. In the recorded session nothing prevented the reviewer from using tools or the network, and `agy` added text to its prompt. Two unreviewed fixes are accepted risks: the last one of `guard`, only for Windows, and `31ca0e5..284f59f` in that contract |
-| Claude Code | After that merge, one pull request for the tests: the two findings about `RecordingPrivacy` in the [second review](https://github.com/santictz/verdict-trail/pull/69#issuecomment-8053117752), and the race in `ASavingStatusThatRefreshHidDoesNotTakeTheFocusLater` |
+| Neon | Review the pull request that follows #69, with three fixes for tests |
+| Santiago | Merge it, and decide how to start [M5](../ROADMAP.md#m5-public-release). Two texts are from before the end of M4: the [landing page](../landing/index.html) and its [criteria](../specs/landing/page.md) say that the agent workflow is planned |
+
+**M4 is complete.** Santiago accepted the last changes in its [contract](../specs/agent-workflow/recorded-session.md) and decided to close it on
+2026-12-25, with main at `e32a96c`. The five checks of the [verification plan](m4-verification.md) are merged, and
+[a recorded session](../recordings/adjacent-booking/recording.json) can be replayed without a model. Closing it does not mean that everything was checked:
+
+- Two fixes that nobody reviewed are accepted risks: the last one of `guard`, only for Windows, and `31ca0e5..284f59f` in the
+  contract of the recorded session.
+- The recorded session has no correction, and nothing prevented its reviewer from using tools or the network.
+- `replay` was not checked on Windows.
+- `AResultThatArrivesAfterLeaving...`, a dashboard test, failed once because its folder was not empty when it deleted it. The
+  cause is not known.
+- No test covers the default time limit of the answer that `review-record` reads.
 
 ## Run navigation A
 
@@ -423,7 +435,7 @@ or evidence. Keep the six-file allowlist and the noindex header. Details are in 
 - Identify evidence by the SHA-256 of its file. The [demo](../src/verdict-trail-cli/DemoCommand.cs)
   reuses a run ID for two mappings with different verdicts.
 - The dashboard may run the fixed, read-only Git queries behind `check`, and no other process.
-- Until M4 adds a reviewer, show "Independent review: none recorded". Never simulate one.
+- Show "Independent review: none recorded" while the dashboard does not read one. Never simulate one.
 - Store decisions in an insert-only SQLite table through Dapper, in `artifacts/decisions.db`.
   Evidence stays in its files.
 - A person can approve or reject, always with a reason. Recheck the evidence before accepting
@@ -436,4 +448,4 @@ or evidence. Keep the six-file allowlist and the noindex header. Details are in 
 - Verify repository boundaries, including symbolic links, before exposing file selection.
 - Run `bash scripts/check.sh` for functional changes. Confirm all three demo outcomes.
   Record skipped checks and reasons. Keep screenshots free of personal paths and data.
-- Defer agent tooling to M4 and publication to M5.
+- Defer publication to M5.
