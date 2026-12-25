@@ -5,7 +5,7 @@
 
 ## Current state
 
-M3, M4 and M4.1 are complete. [M5](../ROADMAP.md#m5-public-release) is next, and Santiago decides when it starts.
+M3, M4 and M4.1 are complete. [M5](../ROADMAP.md#m5-public-release) is in progress. Its first slice is proposed, without code.
 
 | Milestone | Closed by Santiago | Main | Record |
 | --- | --- | --- | --- |
@@ -22,7 +22,9 @@ Santiago accepted the design of the dashboard on 2026-12-21, and confirmed it on
 | Owner | Work |
 | --- | --- |
 | Santiago | Review the [motion of the landing](m4-motion.md), and decide whether to merge it and update the [preview](https://verdict-trail-demo.sanfctz.workers.dev/) |
-| Santiago | Decide how to start [M5](../ROADMAP.md#m5-public-release) |
+| Neon | Review the contract of the [approved checks](../specs/agent-workflow/approved-checks.md) |
+| Santiago | Accept or change that contract. Nothing is implemented before |
+| Claude Code | Then implement it, with the failing tests first |
 
 ## Motion of the landing
 

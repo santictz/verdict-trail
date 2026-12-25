@@ -10,7 +10,7 @@ The dashboard lets a reviewer investigate that decision in Blazor.
 | [M3 · Blazor review](#m3-blazor-review) | Complete | Compare runs and check whether an approval still applies. |
 | [M4 · Agent workflow](#m4-agent-workflow) | Complete | [Replay a recorded session](README.md#replay-a-recorded-session) locally without an AI subscription. |
 | [M4.1 · Loose ends of M4](docs/m4-1-plan.md) | Complete | Read what M4 announced and did not do, and what Santiago decided about each item. |
-| [M5 · Public release](#m5-public-release) | Preparation started | Reproduce the demo from a clean checkout and review the release contents. |
+| [M5 · Public release](#m5-public-release) | In progress | Install the tool in another .NET repository, and see that a changed test cannot hide a defect. |
 
 ## M3 Blazor review
 
@@ -35,13 +35,24 @@ Follow the [M4 verification plan](docs/m4-verification.md). Define narrowly scop
 
 ## M5 Public release
 
+On 2026-12-25 Santiago decided that M5 also solves two limits before the launch: a test changed to accept a defect goes unnoticed in
+`verify`, and the tool only runs xUnit v3 on Microsoft.Testing.Platform. Each slice has its own specification, in this order:
+
+1. **Approved checks.** `verify` compares with an approved revision and runs its tests on the new code.
+   [Contract](specs/agent-workflow/approved-checks.md), proposed.
+2. **Other test frameworks.** NUnit, MSTest, xUnit v2 and TUnit.
+3. **A NuGet tool**, installed with `dotnet tool install`. Santiago decides when it is published.
+4. **Weak tests.** Find approved tests that would not notice a defect.
+5. **`guard` and `attempt` in other repositories.** Today they depend on the files and the build of this one.
+6. **The user guide and the launch**, below.
+
 The [standalone product page](landing/index.html) has a public preview that search engines are asked not to list. Its launch is part of M5. See [page criteria](specs/landing/page.md).
 
 The [quick start](README.md#run-the-demo), [animated walkthrough](docs/verdict-trail-demo.gif), [architecture diagram](README.md#how-verification-works), [decision records](docs/decisions.md), [evidence limits](README.md#limits-of-the-evidence) and [license](LICENSE) are already available.
 
 Add a short user guide in `docs/`, reviewed with the code and without a separate wiki: what VerdictTrail is, how to install it, how to link your criteria to your tests, how to read a result, and frequent questions. One part is only about working with agents and AI: how to connect a coding agent, which checks it has to pass, how an independent review is recorded, and what the tool does not protect against. Santiago asked for it on 2026-12-25.
 
-**Exit criteria.** Reproduce all three scenarios from a clean checkout, confirm CI passes on the release candidate, and review what changed in the repository history, sample data, public documentation and license since the [review of 2026-12-25](docs/public-review.md). The repository is already public.
+**Exit criteria.** Use the installed tool in a repository that is not this one, with a suite that is not xUnit v3. Reproduce all three scenarios from a clean checkout, confirm CI passes on the release candidate, and review what changed in the repository history, sample data, public documentation and license since the [review of 2026-12-25](docs/public-review.md). The repository is already public.
 
 ## After M5
 
