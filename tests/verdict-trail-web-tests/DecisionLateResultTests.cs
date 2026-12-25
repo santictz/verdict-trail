@@ -940,7 +940,9 @@ public sealed partial class DecisionPageTests
         {
             var given = reader.Given;
             await browser.RaiseAsync(() => browser.Find<RunWorkspace>().OnRefresh.InvokeAsync());
-            await Until(() => Task.FromResult(reader.Given == given + 1 && browser.Find<RunDetailView>().State is not ViewState<RunDetail?>.Loading));
+            // On the dispatcher, because a render gives the view its state before it gives the panel its own.
+            await Until(() => browser.Dispatcher.InvokeAsync(() =>
+                reader.Given == given + 1 && browser.Find<RunDetailView>().State is not ViewState<RunDetail?>.Loading));
         }
     }
 
