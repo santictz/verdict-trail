@@ -16,4 +16,18 @@ public sealed class TimeLimitTests
 
         Assert.False(started.Wait(TimeSpan.FromSeconds(1), TestContext.Current.CancellationToken));
     }
+
+    // The same criteria. The work ends by itself, so that a limit that is not kept shows as a result and not as a wait.
+    [Fact]
+    public async Task WorkThatTakesTooLongIsLeftBehind()
+    {
+        var never = new ManualResetEventSlim();
+
+        await Assert.ThrowsAsync<TimeoutException>(() =>
+            TimeLimit.RunAsync(() => never.Wait(TimeSpan.FromSeconds(3)), TimeSpan.FromMilliseconds(50)));
+    }
+
+    [Fact]
+    public async Task WorkThatEndsInTimeGivesItsResult() =>
+        Assert.Equal(7, await TimeLimit.RunAsync(() => 7, TimeSpan.FromMinutes(1)));
 }
