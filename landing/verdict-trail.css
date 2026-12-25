@@ -187,6 +187,9 @@ footer a {
   min-height: 44px;
   font-weight: 600;
 }
+.repo {
+  gap: 8px;
+}
 .words {
   position: absolute;
   z-index: 1;
@@ -525,6 +528,14 @@ footer {
 @media (max-width: 800px) {
   nav {
     gap: 0 18px;
+  }
+}
+/* The four links do not fit in one row here, so the last one goes beside the name. */
+@media (max-width: 480px) {
+  .repo {
+    position: absolute;
+    top: 14px;
+    right: 16px;
   }
 }
 @media (max-width: 600px) {
