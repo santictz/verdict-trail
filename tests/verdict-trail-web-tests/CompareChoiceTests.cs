@@ -183,12 +183,21 @@ public class CompareChoiceTests : BunitContext
     }
 
     // Comparison 13: it also starts over when the choices of the other run never came.
-    [Fact]
-    public void LookingForARunThatIsMissingDropsTheSearch()
+    [Theory]
+    [InlineData("missing")]
+    [InlineData("not checked")]
+    [InlineData("interrupted")]
+    public void LookingForARunWithoutChoicesDropsTheSearch(string other)
     {
         var page = Open();
         page.Find("input[type=search]").Input("production");
-        page.Render(p => p.Add(v => v.Key, "no such run"));
+        if (other == "not checked") reader.Failure = new ToolException("no git", failure: ToolFailure.GitUnavailable);
+        if (other == "interrupted") reader.Gate = new();
+        page.Render(p => p.Add(v => v.Key, other == "missing" ? "no such run" : RunListExamples.Runs[7].Key));
+        Assert.Empty(page.FindAll("a.choice"));
+
+        reader.Failure = null;
+        reader.Gate = null;
         page.Render(p => p.Add(v => v.Key, From));
         Assert.Equal("", page.Find("input[type=search]").GetAttribute("value") ?? "");
         Assert.StartsWith("1–12 of 68 runs", Total(page), StringComparison.Ordinal);
