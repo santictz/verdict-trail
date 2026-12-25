@@ -9,7 +9,7 @@ The dashboard lets a reviewer investigate that decision in Blazor.
 | M2 · Evidence checks | Complete | [Inspect the CI workflow](.github/workflows/ci.yml) and [review the blocking reasons](README.md#reasons) for incomplete, stale or inconsistent evidence. |
 | [M3 · Blazor review](#m3-blazor-review) | Complete | Compare runs and check whether an approval still applies. |
 | [M4 · Agent workflow](#m4-agent-workflow) | Complete | [Replay a recorded session](README.md#replay-a-recorded-session) locally without an AI subscription. |
-| [M4.1 · Loose ends of M4](docs/m4-1-plan.md) | In progress | Read what M4 announced and did not do, and what Santiago decided about each item. |
+| [M4.1 · Loose ends of M4](docs/m4-1-plan.md) | Complete | Read what M4 announced and did not do, and what Santiago decided about each item. |
 | [M5 · Public release](#m5-public-release) | Preparation started | Reproduce the demo from a clean checkout and review the release contents. |
 
 ## M3 Blazor review

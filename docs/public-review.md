@@ -6,8 +6,9 @@ visibility". This is that review, slice 1 of [M4.1](m4-1-plan.md). M5 repeats it
 **Reviewed on 2026-12-25**, by Claude Code, up to `6fbdadf`: every branch on GitHub and the commits of its 71 pull requests, also
 those that never reached `main`. That is 511 commits and 1,392 files in all their versions.
 
-**Result.** The searches and readings below found no keys, tokens or passwords in use, and no employer or client material. Findings with private data went only to Santiago,
-who decides what to do about them.
+**Result.** The searches and readings below found no keys, tokens or passwords in use, and no employer or client material. Findings with private data went only to Santiago.
+On 2026-12-25 Santiago decided on each one: the history stays as it is, because rewriting it would change every SHA that the evidence and the
+reviews name, and old pull requests would still show the data.
 
 | What | How | Result |
 | --- | --- | --- |

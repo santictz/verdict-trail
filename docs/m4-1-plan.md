@@ -1,7 +1,8 @@
 # M4.1 plan
 
 **Status.** Accepted by Santiago on 2026-12-25, with every [recommended option](#decisions-for-santiago). Santiago asked for M4.1 before
-[M5](../ROADMAP.md#m5-public-release). The [review of slice 1](public-review.md) is recorded, and slice 2 corrected the texts below. Slice 3 is pending.
+[M5](../ROADMAP.md#m5-public-release). The [review of slice 1](public-review.md) is recorded, slice 2 corrected the
+texts below, and slice 3 added the [skills and the agent](../specs/agent-workflow/roles.md). M4.1 is complete.
 
 M4 closed with its five checks merged. Some things that this repository had announced for M4 were not in its
 [verification plan](m4-verification.md), so nobody noticed them until the close. This plan compares what was announced up to M4

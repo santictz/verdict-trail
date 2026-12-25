@@ -28,13 +28,22 @@ public sealed class ReservationStore(string connectionString, IOverlapRule overl
         // cannot both see the slot as free.
         using var transaction = connection.BeginTransaction(deferred: false);
 
+        // The query only discards what ends before the requested slot or starts after it. A slot that
+        // touches it is returned, because the rule decides. The stored text sorts in time order.
         var existing = connection.Query<Reservation>(
             """
             SELECT id AS Id, equipment_id AS EquipmentId, start_utc AS Start, end_utc AS "End"
             FROM reservations
             WHERE equipment_id = @equipmentId
+              AND end_utc >= @Start
+              AND start_utc <= @End
             """,
-            new { equipmentId },
+            new
+            {
+                equipmentId,
+                Start = UtcTimestamp.ToText(requested.Start),
+                End = UtcTimestamp.ToText(requested.End),
+            },
             transaction);
 
         if (existing.Any(reservation => overlapRule.Overlaps(ToSlot(reservation), requested)))
