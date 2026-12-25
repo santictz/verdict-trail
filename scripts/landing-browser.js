@@ -163,6 +163,9 @@ async (page) => {
     const circles = [...document.querySelectorAll(".mark circle")].map(box);
     const plates = [...shown(".says.on .paper"), ...shown(".mark .name rect")];
     const found = [];
+    const key = box(document.querySelector(".key"));
+    if (!inside(key, { left: 0, right: innerWidth }, 0)) found.push("the key is cut");
+    if ([...circles, ...plates.map(box)].some(other => over(other, key))) found.push("the key covers a mark or other words");
     for (const plate of plates) {
       const words = [...plate.parentElement.querySelectorAll("text")];
       const name = words[0].textContent;
