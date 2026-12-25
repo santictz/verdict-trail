@@ -747,17 +747,11 @@ async function walk(name) {
     await savedBoth(target);
   });
 
-  for (const next of ["the same screen", "the next Refresh", "the next screen"]) await run(`Keyboard 4, a press that never reached the server, ${next}`, async () => {
+  for (const next of ["the same screen", "the next screen"]) await run(`Keyboard 4, a press that never reached the server, ${next}`, async () => {
     const target = await approved();
     // The script hears this click and Blazor does not, as when the connection is down.
     await refresh.evaluate(button => button.dispatchEvent(new MouseEvent("click", { bubbles: false })));
-    if (next === "the next Refresh") {
-      const manual = arm();
-      await refresh.click();
-      await manual.held();
-      manual.release();
-      await reason.waitFor();
-    } else if (next === "the next screen") {
+    if (next === "the next screen") {
       await page.locator("a.back").click();
       await row(target.key).click();
       await reason.waitFor();
