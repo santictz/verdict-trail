@@ -3,6 +3,7 @@ const examples = [
     suite: "× Failed",
     criterion: "× Failed",
     verdict: "× Review blocked",
+    human: "Approval unavailable",
     value: "Expected 201 · Got 409",
     tone: "fail",
     reason:
@@ -12,6 +13,7 @@ const examples = [
     suite: "✓ Passed",
     criterion: "✓ Passed",
     verdict: "✓ Ready for review",
+    human: "Waiting for you",
     value: "Expected 201 · Got 201",
     tone: "pass",
     reason:
@@ -21,6 +23,7 @@ const examples = [
     suite: "✓ Passed",
     criterion: "! Unverified",
     verdict: "! Review blocked",
+    human: "Approval unavailable",
     value: "No linked test",
     tone: "missing",
     reason:

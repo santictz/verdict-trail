@@ -1468,3 +1468,67 @@ aside small {
     font-size: 12px;
   }
 }
+
+/* The dashboard has a shared header and no list of runs at the side. */
+.landing .desk {
+  display: block;
+}
+.landing .desk aside {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 14px 6%;
+}
+.landing .desk .mini {
+  margin: 0;
+}
+.landing .desk aside small {
+  margin: 0 0 0 auto;
+}
+.landing .desk .lower {
+  flex-direction: row;
+  width: auto;
+  margin: 0;
+}
+.landing .desk .lower button {
+  flex: none;
+  padding: 5px 12px;
+  text-align: center;
+  white-space: nowrap;
+}
+.landing .desk .lower button:after {
+  display: none;
+}
+.landing .human {
+  margin-top: 14px;
+}
+.landing .human [data-mirror] {
+  color: var(--navy);
+}
+.workflow code,
+.today code {
+  color: var(--navy);
+}
+@media (max-width: 1240px) {
+  .landing .desk aside small {
+    display: none;
+  }
+  .landing .desk .lower:not([hidden]) {
+    margin-left: auto;
+  }
+}
+@media (max-width: 640px) {
+  .landing .desk aside {
+    padding: 10px;
+  }
+  .landing .desk .lower:not([hidden]) {
+    width: 100%;
+  }
+  .landing .desk .lower button {
+    flex: 1 1 auto;
+    padding: 9px 3px;
+  }
+}
+.landing .desk aside:has(.lower[hidden]) .mini {
+  display: flex;
+}
