@@ -35,6 +35,9 @@ a picture in view that turned back into a drawing. They are fixed. Its finding a
 Chrome or WebKit. The name is now hidden in a way that can always be measured, because Firefox was not tried. The browser checks now
 measure every bubble and name in the three runs at 12 widths, before and after a resize.
 
+Round 2 passed at `6c856de` and noticed that the key covered part of the AC-01 bubble from 901 to about 990 px. That is fixed, with its
+check. Santiago asked for a third, short round for it on 2026-12-25.
+
 `scripts/landing-browser.js` passed in Chromium on Linux. It failed, as it should, with green marks after the obstacle, a person who goes
 past it, a walk that survives a change of run, a picture that is never finished, and the landing of `main`.
 On a Mac, the approved prototype passed by hand in Chrome and in Playwright's WebKit, at 1440 and 390 px, at 60 frames per second.
