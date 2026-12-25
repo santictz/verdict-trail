@@ -52,6 +52,10 @@ public sealed class ReservationStoreTests : IDisposable
         Assert.Equal(
             ["ix_reservations_equipment_time"],
             connection.Query<string>("SELECT name FROM sqlite_master WHERE type = 'index' AND sql IS NOT NULL"));
+        // In this order SQLite skips every reservation that ended before the requested time.
+        Assert.Equal(
+            ["equipment_id", "end_utc", "start_utc"],
+            connection.Query<string>("SELECT name FROM pragma_index_info('ix_reservations_equipment_time') ORDER BY seqno"));
     }
 
     private void Insert(string equipmentId, string slot)
