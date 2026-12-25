@@ -341,8 +341,8 @@ For `check`, replace `<run-id>` with the directory name printed by `verify`.
 
 Each run writes `evidence.json` and `report.md` to its own folder under `artifacts/runs/`.
 `verify` and `evaluate` accept `--summary-file <path>` to append the report to another file, such
-as `$GITHUB_STEP_SUMMARY`. Only this option, the attempts folder, and the files that you give to `guard`, `attempt`,
-`stop-hook`, `review-packet` and `review-record` accept a path outside the repository.
+as `$GITHUB_STEP_SUMMARY`. Only this option accepts a path outside the repository, and these need one:
+`--approval`, `--bundle`, `--attempts` and `--answer`.
 
 ## Linking criteria to tests
 

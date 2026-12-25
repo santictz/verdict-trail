@@ -210,7 +210,7 @@ Tests cite the letter, such as `Run review 20c`.
 ## Navigation contract
 
 Based on the [study](../../docs/design/run-navigation/README.md). Santiago approved the choices marked **Nav 1–6**, listed in the
-[handoff](../../docs/m3-history.md#decisions-approved-by-santiago-for-navigation-a).
+[history](../../docs/m3-history.md#decisions-approved-by-santiago-for-navigation-a).
 
 ### Components and state
 

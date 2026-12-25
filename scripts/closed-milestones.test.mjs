@@ -15,8 +15,19 @@ const history = [
   "docs/design/",
 ];
 
-const promise =
-  /\b(?:(?:planned|scheduled|deferred|postponed|reserved|left) (?:for|to|until)|planned ·|(?:arrives?|comes?|coming|starts?|ships?) (?:in|with)|waits? for|waiting for|until|not before) (?:milestone )?(M\d+(?:\.\d+)?)(?![\d.]*\d)|\b(M\d+(?:\.\d+)?)(?![\d.]*\d) will\b/gi;
+const milestone = String.raw`(?:milestone )?(M\d+(?:\.\d+)?)(?![\d.]*\d)`;
+const promise = new RegExp(
+  [
+    String.raw`\b(?:planned|scheduled|deferred|postponed|reserved|left) (?:for|to|until) ${milestone}`,
+    String.raw`\bplanned ?[·:—-] ?${milestone}`,
+    String.raw`\b(?:defer|postpone|leave)s? (?:[\w-]+ ){1,4}(?:for|to|until) ${milestone}`,
+    String.raw`\b(?:arrives?|comes?|coming) in ${milestone}`,
+    String.raw`\b(?:waits? (?:for|until)|waiting (?:for|until)|not before) ${milestone}`,
+    String.raw`\b(?:how to|before we) start ${milestone}`,
+    String.raw`\b(M\d+(?:\.\d+)?)(?![\d.]*\d) (?:will|starts)\b`,
+  ].join("|"),
+  "gi",
+);
 
 function closedMilestones(roadmap) {
   const rows = roadmap.matchAll(
@@ -27,12 +38,13 @@ function closedMilestones(roadmap) {
 
 function promises(text, closed) {
   const plain = text
-    .replace(/<[^>]*>/g, "")
-    .replace(/\]\([^)]*\)/g, "")
+    .replace(/<[^>]*>/g, " ")
+    .replaceAll("&middot;", "·")
+    .replace(/\](?:\([^)]*\)|\[[^\]]*\])/g, "")
     .replace(/[[\]*_`]/g, "")
     .replace(/\s+/g, " ");
   return [...plain.matchAll(promise)]
-    .filter((found) => closed.includes((found[1] ?? found[2]).toUpperCase()))
+    .filter((found) => closed.includes(found.slice(1).find(Boolean)))
     .map((found) => found[0]);
 }
 
@@ -68,6 +80,13 @@ test("the ways of leaving something for later are recognized", () => {
     "Deferred until [M4](../ROADMAP.md#m4-agent-workflow).",
     "It waits for **M4**.",
     "M4 will add it.",
+    "<span>Planned ·</span><span>M4</span>",
+    "<b>Planned &middot; M4</b>",
+    "Planned: M4",
+    "Planned for [M4][plan].",
+    "Defer publication to M4.",
+    "M4 starts after it.",
+    "Santiago decides how to start [M4](../ROADMAP.md#m4-agent-workflow).",
   ])
     assert.equal(promises(text, ["M4"]).length, 1, text);
 });
@@ -79,6 +98,9 @@ test("open milestones and plain mentions are allowed", () => {
     "`review-record` saves reviews since M4.",
     "M4 is complete.",
     "The M4 verification plan",
+    "The dashboard was read-only until M4.",
+    "It came with M4, and `replay` ships in M4.",
+    'd="m4 7h18"',
   ])
     assert.deepEqual(promises(text, ["M4"]), [], text);
 });
