@@ -36,10 +36,12 @@ with `cb8f877`, and says what M4.1 does with each difference.
 | `README.md`: "Only" `guard` and `attempt` accept files outside the repository, and the list of exit codes | `stop-hook`, `review-packet` and `review-record` are missing |
 | `specs/agent-workflow/frozen-checks.md`: the command with `dotnet run --no-build` | [Attempts](../specs/agent-workflow/attempts.md#why) showed that it can run commands from a folder above the judge. The README already uses the `.dll` |
 | `specs/agent-workflow/frozen-checks.md`: "Until then" and the change of the tests that "goes to `main`" | Both are merged |
-| "Outside this slice" of the four contracts | They list as future what later checks of M4 did |
+| "Outside this slice" of the contracts of frozen checks, attempts, corrections and reviews | They list as future what later checks of M4 did |
 | `specs/agent-workflow/review-verdict.md` and ADR-010: "Proposed" | Its pull request is merged, which is how Santiago accepts it |
 | `DESIGN.md` and `specs/dashboard/run-review.md`: visual acceptance is pending or open | The [handoff](m3-handoff.md#earlier-decision-not-saved) says that Santiago accepted navigation A on 2026-12-21. He confirms it when he accepts this plan |
 | `DESIGN.md`: "Comparison keeps run IDs" | Santiago changed it in [Nav 6](m3-handoff.md#decisions-approved-by-santiago-for-navigation-a) |
+| `DESIGN.md`: "none recorded" until "the product supplies an actual review" | `review-record` saves reviews since M4. The dashboard does not read them |
+| `docs/m3-handoff.md`, "Next": it quotes the texts of M4 above | They will be corrected, and the control would find the quotes |
 | `specs/dashboard/run-review.md`: "Later slices", the overload that `EvidenceChecker` "needs" and the link out of the repository that is followed "today" | All done before M3 closed |
 | `docs/m3-handoff.md`: long records of merged work, and "Merge in this order" | Its own checklist sends them to the [history](m3-history.md), which keeps old statements as they were written |
 
@@ -48,11 +50,12 @@ date too. Publishing it again needs Santiago's approval.
 
 ## Slices
 
-Each one is a pull request that Santiago merges.
+Each one is a pull request that Santiago merges, also slice 1, whose only change is its record.
 
 1. **Review of what is already public.** Read the whole history, the sample data, the public documents and the license for private
-   data, secrets and material that is not ours. It changes nothing by itself: a finding goes to Santiago. M5 repeats it only for
-   what changed later.
+   data, secrets and material that is not ours. `docs/public-review.md` records the commit, what was read and how, and the result.
+   A finding with private data goes only to Santiago and not to that file, because the file is public. M5 repeats the review only
+   for what changed later.
 2. **Texts and their control.** In one pull request, in this order:
    - The control, in a commit that fails. The review of PR #70 found texts that a closed milestone had left behind, and now
      there are more, so [AGENTS.md](../AGENTS.md#method) asks for one. A test in CI reads the milestones that the roadmap marks
@@ -61,7 +64,8 @@ Each one is a pull request that Santiago merges.
      recordings and this plan, which quote old texts. It cannot find a stale text that names no milestone.
    - The page criteria, and then the page. It describes the commands of the agent workflow as they are, with their main limits. It
      keeps `noindex` and has no link to GitHub, as its test asks: both change in M5.
-   - The rest of the table. The roadmap gets a row for M4.1, and `AGENTS.md` says that skills and agents arrive in it.
+   - The rest of the table. The roadmap gets a row for M4.1, and the last line of `AGENTS.md` says
+     what Santiago decided about skills and agents.
 3. **Skills and agents.** Only after Santiago accepts the [proposal](#proposal-for-skills-and-agents). First their contract in
    `specs/agent-workflow/`, with `.claude/` in `protected-paths.json`, and then the files and the last line of `AGENTS.md`.
 4. **Visual pilot**, only if Santiago wants it, with [its own plan](m4-motion.md). It is optional, and neither M4.1 nor M5 waits for it.
@@ -83,7 +87,7 @@ Rules for each one:
   chooses, a pushed commit, the complete diff from Git and not a selection, a read-only reviewer, the whole answer, two rounds
   at most, no round for documentation after a `PASS`, and `Not reviewed: X..Y` when something is left. It publishes only in a
   pull request that Santiago allowed to open, and never writes `RISK-ACCEPTED`.
-- **`judge-change`** needs an approval file that already exists. It never writes or changes it, and it cannot start the
+- **`judge-change`** needs an approval file that already exists. It never writes or changes it, and it does not start the
   implementer. It is a checklist over the commands, not the orchestrator of the table above, which would be part of the tool.
 - **`implementer`** runs as the main agent of a session in another container, without the Stop hook. The judge starts the
   attempt, as in the recorded session. It never runs as a subagent of the judge, because they would share the computer, nor
@@ -100,10 +104,9 @@ it by hand is dropped.
 
 ## Known gaps
 
-M4.1 does not close these. Slice 2 leaves all of them in the handoff, which lacks some today.
+M4.1 closes only the first one, if Santiago accepts [decision 4](#decisions-for-santiago). Slice 2 leaves all of them in the handoff, which lacks some today.
 
 - **Merged without a review**, and without a record that Santiago accepted the risk: the fixes to the reviews of PR #47, #48 and #50.
-  [Decision 4](#decisions-for-santiago).
 - **Merged without a review, with the risk accepted:** the last fix of `guard`, only for Windows, and `31ca0e5..284f59f` in the
   contract of the recorded session.
 - **The recorded session** has no correction, used no hook, and nothing prevented its reviewer from using tools or the network.
@@ -119,9 +122,10 @@ M4.1 does not close these. Slice 2 leaves all of them in the handoff, which lack
 2. The independent review in the dashboard. Recommended: after M5, with its own specification, and correct step 5 of the M3
    walkthrough now so that it does not promise it. The other option is a slice of M4.1. It is larger than the rest, because the
    attempts are saved outside the repository and the dashboard only reads inside it.
-3. Hooks for other agents, an orchestrator, playback outside the CLI and more recordings. Recommended: list them in the roadmap as
+3. Hooks for other agents, an orchestrator, a command that records, playback outside the CLI, a video and more recordings. Recommended: list them in the roadmap as
    ideas after M5, without a date.
-4. The unreviewed fixes of PR #47, #48 and #50. Recommended: one review by Neon of only those ranges, before M5.
+4. The unreviewed fixes of PR #47, #48 and #50. Recommended: one review by Neon of only those ranges, before M4.1 closes. The
+   other option is to accept the risk in writing.
 5. The visual pilot. Recommended: leave it for after M5 or drop it.
 
 ## Exit criteria
@@ -129,6 +133,7 @@ M4.1 does not close these. Slice 2 leaves all of them in the handoff, which lack
 - Every text of the second table is corrected. Every row of the first one is done, or has a decision by Santiago written in the
   repository.
 - The review of slice 1 is recorded, and Santiago decided on each finding.
+- The fixes of PR #47, #48 and #50 have a review, or Santiago accepted their risk.
 - The control passes, and was shown to fail with the original texts.
 - The landing was checked at 360, 1024 and 1440 px, with a keyboard, without JavaScript and with reduced motion, and Santiago
   accepted how it looks.
