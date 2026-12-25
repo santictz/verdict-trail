@@ -90,13 +90,16 @@
     );
   };
   const narrow = matchMedia("(max-width: 900px)");
-  const middle = matchMedia("(max-width: 1100px)");
+  const middle = matchMedia("(max-width: 1280px)");
   const PLACES = { pass: [868, 488], missing: [872, 490], fail: [1030, 528] };
-  // Marks and words keep a readable size when the painting gets small.
-  new ResizeObserver(() => {
-    const k = Math.max(1, 756 / svg.getBoundingClientRect().height);
-    svg.style.setProperty("--k", k);
-  }).observe(svg);
+  // Marks and words keep a readable size when the painting gets small. Everything that is placed by this size is placed
+  // again in `resized`, below: it is measured before the first drawing and each time that the window changes.
+  let zoom = 1;
+  const measure = () => {
+    zoom = Math.max(1, 756 / svg.getBoundingClientRect().height);
+    svg.style.setProperty("--k", zoom);
+  };
+  measure();
   const drawMarks = () =>
     STOPS.map((stop, i) => {
       const place = node(
@@ -145,21 +148,20 @@
   const drawWords = () => {
     const crossing = { fail: says(), missing: says() };
     const refuge = says();
-    const last = new Map();
-    const place = (bubble, ...what) => {
-      last.set(bubble, what);
-      bubble(...what);
+    // What is on the painting now, to place it again when a size changes.
+    const placed = new Map();
+    const place = (bubble, where, ...what) => {
+      placed.set(bubble, () => bubble(...where(), ...what));
+      placed.get(bubble)();
     };
-    document.fonts?.ready.then(() =>
-      last.forEach((what, bubble) => bubble(...what)),
-    );
     const text = {
       fail: ["AC-01 failed", "Expected 201, got 409"],
       missing: ["AC-01 has no linked test", "Nothing proves it"],
     };
     return {
+      again: () => placed.forEach((draw) => draw()),
       clear: () => (
-        last.clear(),
+        placed.clear(),
         svg
           .querySelectorAll(".says")
           .forEach((bubble) => bubble.classList.remove("on"))
@@ -169,16 +171,15 @@
           fail: [1122, 532, "right"],
           missing: [975, 466, "right"],
         }[tone];
-        const k = parseFloat(svg.style.getPropertyValue("--k")) || 1;
         const [x, y] = PLACES[tone];
-        const under = [
-          x + 48 * k,
-          y + 13 * (0.25 + 0.75 * k) + 6 + 39 * k,
+        const under = () => [
+          x + 48 * zoom,
+          y + 13 * (0.25 + 0.75 * zoom) + 6 + 39 * zoom,
           "up",
         ];
         place(
           crossing[tone],
-          ...(middle.matches ? under : wide),
+          () => (middle.matches ? under() : wide),
           ...text[tone],
           tone,
         );
@@ -186,11 +187,12 @@
       refuge: (tone) =>
         place(
           refuge,
-          ...(narrow.matches
-            ? [938, 116, "left"]
-            : middle.matches
-              ? [1018, 138, "right"]
-              : [1040, 118, "right"]),
+          () =>
+            narrow.matches
+              ? [938, 116, "left"]
+              : middle.matches
+                ? [1018, 138, "right"]
+                : [1040, 118, "right"],
           ...(tone === "pass"
             ? ["Ready for review", "A person decides", "pass"]
             : ["Approval unavailable", "AC-01 blocks the review", "wait"]),
@@ -335,9 +337,6 @@
     });
   };
   nameMarks();
-  document.fonts?.ready.then(nameMarks);
-  middle.addEventListener("change", nameMarks);
-  narrow.addEventListener("change", nameMarks);
   // What each mark means. On a narrow screen it goes under the painting, in the card.
   const key = document.createElement("ul");
   key.className = "key";
@@ -515,7 +514,6 @@
   const put = (at, cycle, walk) => {
     shown = [at, cycle, walk];
     const p = pointAt(at);
-    const zoom = parseFloat(svg.style.getPropertyValue("--k")) || 1;
     const size = (0.28 + 0.62 * ((p.y - 150) / 590)) * (0.72 + 0.28 * zoom);
     const [x, y] = pose(cycle, walk);
     // Turning takes a moment, and never makes the figure flat.
@@ -528,7 +526,6 @@
     );
     return size;
   };
-  new ResizeObserver(() => put(...shown)).observe(svg);
   const heading = (at) => {
     const ahead = pointAt(Math.min(total, at + 8));
     return ahead.x >= pointAt(at).x - 0.4 ? 1 : -1;
@@ -540,6 +537,14 @@
     below,
   );
   const words = drawWords();
+  const resized = () => {
+    measure();
+    nameMarks();
+    words.again();
+    put(...shown);
+  };
+  new ResizeObserver(resized).observe(svg);
+  document.fonts?.ready.then(resized);
   let frame;
   const play = () => {
     cancelAnimationFrame(frame);

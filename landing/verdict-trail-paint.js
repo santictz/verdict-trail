@@ -149,7 +149,7 @@ const SLOPE = 46;
           .then(() => {
             // Colour that somebody is already looking at is not taken away.
             const { top } = target.getBoundingClientRect();
-            if (!still.matches && top > innerHeight * 0.85) easel(target);
+            if (!still.matches && top >= innerHeight) easel(target);
           })
           .catch(() => {}); // Opened as a file, the browser does not let a page read its pictures: they stay painted.
       }
