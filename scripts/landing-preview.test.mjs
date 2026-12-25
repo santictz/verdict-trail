@@ -75,7 +75,9 @@ test("public preview is noindex and serves only the standalone landing", async (
     if (path === "/") {
       const body = bytes.toString("utf8");
       assert.match(body, /name="robots" content="noindex/);
-      assert.doesNotMatch(body, /github.com|data-design/);
+      assert.doesNotMatch(body, /data-design/);
+      const outside = [...body.matchAll(/(?:https?:)?\/\/[^"\s<]+/g)].map((m) => m[0]);
+      assert.deepEqual(outside, ["https://github.com/santictz/verdict-trail"]);
     }
   }
 });
@@ -85,7 +87,9 @@ test("the landing asks for nothing outside its own folder, and every file that i
   const page = readFileSync(new URL("index.html", landing), "utf8");
   const styles = readFileSync(new URL("verdict-trail.css", landing), "utf8");
   const named = [
-    ...[...page.matchAll(/(?:src|href|srcset)="([^"#][^"]*)"/g)].map((m) => m[1]),
+    // The preview test above says which link outside is allowed.
+    ...[...page.matchAll(/(?:src|srcset)="([^"#][^"]*)"/g)].map((m) => m[1]),
+    ...[...page.matchAll(/href="((?!https:)[^"#][^"]*)"/g)].map((m) => m[1]),
     ...[...styles.matchAll(/url\("?([^")]+)"?\)/g)].map((m) => m[1]),
   ];
   const get = await preview();

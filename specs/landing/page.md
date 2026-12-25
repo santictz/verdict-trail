@@ -26,7 +26,8 @@ Opening it must not start a suite, read a workspace or replace the dashboard at 
   VerdictTrail does not start the reviewer, and that code written to deceive the
   tests can still forge a result.
 - The owner-approved public preview serves only the static landing assets with
-  noindex and no links to private resources. The M5 launch remains separate.
+  noindex and no links to private resources. Its only link outside is the one to the public repository, in the
+  header, with the GitHub mark and its name. The mark comes inside the page. The M5 launch remains separate.
 
 ## Illustrations
 
