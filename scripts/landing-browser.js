@@ -150,10 +150,48 @@ async (page) => {
     await rested("After changing quickly");
     await checkRest(2, "After changing quickly at " + width);
     check(await page.locator(".key li").count() === 4 && await page.locator(".key").isVisible(), "No key at " + width);
-    check(await page.evaluate(() => [...document.querySelectorAll(".says.on, .mark .name, .key")].filter(el => el.checkVisibility())
-      .every(el => { const box = el.getBoundingClientRect(); return box.left >= 0 && box.right <= innerWidth; })),
-      "A name or a bubble is cut at " + width);
   }
+  // Where the words are, at rest: each inside the window and its own plate, and none over a mark. In every run and layout,
+  // when the page opens, after changing the run and after changing the size of the window.
+  const misplaced = () => page.evaluate(async () => {
+    await document.fonts.ready;
+    await new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)));
+    const box = el => el.getBoundingClientRect();
+    const shown = selector => [...document.querySelectorAll(selector)].filter(el => el.checkVisibility({ visibilityProperty: true }));
+    const inside = (a, b, slack) => a.left >= b.left - slack && a.right <= b.right + slack;
+    const over = (a, b) => a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1;
+    const circles = [...document.querySelectorAll(".mark circle")].map(box);
+    const plates = [...shown(".says.on .paper"), ...shown(".mark .name rect")];
+    const found = [];
+    for (const plate of plates) {
+      const words = [...plate.parentElement.querySelectorAll("text")];
+      const name = words[0].textContent;
+      if (!inside(box(plate), { left: 0, right: innerWidth }, 0)) found.push(name + " is cut");
+      if (!words.every(text => inside(box(text), box(plate), 1))) found.push(name + " does not fit its plate");
+      if (circles.some(circle => over(circle, box(plate)))) found.push(name + " covers a mark");
+      if (plates.some(other => other !== plate && over(box(other), box(plate)))) found.push(name + " covers other words");
+    }
+    if (shown(".mark .name").length + shown(".says.on").length < 6) found.push("a name is missing");
+    return found;
+  });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  for (const width of [360, 600, 900, 901, 1024, 1100, 1101, 1180, 1280, 1281, 1440, 1920]) {
+    await page.setViewportSize({ width, height: 844 });
+    for (const index of [0, 1, 2]) {
+      await page.goto(root + "?run=" + index);
+      const report = async (when) => {
+        const found = await misplaced();
+        check(!found.length, "Run " + index + " " + when + " " + width + ": " + found.join(" and "));
+      };
+      await report("opened at");
+      await page.setViewportSize({ width: width === 360 ? 820 : width - 60, height: 844 });
+      await report("made " + (width === 360 ? "wider" : "narrower") + " from");
+      await page.setViewportSize({ width, height: 844 });
+      await run((index + 1) % 3).press("Enter");
+      await report("changed to the next one at");
+    }
+  }
+  await page.emulateMedia({ reducedMotion: "no-preference" });
   check(await page.locator(".motion, .fog, .key").evaluateAll(all => all.length > 0 && all.every(el => el.closest("[aria-hidden=true]"))),
     "The drawing is not hidden from assistive technology");
 
@@ -187,6 +225,19 @@ async (page) => {
     check((await easels()).join() === "0,0,0", "Scrolling back removes the paint at " + width);
     check(await page.evaluate(() => document.documentElement.scrollHeight) === height, "Painting changes the height at " + width);
   }
+  // A strip of the first picture is in view when the page opens, so nothing may cover it.
+  await page.setViewportSize({ width: 1440, height: 844 });
+  await page.goto(root);
+  const above = await page.evaluate(() => document.querySelector(".steps img").getBoundingClientRect().top + scrollY);
+  const lower = await (await page.context().browser().newContext()).newPage();
+  await lower.setViewportSize({ width: 1440, height: 844 });
+  await lower.addInitScript(top => addEventListener("DOMContentLoaded", () => scrollTo({ top, behavior: "instant" })), above - 844 + 60);
+  await lower.goto(root);
+  await lower.waitForTimeout(900);
+  check(await lower.evaluate(() => { const { top } = document.querySelector(".steps img").getBoundingClientRect(); return top < innerHeight && top > innerHeight * 0.85; }),
+    "The first picture is not at the lower edge");
+  check(await lower.locator(".steps li:first-child canvas").count() === 0, "A picture in view turns back into a drawing");
+  await lower.context().close();
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto(root);
   await page.evaluate(() => document.querySelector(".steps").scrollIntoView({ behavior: "instant" }));
