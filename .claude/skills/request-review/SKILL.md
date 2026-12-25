@@ -13,7 +13,8 @@ Pull request: $ARGUMENTS. The rules are in [REVIEW.md](../../../REVIEW.md#verdic
 2. **Check that a round is due.**
    - Only documentation after a `PASS` needs none. Say so in the pull request and stop.
    - After two rounds, stop. Write `Not reviewed: X..Y` and the open findings in the pull request, and ask Santiago.
-3. **Fix the range.** Push first. `HEAD` is the full SHA of the last commit on GitHub. The first round starts at the merge base with
+3. **Fix the range.** `HEAD` is the full SHA of the last commit on GitHub. If the change is not there yet, push it only if Santiago
+   allowed that branch or pull request. If not, ask him and stop. The first round starts at the merge base with
    `main`, and the next one at the SHA of the last verdict.
 4. **Prepare a new clone** at `HEAD`, not the working checkout. In its root, write from Git, without selecting or summarizing:
    `change.diff` (`git diff X Y`), `history.txt` (`git log --format='%h %ad %s' --stat X..Y`, without emails) and `files.txt`
@@ -36,6 +37,6 @@ Pull request: $ARGUMENTS. The rules are in [REVIEW.md](../../../REVIEW.md#verdic
 8. **Work on the findings.** Reproduce each one before fixing it, and say which ones you do not accept and why. Update the
    Review section of the pull request.
 
-Never write `RISK-ACCEPTED`: only Santiago does. Do not use the words "verdict" or "fail" in other comments, because
-[`review-verdict`](../../../specs/agent-workflow/review-verdict.md) reads them as a broken one. A `PASS` is not an approval, and it does
+Never write `RISK-ACCEPTED`: only Santiago does. Do not use the words "verdict", "veredicto" or "fail", or their plurals, in other
+comments, because [`review-verdict`](../../../specs/agent-workflow/review-verdict.md) reads them as a broken one. A `PASS` is not an approval, and it does
 not allow a merge.

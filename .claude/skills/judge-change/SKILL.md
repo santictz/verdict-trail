@@ -23,7 +23,7 @@ Arguments: $ARGUMENTS. This is a checklist over four commands. Their contracts h
 **Commands**, from the root of this clone, with `vt` for `dotnet src/verdict-trail-cli/bin/Debug/net10.0/verdict-trail.dll`:
 
 1. `vt attempt --criteria specs/reservations/criteria.json --links specs/reservations/links.json --approval <file> --bundle <file> --revision <full SHA> --attempts <folder>`.
-   It does the work of `guard` too. Run `guard` alone only to know the scope without running anything.
+   It does the work of `guard` too, so do not run that one. These are the codes of `attempt`; the ones of `guard` mean other things.
 
    | Exit code | Next |
    | --- | --- |
