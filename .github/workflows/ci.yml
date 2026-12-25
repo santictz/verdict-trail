@@ -28,6 +28,9 @@ jobs:
       - name: Check that no document waits for a complete milestone
         run: node --test scripts/closed-milestones.test.mjs
 
+      - name: Check the links of the documents
+        run: node --test scripts/links.test.mjs
+
       - name: Build, test, verify criteria and check the demo
         run: bash scripts/check.sh
 

@@ -30,7 +30,7 @@ four problems in the others.
 
 | Finding | Result |
 | --- | --- |
-| P3. The search came back after choosing for a run that was not found or could not be checked | Fixed. `LookingForARunThatIsMissingDropsTheSearch` |
+| P3. The search came back after choosing for a run that was not found or could not be checked | Fixed. `LookingForARunWithoutChoicesDropsTheSearch` |
 | P3. No test had exactly 12 other runs | Added. It fails with `>=` instead of `>` |
 | P2. Refresh on a screen that was about to go away left the focus on the body of the next one | Fixed. A new scenario of `scripts/late-decisions.mjs` reproduces it |
 | P2. After a press that never reached the server and another Refresh, the result of a save does not take the focus. The scenario for it could not fail | Not fixed: the count of the button cannot tell a lost press from one on its way. The contract says so, and the scenario is gone |
@@ -53,8 +53,8 @@ Closing a milestone does not mean that everything was checked.
   - `AResultThatArrivesAfterLeaving...`, a dashboard test, failed once because its folder was not empty when it deleted it. The
     cause is not known. Writing files there during its loads did not repeat it.
   - The comparison does not follow late results, so its verdicts can be out of date until Refresh.
-  - If a press of Refresh never reaches the server, the next ones keep the focus on the button, also when a save ends, until the
-    person uses something else. See [URL and focus](../specs/dashboard/run-review.md#url-and-focus).
+  - If a press of Refresh never reaches the server, that one and the next ones keep the focus on the button, also when a save ends,
+    until the person uses something else. See [URL and focus](../specs/dashboard/run-review.md#url-and-focus).
   - No test covers the default time limit of the answer that `review-record` reads.
 
 ## Run and check

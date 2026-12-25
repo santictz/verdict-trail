@@ -73,4 +73,4 @@ so use it only then.
 - Significant architectural decisions are discussed with the owner before implementation.
 - Code, tests and public documentation are written in English.
 
-Skills and specialized agents follow the [M4.1 plan](docs/m4-1-plan.md#proposal-for-skills-and-agents), which Santiago accepted. Do not add others.
+Skills and specialized agents follow their [contract](specs/agent-workflow/roles.md). Do not add others without asking Santiago.
