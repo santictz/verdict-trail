@@ -1,5 +1,7 @@
 # VerdictTrail
 
+![VerdictTrail: test evidence for every acceptance criterion. A painted trail crosses a bridge and climbs to a flag.](docs/design/verdict-trail-readme.jpg)
+
 [![CI](https://github.com/santictz/verdict-trail/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/santictz/verdict-trail/actions/workflows/ci.yml)
 
 **Your coding agent says it is done. Check that against the requirements you agreed on.**
@@ -414,3 +416,6 @@ operating system and installed tools can affect a run and are not part of the tr
 ## License
 
 Copyright 2026 Santiago Cortez. Licensed under the [Apache License 2.0](LICENSE).
+
+The landing includes the fonts Mulish and Young Serif, under the [SIL Open Font License 1.1](landing/verdict-trail-fonts-license.txt).
+Its illustrations were generated with Gemini.

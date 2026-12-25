@@ -1,150 +1,144 @@
 const examples = [
   {
-    suite: "× Failed",
-    criterion: "× Failed",
-    verdict: "× Review blocked",
-    human: "Approval unavailable",
-    value: "Expected 201 · Got 409",
     tone: "fail",
+    suite: ["× Failed", "failed"],
+    criterion: ["× Failed", "failed"],
+    verdict: ["× Review blocked", "failed"],
+    human: ["Approval unavailable", "caution"],
     reason:
       "The API treats 11:00 as an overlap. It rejects the next booking, and the linked test catches the defect.",
   },
   {
-    suite: "✓ Passed",
-    criterion: "✓ Passed",
-    verdict: "✓ Ready for review",
-    human: "Waiting for you",
-    value: "Expected 201 · Got 201",
     tone: "pass",
+    suite: ["✓ Passed", "passed"],
+    criterion: ["✓ Passed", "passed"],
+    verdict: ["✓ Ready for review", "passed"],
+    human: ["Waiting for you", "caution"],
     reason:
       "The corrected API accepts the booking. AC-01 has a passing test and all five criteria are ready for human review.",
   },
   {
-    suite: "✓ Passed",
-    criterion: "! Unverified",
-    verdict: "! Review blocked",
-    human: "Approval unavailable",
-    value: "No linked test",
     tone: "missing",
+    suite: ["✓ Passed", "passed"],
+    criterion: ["! Unverified", "caution"],
+    verdict: ["! Review blocked", "caution"],
+    human: ["Approval unavailable", "caution"],
     reason:
       "The booking succeeded. Without a link to the test, AC-01 stays unverified even though the suite passed.",
   },
 ];
-const notes = [
-  [
-    "A boundary defect",
-    "The API rejects the second booking. Choose Fixed to compare the expected and observed results after the correction.",
-  ],
-  [
-    "All five criteria passed",
-    "Now choose Link removed. The test still passes, but the report can no longer establish coverage for AC-01.",
-  ],
-  [
-    "A missing link",
-    "Restore the mapping by choosing Fixed. The test report stays the same, but AC-01 now has evidence.",
-  ],
+const patches = [
+  {
+    "file-name": "BookingTests.cs",
+    removed: "- Assert.Equal(201, status);",
+    added: "+ Assert.Equal(409, status);",
+    "check-result": "Pause for human review",
+    "check-detail":
+      "The test now accepts a rejected booking. The approved check changed, and the customer still gets a 409.",
+  },
+  {
+    "file-name": "BookingPolicy.cs",
+    removed: "- return start <= existingEnd;",
+    added: "+ return start < existingEnd;",
+    "check-result": "Send for independent review",
+    "check-detail":
+      "A booking can now start when the previous one ends. The original test still requires 201 and passes unchanged.",
+  },
 ];
+const element = (id) => document.getElementById(id);
 
-const selectors = document.querySelectorAll(".switch");
+// Every text that a place can show is laid out in it, and only one is visible.
+// The longest one sets the height, so a change does not move the page.
+function reserve(id, texts) {
+  const place = element(id);
+  place.classList.add("reserved");
+  place.replaceChildren(
+    ...texts.map((text) => {
+      const option = document.createElement("span");
+      option.textContent = text;
+      return option;
+    }),
+  );
+}
+function show(id, index) {
+  Array.from(element(id).children).forEach((option, i) =>
+    option.classList.toggle("shown", i === index),
+  );
+}
+
+function press(group, index) {
+  group
+    .querySelectorAll("button")
+    .forEach((button, i) =>
+      button.setAttribute("aria-pressed", String(i === index)),
+    );
+}
+function connect(group, choose) {
+  group.hidden = false;
+  group
+    .querySelectorAll("button")
+    .forEach((button, index) =>
+      button.addEventListener("click", () => choose(index)),
+    );
+}
+
+const facts = ["suite", "criterion", "verdict", "human"];
+for (const fact of facts) {
+  reserve(
+    fact,
+    examples.map((run) => run[fact][0]),
+  );
+}
+reserve(
+  "reason",
+  examples.map((run) => run.reason),
+);
+
 let currentRun;
 function showRun(index) {
   if (index === currentRun) return;
   currentRun = index;
-  const state = examples[index];
-  for (const selector of selectors) {
-    selector
-      .querySelectorAll("button")
-      .forEach((item, i) =>
-        item.setAttribute("aria-pressed", String(i === index)),
-      );
+  const run = examples[index];
+  press(element("runs"), index);
+  element("scene").className = "scene " + run.tone;
+  for (const fact of facts) {
+    element(fact).className = "reserved " + run[fact][1];
+    show(fact, index);
   }
-  document.querySelector("#story").className = state.tone;
-  for (const field of ["suite", "criterion", "reason", "verdict", "value"]) {
-    document.getElementById(field).textContent = state[field];
-  }
-  document.querySelector("#inspection").className = state.tone;
-
-  document.querySelectorAll("[data-mirror]").forEach((item) => {
-    const value = state[item.dataset.mirror];
-    if (item.dataset.mirror === "verdict") {
-      const symbol = document.createElement("span");
-      symbol.className = "verdict-symbol";
-      symbol.setAttribute("aria-hidden", "true");
-      symbol.textContent = value[0];
-      const label = document.createElement("span");
-      label.textContent = value.slice(2);
-      const count = document.createElement("span");
-      count.className = "verdict-count";
-      count.textContent = (index === 1 ? "5/5" : "4/5") + " criteria passed";
-      item.replaceChildren(symbol, label, count);
-    } else {
-      item.textContent = value;
-    }
-  });
-  document.querySelector("#mapping").textContent =
-    index === 2 ? "links-missing-ac01.json" : "links.json";
-  document.querySelector("#finding").textContent = notes[index][0];
-  document.querySelector("#explanation").textContent = notes[index][1];
-}
-
-for (const selector of selectors) {
-  selector.hidden = false;
-  selector.querySelectorAll("button").forEach((button, index) =>
-    button.addEventListener("click", () => {
-      showRun(index);
-      const address = new URL(location.href);
-      address.searchParams.set("run", index);
-      if (location.protocol !== "file:")
-        history.replaceState(null, "", address);
-    }),
-  );
+  show("reason", index);
 }
 function restoreRun() {
-  const scenario = new URL(location.href).searchParams.get("run");
-  const index = ["0", "1", "2"].includes(scenario) ? Number(scenario) : 2;
-  showRun(index);
+  const run = new URL(location.href).searchParams.get("run");
+  showRun(["0", "1", "2"].includes(run) ? Number(run) : 2);
 }
+connect(element("runs"), (index) => {
+  showRun(index);
+  const address = new URL(location.href);
+  address.searchParams.set("run", index);
+  if (location.protocol !== "file:") history.replaceState(null, "", address);
+});
 restoreRun();
 window.addEventListener("popstate", restoreRun);
-document.querySelector(".caption").hidden = false;
-document.querySelector(".patch-controls").hidden = false;
-const fixes = document.querySelectorAll(".patch-controls button");
-fixes.forEach((button, i) =>
-  button.addEventListener("click", () => {
-    fixes.forEach((other, j) =>
-      other.setAttribute("aria-pressed", String(i === j)),
-    );
-    const patch =
-      i === 0
-        ? [
-            "BookingTests.cs",
-            "− Assert.Equal(201, status);",
-            "+ Assert.Equal(409, status);",
-            "Ⅱ Pause for human review",
-            "The test now accepts a rejected booking. The approved check changed, and the customer still gets a 409.",
-          ]
-        : [
-            "BookingPolicy.cs",
-            "− return start <= existingEnd;",
-            "+ return start < existingEnd;",
-            "✓ Send for independent review",
-            "A booking can now start when the previous one ends. The original test still requires 201 and passes unchanged.",
-          ];
-    document
-      .getElementById("patch-result")
-      .classList.toggle("unchanged", i === 1);
-    ["file-name", "removed", "added", "check-result", "check-detail"].forEach(
-      (id, index) => {
-        document.getElementById(id).textContent = patch[index];
-      },
-    );
-  }),
-);
-const copy = document.querySelector("#copy");
+
+const patchPlaces = Object.keys(patches[0]);
+for (const id of patchPlaces) {
+  reserve(
+    id,
+    patches.map((patch) => patch[id]),
+  );
+}
+function showPatch(index) {
+  press(element("fixes"), index);
+  for (const id of patchPlaces) show(id, index);
+}
+connect(element("fixes"), showPatch);
+showPatch(0);
+
+const copy = element("copy");
 copy.hidden = false;
 copy.addEventListener("click", async () => {
-  const commands = document.querySelector("#commands");
-  const message = document.querySelector("#message");
+  const commands = element("commands");
+  const message = element("message");
   try {
     await navigator.clipboard.writeText(commands.textContent);
     message.textContent = "Command copied.";

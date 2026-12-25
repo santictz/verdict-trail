@@ -9,14 +9,16 @@ Opening it must not start a suite, read a workspace or replace the dashboard at 
   touch. Keep the setup instructions and example readable without JavaScript.
 - Provide the prerequisites, local demo command and expected outcome. Name only
   features that a visitor can use today.
-- Use Switchback and the approved type and color roles. Check at 360, 1024 and
-  1440 px. Keep third-party scripts, remote fonts and telemetry out of the page.
-- Keep both run selectors, the evidence trail and the dashboard in sync. Use
-  text, symbols and contrasting badges to distinguish outcomes. Only the fixed
-  run completes the animated trail. Stop at the suite for the defect and at the
-  gap for a missing link. Respect reduced motion on desktop and mobile.
+- Use the painted trail identity of [DESIGN.md](../../DESIGN.md), which Santiago chose on 2026-12-25. Check at 360,
+  1024 and 1440 px. Keep third-party scripts, remote fonts and telemetry out of the page.
+- Keep the run selector, the opening illustration and the four facts below it (test suite, AC-01, verdict
+  and human decision) in sync. Changing the run must not move the rest of the page.
+- Each fact takes the tone of its own value, with a symbol where the dashboard has one: green when it passed or is ready,
+  amber when it is unverified or waits for a person, red when it failed. The verdict is red for the defect and amber for
+  the missing link. The human decision is always amber.
 - Show the dashboard with its shared header and without a side list of runs. Say
-  that a person decides, and that a blocked run cannot be approved.
+  that a person decides, and that a blocked run cannot be approved. At 360 px use the capture of a narrow window, so that
+  the verdict and Human decision stay in view.
 - Compare two illustrative agent changes. Distinguish changing an assertion
   from fixing the code.
 - Describe the agent workflow with the commands that do each step: `guard`,
@@ -26,14 +28,27 @@ Opening it must not start a suite, read a workspace or replace the dashboard at 
 - The owner-approved public preview serves only the static landing assets with
   noindex and no links to private resources. The M5 launch remains separate.
 
-## Navigation and trail checks
+## Illustrations
+
+- The opening shows one trail in three states: complete for the fixed run, blocked by rocks for the
+  defect, and without its bridge for the missing link. Each has a text alternative that says so.
+- Each step of the workflow shows what its text says: a closed gate for the agreed checks, a checkpoint with
+  a stamped logbook for the saved attempts, and a lookout over the whole trail with one bundle of papers for the review.
+  They are decorative and have an empty text alternative.
+- The README image and the image for shared links set the name and the text on a plain surface, never over
+  the painting. The name reads at 320 px wide.
+- Say in the repository that the images were generated with a model. They carry no text, people, brands or real places.
+- Serve them from the page's own folder, with their size in the markup, and load the ones below the opening
+  lazily. The page downloads less than 1.5 MB on its first complete scroll.
+
+## Navigation checks
 
 - Fragment navigation must not outline the entire destination section. Keep
   the next Tab inside the destination and show keyboard focus on controls.
-- Back and Forward restore the URL's sample in both selectors, the dashboard
-  and the trail. A missing or invalid run parameter selects Link removed.
-- For Link removed, show 02 as passed. Stop the highlight at the amber marker
-  between 02 (suite) and 03 (evidence) in both orientations. Do not break
-  the line between 01 and 02. Preserve the stop with reduced motion.
-- Node 03 uses the evidence label's color for its number and border in every
-  layout, even when the highlight stops earlier. Keep the symbol and label.
+  The outline is `#12352B` on pale surfaces and `#F3F7F2` on forest, at 3:1 or better against each one.
+- Back and Forward restore the URL's sample in the selector, the illustration and the
+  facts. A missing or invalid run parameter selects Link removed.
+- With forced colors, every button has a border, the pressed one is distinct from the rest, and the focus is distinct from both.
+- The text over the painting has a contrast of 4.5:1 or better in the three states.
+- With reduced motion, the illustration changes without a transition.
+- Without JavaScript, the page shows Link removed, hides the selectors and keeps every text and the command.

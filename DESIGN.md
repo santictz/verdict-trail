@@ -1,11 +1,15 @@
 # VerdictTrail design
 
 Santiago selected **A · Header** for M3. The run list is the only history.
-A shared navy header holds Switchback, local context, Refresh or Retry and
+A shared forest header holds the trail mark, local context, Refresh or Retry and
 the theme control. Light is the default. Dark mode keeps the same hierarchy.
 
+On 2026-12-25 Santiago chose the **painted trail** identity: the mark, colors and
+type below, for the dashboard and the [landing](specs/landing/page.md). It changes no
+route, text, state or order of the dashboard.
+
 These captures show the Blazor viewer with synthetic evidence. Santiago
-accepted them on 2026-12-21.
+accepted them on 2026-12-21. They set the hierarchy, and their colors, type and logo are the earlier ones.
 
 ![Run summary with criteria beside Human decision at 1440 px](docs/design/run-navigation/implementation/run.png)
 
@@ -21,25 +25,26 @@ governs data, states, routes and behavior. In particular, use the recorded varia
 verbatim instead of the study's “Faulty” and “Corrected” labels. Use the contract's
 cause order. [Comparison](specs/dashboard/comparison.md) uses the same titles, with the run ID below.
 
-## Switchback
+## Trail mark
 
-The folded V follows the path from a test to a verdict. Use the original 36 × 36
-viewBox and preserve the triangular opening. Choose the file by the background
-directly behind the mark. Use the dark-background version on the
-navy header in both themes.
+The V goes down one slope and climbs a trail to a flag. Use the original 36 × 36
+viewBox. Choose the file by the background directly behind the mark. Use the
+dark-background version on the forest header in both themes.
 
-| Surface | SVG | Primary | Fold |
-| --- | --- | --- | --- |
-| White or pale | [Switchback](docs/design/verdict-trail-switchback.svg) | `#102032` | `#008876` |
-| Navy or dark | [Switchback on dark](docs/design/verdict-trail-switchback-dark.svg) | `#F3F8FF` | `#62E4C2` |
+| Surface | SVG | Slope | Trail | Flag |
+| --- | --- | --- | --- | --- |
+| White or pale | `docs/design/verdict-trail-mark.svg` | `#4B8A63` | `#12352B` | `#E0563B` |
+| Forest or dark | `docs/design/verdict-trail-mark-dark.svg` | `#8CC7A1` | `#F3F7F2` | `#FF8A66` |
 
-- Set **Verdict** at weight 670 and Trail at 450, with no space. Use the system
-  sans stack, 22 px type, −1 px tracking, a 34 px mark and a 10 px gap.
+- Set the name in Young Serif with no space, 22 px type, −0.02em tracking, a 34 px mark and a
+  10 px gap. **Verdict** is `#12352B` and Trail `#3C7552`, or `#2F6547` on sky. On dark they are `#F3F7F2` and `#A9D8B9`.
 - In the compact header use 18 px type and a 28 px mark. Use the symbol alone
   for the favicon. Check the silhouette at 16, 24 and 36 px.
 - Keep the mark flat and proportional. Its color stays constant across verdicts.
   Hide decorative SVGs from assistive technology. Give a symbol-only home link
   the accessible name “VerdictTrail”.
+- The red of the flag belongs to the mark, the illustrations and the criteria trail. Never use it
+  for a failure, which has its own garnet, an icon and words.
 
 ## Color
 
@@ -47,14 +52,19 @@ Use roles throughout the interface. The logo has its own fixed colors above.
 
 | Role | Light | Dark |
 | --- | --- | --- |
-| Page | `#FFFFFF` | `#151F2D` |
-| Primary text | `#172538` | `#EDF4FF` |
-| Secondary text | `#536579` | `#AFBDCE` |
-| Divider | `#DFE5EA` | `#334254` |
-| Subtle surface | `#F5F8FA` | `#1D2939` |
-| Passed / ready, foreground and fill | `#006B60` / `#E4F6F1` | `#66E1C5` / `#173B3B` |
-| Failed, foreground and fill | `#B63728` / `#FFF1EE` | `#FF9989` / `#432C30` |
-| Unverified / caution, foreground and fill | `#885108` / `#FFF5DC` | `#FFCF74` / `#433927` |
+| Page | `#FFFFFF` | `#10241D` |
+| Primary text | `#12352B` | `#ECF4EE` |
+| Secondary text | `#4C665A` | `#A9C2B4` |
+| Divider | `#D5E0D8` | `#2C473B` |
+| Subtle surface | `#F0F5EF` | `#18332A` |
+| Link | `#1F6A47` | `#8FD6AB` |
+| Primary action, fill and text | `#12352B` / `#FFFFFF` | `#A9D8B9` / `#10241D` |
+| Passed / ready, foreground and fill | `#0C6847` / `#E0F2E7` | `#83DFAE` / `#173F2F` |
+| Failed, foreground and fill | `#A3223A` / `#FDECEE` | `#FF9DAB` / `#47262D` |
+| Unverified / caution, foreground and fill | `#80500A` / `#FDF1D8` | `#F6CD7C` / `#40361D` |
+
+The landing also uses sky `#CFE3E6` for its opening and dawn `#F7C9B2` for its limits. Its one Copy command
+button is `#B8402A` with white text, and `#9C3220` on hover. No other control uses that color.
 
 Text that needs attention takes a tone. It also has an icon or words that say why.
 
@@ -71,18 +81,20 @@ Forced colors remove fills and shadows. There, the active filter swaps the syste
 and fill, and the bar of the selected criterion is a border in the text color. `SelectedItem` can be too
 pale against the page. Neither mark depends on focus.
 
-Use navy `#102032` for the header, `#F2F7FC` for its text and `#A8B9CC` for
-context. Header buttons use white text on `#20354B` and `#304963` on hover.
+Use forest `#12352B` for the header in light and `#0A1A14` in dark, `#F3F7F2` for its text and `#A9C2B4` for
+context. Header buttons use white text on `#1F4A3D` and `#2C5D4E` on hover.
 
 ## Type and layout
 
-Use `-apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif`.
+Use Mulish for the interface, with Arial as its fallback, and Young Serif, with Georgia, for the name, section
+headings and the headings of the landing. Its old-style figures make dates and IDs hard to read, so run titles
+use Mulish. Serve both fonts from the project, with their Open Font License, and never from another host.
 Reserve `ui-monospace, Menlo, monospace` for IDs, revisions, paths, test names,
 reason codes and comparison values. Let long strings wrap anywhere.
 
 | Element | Size | Weight |
 | --- | --- | --- |
-| Run title | clamp(29px, 2.5vw, 40px) | 650 |
+| Run title | clamp(29px, 2.5vw, 40px) | 800, Mulish |
 | Criterion title | clamp(22px, 1.85vw, 30px) | 610 |
 | Expected and observed values | clamp(22px, 2vw, 31px) | 600 |
 | Region heading | 21 px | 610 |
@@ -135,6 +147,9 @@ more than 12 other runs.
 4. Keep the other criteria visible on desktop. Pair the segmented progress
    bar with a count and each status with an icon and text. Use a check for
    Passed, a cross for Failed and an exclamation mark for Unverified.
+   On the run page the bar is a trail with one stop per criterion, in the order of the specification.
+   Its flag is a dashed outline and turns solid only when every criterion passes. It is
+   decorative: the count and the list say the same in text.
 5. Distinguish readiness from human approval. Keep “Independent review: none
    recorded” visible while the dashboard does not read the reviews that `review-record` saves.
 
