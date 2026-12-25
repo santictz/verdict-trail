@@ -678,6 +678,23 @@ async function walk(name) {
       await movedOnceTo(refresh, true);
     });
 
+  // The new screen has its own button, so a press on the old one says nothing about it.
+  await run("23e, slow connection, Refresh on a screen that is about to go away", async () => {
+    const target = newRun();
+    await page.goto(home);
+    await row(target.key).click();
+    await reason.waitFor();
+    wire.paused = true;
+    await page.locator("a.back").click();
+    await settled(() => wire.queue.length > 0, "the server sent nothing");
+    await refresh.focus();
+    await page.keyboard.press("Enter");
+    await sleep(300);
+    deliver();
+    await row(target.key).waitFor();
+    await settled(() => has(row(target.key)), "the row did not take the focus");
+  });
+
   await run("23e, Back and Forward after Refresh", async () => {
     const target = newRun();
     await page.goto(home);
