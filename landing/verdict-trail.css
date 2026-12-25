@@ -1500,6 +1500,8 @@ aside small {
   display: none;
 }
 .landing .human {
+  flex-wrap: wrap;
+  gap: 4px 16px;
   margin-top: 14px;
 }
 .landing .human [data-mirror] {
@@ -1531,4 +1533,7 @@ aside small {
 }
 .landing .desk aside:has(.lower[hidden]) .mini {
   display: flex;
+}
+.landing .desk aside:has(.lower[hidden]) small {
+  display: none;
 }
