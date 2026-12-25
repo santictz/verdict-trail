@@ -2,8 +2,8 @@
 
 @AGENTS.md
 
-For dashboard work, start with the [M3 handoff](docs/m3-handoff.md) and the
-[approved delivery table](specs/dashboard/run-review.md). Read the code your change touches.
+Start with the [handoff](docs/m3-handoff.md). For dashboard work, read also its
+[contract](specs/dashboard/run-review.md). Read the code your change touches.
 Do not review merged slices again unless asked. The dashboard may only add human decisions, as defined in ADR-006. It writes nothing else.
 
 While working, run only the tests for what you changed. Run `bash scripts/check.sh` once at the end.

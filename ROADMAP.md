@@ -9,12 +9,13 @@ The dashboard lets a reviewer investigate that decision in Blazor.
 | M2 · Evidence checks | Complete | [Inspect the CI workflow](.github/workflows/ci.yml) and [review the blocking reasons](README.md#reasons) for incomplete, stale or inconsistent evidence. |
 | [M3 · Blazor review](#m3-blazor-review) | Complete | Compare runs and check whether an approval still applies. |
 | [M4 · Agent workflow](#m4-agent-workflow) | Complete | [Replay a recorded session](README.md#replay-a-recorded-session) locally without an AI subscription. |
+| [M4.1 · Loose ends of M4](docs/m4-1-plan.md) | In progress | Read what M4 announced and did not do, and what Santiago decided about each item. |
 | [M5 · Public release](#m5-public-release) | Preparation started | Reproduce the demo from a clean checkout and review the release contents. |
 
 ## M3 Blazor review
 
 The CLI and dashboard can now share [evidence verification](src/verdict-trail-workspace/EvidenceChecker.cs).
-See the [M3 handoff](docs/m3-handoff.md) for what was checked, the known limits and what was not checked.
+See the [M3 history](docs/m3-history.md#close-of-m3) for what was checked, and the [handoff](docs/m3-handoff.md#open) for what is still open.
 
 A reviewer should be able to complete this walkthrough using only the keyboard.
 
@@ -22,7 +23,7 @@ A reviewer should be able to complete this walkthrough using only the keyboard.
 2. Inspect AC-01. Compare the expected HTTP 201 with the observed 409. Show the test name, evidence source and a sanitized failure excerpt.
 3. Compare the corrected run. Highlight the change to AC-01 while keeping the other four passing criteria visible.
 4. Remove the AC-01 link in the demo. The same passing report now leaves AC-01 unverified. Approval stays disabled.
-5. Restore complete, current evidence. Inspect the independent review and record a human approval. Change the code and show why the previous approval no longer applies.
+5. Restore complete, current evidence. Record a human approval. Change the code and show why the previous approval no longer applies.
 
 **Exit criteria.** Cover the review states and approval history with bUnit tests. Verify keyboard navigation in a browser. Pair text with icons so each state is readable without color. Label imported runs with their origin and keep them blocked.
 
@@ -32,12 +33,19 @@ Follow the [M4 verification plan](docs/m4-verification.md). Define narrowly scop
 
 **Exit criteria.** Capture a real session that produces a reviewable report. Replay the recording locally without Claude Code or a model connection. Clearly label recorded output during playback.
 
-The [optional M4 motion pilot](docs/m4-motion.md) covers the interactive landing example only. It is independent of the agent workflow exit criteria.
-
 ## M5 Public release
 
-The [standalone product page](landing/index.html) is prepared for local review. Publication remains part of M5. See [page criteria](specs/landing/page.md).
+The [standalone product page](landing/index.html) has a public preview that search engines are asked not to list. Its launch is part of M5. See [page criteria](specs/landing/page.md).
 
 The [quick start](README.md#run-the-demo), [animated walkthrough](docs/verdict-trail-demo.gif), [architecture diagram](README.md#how-verification-works), [decision records](docs/decisions.md), [evidence limits](README.md#limits-of-the-evidence) and [license](LICENSE) are already available.
 
-**Exit criteria.** Reproduce all three scenarios from a clean checkout, confirm CI passes on the release candidate, and review the repository history, sample data, public documentation and license before changing visibility.
+**Exit criteria.** Reproduce all three scenarios from a clean checkout, confirm CI passes on the release candidate, and review what changed in the repository history, sample data, public documentation and license since the [review of 2026-12-25](docs/public-review.md). The repository is already public.
+
+## After M5
+
+Ideas without a date. Each one needs its own specification.
+
+- Show attempts and independent reviews in the dashboard. It says "none recorded" because it does not read them.
+- Hooks for other agents, and an orchestrator in the tool.
+- More recorded sessions, a command that records them, a video, and playback in the dashboard or on the landing.
+- The [visual pilot](docs/m4-motion.md) of the landing.

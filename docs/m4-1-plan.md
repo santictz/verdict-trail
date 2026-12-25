@@ -39,8 +39,8 @@ with `cb8f877`, and says what M4.1 does with each difference.
 | `specs/agent-workflow/frozen-checks.md`: "Until then" and the change of the tests that "goes to `main`" | Both are merged |
 | "Outside this slice" of the contracts of frozen checks, attempts, corrections and reviews | They list as future what later checks of M4 did |
 | `specs/agent-workflow/review-verdict.md` and ADR-010: "Proposed" | Its pull request is merged, which is how Santiago accepts it |
-| `DESIGN.md` and `specs/dashboard/run-review.md`: visual acceptance is pending or open | The [handoff](m3-handoff.md#earlier-decision-not-saved) says that Santiago accepted navigation A on 2026-12-21. Santiago confirmed it by accepting this plan |
-| `DESIGN.md`: "Comparison keeps run IDs" | Santiago changed it in [Nav 6](m3-handoff.md#decisions-approved-by-santiago-for-navigation-a) |
+| `DESIGN.md` and `specs/dashboard/run-review.md`: visual acceptance is pending or open | The [history](m3-history.md#earlier-decision-not-saved) says that Santiago accepted navigation A on 2026-12-21. Santiago confirmed it by accepting this plan |
+| `DESIGN.md`: "Comparison keeps run IDs" | Santiago changed it in [Nav 6](m3-history.md#decisions-approved-by-santiago-for-navigation-a) |
 | `DESIGN.md`: "none recorded" until "the product supplies an actual review" | `review-record` saves reviews since M4. The dashboard does not read them |
 | `docs/m3-handoff.md`, "Next": it quotes the texts of M4 above | They will be corrected, and the control would find the quotes |
 | `specs/dashboard/run-review.md`: "Later slices", the overload that `EvidenceChecker` "needs" and the link out of the repository that is followed "today" | All done before M3 closed |

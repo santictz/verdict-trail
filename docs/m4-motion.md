@@ -1,6 +1,6 @@
-# M4 visual pilot for the landing example
+# Visual pilot for the landing example
 
-Deferred until [M4](../ROADMAP.md#m4-agent-workflow) under the [ownership rules](../AGENTS.md). Keep M3 and CI independent of installed skills. No change to the release schedule.
+Optional. On 2026-12-25 Santiago left it for [after M5](../ROADMAP.md#after-m5). Keep the dashboard and CI independent of installed skills.
 
 ## Experiment
 

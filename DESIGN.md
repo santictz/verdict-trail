@@ -4,8 +4,8 @@ Santiago selected **A · Header** for M3. The run list is the only history.
 A shared navy header holds Switchback, local context, Refresh or Retry and
 the theme control. Light is the default. Dark mode keeps the same hierarchy.
 
-These captures show the Blazor viewer with synthetic evidence. Final visual
-acceptance is pending.
+These captures show the Blazor viewer with synthetic evidence. Santiago
+accepted them on 2026-12-21.
 
 ![Run summary with criteria beside Human decision at 1440 px](docs/design/run-navigation/implementation/run.png)
 
@@ -19,7 +19,7 @@ The [prototype](docs/design/run-navigation/index.html) and its
 The [run review contract](specs/dashboard/run-review.md#navigation-contract)
 governs data, states, routes and behavior. In particular, use the recorded variant
 verbatim instead of the study's “Faulty” and “Corrected” labels. Use the contract's
-cause order. [Comparison](specs/dashboard/comparison.md) keeps run IDs.
+cause order. [Comparison](specs/dashboard/comparison.md) uses the same titles, with the run ID below.
 
 ## Switchback
 
@@ -136,7 +136,7 @@ more than 12 other runs.
    bar with a count and each status with an icon and text. Use a check for
    Passed, a cross for Failed and an exclamation mark for Unverified.
 5. Distinguish readiness from human approval. Keep “Independent review: none
-   recorded” visible until the product supplies an actual review.
+   recorded” visible while the dashboard does not read the reviews that `review-record` saves.
 
 ### Prototype boundaries
 
