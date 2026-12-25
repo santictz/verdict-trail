@@ -21,8 +21,19 @@ Santiago accepted the design of the dashboard on 2026-12-21, and confirmed it on
 
 | Owner | Work |
 | --- | --- |
-| Claude Code | Publish the landing's [preview](https://verdict-trail-demo.sanfctz.workers.dev/) again after the pull request of the dashboard is merged. Santiago approved it on 2026-12-25 |
+| Santiago | Review the [motion of the landing](m4-motion.md), and decide whether to merge it and update the [preview](https://verdict-trail-demo.sanfctz.workers.dev/) |
 | Santiago | Decide how to start [M5](../ROADMAP.md#m5-public-release) |
+
+## Motion of the landing
+
+Base `8fc8c39`. A person with a lantern walks the trail of the opening, and the scroll paints the three pictures of the workflow. The
+[contract](../specs/landing/page.md#the-walk-through-the-mist) says what each run may show. Only the landing, its preview and its
+checks changed. The dashboard, the CLI and the evidence did not.
+
+`scripts/landing-browser.js` passed in Chromium on Linux. It failed, as it should, with green marks after the obstacle, a person who goes
+past it, a walk that survives a change of run, a picture that is never finished, and the landing of `main`.
+Not checked: a real phone and a screen reader. `scripts/check.sh` was not run
+locally, because this machine has no .NET SDK: CI runs it.
 
 ## Review of the fixes of PR #47, #48 and #50
 
