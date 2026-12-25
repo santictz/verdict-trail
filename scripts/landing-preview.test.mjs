@@ -9,7 +9,9 @@ test("public preview is noindex and serves only the standalone landing", async (
   const builder = fileURLToPath(
     new URL("./landing-preview.mjs", import.meta.url),
   );
-  const code = execFileSync(process.execPath, [builder]);
+  const code = execFileSync(process.execPath, [builder], {
+    maxBuffer: 16 * 1024 * 1024,
+  });
   const { default: worker } = await import(
     "data:text/javascript;base64," + code.toString("base64")
   );

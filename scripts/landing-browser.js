@@ -6,49 +6,66 @@ async (page) => {
   const check = (ok, message) => {
     if (!ok) errors.push(message);
   };
-  await page.goto(page.url().split(/[?#]/)[0] + "?run=0");
-  for (const id of ["agents", "review"]) {
-    await page.locator(id === "agents" ? ".primary" : ".output a").press("Enter");
+  const root = page.url().split(/[?#]/)[0];
+  const webkit = page.context().browser().browserType().name() === "webkit";
+  const colors = { passed: "rgb(12, 104, 71)", failed: "rgb(163, 34, 58)", caution: "rgb(128, 80, 10)" };
+  const expected = [
+    { tone: "fail", suite: "failed", criterion: "failed", verdict: "failed", human: "caution" },
+    { tone: "pass", suite: "passed", criterion: "passed", verdict: "passed", human: "caution" },
+    { tone: "missing", suite: "passed", criterion: "caution", verdict: "caution", human: "caution" },
+  ];
+  const run = (index) => page.locator("#runs button").nth(index);
+  const checkRun = async (index, when) => {
+    const { tone, ...facts } = expected[index];
+    check(await run(index).getAttribute("aria-pressed") === "true", when + ": wrong selector");
+    check(await page.locator(".scene." + tone).count(), when + ": wrong illustration");
+    for (const [fact, role] of Object.entries(facts)) {
+      const color = await page.locator("#" + fact).evaluate(el => getComputedStyle(el).color);
+      check(color === colors[role], when + ": " + fact + " is " + color);
+    }
+  };
+
+  await page.goto(root + "?run=0");
+  for (const id of ["agents", "review", "start"]) {
+    await page.locator(`nav a[href="#${id}"]`).press("Enter");
     await page.waitForURL("**#" + id);
     const section = page.locator("#" + id);
     check(await section.evaluate(el => getComputedStyle(el).outlineStyle === "none"),
       id + " has a section-wide outline");
-    await page.keyboard.press(page.context().browser().browserType().name() === "webkit" ? "Alt+Tab" : "Tab");
-    check(await section.locator("a:focus, button:focus").count(),
-      id + " lost keyboard focus");
+    // The dashboard section has no controls of its own.
+    if (id === "review") continue;
+    await page.keyboard.press(webkit ? "Alt+Tab" : "Tab");
+    check(await section.locator("a:focus, button:focus").count(), id + " lost keyboard focus");
   }
-  await page.locator(".lower button").nth(1).press("Enter");
+
+  await page.goto(root + "?run=0");
+  await page.locator('nav a[href="#agents"]').press("Enter");
+  await page.waitForURL("**#agents");
+  await run(1).press("Enter");
   await page.goBack();
-  check(await page.locator("#story.fail").count(), "Back lost Defect");
+  await checkRun(0, "Back");
   await page.goForward();
-  check(await page.locator("#inspection.pass").count(), "Forward lost Fixed");
+  await checkRun(1, "Forward");
+  await page.goto(root + "?run=9");
+  await checkRun(2, "An invalid run");
+
   for (const width of [360, 640, 641, 1024, 1440]) {
     await page.setViewportSize({ width, height: 844 });
-    await page.evaluate(() => new Promise(resolve =>
-      requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
-    for (const run of [0, 1, 2]) {
-      await page.locator(".lower button").nth(run).press("Enter");
-      const matches = await page.locator("#criterion").evaluate(label => {
-        const marker = getComputedStyle(label.closest(".station").querySelector("i"));
-        const tone = getComputedStyle(label).color;
-        return marker.color === tone && marker.borderTopColor === tone;
-      });
-      check(matches, "Wrong node 03 color for run " + run + " at " + width);
+    const tops = new Set();
+    for (const index of [0, 1, 2]) {
+      await run(index).press("Enter");
+      await checkRun(index, "Run " + index + " at " + width);
+      tops.add(await page.locator("#agents").evaluate(el => el.offsetTop));
     }
-    const valid = await page.evaluate(() => {
-      const center = el => {
-        const r = el.getBoundingClientRect();
-        return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
-      };
-      const axis = innerWidth <= 640 ? "y" : "x";
-      const nodes = [...document.querySelectorAll(".station i")].map(center);
-      const gap = center(document.querySelector(".breakpoint"));
-      const path = document.querySelector(".reached");
-      const end = path.getPointAtLength(path.getTotalLength()).matrixTransform(path.getScreenCTM());
-      return nodes[1][axis] < gap[axis] && gap[axis] < nodes[2][axis] &&
-        Math.hypot(end.x - gap.x, end.y - gap.y) < 2;
-    });
-    check(valid, "Incorrect gap at " + width);
+    check(tops.size === 1, "Changing the run moves the page at " + width + ": " + [...tops]);
+    const below = new Set();
+    for (const index of [0, 1]) {
+      await page.locator("#fixes button").nth(index).press("Enter");
+      below.add(await page.locator("#review").evaluate(el => el.offsetTop));
+    }
+    check(below.size === 1, "Changing the patch moves the page at " + width + ": " + [...below]);
+    check(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
+      "Horizontal overflow at " + width);
   }
   if (errors.length) throw Error(errors.join(", "));
 }

@@ -34,6 +34,8 @@ Opening it must not start a suite, read a workspace or replace the dashboard at 
 - Each step of the workflow shows what its text says: a closed gate for the agreed checks, a checkpoint with
   a stamped logbook for the saved attempts, and a lookout over the whole trail with one bundle of papers for the review.
   They are decorative and have an empty text alternative.
+- The README image and the image for shared links set the name and the text on a plain surface, never over
+  the painting. The name reads at 320 px wide.
 - Say in the repository that the images were generated with a model. They carry no text, people, brands or real places.
 - Serve them from the page's own folder, with their size in the markup, and load the ones below the opening
   lazily. The page downloads less than 1.5 MB on its first complete scroll.

@@ -8,322 +8,250 @@
       name="description"
       content="Review .NET test evidence one acceptance criterion at a time. Explore a booking example, then run it locally."
     />
-    <link rel="icon" href="verdict-trail-switchback.svg" />
+    <meta name="robots" content="noindex, nofollow" />
+    <link rel="icon" href="verdict-trail-mark.svg" />
     <link rel="stylesheet" href="verdict-trail.css" />
     <script src="verdict-trail.js" defer></script>
-    <meta name="robots" content="noindex, nofollow" />
-    <script src="verdict-trail-motion.js" defer></script>
   </head>
-  <body class="landing" id="top">
-    <div class="night stage">
-      <header class="row">
-        <a class="brand" href="#top"
-          ><img
-            alt=""
-            width="36"
-            height="36"
-            src="verdict-trail-switchback-dark.svg"
-          /><span><b>Verdict</b>Trail</span></a
-        >
-        <nav>
-          <a href="#review">Dashboard</a><a href="#agents">AI workflow</a
-          ><a class="setup" href="#start">Setup ↓</a>
-        </nav>
-      </header>
-      <main>
-        <div class="hero">
-          <div>
-            <div class="label">Test evidence for AI-generated code</div>
-            <h1>Your agent says<br />“done.” <em>Prove it.</em></h1>
-          </div>
-          <div>
-            <p>
-              Check what your AI coding agent actually changed. VerdictTrail
-              connects .NET test results to the requirements you agreed on and
-              the code that ran.
-            </p>
-            <div class="actions">
-              <a class="primary" href="#agents"
-                >Explore the AI workflow <span>↓</span></a
-              ><a class="secondary" href="#start">Try the CLI →</a>
-            </div>
-          </div>
-        </div>
-        <section id="sample" aria-label="Interactive evidence trail">
-          <div class="row toolbar">
-            <div class="label">Sample · Reservations API</div>
-            <div
-              class="switch"
-              role="group"
-              aria-label="Choose a sample run"
-              hidden
-            >
-              <button aria-pressed="false">Defect</button
-              ><button aria-pressed="false">Fixed</button
-              ><button aria-pressed="true">Link removed</button>
-            </div>
-          </div>
-          <div class="missing" id="story" aria-live="polite">
-            <div class="track">
-              <svg
-                class="rails"
-                viewBox="0 0 1200 180"
-                preserveAspectRatio="none"
-                aria-hidden="true"
-              >
-                <defs>
-                  <filter
-                    id="glow"
-                    x="-20%"
-                    y="-100%"
-                    width="140%"
-                    height="300%"
-                  >
-                    <feGaussianBlur stdDeviation="6" />
-                  </filter>
-                  <path
-                    id="trunk"
-                    d="M-4 39H132Q150 39 170 48L240 84Q253 90 269 90H345Q358 90 373 96L428 119Q440 124 450 124H510Q530 124 550 110L590 83 M610 69L641 48Q655 39 678 39H750Q768 39 784 47L930 117Q945 124 966 124H1204"
-                  />
-                </defs>
-                <g stroke="currentColor" fill="none">
-                  <use
-                    href="#trunk"
-                    opacity=".13"
-                    transform="translate(0 28)"
-                  />
-                  <use
-                    href="#trunk"
-                    opacity=".22"
-                    transform="translate(0 14)"
-                  />
-                  <use
-                    href="#trunk"
-                    opacity=".14"
-                    transform="translate(0 -14)"
-                  />
-                  <use
-                    href="#trunk"
-                    stroke-width="10"
-                    opacity=".46"
-                    filter="url(#glow)"
-                  />
-                  <use href="#trunk" stroke-width="2.8" />
-                </g>
-              </svg>
-              <div class="station">
-                <i>01</i><span>Specification</span><b>AC-01 · Booking</b>
-              </div>
-              <div class="station">
-                <i>02</i><span>Test suite</span><b id="suite">✓ Passed</b>
-              </div>
-              <div class="station">
-                <i>03</i><span>Evidence</span><b id="criterion">! Unverified</b>
-              </div>
-              <div class="station">
-                <i>04</i><span>Verdict</span
-                ><b id="verdict">! Review blocked</b>
-              </div>
-            </div>
-            <div class="output">
-              <code id="value">No linked test</code>
-              <p id="reason">
-                The booking succeeded. Without a link to the test, AC-01 stays
-                unverified even though the suite passed.
-              </p>
-              <a href="#review">View AC-01 ↓</a>
-            </div>
-          </div>
-        </section>
-      </main>
-    </div>
-    <div class="paper">
-      <section id="review" tabindex="-1">
-        <div class="pitch">
-          <div class="label">Inside the dashboard</div>
-          <h2>Where two <br />bookings <em>meet.</em></h2>
+  <body id="top">
+    <main>
+      <div class="hero">
+        <header class="top in">
+          <a class="brand" href="#top"
+            ><img alt="" width="36" height="36" src="verdict-trail-mark.svg" /><span
+              >Verdict<span>Trail</span></span
+            ></a
+          >
+          <nav aria-label="Primary">
+            <a href="#agents">Agent workflow</a><a href="#review">Dashboard</a
+            ><a href="#start">Setup</a>
+          </nav>
+        </header>
+        <div class="words in">
+          <h1>The path to approval, with nothing missing</h1>
           <p>
-            One reservation ends at 11:00. The next starts at 11:00. AC-01 says
-            the API should accept both.
+            VerdictTrail connects .NET test results to the criteria your team
+            agreed on and the code that ran.
           </p>
-          <div class="explain">
-            <strong id="finding">A missing link</strong>
-            <p id="explanation">
-              The test passed, but its mapping to AC-01 is missing. Review stays
-              blocked.
-            </p>
-          </div>
-          <a href="#sample" class="return">↑ Back to the trail</a>
         </div>
-        <div class="demo">
-          <div class="desk">
-            <aside>
-              <div class="mini">
-                <img
-                  alt=""
-                  src="verdict-trail-switchback-dark.svg"
-                  width="24"
-                />VerdictTrail
-              </div>
-              <small>Sample runs</small>
-              <div
-                class="switch lower"
-                role="group"
-                aria-label="Choose a sample run"
-                hidden
-              >
-                <button aria-pressed="false">Defect</button
-                ><button aria-pressed="false">Fixed</button
-                ><button aria-pressed="true">Link removed</button>
-              </div>
-            </aside>
-            <div class="board">
-              <div class="row appbar">
-                Reservations API <span>Local review</span>
-              </div>
-              <div class="missing" id="inspection" aria-live="polite">
-                <div class="row">
-                  <small>AC-01</small
-                  ><b data-mirror="criterion">! Unverified</b>
-                </div>
-                <h2>Adjacent booking is accepted</h2>
-                <div class="row facts">
-                  <span>Test suite<b data-mirror="suite">✓ Passed</b></span
-                  ><span
-                    >Linked test<b data-mirror="value">No linked test</b></span
-                  >
-                </div>
-                <div class="mini-time">
-                  <div class="row">
-                    <span>10:00</span><b>11:00</b><span>12:00</span>
-                  </div>
-                  <div class="slots">
-                    <div>Existing booking</div>
-                    <div>New booking</div>
-                  </div>
-                </div>
-                <div class="mapping">
-                  <small>Test mapping</small
-                  ><code id="mapping">links-missing-ac01.json</code>
-                </div>
-                <div data-mirror="verdict">! Review blocked</div>
-                <div class="row human">
-                  <small>Human decision</small
-                  ><b data-mirror="human">Approval unavailable</b>
-                </div>
-              </div>
-            </div>
+        <div class="scene missing" id="scene">
+          <img
+            data-tone="pass"
+            src="verdict-trail-fixed.webp"
+            width="1344"
+            height="756"
+            alt="A footpath climbs a green mountain, crosses a bridge and reaches a lookout. The path is complete."
+          />
+          <img
+            data-tone="fail"
+            src="verdict-trail-defect.webp"
+            width="1344"
+            height="756"
+            alt="The same footpath up the mountain. Rocks block it before the bridge."
+          />
+          <img
+            data-tone="missing"
+            src="verdict-trail-link-removed.webp"
+            width="1344"
+            height="756"
+            alt="The same footpath up the mountain. The bridge over the ravine is missing."
+          />
+        </div>
+      </div>
+      <section class="sample in" id="sample" aria-label="Sample run">
+        <div class="panel">
+          <div
+            class="switch"
+            id="runs"
+            role="group"
+            aria-label="Choose a sample run"
+            hidden
+          >
+            <button type="button" aria-pressed="false">Defect</button>
+            <button type="button" aria-pressed="false">Fixed</button>
+            <button type="button" aria-pressed="true">Link removed</button>
           </div>
-          <div class="caption" hidden>
-            <span>Interactive preview</span> Switch runs here or on the trail.
+          <div aria-live="polite">
+            <dl class="facts">
+              <div>
+                <dt>Test suite</dt>
+                <dd id="suite" class="passed">✓ Passed</dd>
+              </div>
+              <div>
+                <dt>AC-01, both at 11:00</dt>
+                <dd id="criterion" class="caution">! Unverified</dd>
+              </div>
+              <div>
+                <dt>Verdict</dt>
+                <dd id="verdict" class="caution">! Review blocked</dd>
+              </div>
+              <div>
+                <dt>Human decision</dt>
+                <dd id="human" class="caution">Approval unavailable</dd>
+              </div>
+            </dl>
+            <p id="reason">
+              The booking succeeded. Without a link to the test, AC-01 stays
+              unverified even though the suite passed.
+            </p>
           </div>
         </div>
       </section>
-    </div>
-    <section id="agents" tabindex="-1">
-      <div class="agent-intro">
-        <div class="label">AI agent workflow <span>In the CLI</span></div>
-        <h2>Did the agent fix the code<br />or change the test?</h2>
-        <p>
-          Both changes can make a test pass. Only one gives the customer their
-          booking at 11:00.
-        </p>
-      </div>
-      <div class="agent-grid">
-        <div class="patch">
-          <div class="row">
-            <strong>AC-01 · Agent proposal</strong
-            ><small>Illustrative diff</small>
+      <section class="band agents" id="agents" tabindex="-1">
+        <div class="in">
+          <div class="intro">
+            <h2>Did the agent fix the code or change the test?</h2>
+            <p>
+              Both changes can make a test pass. Only one gives the customer
+              their booking at 11:00.
+            </p>
           </div>
-          <div
-            class="patch-controls"
-            hidden
-            role="group"
-            aria-label="Compare two proposed fixes"
-          >
-            <button aria-pressed="true">Change the test</button>
-            <button aria-pressed="false">Fix the code</button>
-          </div>
-          <div id="patch-result" aria-live="polite" aria-atomic="true">
-            <div class="row fileline">
-              <code id="file-name">BookingTests.cs</code><b>✓ Test passes</b>
+          <div>
+            <div
+              class="switch"
+              id="fixes"
+              role="group"
+              aria-label="Compare two proposed fixes"
+              hidden
+            >
+              <button type="button" aria-pressed="true">Change the test</button>
+              <button type="button" aria-pressed="false">Fix the code</button>
             </div>
-            <pre><code id="removed">− Assert.Equal(201, status);</code>
-<code id="added">+ Assert.Equal(409, status);</code></pre>
-            <div class="outcome">
-              <strong id="check-result">Ⅱ Pause for human review</strong>
-              <p id="check-detail">
-                The test now accepts a rejected booking. The approved check
-                changed, and the customer still gets a 409.
-              </p>
+            <div class="patch" aria-live="polite" aria-atomic="true">
+              <div class="code">
+                <small id="file-name">BookingTests.cs</small>
+                <code class="removed" id="removed"
+                  >- Assert.Equal(201, status);</code
+                >
+                <code class="added" id="added"
+                  >+ Assert.Equal(409, status);</code
+                >
+              </div>
+              <div class="outcome">
+                <h3 id="check-result">Pause for human review</h3>
+                <p id="check-detail">
+                  The test now accepts a rejected booking. The approved check
+                  changed, and the customer still gets a 409.
+                </p>
+              </div>
             </div>
           </div>
         </div>
-        <div class="workflow">
-          <h3>How it works</h3>
-          <ol>
+      </section>
+      <section class="band workflow">
+        <div class="in">
+          <h2>How it works</h2>
+          <ol class="steps">
             <li>
-              <strong>Protect the agreed checks.</strong>
-              <p>
-                <code>guard</code> compares the agent’s commit with the revision
-                you approved. A change outside the folders you opened waits for
-                you.
-              </p>
+              <img
+                src="verdict-trail-protect.webp"
+                width="1152"
+                height="864"
+                alt=""
+                loading="lazy"
+              />
+              <div>
+                <h3>Protect the agreed checks</h3>
+                <p>
+                  <code>guard</code> compares the agent’s commit with the
+                  revision you approved. A change outside the folders you opened
+                  waits for you.
+                </p>
+              </div>
             </li>
             <li>
-              <strong>Verify each attempt.</strong>
-              <p>
-                <code>attempt</code> builds that exact commit in a new checkout
-                and saves its evidence. The agent gets two corrections at most.
-                A Claude Code hook can run it, but it is optional.
-              </p>
+              <img
+                src="verdict-trail-verify.webp"
+                width="1152"
+                height="864"
+                alt=""
+                loading="lazy"
+              />
+              <div>
+                <h3>Verify each attempt</h3>
+                <p>
+                  <code>attempt</code> builds that exact commit in a new
+                  checkout and saves its evidence. The agent gets two
+                  corrections at most. A Claude Code hook can run it, but it is
+                  optional.
+                </p>
+              </div>
             </li>
             <li>
-              <strong>Review independently.</strong>
-              <p>
-                <code>review-packet</code> puts the complete change and the
-                evidence in one file. VerdictTrail does not start the reviewer:
-                you give the file to a person or a model, and you decide whether
-                to approve.
-              </p>
+              <img
+                src="verdict-trail-review.webp"
+                width="1152"
+                height="864"
+                alt=""
+                loading="lazy"
+              />
+              <div>
+                <h3>Review independently</h3>
+                <p>
+                  <code>review-packet</code> puts the complete change and the
+                  evidence in one file. VerdictTrail does not start the
+                  reviewer: you give the file to a person or a model, and you
+                  decide whether to approve.
+                </p>
+              </div>
             </li>
           </ol>
+          <div class="limits">
+            <h3>Know the limits</h3>
+            <p>
+              Code written to deceive the tests can still forge a result, so
+              read the whole diff. The repository includes a recorded session
+              with a real agent. <code>replay</code> shows it without an AI
+              account.
+            </p>
+          </div>
         </div>
-      </div>
-      <div class="today">
-        <b>Know the limits</b>
-        <p>
-          Code written to deceive the tests can still forge a result, so read
-          the whole diff. The repository includes a recorded session with a real
-          agent. <code>replay</code> shows it without an AI account.
-        </p>
-        <a href="#start">Try the CLI ↓</a>
-      </div>
-    </section>
-    <section id="start">
-      <div>
-        <div class="label">Local quick start</div>
-        <h2>Try all three outcomes.</h2>
-        <p>
-          From a clone of VerdictTrail, run this command at the
-          repository root. Use Git and .NET SDK 10.0.404 or a later 10.0.4xx
-          patch. The demo runs the suite twice and reuses the passing report
-          with one link removed.
-        </p>
-      </div>
-      <div class="terminal">
-        <div class="row">
-          <span>Terminal</span><button id="copy" hidden>Copy command</button>
+      </section>
+      <section class="band dashboard" id="review" tabindex="-1">
+        <div class="in">
+          <div class="intro">
+            <h2>See the evidence for every criterion</h2>
+            <p>
+              A real capture of the dashboard, with synthetic evidence. AC-01
+              failed, so Approve stays unavailable. When a run is ready, a
+              person decides.
+            </p>
+          </div>
+          <div class="shot">
+            <img
+              src="verdict-trail-dashboard.webp"
+              width="1440"
+              height="1277"
+              alt="VerdictTrail dashboard: a blocked run with AC-01 failed, four criteria passed, and approval unavailable"
+              loading="lazy"
+            />
+          </div>
         </div>
-        <pre><code id="commands">dotnet run --project src/verdict-trail-cli -- demo</code></pre>
-        <div class="expected">
-          Expected output<br /><code>3/3 scenarios match their contract.</code>
+      </section>
+      <section class="band start in" id="start" tabindex="-1">
+        <div>
+          <h2>Try it on your machine</h2>
+          <p>
+            From a clone of VerdictTrail, run this command at the repository
+            root. Use Git and .NET SDK 10.0.404 or a later 10.0.4xx patch. The
+            demo runs the suite twice and reuses the passing report with one
+            link removed.
+          </p>
         </div>
-        <span role="status" id="message"></span>
-      </div>
-    </section>
-    <footer class="row">
-      <strong>VerdictTrail</strong><a href="#top">Back to top ↑</a>
+        <div>
+          <pre><code id="commands">dotnet run --project src/verdict-trail-cli -- demo</code></pre>
+          <button type="button" class="copy" id="copy" hidden>
+            Copy command
+          </button>
+          <span role="status" id="message"></span>
+          <p>
+            Expected output: <code>3/3 scenarios match their contract.</code>
+          </p>
+        </div>
+      </section>
+    </main>
+    <footer class="in">
+      <span>VerdictTrail</span><a href="#top">Back to top</a>
     </footer>
   </body>
 </html>
