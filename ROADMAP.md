@@ -50,4 +50,3 @@ Ideas without a date. Each one needs its own specification.
 - Show attempts and independent reviews in the dashboard. It says "none recorded" because it does not read them.
 - Hooks for other agents, and an orchestrator in the tool.
 - More recorded sessions, a command that records them, a video, and playback in the dashboard or on the landing.
-- The [visual pilot](docs/m4-motion.md) of the landing.

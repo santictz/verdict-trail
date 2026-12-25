@@ -88,7 +88,166 @@ async (page) => {
     }), "The capture is cut, does not fill its frame or is the wrong one at " + width);
   }
 
-  // Text over the painting. Compares the ink with the pixels behind it, in the three states.
+  // The walk through the mist, on the page as it rests and also while it moves.
+  const AC = ["fail", "pass", "missing"];
+  const signs = { fail: "Expected 201, got 409", missing: "Nothing proves it" };
+  const walk = () => page.evaluate(() => ({
+    marks: [...document.querySelectorAll(".mark")].map(el => el.getAttribute("class").replace("mark ", "")),
+    says: [...document.querySelectorAll(".says.on")].map(el => el.textContent).join(" | "),
+    at: document.querySelector(".walker")?.getAttribute("transform").match(/[\d.]+/g).slice(0, 2).map(Number),
+    flag: !!document.querySelector(".no-flag.gone"),
+    lit: !!document.querySelector(".lit.on"),
+  }));
+  const checkRest = async (index, when) => {
+    const { marks, says, flag, lit } = await walk();
+    const passed = index === 1;
+    const wanted = passed ? Array(5).fill("on pass") : ["on " + AC[index], ...Array(4).fill("wait")];
+    check(marks.join() === wanted.join(), when + ": the marks are " + marks);
+    check(says.includes(passed ? "Ready for review" : "Approval unavailable") && says.includes(passed ? "A person decides" : signs[AC[index]]),
+      when + ": the bubbles say " + says);
+    check(flag === passed && lit === passed, when + ": wrong flag or window");
+  };
+  const rested = async when => {
+    await page.waitForFunction(() => document.querySelectorAll(".says.on").length ===
+      (document.querySelector(".scene.pass") ? 1 : 2), null, { timeout: 15000 }).catch(() => check(false, when + ": the walk does not end"));
+  };
+  const stops = [];
+  for (const width of [360, 1440]) {
+    await page.setViewportSize({ width, height: 844 });
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    for (const index of [0, 1, 2]) {
+      await page.goto(root + "?run=" + index);
+      await checkRest(index, "Reduced motion, run " + index + " at " + width);
+      check(await page.evaluate(() => document.querySelector(".scene").getAnimations({ subtree: true }).length === 0),
+        "Something moves with reduced motion in run " + index);
+      stops[index] = (await walk()).at ?? [Infinity];
+    }
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+    for (const index of [0, 1, 2]) {
+      await page.goto(root + "?run=" + index);
+      // Every frame of a blocked run: no mark but the one of AC-01, and the person never beyond the obstacle.
+      await page.evaluate(() => {
+        window.seen = { x: Infinity, marks: new Set() };
+        const look = () => {
+          const x = Number(document.querySelector(".walker")?.getAttribute("transform")?.match(/[\d.]+/)[0]);
+          if (x < seen.x) seen.x = x;
+          document.querySelectorAll(".mark.on").forEach(el => seen.marks.add(el.getAttribute("class")));
+          requestAnimationFrame(look);
+        };
+        look();
+      });
+      await rested("Run " + index + " at " + width);
+      await checkRest(index, "After the walk, run " + index + " at " + width);
+      if (index === 1) continue;
+      const seen = await page.evaluate(() => ({ x: window.seen.x, marks: [...window.seen.marks] }));
+      check(seen.x >= stops[index][0] - 0.5, "Run " + index + ": the person goes past the obstacle, to " + seen.x);
+      check(seen.marks.every(mark => mark === "mark on " + AC[index]), "Run " + index + " shows " + seen.marks);
+    }
+    for (const index of [0, 1, 2, 1, 0, 2, 0, 1, 2]) {
+      await run(index).press("Enter");
+      await page.waitForTimeout(90);
+    }
+    await rested("After changing quickly");
+    await checkRest(2, "After changing quickly at " + width);
+    check(await page.locator(".key li").count() === 4 && await page.locator(".key").isVisible(), "No key at " + width);
+  }
+  // Where the words are, at rest: each inside the window and its own plate, and none over a mark. In every run and layout,
+  // when the page opens, after changing the run and after changing the size of the window.
+  const misplaced = () => page.evaluate(async () => {
+    await document.fonts.ready;
+    await new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)));
+    const box = el => el.getBoundingClientRect();
+    const shown = selector => [...document.querySelectorAll(selector)].filter(el => el.checkVisibility({ visibilityProperty: true }));
+    const inside = (a, b, slack) => a.left >= b.left - slack && a.right <= b.right + slack;
+    const over = (a, b) => a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1;
+    const circles = [...document.querySelectorAll(".mark circle")].map(box);
+    const plates = [...shown(".says.on .paper"), ...shown(".mark .name rect")];
+    const found = [];
+    const key = box(document.querySelector(".key"));
+    if (!inside(key, { left: 0, right: innerWidth }, 0)) found.push("the key is cut");
+    if ([...circles, ...plates.map(box)].some(other => over(other, key))) found.push("the key covers a mark or other words");
+    for (const plate of plates) {
+      const words = [...plate.parentElement.querySelectorAll("text")];
+      const name = words[0].textContent;
+      if (!inside(box(plate), { left: 0, right: innerWidth }, 0)) found.push(name + " is cut");
+      if (!words.every(text => inside(box(text), box(plate), 1))) found.push(name + " does not fit its plate");
+      if (circles.some(circle => over(circle, box(plate)))) found.push(name + " covers a mark");
+      if (plates.some(other => other !== plate && over(box(other), box(plate)))) found.push(name + " covers other words");
+    }
+    if (shown(".mark .name").length + shown(".says.on").length < 6) found.push("a name is missing");
+    return found;
+  });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  for (const width of [360, 600, 900, 901, 1024, 1100, 1101, 1180, 1280, 1281, 1440, 1920]) {
+    await page.setViewportSize({ width, height: 844 });
+    for (const index of [0, 1, 2]) {
+      await page.goto(root + "?run=" + index);
+      const report = async (when) => {
+        const found = await misplaced();
+        check(!found.length, "Run " + index + " " + when + " " + width + ": " + found.join(" and "));
+      };
+      await report("opened at");
+      await page.setViewportSize({ width: width === 360 ? 820 : width - 60, height: 844 });
+      await report("made " + (width === 360 ? "wider" : "narrower") + " from");
+      await page.setViewportSize({ width, height: 844 });
+      await run((index + 1) % 3).press("Enter");
+      await report("changed to the next one at");
+    }
+  }
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  check(await page.locator(".motion, .fog, .key").evaluateAll(all => all.length > 0 && all.every(el => el.closest("[aria-hidden=true]"))),
+    "The drawing is not hidden from assistive technology");
+
+  // The pictures painted by the scroll.
+  const easels = () => page.evaluate(() => [...document.querySelectorAll(".steps canvas")].map(el => {
+    const { data } = el.getContext("2d").getImageData(0, 0, el.width, el.height);
+    let left = 0;
+    for (let i = 3; i < data.length; i += 4) left += data[i];
+    return el.classList.contains("done") ? 0 : left / data.length / 63.75;
+  }));
+  for (const width of [360, 1440]) {
+    await page.setViewportSize({ width, height: 844 });
+    await page.goto(root);
+    const height = await page.evaluate(() => document.documentElement.scrollHeight);
+    let part = false;
+    const last = [1, 1, 1];
+    for (let y = 0; y < height; y += 120) {
+      await page.evaluate(top => scrollTo({ top, behavior: "instant" }), y);
+      await page.waitForTimeout(40);
+      (await easels()).forEach((left, i) => {
+        check(left <= last[i] + 0.001, "Picture " + i + " loses paint at " + width);
+        part ||= left > 0.2 && left < 0.8;
+        last[i] = left;
+      });
+    }
+    await page.waitForTimeout(800);
+    check(part, "The scroll does not paint the pictures at " + width);
+    check((await easels()).join() === "0,0,0", "A picture is not finished at " + width + ": " + await easels());
+    await page.evaluate(() => scrollTo({ top: 0, behavior: "instant" }));
+    await page.waitForTimeout(200);
+    check((await easels()).join() === "0,0,0", "Scrolling back removes the paint at " + width);
+    check(await page.evaluate(() => document.documentElement.scrollHeight) === height, "Painting changes the height at " + width);
+  }
+  // A strip of the first picture is in view when the page opens, so nothing may cover it.
+  await page.setViewportSize({ width: 1440, height: 844 });
+  await page.goto(root);
+  const above = await page.evaluate(() => document.querySelector(".steps img").getBoundingClientRect().top + scrollY);
+  const lower = await (await page.context().browser().newContext()).newPage();
+  await lower.setViewportSize({ width: 1440, height: 844 });
+  await lower.addInitScript(top => addEventListener("DOMContentLoaded", () => scrollTo({ top, behavior: "instant" })), above - 844 + 60);
+  await lower.goto(root);
+  await lower.waitForTimeout(900);
+  check(await lower.evaluate(() => { const { top } = document.querySelector(".steps img").getBoundingClientRect(); return top < innerHeight && top > innerHeight * 0.85; }),
+    "The first picture is not at the lower edge");
+  check(await lower.locator(".steps li:first-child canvas").count() === 0, "A picture in view turns back into a drawing");
+  await lower.context().close();
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto(root);
+  await page.evaluate(() => document.querySelector(".steps").scrollIntoView({ behavior: "instant" }));
+  await page.waitForTimeout(500);
+  check(await page.locator(".steps canvas").count() === 0, "Reduced motion shows a drawing");
+
+  // Text over the painting, with the walk at rest. Compares the ink with the pixels behind it, in the three states.
   const behind = async () => {
     const boxes = await page.evaluate(() => {
       const found = [];
@@ -146,6 +305,8 @@ async (page) => {
     check(await page.evaluate(() => document.querySelector("h1").getBoundingClientRect().top -
       document.querySelector(".brand").getBoundingClientRect().bottom >= 8), "The title touches the header at " + width);
   }
+
+  await page.emulateMedia({ reducedMotion: "no-preference" });
 
   // Selection and focus are different marks, and both survive forced colors. WebKit does not replace colors.
   const look = target => target.evaluate(el => {

@@ -29,6 +29,34 @@ Opening it must not start a suite, read a workspace or replace the dashboard at 
   noindex and no links to private resources. Its only link outside is the one to the public repository, in the
   header, with the GitHub mark and its name. The mark comes inside the page. The M5 launch remains separate.
 
+## The walk through the mist
+
+Santiago chose it on 2026-12-25 among five prototypes. It says with the painting what the card says in words.
+
+- A person with a lantern climbs the trail, and the light clears the mist around the part already walked. It plays once when
+  the page opens and once for each change of run, ends in about 5 seconds or less, and then rests.
+- **Nothing advances past the obstacle.** In Defect the person stops at the rocks, and in Link removed at the missing
+  bridge. What is further on stays in the mist.
+- Five circles stand for the five criteria of the sample, each with its name. A circle takes a mark only when the walk
+  reaches it. In a blocked run, only AC-01 has one: a green mark after it would look like progress towards approval.
+- A circle without a mark means "Still in the mist". It must not say that its test did not run or that it is
+  unverified, because those tests passed. A key explains the four marks, and each one has its own sign, not only a color.
+- Next to the obstacle, a bubble says what happened to AC-01. Next to the refuge, another says "Approval unavailable" or, in
+  Fixed, "Ready for review" and "A person decides". The flag and the lit window appear only in Fixed.
+- The selector, the facts and the walk always agree. A change of run in the middle of a walk starts the new one.
+- The drawing, its marks and its key are hidden from assistive technology, because the card has the same result.
+- With reduced motion, the page goes straight to the last image of the walk, without transitions.
+
+## Pictures painted by the scroll
+
+- The three pictures of the workflow start as a pencil drawing, and a brush colors them as they come into view. Each one is
+  complete before it leaves the window.
+- What is painted stays painted, also when the page scrolls back.
+- A picture that is already in view is never turned back into a drawing.
+- With reduced motion, without JavaScript, on paper or in a page opened as a file, they are the finished paintings.
+- The captures of the dashboard are never drawn this way. They have to be readable at once.
+- None of this moves the rest of the page.
+
 ## Illustrations
 
 - The opening shows one trail in three states: complete for the fixed run, blocked by rocks for the
@@ -38,7 +66,8 @@ Opening it must not start a suite, read a workspace or replace the dashboard at 
   They are decorative and have an empty text alternative.
 - The README image and the image for shared links set the name and the text on a plain surface, never over
   the painting. The name reads at 320 px wide.
-- Say in the repository that the images were generated with a model. They carry no text, people, brands or real places.
+- Say in the repository that the images were generated with a model. They carry no text, people, brands or real places. The person
+  of the walk is drawn by the page, not by the model.
 - Serve them from the page's own folder, with their size in the markup, and load the ones below the opening
   lazily. The page downloads less than 1.5 MB on its first complete scroll.
 

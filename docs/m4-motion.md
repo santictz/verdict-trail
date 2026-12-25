@@ -1,16 +1,26 @@
-# Visual pilot for the landing example
+# Motion on the landing
 
-Optional. On 2026-12-25 Santiago left it for [after M5](../ROADMAP.md#after-m5). Keep the dashboard and CI independent of installed skills.
+The visual pilot was optional and waited for after M5. On 2026-12-25 Santiago asked for it before M5, with a wider goal: an
+animation along the painted trail that also makes the product easier to understand. The contract is in the
+[page spec](../specs/landing/page.md#the-walk-through-the-mist).
 
-## Experiment
+## How it was chosen
 
-1. Before implementation, agree on the visual criteria in [the page spec](../specs/landing/page.md). Capture the existing [interactive example](../landing/index.html) as the baseline.
-2. Claude Code may consult [Transitions.dev](https://transitions.dev/skill.html) locally. Use `transitions-dev` for the scenario change and `transitions-polish` to review existing timing. Try one short CSS emphasis on the changed AC-01 result. Keep the label immediately readable. Reuse page styles and avoid new runtime dependencies.
-3. Keep the sample, evidence, decision policy, CLI, dashboard and generated demo assets unchanged. The page must work offline without agent tooling.
+Claude Code and Gemini made prototypes over a copy of the landing, and Santiago compared five in a private page.
 
-## Acceptance
+| Santiago said | What it became |
+| --- | --- |
+| A brush that goes on after a blocked trail makes no sense | Nothing advances past the obstacle |
+| The mist feels incomplete without somebody in it | A person with a lantern, whose light clears it |
+| Green marks after a failed criterion are confusing | What is further on stays without a mark |
+| Say what each circle means, and make the person less of a doll | Names, a key, and a walk where the steps follow the ground |
+| Paint the pictures further down with the scroll | The [three pictures of the workflow](../specs/landing/page.md#pictures-painted-by-the-scroll) |
 
-- Switch rapidly between Failed, Passed and Unverified. The selected scenario and its visible decision must always agree. Never leave a previous verdict visible during an update.
-- Check keyboard activation, focus retention and text labels without relying on color. With reduced motion enabled, update immediately without animation.
-- Compare narrow and desktop recordings with the baseline. Report layout shifts, input delay and whether the changed criterion is easier to locate.
-- Attach results to a separate PR for Santiago's visual review. Drop the effect if it adds delay or obscures evidence. Reverting the presentation change must restore the baseline without regenerating evidence.
+Gemini then reviewed the chosen one. Its findings on pace, the wording of the empty circles, the size of the person, the labels on
+a phone and reduced motion are fixed. "Approval unavailable" stays, because the card uses the same words.
+
+## Limits
+
+- In Fixed the climb is faster than the steps, so the feet slide a little.
+- Transitions.dev, which the pilot suggested, was not used. The page has no new dependency.
+- The sample, the evidence, the CLI and the dashboard did not change.

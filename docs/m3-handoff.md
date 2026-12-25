@@ -21,8 +21,28 @@ Santiago accepted the design of the dashboard on 2026-12-21, and confirmed it on
 
 | Owner | Work |
 | --- | --- |
-| Claude Code | Publish the landing's [preview](https://verdict-trail-demo.sanfctz.workers.dev/) again after the pull request of the dashboard is merged. Santiago approved it on 2026-12-25 |
+| Santiago | Review the [motion of the landing](m4-motion.md), and decide whether to merge it and update the [preview](https://verdict-trail-demo.sanfctz.workers.dev/) |
 | Santiago | Decide how to start [M5](../ROADMAP.md#m5-public-release) |
+
+## Motion of the landing
+
+Base `8fc8c39`. A person with a lantern walks the trail of the opening, and the scroll paints the three pictures of the workflow. The
+[contract](../specs/landing/page.md#the-walk-through-the-mist) says what each run may show. Only the landing, its preview and its
+checks changed. The dashboard, the CLI and the evidence did not.
+
+Neon's first round found a bubble over the AC-01 mark with reduced motion or after a resize, a bubble cut between 1101 and 1180 px, and
+a picture in view that turned back into a drawing. They are fixed. Its finding about the plate of AC-01 in Fixed did not happen in
+Chrome or WebKit. The name is now hidden in a way that can always be measured, because Firefox was not tried. The browser checks now
+measure every bubble and name in the three runs at 12 widths, before and after a resize.
+
+Round 2 passed at `6c856de` and noticed that the key covered part of the AC-01 bubble from 901 to about 990 px. That is fixed, with its
+check. Santiago asked for a third, short round for it on 2026-12-25.
+
+`scripts/landing-browser.js` passed in Chromium on Linux. It failed, as it should, with green marks after the obstacle, a person who goes
+past it, a walk that survives a change of run, a picture that is never finished, and the landing of `main`.
+On a Mac, the approved prototype passed by hand in Chrome and in Playwright's WebKit, at 1440 and 390 px, at 60 frames per second.
+The code of the page is that prototype, tidied up. With slow fonts, a phone moves a little more at load than before (0.058
+against 0.050), and some loads reached 0.106. Not checked: Safari itself, a real phone and a screen reader. `scripts/check.sh` passed at `6c856de`, with the three demo outcomes.
 
 ## Review of the fixes of PR #47, #48 and #50
 
