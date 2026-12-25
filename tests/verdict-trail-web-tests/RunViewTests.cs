@@ -76,6 +76,18 @@ public class RunViewTests : BunitContext
         Assert.Equal(raised, trail.QuerySelector(".flag")!.ClassList.Contains("raised"));
     }
 
+    // Only what needs attention gets a fill.
+    [Theory]
+    [InlineData(CriterionStatus.Passed, true)]
+    [InlineData(CriterionStatus.Failed, false)]
+    [InlineData(CriterionStatus.Unverified, false)]
+    public void APassedCriterionHasNoFill(CriterionStatus status, bool quiet)
+    {
+        var badge = Render<RunStatus>(p => p.Add(v => v.Criterion, status)).Find(".badge");
+        Assert.Equal(quiet, badge.ClassList.Contains("quiet"));
+        Assert.Equal(status.ToString(), badge.TextContent.Trim());
+    }
+
     [Fact]
     public void TheTrailOfNoCriteriaKeepsItsFlagDown()
     {

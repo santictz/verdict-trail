@@ -55,7 +55,7 @@ async (page) => {
   await page.goto(root + "?run=9");
   await checkRun(2, "An invalid run");
 
-  for (const width of [360, 640, 641, 1024, 1440]) {
+  for (const width of [360, 520, 640, 641, 1024, 1440]) {
     await page.setViewportSize({ width, height: 844 });
     const tops = new Set();
     for (const index of [0, 1, 2]) {
@@ -81,18 +81,22 @@ async (page) => {
     check(await page.locator(".shot img").evaluate(async img => {
       img.loading = "eager";
       await img.decode();
-      return img.getBoundingClientRect().width <= img.closest(".shot").getBoundingClientRect().width + 1;
-    }), "The capture is cut at its side at " + width);
+      const [picture, frame] = [img, img.closest(".shot")].map(el => el.getBoundingClientRect());
+      const narrow = innerWidth <= 600;
+      return Math.abs(picture.width - frame.width) <= 1 && (!narrow || picture.height <= frame.height + 1) &&
+        img.currentSrc.includes("narrow") === narrow;
+    }), "The capture is cut, does not fill its frame or is the wrong one at " + width);
   }
 
   // Text over the painting. Compares the ink with the pixels behind it, in the three states.
   const behind = async () => {
     const boxes = await page.evaluate(() => {
       const found = [];
-      for (const place of [".words h1", ".words p", ".brand > span", "nav"]) {
+      for (const place of [".words h1", ".words p", ".brand > span", ".brand > span span", "nav"]) {
         const range = document.createRange();
         range.selectNodeContents(document.querySelector(place));
-        for (const box of range.getClientRects()) found.push([place, box.x, box.y, box.width, box.height]);
+        const ink = getComputedStyle(document.querySelector(place)).color.match(/[\d.]+/g).slice(0, 3).map(Number);
+        for (const box of range.getClientRects()) found.push([place, ink, box.x, box.y, box.width, box.height]);
       }
       const style = document.createElement("style");
       style.id = "no-text";
@@ -115,8 +119,8 @@ async (page) => {
       const light = color => color.map(value => value / 255)
         .map(value => value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4)
         .reduce((sum, value, i) => sum + value * [0.2126, 0.7152, 0.0722][i], 0);
-      const ink = light([18, 53, 43]);
-      return boxes.map(([place, x, y, width, height]) => {
+      return boxes.map(([place, color, x, y, width, height]) => {
+        const ink = light(color);
         const { data } = context.getImageData(x * scale, y * scale, Math.max(1, width * scale), Math.max(1, height * scale));
         const ratios = [];
         for (let i = 0; i < data.length; i += 4) ratios.push((light([data[i], data[i + 1], data[i + 2]]) + 0.05) / (ink + 0.05));
@@ -158,6 +162,12 @@ async (page) => {
         await button.blur();
       }
     }
+    const copy = page.locator("#copy");
+    const before = await look(copy);
+    await page.keyboard.press("Tab");
+    await copy.focus();
+    check(await look(copy) !== before, "Forced colors hide the focus of Copy command");
+    check(await copy.evaluate(el => parseFloat(getComputedStyle(el).borderTopWidth) > 0), "No border in Copy command");
     await page.emulateMedia({ forcedColors: "none" });
   }
   await page.emulateMedia({ reducedMotion: "reduce" });
