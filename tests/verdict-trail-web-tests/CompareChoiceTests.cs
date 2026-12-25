@@ -182,17 +182,30 @@ public class CompareChoiceTests : BunitContext
         Assert.StartsWith("1–12 of 68 runs", Total(page), StringComparison.Ordinal);
     }
 
-    // Comparison 14: without the field, nobody could see or remove the search.
+    // Comparison 13: it also starts over when the choices of the other run never came.
+    [Fact]
+    public void LookingForARunThatIsMissingDropsTheSearch()
+    {
+        var page = Open();
+        page.Find("input[type=search]").Input("production");
+        page.Render(p => p.Add(v => v.Key, "no such run"));
+        page.Render(p => p.Add(v => v.Key, From));
+        Assert.Equal("", page.Find("input[type=search]").GetAttribute("value") ?? "");
+        Assert.StartsWith("1–12 of 68 runs", Total(page), StringComparison.Ordinal);
+    }
+
+    // Comparison 14: without the field, nobody could see or remove the search. With 13 runs there are 12 others.
     [Theory]
-    [InlineData("production")]
-    [InlineData("nothing like this")]
-    public async Task ASearchIsDroppedWhenItsFieldGoesAway(string search)
+    [InlineData("production", 11)]
+    [InlineData("production", 13)]
+    [InlineData("nothing like this", 13)]
+    public async Task ASearchIsDroppedWhenItsFieldGoesAway(string search, int count)
     {
         var page = Open();
         page.Find("input[type=search]").Input(search);
-        reader.Count = 11;
+        reader.Count = count;
         await page.Find(".refresh").ClickAsync();
-        Assert.Equal(10, page.FindAll("a.choice").Count);
+        Assert.Equal(count - 1, page.FindAll("a.choice").Count);
         Assert.Empty(page.FindAll("input[type=search], .total, .pages, .clear"));
 
         reader.Count = 69;

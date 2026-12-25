@@ -11,6 +11,9 @@
     [Parameter] public string Key { get; set; } = "";
     protected override string Destination => Key;
 
+    // Choosing for another run starts over, also if that one is never found.
+    protected override void OnParametersSet() => Session.KeepChoosing(Key, Session.Choosing(Key));
+
     // What is remembered is what is on screen: of this run, on a page that exists and with a search that can be removed.
     protected override void OnLoaded(RunSnapshot result)
     {

@@ -82,18 +82,21 @@
   let press = null;
   document.addEventListener("click", event => {
     const button = event.target.closest?.(".refresh");
-    press = button && { button, handled: Math.max(press?.handled ?? 0, Number(button.dataset.handled)) + 1 };
+    press = button && { button, handled: Math.max(press?.button === button ? press.handled : 0, Number(button.dataset.handled)) + 1 };
   }, true);
+
+  // A new screen has its own button, so a press on the old one says nothing about it.
+  const pressed = () => press?.button.isConnected;
 
   // A view moves the focus because of what the person used. If that was Refresh, the move is older and the button keeps the focus.
   // The result of a save can also be newer, but not until the server has handled the press.
   const moveFocus = (element, isResult) => {
-    const older = press && !(isResult && Number(press.button.dataset.handled) >= press.handled);
+    const older = pressed() && !(isResult && Number(press.button.dataset.handled) >= press.handled);
     if (!older) element?.focus();
   };
   const focusTitle = () => {
     const title = document.querySelector("h1");
-    if (!title || press) return;
+    if (!title || pressed()) return;
     // The title of a screen that is still loading has none.
     title.tabIndex = -1;
     title.focus({ preventScroll: true });
@@ -104,5 +107,5 @@
     if (document.querySelector("[data-unsent]")) event.preventDefault();
   });
 
-  window.verdictTrail = { arrive: () => { if (!press) arrive(); }, recover, moveFocus, focusTitle };
+  window.verdictTrail = { arrive: () => { if (!pressed()) arrive(); }, recover, moveFocus, focusTitle };
 })();

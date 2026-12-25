@@ -109,7 +109,7 @@ it by hand is dropped.
 
 ## Known gaps
 
-M4.1 closes only the first one, by [decision 4](#decisions-for-santiago). Slice 2 leaves all of them in the handoff, which lacks some today.
+M4.1 closes only the first one, by [decision 4](#decisions-for-santiago). The [handoff](m3-handoff.md#open) has the rest.
 
 - **Merged without a review**, and without a record that Santiago accepted the risk: the fixes to the reviews of PR #47, #48 and #50.
 - **Merged without a review, with the risk accepted:** the last fix of `guard`, only for Windows, and `31ca0e5..284f59f` in the
