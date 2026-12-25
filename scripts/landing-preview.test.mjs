@@ -1,7 +1,7 @@
 // Preview boundary in specs/landing/page.md. Run with node --test scripts/landing-preview.test.mjs.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 
@@ -33,6 +33,9 @@ test("public preview is noindex and serves only the standalone landing", async (
     "/",
     "/verdict-trail.css",
     "/verdict-trail.js",
+    "/verdict-trail-motion.css",
+    "/verdict-trail-walk.js",
+    "/verdict-trail-paint.js",
     "/verdict-trail-mark.svg",
     "/verdict-trail-mulish.woff2",
     "/verdict-trail-young-serif.woff2",
@@ -85,12 +88,21 @@ test("public preview is noindex and serves only the standalone landing", async (
 test("the landing asks for nothing outside its own folder, and every file that it names is served", async () => {
   const landing = new URL("../landing/", import.meta.url);
   const page = readFileSync(new URL("index.html", landing), "utf8");
-  const styles = readFileSync(new URL("verdict-trail.css", landing), "utf8");
+  // Every style sheet and script of the folder, so that a new one is checked without adding it to a list.
+  const all = (extension) =>
+    readdirSync(landing)
+      .filter((name) => name.endsWith(extension))
+      .map((name) => readFileSync(new URL(name, landing), "utf8"))
+      .join("\n");
+  const styles = all(".css");
+  // The name of the SVG language looks like an address, but nothing is asked for there.
+  const script = all(".js").replaceAll("http://www.w3.org/2000/svg", "");
   const named = [
     // The preview test above says which link outside is allowed.
     ...[...page.matchAll(/(?:src|srcset)="([^"#][^"]*)"/g)].map((m) => m[1]),
     ...[...page.matchAll(/href="((?!https:)[^"#][^"]*)"/g)].map((m) => m[1]),
     ...[...styles.matchAll(/url\("?([^")]+)"?\)/g)].map((m) => m[1]),
+    ...[...script.matchAll(/"(verdict-trail[^"]*)"/g)].map((m) => m[1]),
   ];
   const get = await preview();
   assert.ok(named.length > 0);
@@ -99,7 +111,6 @@ test("the landing asks for nothing outside its own folder, and every file that i
     assert.equal((await get("/" + name)).status, 200, name + " is not served");
   }
   assert.doesNotMatch(styles, /@import/);
-  const script = readFileSync(new URL("verdict-trail.js", landing), "utf8");
   assert.doesNotMatch(script, /https?:|\bfetch\(|\bimport\b/);
   // The Open Font License travels with the fonts.
   const license = await (await get("/verdict-trail-fonts-license.txt")).text();
