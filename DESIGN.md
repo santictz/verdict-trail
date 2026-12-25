@@ -75,7 +75,8 @@ Text that needs attention takes a tone. It also has an icon or words that say wh
 - **Neutral:** plain facts, counts, “Changed” in a comparison and “Independent review: none
   recorded”, which every run shows. A tone that is always there stops meaning something.
 
-The selected criterion uses the subtle surface with a neutral bar. Its badge carries the status.
+A passed criterion is colored text with its check, without a fill, so that fills mark what needs attention.
+Notices have a fill and no colored bar at their side. The selected criterion uses the subtle surface with a neutral bar. Its badge carries the status.
 
 Forced colors remove fills and shadows. There, the active filter swaps the system colors of its text
 and fill, and the bar of the selected criterion is a border in the text color. `SelectedItem` can be too

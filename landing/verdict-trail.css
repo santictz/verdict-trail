@@ -529,6 +529,9 @@ footer {
   .shot {
     max-height: none;
   }
+  .shot img {
+    width: 100%;
+  }
   .code {
     font-size: 14px;
   }
