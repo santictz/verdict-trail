@@ -5,4 +5,8 @@ CREATE TABLE IF NOT EXISTS reservations (
     end_utc      TEXT NOT NULL
 );
 
-CREATE INDEX IF NOT EXISTS ix_reservations_equipment ON reservations (equipment_id);
+-- The end comes first: a search by equipment and time skips every reservation that ended before.
+CREATE INDEX IF NOT EXISTS ix_reservations_equipment_time ON reservations (equipment_id, end_utc, start_utc);
+
+-- Databases created before the index above have this one, which it replaces.
+DROP INDEX IF EXISTS ix_reservations_equipment;

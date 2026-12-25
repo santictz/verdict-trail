@@ -5,12 +5,13 @@
 
 ## Current state
 
-**M4.1 is in progress**, with Santiago's decisions of 2026-12-25 in its [plan](m4-1-plan.md#decisions-for-santiago). M5 starts after it.
+M3, M4 and M4.1 are complete. [M5](../ROADMAP.md#m5-public-release) is next, and Santiago decides when it starts.
 
 | Milestone | Closed by Santiago | Main | Record |
 | --- | --- | --- | --- |
 | M3 | 2026-12-23 | `6152e30` | [History](m3-history.md#close-of-m3) |
 | M4 | 2026-12-25 | `e32a96c` | Its five checks and [a recorded session](../recordings/adjacent-booking/recording.json) that can be replayed without a model |
+| M4.1 | With the merge of PR #76 | PR #71 to #76 | Its [plan](m4-1-plan.md), the [review of what is public](public-review.md) and the [skills and the agent](../specs/agent-workflow/roles.md#first-use) |
 
 Santiago accepted the design of the dashboard on 2026-12-21, and confirmed it on 2026-12-25. The change to the
 [comparison choice](m3-history.md#after-closing-m3) was accepted on 2026-12-23. On 2026-12-25 Santiago chose the
@@ -45,6 +46,10 @@ Closing a milestone does not mean that everything was checked.
   contract of the recorded session.
 - **The recorded session** has no correction and used no hook, and nothing prevented its reviewer from using tools or the
   network. `stop-hook` was not tried with a real model.
+- **The skills and the agent:** `claude --agent implementer` and a correction that goes back to the implementer were not tried,
+  nor `judge-change` with a reviewer without tools or an implementer that had read no hint.
+- **The sample API:** a request with many later reservations still reads their entries in the index, and two processes of the API that
+  start at once on an old database were not tried.
 - **Not checked:** the agent workflow on Windows, a screen reader, most of the dashboard in Firefox, a real phone, forced colors on
   Windows, and a computer that stops in the middle of a write.
 - **Known, not fixed:**
