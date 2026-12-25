@@ -68,6 +68,13 @@ test("the ways of leaving something for later are recognized", () => {
     "Deferred until [M4](../ROADMAP.md#m4-agent-workflow).",
     "It waits for **M4**.",
     "M4 will add it.",
+    "<span>Planned ·</span><span>M4</span>",
+    "<b>Planned &middot; M4</b>",
+    "Planned: M4",
+    "Planned for [M4][plan].",
+    "Defer publication to M4.",
+    "M4 starts after it.",
+    "Santiago decides how to start [M4](../ROADMAP.md#m4-agent-workflow).",
   ])
     assert.equal(promises(text, ["M4"]).length, 1, text);
 });
@@ -79,6 +86,9 @@ test("open milestones and plain mentions are allowed", () => {
     "`review-record` saves reviews since M4.",
     "M4 is complete.",
     "The M4 verification plan",
+    "The dashboard was read-only until M4.",
+    "It came with M4, and `replay` ships in M4.",
+    'd="m4 7h18"',
   ])
     assert.deepEqual(promises(text, ["M4"]), [], text);
 });
