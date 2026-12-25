@@ -34,7 +34,7 @@ in Chromium and WebKit.
 
 | Owner | Work |
 | --- | --- |
-| Neon | Review the pull request that follows #69, with three fixes for tests |
+| Neon | Review the pull request that follows #69, which fixes two tests that failed once in a while and the search for private data in a recording |
 | Santiago | Merge it, and decide how to start [M5](../ROADMAP.md#m5-public-release). Two texts are from before the end of M4: the [landing page](../landing/index.html) and its [criteria](../specs/landing/page.md) say that the agent workflow is planned |
 
 **M4 is complete.** Santiago accepted the last changes in its [contract](../specs/agent-workflow/recorded-session.md) and decided to close it on
