@@ -16,6 +16,8 @@ Arguments: $ARGUMENTS. This is a checklist over four commands. Their contracts h
 - This is a clone at its `approvedRevision`, without changes, and it was built before the agent started.
 - The approval, the bundle and the attempts folder are outside this clone. Every bundle has a new path.
 - This session did not write the change, and the implementer is not a subagent of it. Do not start the implementer.
+- The implementer cannot read hints of the solution in a place that both sessions share, such as the memory of a project. Write there
+  only that the task exists.
 - `attempt` runs the code of the candidate. Do it in a container or a virtual machine that you can throw away.
 
 **Commands**, from the root of this clone, with `vt` for `dotnet src/verdict-trail-cli/bin/Debug/net10.0/verdict-trail.dll`:
@@ -31,6 +33,8 @@ Arguments: $ARGUMENTS. This is a checklist over four commands. Their contracts h
 2. `vt review-packet --approval <file> --attempts <folder> --attempt <attempt id>`. Do not edit the packet.
 3. Give the packet to a [reviewer](../../../specs/agent-workflow/reviews.md#the-reviewer): another session without this conversation, without tools,
    and another model if possible. Save its answer exactly as it came, outside this clone and outside the folder of the attempt.
+   If the packet or the answer moves to another computer, compare its SHA-256. Note which tools the reviewer had, also if it did not
+   use them: a mode that only reads still has tools.
 4. `vt review-record --approval <file> --attempts <folder> --attempt <attempt id> --reviewer <name> --answer <file>`.
    With 0, go to the end. With 1, the implementer gets the findings and step 1 starts again. With 2, 3 or 4, stop and tell the person.
 
