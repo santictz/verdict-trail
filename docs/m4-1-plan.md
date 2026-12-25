@@ -1,6 +1,7 @@
 # M4.1 plan
 
-**Status.** Proposed, 2026-12-25. Santiago asked for M4.1 before [M5](../ROADMAP.md#m5-public-release). Nothing in it is done yet.
+**Status.** Accepted by Santiago on 2026-12-25, with every [recommended option](#decisions-for-santiago). Santiago asked for M4.1 before
+[M5](../ROADMAP.md#m5-public-release). The [review of slice 1](public-review.md) is recorded. The other slices are pending.
 
 M4 closed with its five checks merged. Some things that this repository had announced for M4 were not in its
 [verification plan](m4-verification.md), so nobody noticed them until the close. This plan compares what was announced up to M4
@@ -38,7 +39,7 @@ with `cb8f877`, and says what M4.1 does with each difference.
 | `specs/agent-workflow/frozen-checks.md`: "Until then" and the change of the tests that "goes to `main`" | Both are merged |
 | "Outside this slice" of the contracts of frozen checks, attempts, corrections and reviews | They list as future what later checks of M4 did |
 | `specs/agent-workflow/review-verdict.md` and ADR-010: "Proposed" | Its pull request is merged, which is how Santiago accepts it |
-| `DESIGN.md` and `specs/dashboard/run-review.md`: visual acceptance is pending or open | The [handoff](m3-handoff.md#earlier-decision-not-saved) says that Santiago accepted navigation A on 2026-12-21. He confirms it when he accepts this plan |
+| `DESIGN.md` and `specs/dashboard/run-review.md`: visual acceptance is pending or open | The [handoff](m3-handoff.md#earlier-decision-not-saved) says that Santiago accepted navigation A on 2026-12-21. Santiago confirmed it by accepting this plan |
 | `DESIGN.md`: "Comparison keeps run IDs" | Santiago changed it in [Nav 6](m3-handoff.md#decisions-approved-by-santiago-for-navigation-a) |
 | `DESIGN.md`: "none recorded" until "the product supplies an actual review" | `review-record` saves reviews since M4. The dashboard does not read them |
 | `docs/m3-handoff.md`, "Next": it quotes the texts of M4 above | They will be corrected, and the control would find the quotes |
@@ -104,7 +105,7 @@ it by hand is dropped.
 
 ## Known gaps
 
-M4.1 closes only the first one, if Santiago accepts [decision 4](#decisions-for-santiago). Slice 2 leaves all of them in the handoff, which lacks some today.
+M4.1 closes only the first one, by [decision 4](#decisions-for-santiago). Slice 2 leaves all of them in the handoff, which lacks some today.
 
 - **Merged without a review**, and without a record that Santiago accepted the risk: the fixes to the reviews of PR #47, #48 and #50.
 - **Merged without a review, with the risk accepted:** the last fix of `guard`, only for Windows, and `31ca0e5..284f59f` in the
@@ -117,6 +118,9 @@ M4.1 closes only the first one, if Santiago accepts [decision 4](#decisions-for-
   of the theme, the comparison not following late results, and no test for the default time limit of `review-record`.
 
 ## Decisions for Santiago
+
+On 2026-12-25 Santiago accepted the proposal of point 1 as it is, and the recommended option of points 2 to 5. The visual pilot waits
+until after M5.
 
 1. Accept, change or reduce the proposal for skills and agents.
 2. The independent review in the dashboard. Recommended: after M5, with its own specification, and correct step 5 of the M3
