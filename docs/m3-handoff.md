@@ -39,8 +39,7 @@ measure every bubble and name in the three runs at 12 widths, before and after a
 past it, a walk that survives a change of run, a picture that is never finished, and the landing of `main`.
 On a Mac, the approved prototype passed by hand in Chrome and in Playwright's WebKit, at 1440 and 390 px, at 60 frames per second.
 The code of the page is that prototype, tidied up. With slow fonts, a phone moves a little more at load than before (0.058
-against 0.050), and some loads reached 0.106. Not checked: Safari itself, a real phone and a screen reader. `scripts/check.sh` was not run
-locally, because this machine has no .NET SDK: CI runs it.
+against 0.050), and some loads reached 0.106. Not checked: Safari itself, a real phone and a screen reader. `scripts/check.sh` passed at `6c856de`, with the three demo outcomes.
 
 ## Review of the fixes of PR #47, #48 and #50
 
