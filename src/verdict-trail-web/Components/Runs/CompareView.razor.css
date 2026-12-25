@@ -9,7 +9,8 @@
   border-block: 1px solid var(--line);
 }
 .summaries h2 {
-  font-size: 20px;
+  font: 800 20px/1.25 Mulish, Arial, sans-serif;
+  letter-spacing: -0.02em;
   margin: 7px 0;
 }
 .summaries a { color: inherit; text-decoration: underline; text-underline-offset: 4px; text-decoration-color: var(--mut); }
@@ -30,7 +31,7 @@ ul {
 li::before { content: "= "; }
 [data-match="Different"] { color: var(--ink); font-weight: 600; }
 [data-match="Different"]::before { content: "≠ "; }
-[data-match="Unknown"] { color: var(--gold); }
+[data-match="Unknown"] { color: var(--caution); }
 [data-match="Unknown"]::before { content: "? "; }
 .overview {
   margin-top: 32px;

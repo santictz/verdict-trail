@@ -1,0 +1,12 @@
+.trail { display: block; width: 100%; height: auto; margin: 10px 0 4px; }
+.path { stroke: var(--line); stroke-width: 9; }
+.stop { stroke-width: 2.5; }
+.stop circle { stroke: currentColor; fill: var(--tint); }
+.stop path { stroke: currentColor; }
+.Passed { color: var(--passed); --tint: var(--passed-fill); }
+.Failed { color: var(--failed); --tint: var(--failed-fill); }
+.Unverified { color: var(--caution); --tint: var(--caution-fill); }
+.ground { fill: var(--ink); }
+.pole { stroke: var(--ink); stroke-width: 3; }
+.flag { stroke: var(--ink); stroke-width: 2; stroke-dasharray: 4 3; }
+.flag.raised { stroke: var(--flag); stroke-dasharray: none; fill: var(--flag); }

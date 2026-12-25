@@ -1,4 +1,50 @@
-<svg class="trail" aria-hidden="true"></svg>
+@using System.Globalization
+@{
+    var width = Math.Max(5, Criteria.Count) * Step;
+    var raised = Criteria.Count > 0 && Criteria.All(status => status == CriterionStatus.Passed);
+}
+<svg class="trail" viewBox="-2 0 @(width + 44) 72" aria-hidden="true" fill="none" stroke-linecap="round" stroke-linejoin="round">
+  <path class="path" d="@Path(width)" />
+  @for (var i = 0; i < Criteria.Count; i++)
+  {
+    <g class="stop @Criteria[i]" transform="@($"translate({X(i)} {Y(i)})")">
+      <circle r="13" />
+      <path d="@Symbol(Criteria[i])" />
+    </g>
+  }
+  <g transform="@($"translate({width + 12} 50)")">
+    <path class="ground" d="M-9 2q9-9 18 0z" />
+    <path class="pole" d="M0 0V-46" />
+    <path class="flag @(raised ? "raised" : null)" d="M0-44C7-48 14-40 27-45V-27C14-22 7-30 0-26Z" />
+  </g>
+</svg>
 @code {
+    // One stop per criterion. The drawing grows with them and scales to the width of the panel.
+    private const int Step = 88;
+    private static readonly int[] Heights = [56, 44, 50, 32, 38];
+    private static int X(int i) => 20 + i * Step;
+    private static int Y(int i) => Heights[i % Heights.Length];
+
+    private string Path(int width)
+    {
+        var stops = Math.Max(1, Criteria.Count);
+        var path = $"M4 {Y(0) + 4}L{X(0)} {Y(0)}";
+        for (var i = 1; i < stops; i++) path += Curve(X(i - 1), Y(i - 1), X(i), Y(i));
+        return path + Curve(X(stops - 1), Y(stops - 1), width + 12, 50);
+    }
+
+    private static string Curve(int fromX, int fromY, int toX, int toY)
+    {
+        var middle = (fromX + toX) / 2;
+        return string.Create(CultureInfo.InvariantCulture, $"C{middle} {fromY} {middle} {toY} {toX} {toY}");
+    }
+
+    private static string Symbol(CriterionStatus status) => status switch
+    {
+        CriterionStatus.Passed => "M-5 .5l3.2 3.2L5-3.2",
+        CriterionStatus.Unverified => "M0-5v6M0 5v.2",
+        _ => "M-4-4l8 8M4-4l-8 8"
+    };
+
     [Parameter, EditorRequired] public IReadOnlyList<CriterionStatus> Criteria { get; set; } = [];
 }
