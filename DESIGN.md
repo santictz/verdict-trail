@@ -8,8 +8,8 @@ On 2026-12-25 Santiago chose the **painted trail** identity: the mark, colors an
 type below, for the dashboard and the [landing](specs/landing/page.md). It changes no
 route, text, state or order of the dashboard.
 
-These captures show the Blazor viewer with synthetic evidence. Santiago
-accepted them on 2026-12-21. They set the hierarchy, and their colors, type and logo are the earlier ones.
+These captures show the Blazor viewer with synthetic evidence, at twice their size. Santiago accepted
+the hierarchy on 2026-12-21. The colors, type and logo are those of the painted trail.
 
 ![Run summary with criteria beside Human decision at 1440 px](docs/design/run-navigation/implementation/run.png)
 

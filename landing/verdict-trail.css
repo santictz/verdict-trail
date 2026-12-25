@@ -407,6 +407,8 @@ footer a {
   max-height: 720px;
   margin-top: 44px;
   border-radius: 18px;
+  /* The header of the capture has the green of this section. */
+  box-shadow: 0 0 0 1px #ffffff40;
 }
 
 /* Setup */
