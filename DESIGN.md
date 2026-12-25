@@ -96,9 +96,9 @@ reason codes and comparison values. Let long strings wrap anywhere.
 | Element | Size | Weight |
 | --- | --- | --- |
 | Run title | clamp(29px, 2.5vw, 40px) | 800, Mulish |
-| Criterion title | clamp(22px, 1.85vw, 30px) | 610 |
+| Criterion title | clamp(22px, 1.85vw, 30px) | 400, Young Serif |
 | Expected and observed values | clamp(22px, 2vw, 31px) | 600 |
-| Region heading | 21 px | 610 |
+| Region heading | 21 px | 400, Young Serif |
 | Section heading | 16 px | 600 |
 | Body | 15 px, line height 1.48 | 400 |
 | Navigation and actions | 14–15 px | 500–600 |

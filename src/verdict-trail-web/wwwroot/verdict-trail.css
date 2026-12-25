@@ -96,7 +96,7 @@ strong { font-weight: 600; }
 small { font-size: 14px; color: var(--mut); }
 code { font: 13px/1.55 ui-monospace, Menlo, monospace; }
 .mut { color: var(--mut); }
-.eyebrow { font-size: 12px; font-weight: 650; letter-spacing: 0.09em; text-transform: uppercase; color: var(--mut); }
+.eyebrow { font: 650 12px/1.48 Mulish, Arial, sans-serif; letter-spacing: 0.09em; text-transform: uppercase; color: var(--mut); }
 svg { flex: none; width: 17px; height: 17px; vertical-align: -3px; }
 
 /* Links and controls */

@@ -92,11 +92,17 @@ async (page) => {
   const behind = async () => {
     const boxes = await page.evaluate(() => {
       const found = [];
-      for (const place of [".words h1", ".words p", ".brand > span", ".brand > span span", "nav"]) {
-        const range = document.createRange();
-        range.selectNodeContents(document.querySelector(place));
-        const ink = getComputedStyle(document.querySelector(place)).color.match(/[\d.]+/g).slice(0, 3).map(Number);
-        for (const box of range.getClientRects()) found.push([place, ink, box.x, box.y, box.width, box.height]);
+      // Every text with its own color, so that a new one is measured without adding it to a list.
+      for (const area of document.querySelectorAll(".words, .top")) {
+        const texts = document.createTreeWalker(area, NodeFilter.SHOW_TEXT, node =>
+          node.data.trim() ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_SKIP);
+        while (texts.nextNode()) {
+          const range = document.createRange();
+          range.selectNodeContents(texts.currentNode);
+          const ink = getComputedStyle(texts.currentNode.parentElement).color.match(/[\d.]+/g).slice(0, 3).map(Number);
+          for (const box of range.getClientRects())
+            found.push(['"' + texts.currentNode.data.trim().slice(0, 30) + '"', ink, box.x, box.y, box.width, box.height]);
+        }
       }
       const style = document.createElement("style");
       style.id = "no-text";
