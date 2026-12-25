@@ -35,8 +35,15 @@ internal sealed class SlowBrowser : Renderer
     /// <summary>From now on the renders wait.</summary>
     public bool Slow { get; set; }
 
-    /// <summary>The newest one, because another run gets another panel.</summary>
-    public T Find<T>() where T : IComponent => made.Components.OfType<T>().Last();
+    /// <summary>The newest one, because another run gets another panel. Only on the dispatcher: elsewhere, a render can be half done.</summary>
+    public T Find<T>() where T : IComponent
+    {
+        Dispatcher.AssertAccess();
+        return made.Components.OfType<T>().Last();
+    }
+
+    /// <summary>Reads the screen between two renders.</summary>
+    public Task<T> ReadAsync<T>(Func<T> read) => Dispatcher.InvokeAsync(read);
 
     public Task ShowAsync<T>(Dictionary<string, object?> parameters) where T : IComponent => Dispatcher.InvokeAsync(() =>
         RenderRootComponentAsync(AssignRootComponentId(InstantiateComponent(typeof(T))), ParameterView.FromDictionary(parameters)));

@@ -840,7 +840,7 @@ public sealed partial class DecisionPageTests
     {
         var browser = new SlowBrowser(context.Services);
         await browser.ShowAsync<RunBrowser>(new() { [nameof(RunBrowser.RunKey)] = ready });
-        var panel = browser.Find<DecisionPanel>();
+        var panel = await browser.ReadAsync(browser.Find<DecisionPanel>);
         reader.Hold();
         browser.Slow = slow;
         await browser.RaiseAsync(() => panel.OnDecide.InvokeAsync(new(HumanOutcome.Approved, "Late approval")));
@@ -859,15 +859,15 @@ public sealed partial class DecisionPageTests
         await browser.RaiseAsync(() => panel.OnDraft.InvokeAsync("My next reason"));
         reader.FailAfter = 0;
         await browser.RaiseAsync(() => browser.Find<RunWorkspace>().OnRefresh.InvokeAsync());
-        await Until(() => Task.FromResult(browser.Find<RunWorkspace>().Failed));
+        await Until(() => browser.ReadAsync(() => browser.Find<RunWorkspace>().Failed));
         reader.FailAfter = null;
 
         var (focused, recovered) = (Focused, Recovered);
         browser.Slow = true;
         reader.ReleaseOne();
-        await Until(() => Task.FromResult(panel is { Submit: SubmitState.Saved, State: ViewState<DecisionHistory>.Failed }));
+        await Until(() => browser.ReadAsync(() => panel is { Submit: SubmitState.Saved, State: ViewState<DecisionHistory>.Failed }));
         reader.ReleaseAll();
-        await Until(() => Task.FromResult(panel.State is ViewState<DecisionHistory>.Ready { Value.Decisions.Count: 2 }));
+        await Until(() => browser.ReadAsync(() => panel.State is ViewState<DecisionHistory>.Ready { Value.Decisions.Count: 2 }));
         await Settle();
         Assert.Equal((focused, recovered), (Focused, Recovered));
 
@@ -890,10 +890,10 @@ public sealed partial class DecisionPageTests
         browser.Slow = true;
         Apply(Change.Blocked);
         reader.ReleaseOne();
-        await Until(() => Task.FromResult(panel.Submit is SubmitState.NoLongerReady && reader.Loads == loads + 1));
+        await Until(() => browser.ReadAsync(() => panel.Submit is SubmitState.NoLongerReady && reader.Loads == loads + 1));
         File.WriteAllText(Database, new string('x', 5000));
         reader.ReleaseAll();
-        await Until(() => Task.FromResult(panel.State is ViewState<DecisionHistory>.Failed));
+        await Until(() => browser.ReadAsync(() => panel.State is ViewState<DecisionHistory>.Failed));
         await Settle();
         Assert.Equal((focused, recovered), (Focused, Recovered));
 
@@ -940,8 +940,7 @@ public sealed partial class DecisionPageTests
         {
             var given = reader.Given;
             await browser.RaiseAsync(() => browser.Find<RunWorkspace>().OnRefresh.InvokeAsync());
-            // On the dispatcher, because a render gives the view its state before it gives the panel its own.
-            await Until(() => browser.Dispatcher.InvokeAsync(() =>
+            await Until(() => browser.ReadAsync(() =>
                 reader.Given == given + 1 && browser.Find<RunDetailView>().State is not ViewState<RunDetail?>.Loading));
         }
     }
