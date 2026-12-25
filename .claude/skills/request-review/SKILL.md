@@ -1,7 +1,7 @@
 ---
 name: request-review
 description: Ask Neon or Astra for one round of review of an exact commit range of VerdictTrail and publish the whole answer. Use when a pull request needs a review, or another round after its findings were fixed.
-argument-hint: [pull request number]
+argument-hint: "[pull request number]"
 ---
 
 # Request a review

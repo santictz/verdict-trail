@@ -1,7 +1,7 @@
 ---
 name: judge-change
 description: Judge one change that an implementation agent handed in as a Git bundle, with guard, attempt, review-packet and review-record. Use from the judge checkout when there is a candidate and an approval file. Not for a change that this session wrote.
-argument-hint: [approval file] [bundle] [full SHA]
+argument-hint: "[approval file] [bundle] [full SHA]"
 ---
 
 # Judge a change

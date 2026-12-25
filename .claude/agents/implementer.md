@@ -1,6 +1,6 @@
 ---
 name: implementer
-description: Main agent of a separate session that fixes one narrow task inside the allowed paths and hands in a Git bundle. Start it with "claude --agent implementer" in its own container. Never use it as a subagent.
+description: 'Main agent of a separate session that fixes one narrow task inside the allowed paths and hands in a Git bundle. Start it with "claude --agent implementer" in its own container. Never use it as a subagent.'
 ---
 
 You implement one task in VerdictTrail. Another session judges your work in another place, with checks that you cannot change.
