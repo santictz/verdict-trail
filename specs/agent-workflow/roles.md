@@ -1,7 +1,7 @@
 # Skills and agent · Contract
 
 **Status.** Santiago accepted the [proposal](../../docs/m4-1-plan.md#proposal-for-skills-and-agents) on 2026-12-25. Each file stays only
-if it is better than doing the work by hand in one real task.
+if it is better than doing the work by hand in one real task. The three [were used](#first-use) that day and stay.
 
 Two skills and one agent for sessions of Claude Code that develop this repository. They are in `.claude/`. The CLI, the
 dashboard and CI do not read them, and nothing in `src/` refers to them.
@@ -26,6 +26,19 @@ dashboard and CI do not read them, and nothing in `src/` refers to them.
   whose setup leaves out the files of the project.
 - **There is no reviewer agent.** The [reviewer](reviews.md#the-reviewer) has no tools and, if possible, is another model.
 - **An agent that is judged cannot change them.** `.claude/` is in `protected-paths.json`, so no approval can open it.
+
+## First use
+
+| File | Task | What happened |
+| --- | --- | --- |
+| `request-review` | The review of PR #74 by Neon | One round, complete at the first try. The hash of the answer matched after it moved between computers |
+| `implementer` | Read only the reservations near the requested time, in the sample API | One commit, two files, no correction. It said what it did not check, and that a shared note had told it the idea of the solution |
+| `judge-change` | The same change | `attempt` passed at the first try, in 85 seconds. Neon passed the packet and found gaps in the tests of the API. The record was saved |
+
+- The session of the implementer read its file and followed it. It was not started with `claude --agent`, so that way is not tried.
+- The two warnings of `judge-change` about shared notes and about the tools of the reviewer come from this use. Neon had tools, although
+  its log shows that it used none.
+- No correction was needed, so the way back to the implementer is not tried.
 
 ## Acceptance checks
 
