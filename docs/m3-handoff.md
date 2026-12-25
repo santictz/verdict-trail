@@ -35,7 +35,7 @@ in Chromium and WebKit.
 | Owner | Work |
 | --- | --- |
 | Neon | Review the pull request that follows #69, which fixes two tests that failed once in a while and the search for private data in a recording |
-| Santiago | Merge it, and decide how to start [M5](../ROADMAP.md#m5-public-release). Two texts are from before the end of M4: the [landing page](../landing/index.html) and its [criteria](../specs/landing/page.md) say that the agent workflow is planned |
+| Santiago | Merge it, and decide how to start [M5](../ROADMAP.md#m5-public-release). Some texts are from before the end of M4 and need a decision. The [landing page](../landing/index.html) and its [criteria](../specs/landing/page.md) say that the agent workflow is planned. The [collaboration rules](../AGENTS.md#method) say that skills and specialized agents arrive in M4, which closed without them. The [visual pilot](m4-motion.md) was deferred until M4 |
 
 **M4 is complete.** Santiago accepted the last changes in its [contract](../specs/agent-workflow/recorded-session.md) and decided to close it on
 2026-12-25, with main at `e32a96c`. The five checks of the [verification plan](m4-verification.md) are merged, and
@@ -46,7 +46,7 @@ in Chromium and WebKit.
 - The recorded session has no correction, and nothing prevented its reviewer from using tools or the network.
 - `replay` was not checked on Windows.
 - `AResultThatArrivesAfterLeaving...`, a dashboard test, failed once because its folder was not empty when it deleted it. The
-  cause is not known.
+  cause is not known. Writing files there during its loads did not repeat it.
 - No test covers the default time limit of the answer that `review-record` reads.
 
 ## Run navigation A
