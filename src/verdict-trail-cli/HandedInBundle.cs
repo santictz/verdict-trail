@@ -57,8 +57,11 @@ internal sealed class HandedInBundle : IDisposable
 
         try
         {
-            // Opening a pipe that nobody writes to cannot be cancelled, so it is left behind.
-            await Task.Run(() => System.IO.File.Copy(original, File)).WaitAsync(timeout);
+            await TimeLimit.RunAsync(() =>
+            {
+                System.IO.File.Copy(original, File);
+                return true;
+            }, timeout);
         }
         catch (TimeoutException exception)
         {

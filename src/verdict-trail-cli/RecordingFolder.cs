@@ -122,11 +122,11 @@ internal sealed class RecordingFolder(string folder)
     {
         try
         {
-            var isFile = await Task.Run(() =>
+            var isFile = await TimeLimit.RunAsync(() =>
             {
                 using var file = File.OpenRead(Path.Combine(folder, path));
                 return file.CanSeek;
-            }).WaitAsync(ReadTimeout);
+            }, ReadTimeout);
             if (isFile) return;
         }
         catch (Exception exception) when (exception is TimeoutException or IOException or UnauthorizedAccessException)
