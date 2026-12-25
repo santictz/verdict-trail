@@ -13,14 +13,15 @@
 | M4 | 2026-12-25 | `e32a96c` | Its five checks and [a recorded session](../recordings/adjacent-booking/recording.json) that can be replayed without a model |
 
 Santiago accepted the design of the dashboard on 2026-12-21, and confirmed it on 2026-12-25. The change to the
-[comparison choice](m3-history.md#after-closing-m3) was accepted on 2026-12-23.
+[comparison choice](m3-history.md#after-closing-m3) was accepted on 2026-12-23. The landing of PR #73 was accepted on 2026-12-25 as a base: Santiago finds it clean but generic,
+and asked for at least five alternatives, as a separate task.
 
 ## Next
 
 | Owner | Work |
 | --- | --- |
 | Claude Code | Skills and agent, slice 3 of the [plan](m4-1-plan.md#slices). Then close M4.1 |
-| Santiago | Accept how the landing looks and decide if its [preview](https://verdict-trail-demo.sanfctz.workers.dev/) is published again. Then decide how to start [M5](../ROADMAP.md#m5-public-release) |
+| Santiago | Choose among the alternatives for the landing, and decide if its [preview](https://verdict-trail-demo.sanfctz.workers.dev/) is published again. Then decide how to start [M5](../ROADMAP.md#m5-public-release) |
 
 ## Review of the fixes of PR #47, #48 and #50
 
