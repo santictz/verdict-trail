@@ -41,7 +41,7 @@ folders that no approval can open:
 ```json
 {
   "schemaVersion": 1,
-  "protectedPaths": [".github/", "samples/Reservations.Api.Tests/", "scripts/", "specs/", "src/", "tests/"]
+  "protectedPaths": [".claude/", ".github/", "samples/Reservations.Api.Tests/", "scripts/", "specs/", "src/", "tests/"]
 }
 ```
 
