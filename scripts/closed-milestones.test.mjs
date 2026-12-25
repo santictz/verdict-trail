@@ -15,8 +15,19 @@ const history = [
   "docs/design/",
 ];
 
-const promise =
-  /\b(?:(?:planned|scheduled|deferred|postponed|reserved|left) (?:for|to|until)|planned ·|(?:arrives?|comes?|coming|starts?|ships?) (?:in|with)|waits? for|waiting for|until|not before) (?:milestone )?(M\d+(?:\.\d+)?)(?![\d.]*\d)|\b(M\d+(?:\.\d+)?)(?![\d.]*\d) will\b/gi;
+const milestone = String.raw`(?:milestone )?(M\d+(?:\.\d+)?)(?![\d.]*\d)`;
+const promise = new RegExp(
+  [
+    String.raw`\b(?:planned|scheduled|deferred|postponed|reserved|left) (?:for|to|until) ${milestone}`,
+    String.raw`\bplanned ?[·:—-] ?${milestone}`,
+    String.raw`\b(?:defer|postpone|leave)s? (?:[\w-]+ ){1,4}(?:for|to|until) ${milestone}`,
+    String.raw`\b(?:arrives?|comes?|coming) in ${milestone}`,
+    String.raw`\b(?:waits? (?:for|until)|waiting (?:for|until)|not before) ${milestone}`,
+    String.raw`\b(?:how to|before we) start ${milestone}`,
+    String.raw`\b(M\d+(?:\.\d+)?)(?![\d.]*\d) (?:will|starts)\b`,
+  ].join("|"),
+  "gi",
+);
 
 function closedMilestones(roadmap) {
   const rows = roadmap.matchAll(
@@ -27,12 +38,13 @@ function closedMilestones(roadmap) {
 
 function promises(text, closed) {
   const plain = text
-    .replace(/<[^>]*>/g, "")
-    .replace(/\]\([^)]*\)/g, "")
+    .replace(/<[^>]*>/g, " ")
+    .replaceAll("&middot;", "·")
+    .replace(/\](?:\([^)]*\)|\[[^\]]*\])/g, "")
     .replace(/[[\]*_`]/g, "")
     .replace(/\s+/g, " ");
   return [...plain.matchAll(promise)]
-    .filter((found) => closed.includes((found[1] ?? found[2]).toUpperCase()))
+    .filter((found) => closed.includes(found.slice(1).find(Boolean)))
     .map((found) => found[0]);
 }
 
