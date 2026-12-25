@@ -21,8 +21,9 @@ and asked for at least five alternatives, as a separate task.
 
 | Owner | Work |
 | --- | --- |
-| Claude Code | At least five alternatives for the landing, for Santiago to choose |
-| Santiago | Choose among the alternatives for the landing, and decide if its [preview](https://verdict-trail-demo.sanfctz.workers.dev/) is published again. Then start M5 |
+| Claude Code | Skills and agent, slice 3 of the [plan](m4-1-plan.md#slices). Then close M4.1 |
+| Claude Code | Bring the painted trail to the dashboard, without changing its texts, routes or states |
+| Santiago | Decide if the landing's [preview](https://verdict-trail-demo.sanfctz.workers.dev/) is published again. Then decide how to start [M5](../ROADMAP.md#m5-public-release) |
 
 ## Review of the fixes of PR #47, #48 and #50
 
