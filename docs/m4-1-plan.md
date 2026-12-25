@@ -10,49 +10,61 @@ with `cb8f877`, and says what M4.1 does with each difference.
 
 | Announced | Where | Today | In M4.1 |
 | --- | --- | --- | --- |
-| Five checks and a recorded session | [Verification plan](m4-verification.md) | Merged. What was not checked is in the [handoff](m3-handoff.md#next) | Nothing |
-| Narrow tasks for implementation and independent review | [Roadmap](../ROADMAP.md#m4-agent-workflow) | Used once, as text written by hand for the recorded session | Slice 3 |
+| Five checks and a recorded session | [Verification plan](m4-verification.md) | Merged, with the [gaps](#known-gaps) below | Nothing |
+| Narrow tasks for implementation and independent review | [Roadmap](../ROADMAP.md#m4-agent-workflow) | `review-packet` writes the task of the reviewer. The one of the implementer was written by hand for the recorded session | Slice 3 |
 | Skills and specialized agents | [AGENTS.md](../AGENTS.md#method), since 2026-12-17, without naming any | None | Slice 3 |
-| The landing says when the agent workflow is ready | [Page](../landing/index.html), [criteria](../specs/landing/page.md) | Still "Planned · M4" and "How the integration would work" | Slice 1 |
+| The landing says when the agent workflow is ready | [Page](../landing/index.html), [criteria](../specs/landing/page.md) | Still "Planned · M4" | Slice 2 |
 | Visual pilot of the landing | [Pilot](m4-motion.md), optional | Not started | Slice 4 |
-| Attempts and reviews in the dashboard, with their own specification | "Outside this slice" of [attempts](../specs/agent-workflow/attempts.md#outside-this-slice), [corrections](../specs/agent-workflow/corrections.md#outside-this-slice) and [reviews](../specs/agent-workflow/reviews.md#outside-this-slice) | No specification. The dashboard says "Independent review: none recorded", which is true | [Decision 2](#decisions-for-santiago) |
-| Hooks for other agents, and an orchestrator, with their own specification | [Corrections](../specs/agent-workflow/corrections.md#outside-this-slice) | No specification. `attempt` works without a hook | [Decision 2](#decisions-for-santiago) |
+| "Inspect the independent review" in the dashboard | Step 5 of the [M3 walkthrough](../ROADMAP.md#m3-blazor-review), [DESIGN.md](../DESIGN.md), and "Outside this slice" of [attempts](../specs/agent-workflow/attempts.md#outside-this-slice), [corrections](../specs/agent-workflow/corrections.md#outside-this-slice) and [reviews](../specs/agent-workflow/reviews.md#outside-this-slice) | M3 is marked complete, but that part of the step cannot be done. Reviews are saved with their attempts, and the dashboard says "none recorded" because it does not read them | [Decision 2](#decisions-for-santiago) |
+| Hooks for other agents, and an orchestrator in the tool | [Corrections](../specs/agent-workflow/corrections.md#outside-this-slice) | No specification. `attempt` works without a hook | [Decision 3](#decisions-for-santiago) |
+| Playback in the dashboard or on the landing, a command that records, a video, more sessions | [Recorded session](../specs/agent-workflow/recorded-session.md#outside-this-slice), [ADR-012](decisions.md) | None. ADR-012 says that the dashboard "can come later" | [Decision 3](#decisions-for-santiago) |
+| Start a reviewer from the tool | [Reviews](../specs/agent-workflow/reviews.md#outside-this-slice) | [ADR-011](decisions.md) rejects it | Slice 2 corrects the contract |
+| Review of the history, sample data, documentation and license "before changing visibility" | [Roadmap](../ROADMAP.md#m5-public-release), M5 | The repository is already public, and no document records that review | Slice 1 |
 
 ## Texts that are out of date
 
 | Text | Problem |
 | --- | --- |
-| `landing/index.html`, "Planned · M4" and the three steps in the conditional | The workflow exists |
-| `landing/index.html`, "From a private checkout" | The repository is public |
-| `specs/landing/page.md`, "planned for M4" | The same as the page |
-| `specs/landing/page.md`, "Do not advertise approvals or run comparison as shipped features" | Both shipped in M3 |
-| `AGENTS.md`, "Skills and specialized agents arrive in M4" | M4 closed without them |
-| `docs/m4-motion.md`, "Deferred until M4" | M4 closed |
-| `ROADMAP.md`, M5, "before changing visibility" | The repository is already public. The review that this sentence asks for is still pending, and stays in M5 |
-| `specs/agent-workflow/review-verdict.md`, "Proposed" | Its pull request is merged, which is how Santiago accepts it |
-| `DESIGN.md`, "Final visual acceptance is pending" | The handoff says that Santiago accepted the integrated page on 2026-12-21 |
+| `landing/index.html`: "Planned · M4", the three steps in the conditional, and "Available today" | The workflow exists |
+| `landing/index.html`: "Read only" and the side list of runs | The dashboard records decisions since M3, and navigation A removed that list |
+| `landing/index.html`: "From a private checkout" | The repository is public |
+| `specs/landing/page.md`: "planned for M4", and "Do not advertise approvals or run comparison as shipped features" | All of them shipped |
+| `AGENTS.md`: skills "arrive in M4", "future projects" for the dashboard, and no boundary for `VerdictTrail.Web` | M4 closed without the first, and the dashboard exists |
+| `CLAUDE.md`: start with the M3 delivery table | M3 is complete |
+| `docs/m4-motion.md` and `ROADMAP.md`: the pilot belongs to M4 | It closed |
+| `ROADMAP.md`: "before changing visibility", and the page only "prepared for local review" | The repository and a preview of the page are public |
+| `README.md`: "Only" `guard` and `attempt` accept files outside the repository, and the list of exit codes | `stop-hook`, `review-packet` and `review-record` are missing |
+| `specs/agent-workflow/frozen-checks.md`: the command with `dotnet run --no-build` | [Attempts](../specs/agent-workflow/attempts.md#why) showed that it can run commands from a folder above the judge. The README already uses the `.dll` |
+| `specs/agent-workflow/frozen-checks.md`: "Until then" and the change of the tests that "goes to `main`" | Both are merged |
+| "Outside this slice" of the four contracts | They list as future what later checks of M4 did |
+| `specs/agent-workflow/review-verdict.md` and ADR-010: "Proposed" | Its pull request is merged, which is how Santiago accepts it |
+| `DESIGN.md` and `specs/dashboard/run-review.md`: visual acceptance is pending or open | The [handoff](m3-handoff.md#earlier-decision-not-saved) says that Santiago accepted navigation A on 2026-12-21. He confirms it when he accepts this plan |
+| `DESIGN.md`: "Comparison keeps run IDs" | Santiago changed it in [Nav 6](m3-handoff.md#decisions-approved-by-santiago-for-navigation-a) |
+| `specs/dashboard/run-review.md`: "Later slices", the overload that `EvidenceChecker` "needs" and the link out of the repository that is followed "today" | All done before M3 closed |
+| `docs/m3-handoff.md`: long records of merged work, and "Merge in this order" | Its own checklist sends them to the [history](m3-history.md), which keeps old statements as they were written |
 
-The [history](m3-history.md) also has old statements. It keeps them as they were written.
-
-The [public preview](https://verdict-trail-demo.sanfctz.workers.dev/) serves the same page as `main`, so it is out of date too.
-Publishing it again needs Santiago's approval.
+On 2026-12-25 the [public preview](https://verdict-trail-demo.sanfctz.workers.dev/) served the same HTML as `main`, so it is out of
+date too. Publishing it again needs Santiago's approval.
 
 ## Slices
 
 Each one is a pull request that Santiago merges.
 
-1. **Landing and texts.** Change the page criteria first, then the page and the other texts of the table. The page describes
-   `guard`, `attempt`, `stop-hook`, `review-packet`, `review-record` and `replay` as they are, with their main limits, and
-   links to nothing private. It is checked at 360, 1024 and 1440 px, with a keyboard and without JavaScript.
-2. **Control for closed milestones.** Texts that a closed milestone left behind were found in the review of PR #70 and again
-   now, so [AGENTS.md](../AGENTS.md#method) asks for a control. A test in CI reads the milestones that the roadmap marks as
-   complete, and fails if a current document or the landing still says that something is planned for one of them or arrives
-   in it. It must fail with the original texts. It cannot find a stale text that names no milestone, such as "private checkout".
-3. **Skills and agents.** Only after Santiago accepts the [proposal](#proposal-for-skills-and-agents). It replaces the last line
-   of `AGENTS.md`.
-4. **Visual pilot**, if Santiago wants it. It follows [its own plan](m4-motion.md) and is dropped if it does not help.
-
-Slices 1 and 2 go in one pull request if the control stays small, because the control fails until the texts are right.
+1. **Review of what is already public.** Read the whole history, the sample data, the public documents and the license for private
+   data, secrets and material that is not ours. It changes nothing by itself: a finding goes to Santiago. M5 repeats it only for
+   what changed later.
+2. **Texts and their control.** In one pull request, in this order:
+   - The control, in a commit that fails. The review of PR #70 found texts that a closed milestone had left behind, and now
+     there are more, so [AGENTS.md](../AGENTS.md#method) asks for one. A test in CI reads the milestones that the roadmap marks
+     as complete, and fails if a document says that something is planned for one of them, arrives in it or waits for it. It
+     reads the documents in the root, `docs/`, `specs/` and the landing. It leaves out the history, the design studies, the
+     recordings and this plan, which quote old texts. It cannot find a stale text that names no milestone.
+   - The page criteria, and then the page. It describes the commands of the agent workflow as they are, with their main limits. It
+     keeps `noindex` and has no link to GitHub, as its test asks: both change in M5.
+   - The rest of the table. The roadmap gets a row for M4.1, and `AGENTS.md` says that skills and agents arrive in it.
+3. **Skills and agents.** Only after Santiago accepts the [proposal](#proposal-for-skills-and-agents). First their contract in
+   `specs/agent-workflow/`, with `.claude/` in `protected-paths.json`, and then the files and the last line of `AGENTS.md`.
+4. **Visual pilot**, only if Santiago wants it, with [its own plan](m4-motion.md). It is optional, and neither M4.1 nor M5 waits for it.
 
 ## Proposal for skills and agents
 
@@ -61,40 +73,65 @@ be files under `.claude/`, only for the development of this repository. The CLI 
 
 | Proposed | What it does | Why |
 | --- | --- | --- |
-| Skill `request-review` | Prepares the exact range and the files for Neon or Astra, runs the review, publishes the answer unchanged and counts the two rounds of [REVIEW.md](../REVIEW.md#verdict) | It was done by hand in almost every pull request of M4 |
-| Skill `judge-change` | Leads one change through approval, `guard`, `attempt`, the packet and the record of the review. It stops where a person decides | The recorded session needed several scripts and notes of its own to do this |
-| Agent `implementer` | Receives a narrow task and the allowed paths, commits, and hands in a bundle. It cannot approve, push or judge its own work | It makes repeatable the task that was written by hand for the recorded session |
+| Skill `request-review` | Asks for a review of an exact range and publishes the answer | It was done by hand in almost every pull request of M4 |
+| Skill `judge-change` | Leads one change through `guard`, `attempt`, the packet and the record of the review, and stops where a person decides | The recorded session needed its own scripts and notes for this |
+| Agent `implementer` | Receives a narrow task and the allowed paths, commits, and hands in a bundle | It makes the task of the recorded session repeatable |
+
+Rules for each one:
+
+- **`request-review`** follows [REVIEW.md](../REVIEW.md#verdict): Astra or Neon by [ownership](../AGENTS.md#ownership) unless Santiago
+  chooses, a pushed commit, the complete diff from Git and not a selection, a read-only reviewer, the whole answer, two rounds
+  at most, no round for documentation after a `PASS`, and `Not reviewed: X..Y` when something is left. It publishes only in a
+  pull request that Santiago allowed to open, and never writes `RISK-ACCEPTED`.
+- **`judge-change`** needs an approval file that already exists. It never writes or changes it, and it cannot start the
+  implementer. It is a checklist over the commands, not the orchestrator of the table above, which would be part of the tool.
+- **`implementer`** runs as the main agent of a session in another container, without the Stop hook. The judge starts the
+  attempt, as in the recorded session. It never runs as a subagent of the judge, because they would share the computer, nor
+  with the hook, whose [setup](../specs/agent-workflow/corrections.md#setting-it-up) leaves out the settings of the project for safety.
 
 **No reviewer agent for Claude Code.** The [reviews contract](../specs/agent-workflow/reviews.md#the-reviewer) asks for a reviewer
 without tools and, if possible, another model. Neon already does it, and the packet carries its instructions.
 
-Limits to state in the files:
-
-- These are instructions, not protections. What stops a wrong change is `guard`, `attempt`, the required status and a person.
-- An `implementer` that runs as a subagent shares the computer with the judge. That does not meet the
-  [isolation](../specs/agent-workflow/corrections.md#limits) that the contracts ask for, so a judged change still needs another
-  container.
-- The hook setup uses `--setting-sources user`. Whether the agent and the skills of the project load that way is not known and is tried first.
+**These are instructions, not protections.** An agent with a terminal can ignore them. What stops a wrong change is `guard`,
+`attempt`, a person, and the checks `verify` and `review-verdict`, which `main` requires (seen on GitHub on 2026-12-25).
 
 **Acceptance.** Each file is used once in a real task, and the pull request says what happened. One that is not better than doing
 it by hand is dropped.
 
+## Known gaps
+
+M4.1 does not close these. Slice 2 leaves all of them in the handoff, which lacks some today.
+
+- **Merged without a review**, and without a record that Santiago accepted the risk: the fixes to the reviews of PR #47, #48 and #50.
+  [Decision 4](#decisions-for-santiago).
+- **Merged without a review, with the risk accepted:** the last fix of `guard`, only for Windows, and `31ca0e5..284f59f` in the
+  contract of the recorded session.
+- **The recorded session** has no correction, used no hook, and nothing prevented its reviewer from using tools or the network.
+  `stop-hook` was not tried with a real model.
+- **Not checked:** the agent workflow on Windows, a screen reader, most of the dashboard in Firefox, a real phone, forced colors on
+  Windows, and a computer that stops in the middle of a write.
+- **Known, not fixed:** the test that failed once when it deleted its folder, `verdict-trail-visual.js` not waiting for the colors
+  of the theme, the comparison not following late results, and no test for the default time limit of `review-record`.
+
 ## Decisions for Santiago
 
 1. Accept, change or reduce the proposal for skills and agents.
-2. Attempts and reviews in the dashboard, hooks for other agents and an orchestrator: leave them after M5 (recommended), and say so
-   in the roadmap and in the three contracts, or bring one into M4.1.
-3. Do the visual pilot or drop it. Recommended: last, and it does not delay M5.
-
-## Not in M4.1
-
-These stay in the handoff, as known limits or work for later: Windows, a screen reader, Firefox, a real phone and forced colors on
-Windows, the test that failed once when it deleted its folder, and the default time limit of `review-record` without a test. No
-recorded session has a correction, and `stop-hook` was not tried with a real model.
+2. The independent review in the dashboard. Recommended: after M5, with its own specification, and correct step 5 of the M3
+   walkthrough now so that it does not promise it. The other option is a slice of M4.1. It is larger than the rest, because the
+   attempts are saved outside the repository and the dashboard only reads inside it.
+3. Hooks for other agents, an orchestrator, playback outside the CLI and more recordings. Recommended: list them in the roadmap as
+   ideas after M5, without a date.
+4. The unreviewed fixes of PR #47, #48 and #50. Recommended: one review by Neon of only those ranges, before M5.
+5. The visual pilot. Recommended: leave it for after M5 or drop it.
 
 ## Exit criteria
 
-- Every row of the two tables is done, or has a decision by Santiago written in the repository.
-- The control of slice 2 passes, and was shown to fail with the original texts.
-- `bash scripts/check.sh` passes on the last code commit, and each pull request has its verdict.
-- The roadmap has M4.1 as complete, and the handoff points to M5.
+- Every text of the second table is corrected. Every row of the first one is done, or has a decision by Santiago written in the
+  repository.
+- The review of slice 1 is recorded, and Santiago decided on each finding.
+- The control passes, and was shown to fail with the original texts.
+- The landing was checked at 360, 1024 and 1440 px, with a keyboard, without JavaScript and with reduced motion, and Santiago
+  accepted how it looks.
+- Each skill and agent met its acceptance or was dropped.
+- CI is green on the last commit of each pull request, with a `PASS` or a risk that Santiago accepted.
+- The roadmap and this plan say that M4.1 is complete, and the handoff points to M5.
