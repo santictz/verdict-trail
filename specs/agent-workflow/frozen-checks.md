@@ -157,9 +157,9 @@ Only the CLI runs these commands. The dashboard keeps the three queries of ADR-0
 - **Git still parses a file from the agent.** Keep Git up to date where the judge runs.
 - **The file is not a signature.** It records what was approved, not who approved it.
 - **Intact tests are not independent tests.** Allowed code runs in the test process and can change what a test sees.
-  `Reservation` belongs to the API, and AC-01 compares two of them with `Assert.Equal`. Reproduced on 2026-12-24: with
-  equality by ID and an end time stored one minute late, `verify` passes all five criteria and exits with 0. Only
-  `ReservationStore.cs` changed. The independent review and the person look for that in the diff.
+  Until 2026-12-24, AC-01 compared two `Reservation` objects of the API with `Assert.Equal`. With equality by ID and an end time
+  stored one minute late, `verify` passed all five criteria. The tests now compare each stored value, but allowed code can
+  still [forge the report](attempts.md#why). The independent review and the person look for that in the diff.
 - `guard` does not verify anything, and its 0 is not enough to trust a `verify` that ran in the agent's checkout.
   [`attempt`](attempts.md) builds each candidate in a clean checkout and runs the approved verifier on it.
 
