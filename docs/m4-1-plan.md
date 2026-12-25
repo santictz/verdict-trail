@@ -9,13 +9,15 @@ with `cb8f877`, and says what M4.1 does with each difference.
 
 ## What was announced and what exists
 
+"Today" is `cb8f877`, before M4.1.
+
 | Announced | Where | Today | In M4.1 |
 | --- | --- | --- | --- |
 | Five checks and a recorded session | [Verification plan](m4-verification.md) | Merged, with the [gaps](#known-gaps) below | Nothing |
 | Narrow tasks for implementation and independent review | [Roadmap](../ROADMAP.md#m4-agent-workflow) | `review-packet` writes the task of the reviewer. The one of the implementer was written by hand for the recorded session | Slice 3 |
 | Skills and specialized agents | [AGENTS.md](../AGENTS.md#method), since 2026-12-17, without naming any | None | Slice 3 |
 | The landing says when the agent workflow is ready | [Page](../landing/index.html), [criteria](../specs/landing/page.md) | Still "Planned · M4" | Slice 2 |
-| Visual pilot of the landing | [Pilot](m4-motion.md), optional | Not started | Slice 4 |
+| Visual pilot of the landing | [Pilot](m4-motion.md), optional | Not started | [Decision 5](#decisions-for-santiago): after M5 |
 | "Inspect the independent review" in the dashboard | Step 5 of the [M3 walkthrough](../ROADMAP.md#m3-blazor-review), [DESIGN.md](../DESIGN.md), and "Outside this slice" of [attempts](../specs/agent-workflow/attempts.md#outside-this-slice), [corrections](../specs/agent-workflow/corrections.md#outside-this-slice) and [reviews](../specs/agent-workflow/reviews.md#outside-this-slice) | M3 is marked complete, but that part of the step cannot be done. Reviews are saved with their attempts, and the dashboard says "none recorded" because it does not read them | [Decision 2](#decisions-for-santiago) |
 | Hooks for other agents, and an orchestrator in the tool | [Corrections](../specs/agent-workflow/corrections.md#outside-this-slice) | No specification. `attempt` works without a hook | [Decision 3](#decisions-for-santiago) |
 | Playback in the dashboard or on the landing, a command that records, a video, more sessions | [Recorded session](../specs/agent-workflow/recorded-session.md#outside-this-slice), [ADR-012](decisions.md) | None. ADR-012 says that the dashboard "can come later" | [Decision 3](#decisions-for-santiago) |
@@ -65,16 +67,18 @@ Each one is a pull request that Santiago merges, also slice 1, whose only change
      recordings and this plan, which quote old texts. It cannot find a stale text that names no milestone.
    - The page criteria, and then the page. It describes the commands of the agent workflow as they are, with their main limits. It
      keeps `noindex` and has no link to GitHub, as its test asks: both change in M5.
-   - The rest of the table. The roadmap gets a row for M4.1, and the last line of `AGENTS.md` says
+   - The rest of the table. The roadmap gets a row for M4.1, step 5 of the M3 walkthrough stops asking for the independent
+     review, and the ideas of [decisions 2, 3 and 5](#decisions-for-santiago) go in a list for after M5. Also, the last line of `AGENTS.md` says
      what Santiago decided about skills and agents.
-3. **Skills and agents.** Only after Santiago accepts the [proposal](#proposal-for-skills-and-agents). First their contract in
+3. **Skills and agents**, as in the accepted [proposal](#proposal-for-skills-and-agents). First their contract in
    `specs/agent-workflow/`, with `.claude/` in `protected-paths.json`, and then the files and the last line of `AGENTS.md`.
-4. **Visual pilot**, only if Santiago wants it, with [its own plan](m4-motion.md). It is optional, and neither M4.1 nor M5 waits for it.
+
+The [visual pilot](m4-motion.md) is not a slice: it waits until after M5.
 
 ## Proposal for skills and agents
 
-A skill is a procedure that a session loads when it needs it. An agent is a role with its own instructions and tools. Both would
-be files under `.claude/`, only for the development of this repository. The CLI and CI do not depend on them.
+A skill is a procedure that a session loads when it needs it. An agent is a role with its own instructions and tools. Both are
+files under `.claude/`, only for the development of this repository. The CLI and CI do not depend on them.
 
 | Proposed | What it does | Why |
 | --- | --- | --- |
