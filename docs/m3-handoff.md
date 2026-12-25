@@ -22,7 +22,7 @@ and asked for at least five alternatives, as a separate task.
 | Owner | Work |
 | --- | --- |
 | Claude Code | At least five alternatives for the landing, for Santiago to choose |
-| Santiago | Choose among the alternatives for the landing, and decide if its [preview](https://verdict-trail-demo.sanfctz.workers.dev/) is published again. Decide what to do with the private findings of the [review of what is public](public-review.md). Then start M5 |
+| Santiago | Choose among the alternatives for the landing, and decide if its [preview](https://verdict-trail-demo.sanfctz.workers.dev/) is published again. Then start M5 |
 
 ## Review of the fixes of PR #47, #48 and #50
 
