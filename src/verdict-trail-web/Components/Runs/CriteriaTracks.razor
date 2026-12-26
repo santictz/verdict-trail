@@ -1,7 +1,7 @@
 @using System.Globalization
 @if (Criteria.Count > 0)
 {
-    <svg class="tracks" viewBox="0 0 480 @Text(Height)" aria-hidden="true" fill="none" stroke-width="@Text(Gap * 0.62)">
+    <svg class="tracks" viewBox="0 0 480 @Text(Height)" aria-hidden="true" fill="none" stroke-width="@Text(Width)">
       @for (var i = 0; i < Criteria.Count; i++)
       {
         var y = Climb + Gap * (i + 0.5);
@@ -13,7 +13,7 @@
                   break;
               case CriterionStatus.Unverified:
                   <path class="open" d="@Path(y)" />
-                  <path class="inside" d="@Path(y)" stroke-width="@Text(Math.Max(0, Gap * 0.62 - 2.6))" />
+                  <path class="inside" d="@Path(y)" stroke-width="@Text(Inside)" />
                   break;
               default:
                   <path class="rest" d="@Path(y)" pathLength="100" />
@@ -29,6 +29,9 @@
     // The tracks rise together, as in the mark. Many criteria make them thinner, not the drawing taller.
     private const double Climb = 34;
     private double Gap => Math.Min(16, 120.0 / Criteria.Count);
+    private double Width => Gap * 0.62;
+    // What an outline leaves empty. A thin track has a thin outline.
+    private double Inside => Math.Max(Width - 2.6, Width * 0.4);
     private double Height => Climb + Gap * Criteria.Count;
 
     private static string Path(double y) => $"M0 {Text(y)}C200 {Text(y)} 260 {Text(y - Climb)} 480 {Text(y - Climb)}";

@@ -4,6 +4,6 @@
 .done { stroke-dasharray: 56 100; }
 .block { stroke: var(--failed); stroke-dasharray: 0 57 4 100; }
 .rest { stroke: var(--line); stroke-dasharray: 0 62 100; }
-/* A line under a narrower one in the color of the page leaves only its outline. */
-.open { stroke: var(--caution); }
+/* A line under a narrower one in the color of the page leaves only its outline, dashed as in the badge. */
+.open { stroke: var(--caution); stroke-dasharray: 7 5; }
 .inside { stroke: var(--paper); }
