@@ -83,7 +83,7 @@ behaves as none.
 | State | Example | Must show |
 | --- | --- | --- |
 | Loading | | That runs are being checked |
-| Empty | No runs and nothing unreadable | The command that creates runs, `verdict-trail verify --criteria <path> --links <path>`. It is the same in a clone and in the [NuGet tool](../verify/nuget-tool.md#the-dashboard), and replaces the `demo` command, which only works in this repository |
+| Empty | No runs and nothing unreadable | The command that creates runs, `dotnet verdict-trail verify --criteria <path> --links <path>`. It is the same in a clone and in the [NuGet tool](../verify/nuget-tool.md#the-dashboard), and replaces the `demo` command, which only works in this repository |
 | Failed | Git is not available | The message and a way to retry |
 | Not found | Unknown key | A link back to the list |
 | Blocked by a failure | Boundary defect | AC-01 failed, expected 201, observed 409 |
