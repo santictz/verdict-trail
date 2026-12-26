@@ -63,6 +63,8 @@ Rules for all of it:
 - With reduced motion, also when it is turned on with the page open, without JavaScript, if a picture does not load or in a window too low or too wide
   for the text to stay off the tracks, the section shows the last picture and the four steps with their texts, at
   its natural height. If that picture is the one that does not load, only the steps stay, without an empty place.
+  Without JavaScript nothing can know that the picture is missing, and its place stays.
+- Turning the phone, resizing the window or changing the preference leaves the reader in the same step, also when the tracks stop or start moving.
 - The drawing is hidden from assistive technology, because the four steps say the same in words.
 
 ## Pictures
