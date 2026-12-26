@@ -54,7 +54,7 @@ Use roles. The dashboard has light and dark. The landing is light, with one dark
 | Failed, notice | `#DFE5EF` | `#34425C` |
 | Unverified and caution, text | `#4F5D75` | `#C3CEDE` |
 
-The main button of the landing is ink and turns blue on hover. The dashboard header is `#0B1220` in light and `#060B15` in dark, with white text
+The main button of the landing is ink and turns blue on hover. Controls have corners of 7–8 px, like the block, and never the shape of a pill. The dashboard header is `#0B1220` in light and `#060B15` in dark, with white text
 and `#AEBBD1` for context. Its buttons are `#1C2740`, and `#2B3A5A` on hover.
 
 Text that needs attention takes a tone. It also has an icon or words that say why.
@@ -106,14 +106,16 @@ Sentence case everywhere. No labels in capitals, no small label above a heading 
 ## Emphasis
 
 - Mark the idea that a hurried reader must keep: 600 weight in the primary color, inside secondary text.
-- One or two marks per paragraph, of two to six words. A whole sentence only when it is the rule itself, such as “One gap blocks the change.”
+- One mark per paragraph, or two when they are different ideas, of two to six words. Do not mark what the heading already says. A whole sentence only when it is the rule itself, such as “One gap blocks the change.”
 - Never mark a word with color, italics or an underline. Underlines are for links.
 
 ## Layout
 
-**Landing.** Content up to 1240 px with 48 px gutters, or 20 px up to 700 px. Text starts on the left. Leave 96 px above and below a section, and
-64 px on a phone. Two sections in a row on the same background share one line or one gap, never two empty screens. A tinted, a dark and a white
+**Landing.** Content up to 1240 px with 48 px gutters, or 20 px up to 700 px. Text starts on the left. Leave 80 px above and below a section, and
+56 px on a phone. A tinted, a dark and a white
 background tell the sections apart. Do not put text over a track.
+The footer is dark and closes the page: the name, the repository with the GitHub mark, the sections and the project links. On a phone, code wraps
+instead of going out of view, and every link has 44 px to touch.
 
 **Dashboard.** Santiago selected **A · Header** for M3 and accepted its hierarchy on 2026-12-21. The run list is the only history. A shared header
 holds the mark, local context, Refresh or Retry and the theme control. Light is the default. Dark mode keeps the same hierarchy.
@@ -158,6 +160,8 @@ cause order. [Comparison](specs/dashboard/comparison.md) uses the same titles, w
   another style. Its background is the one of the page, without a frame.
 - One moment of the landing moves with the scroll: the tracks that fill while VerdictTrail runs the tests. The drawing is continuous and follows
   the native scroll. Do not replace it with a sequence of frames, which looked jerky.
+- The tracks start as soon as their step does and end with it. The label of the block appears when it is the turn of the person. A stretch of the
+  scroll in which nothing changes looks broken.
 - Everything else moves only as the answer to an action. No entrances on scroll and no loops.
 - Reduced motion and no JavaScript show the final picture and all the text.
 
