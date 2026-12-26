@@ -149,15 +149,36 @@ async (page) => {
     check(await contrast(selected.locator(".badge span")) >= 4.5, "Status of the selected criterion on hover, " + theme);
     await page.locator(".theme").click();
   }
-  // What failed is a block with the color of its explanation. The other tones share the color of the text.
-  check(await page.locator(".summary .badge").evaluate(badge => {
-    const [sign, causes] = [badge, document.querySelector(".causes")].map(el => getComputedStyle(el));
-    const probe = badge.parentElement.appendChild(document.createElement("i"));
-    probe.style.color = "var(--failed)";
-    const failed = getComputedStyle(probe).color;
-    probe.remove();
-    return badge.matches(".bad") && document.querySelector(".causes").matches(".bad") && sign.backgroundColor === failed && causes.color === failed;
-  }), "Current decision and explanation disagree");
+  // Each status has its own color, in both themes. The explanation of a run that failed has the one of Failed.
+  for (const theme of ["first theme", "second theme"]) {
+    const colors = await page.locator(".summary").evaluate(summary => {
+      const canvas = document.createElement("canvas").getContext("2d", { willReadFrequently: true });
+      const family = color => {
+        canvas.fillStyle = color;
+        canvas.fillRect(0, 0, 1, 1);
+        const [r, g, b] = canvas.getImageData(0, 0, 1, 1).data;
+        const [high, low] = [Math.max(r, g, b), Math.min(r, g, b)];
+        if (high - low < 30) return "neutral";
+        if (high === b) return "blue";
+        if (high === g) return "green";
+        return (g - b) / (high - low) > 0.4 ? "amber" : "red";
+      };
+      const paint = (classes, part = "color") => {
+        const probe = summary.appendChild(document.createElement("span"));
+        probe.className = classes;
+        const color = getComputedStyle(probe)[part];
+        probe.remove();
+        return family(color);
+      };
+      const own = summary.querySelector(".badge");
+      return [own.matches(".blocked") && family(getComputedStyle(own).backgroundColor), family(getComputedStyle(document.querySelector(".causes")).color),
+        paint("badge ok quiet"), paint("badge bad", "backgroundColor"), paint("badge warn"), paint("badge warn blocked", "backgroundColor")].join();
+    });
+    check(colors === "neutral,red,blue,red,amber,neutral", "The colors of the statuses are " + colors + ", " + theme);
+    for (const badge of [".summary .badge span", ".criterion .badge.bad span", ".causes"])
+      check(await contrast(page.locator(badge).first()) >= 4.5, "Contrast of " + badge + ", " + theme);
+    await page.locator(".theme").click();
+  }
   await drawing("a run that failed", "Failed,Passed,Passed,Passed,Passed");
   for (const width of widths) {
     await page.setViewportSize({ width, height: 900 });
