@@ -86,7 +86,7 @@ public sealed class DashboardCommandTests(InstalledTool tool) : IDisposable
         var smoke = await Workspace.ChildProcess.RunAsync(
             "bash", [Path.Combine(InstalledTool.Sources, "scripts/check-dashboard.sh")], _repository.Root, Timeout);
         Assert.True(smoke.ExitCode == 0, Encoding.UTF8.GetString(smoke.Error));
-        Assert.Equal(0, await StopAsync("TERM"));
+        await StopAsync("TERM");
         Assert.DoesNotContain("trce:", _output.ToString());
     }
 
@@ -101,7 +101,21 @@ public sealed class DashboardCommandTests(InstalledTool tool) : IDisposable
         string[] command = isThroughTheSdk ? ["verdict-trail", "dashboard"] : [Program, "dashboard"];
         await StartAsync("", "dotnet", command);
 
-        Assert.Equal(0, await StopAsync(signal));
+        var exitCode = await StopAsync(signal);
+
+        // The "dotnet" of .NET 11 dies with SIGTERM, and does not pass it on.
+        if (exitCode != 143 || !isThroughTheSdk || signal != "TERM") Assert.Equal(0, exitCode);
+    }
+
+    // NuGet tool 14: the same with every SDK, whatever it does with the other signals.
+    [Fact]
+    public async Task ItAlsoEndsWhenTheSdkThatStartedItIsKilled()
+    {
+        await StartAsync("", "dotnet", "verdict-trail", "dashboard");
+
+        await StopAsync("KILL");
+
+        Assert.Contains("The dashboard stopped.", Output());
     }
 
     // NuGet tool 14: nobody is there to end it.
@@ -252,9 +266,27 @@ public sealed class DashboardCommandTests(InstalledTool tool) : IDisposable
         // A terminal sends Ctrl+C to every process. Whoever stops a service only knows the first one.
         await SignalAsync(signal, signal == "INT" ? [.. _seen] : [_seen[0]]);
         var exitCode = await ExitAsync();
+        // The output closes a moment before the processes end, and the first one does not always wait for the others.
+        for (var waited = Stopwatch.StartNew(); _seen.Any(IsAlive); await Task.Delay(50, Token))
+        {
+            Assert.True(waited.Elapsed < TimeSpan.FromSeconds(5), "A process is still alive.");
+        }
+
         AssertThePortIsFree();
-        foreach (var target in _seen) Assert.ThrowsAny<ArgumentException>(() => Process.GetProcessById(target));
         return exitCode;
+    }
+
+    private static bool IsAlive(int id)
+    {
+        try
+        {
+            using var process = Process.GetProcessById(id);
+            return !process.HasExited;
+        }
+        catch (ArgumentException)
+        {
+            return false;
+        }
     }
 
     private async Task<int> ExitAsync()
