@@ -77,6 +77,11 @@ The last part, on base `0c1e44a`, is [the dashboard](../specs/verify/nuget-tool.
 - CI found a defect that no run with .NET 10 could show. The `dotnet` of .NET 11.0.101, which GitHub's computers have, dies with SIGTERM without passing it on, and
   the dashboard stayed open with the port taken. Now the CLI also ends with the `dotnet` that started it. The tests use the newest SDK of the computer, because the
   installed tool runs outside this repository. They passed with SDK 11.0.101, 10.0.405 and 10.0.404. After SIGTERM the exit code with .NET 11 is 143, the one of `dotnet`.
+- Neon's second round, the last, passed at `8464c52` with three low findings. The classes with these tests (492) and the browser script passed on a Mac there. For the next code change:
+  - `scripts/installed-dashboard.mjs` expects 0 and a free port at once, so it does not pass where the newest SDK is 11.0.101. CI does not run it.
+  - If `dotnet` dies while the CLI is starting, the CLI does not see it and the dashboard stays open.
+  - A program that runs with `dotnet` and starts `verdict-trail dashboard` also ends it when it ends.
+  - Not accepted: that on Windows the SDK leaves its tools alive when it is killed. In 10.0.405 and 11.0.101 its `ProcessReaper` puts the tool in a job that ends with it. This was read, not run.
 - Not checked: Windows and a global installation.
 
 ## Five tracks
