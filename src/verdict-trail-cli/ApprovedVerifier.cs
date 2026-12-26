@@ -48,6 +48,7 @@ internal sealed class ApprovedVerifier
         var (scope, approvalSha256) = await ReadApprovalAsync(options);
         AttemptsFolder.RequirePlainTemporaryFolder();
         RequirePlaces(scope, _files.Specification.Suite);
+        TestSuite.RequireOneProject(_files.Specification.Suite);
         if (!File.Exists(_repository.Resolve(_files.Specification.Suite)))
         {
             throw new InvalidInputException($"Suite '{_files.Specification.Suite}' does not exist.");
@@ -63,6 +64,7 @@ internal sealed class ApprovedVerifier
         }
 
         RequirePlaces(scope, specification.Suite);
+        TestSuite.RequireOneProject(specification.Suite);
         if (scope.AllowedPaths.FirstOrDefault(approved.GoesThroughALink) is { } linked)
         {
             throw new InvalidInputException($"approval: '{linked}' is or goes through a link in the approved revision.");
@@ -80,16 +82,16 @@ internal sealed class ApprovedVerifier
         CurrentRun current;
         using (var copy = await SuiteCopy.OfDiskAsync(disk))
         {
-            var report = await RunSuiteAsync(copy, _files.Specification.Suite, run.FullPath)
+            var (report, assembly) = await RunSuiteAsync(copy, _files.Specification.Suite, run.FullPath)
                 ?? throw new ToolException($"The code does not compile. See {_repository.ToRelative(run.File("build.log"))}.");
             current = new CurrentRun(
-                report, DateTimeOffset.UtcNow, await SdkVersionAsync(copy), await HashSuiteAsync(copy, _files.Specification.Suite));
+                report, DateTimeOffset.UtcNow, await SdkVersionAsync(copy), await HashAsync(assembly));
         }
 
         TestReport? approvedReport;
         using (var copy = await SuiteCopy.OfApprovedAsync(approved, disk, checks))
         {
-            approvedReport = await RunSuiteAsync(copy, specification.Suite, folder);
+            approvedReport = (await RunSuiteAsync(copy, specification.Suite, folder))?.Report;
         }
 
         if (await ReadCodeAsync() != code || !(await FilesOnDisk.ReadAsync(_repository, _git)).IsSameAs(disk))
@@ -156,7 +158,7 @@ internal sealed class ApprovedVerifier
 
     /// <returns>Null when the code does not compile with these tests.</returns>
     /// <param name="folder">Where the logs and the results are kept.</param>
-    private async Task<TestReport?> RunSuiteAsync(SuiteCopy copy, string suite, string folder)
+    private async Task<SuiteRun?> RunSuiteAsync(SuiteCopy copy, string suite, string folder)
     {
         var project = Path.Combine(copy.Code, suite);
         var restore = await StepAsync("restore.log", "restore", project);
@@ -176,12 +178,14 @@ internal sealed class ApprovedVerifier
             return null;
         }
 
-        var test = await StepAsync("test-output.log", Verifier.TestArguments(project, copy.Results, isBuilt: true));
+        var assembly = await TestSuite.FindAssemblyAsync(project, arguments => QueryAsync(copy, arguments));
+        var command = TestSuite.CommandFor(project, assembly, copy.Code, copy.Results);
+        var test = await StepAsync("test-output.log", command.Arguments);
         foreach (var name in new[] { "results.trx", "observations.jsonl" }) copy.Keep(name, folder);
         var report = new TestReport(Find("results.trx"), Find("observations.jsonl"), test.ExitCode, test.TimedOut);
         return report.Trx is not null || report.TimedOut
-            ? report
-            : throw new ToolException($"The suite exited with code {report.ExitCode} without a report. See {Relative("test-output.log")}.");
+            ? new SuiteRun(report, assembly)
+            : throw command.WithoutReport(report.ExitCode, Relative("test-output.log"));
 
         async Task<ProcessResult> StepAsync(string log, params string[] arguments)
         {
@@ -202,11 +206,8 @@ internal sealed class ApprovedVerifier
 
     private async Task<string> SdkVersionAsync(SuiteCopy copy) => await QueryAsync(copy, "--version");
 
-    private async Task<string?> HashSuiteAsync(SuiteCopy copy, string suite)
-    {
-        var assembly = await QueryAsync(copy, "msbuild", Path.Combine(copy.Code, suite), "-getProperty:TargetPath");
-        return File.Exists(assembly) ? Convert.ToHexStringLower(SHA256.HashData(await File.ReadAllBytesAsync(assembly))) : null;
-    }
+    private static async Task<string?> HashAsync(string assembly) =>
+        File.Exists(assembly) ? Convert.ToHexStringLower(SHA256.HashData(await File.ReadAllBytesAsync(assembly))) : null;
 
     private async Task<string> QueryAsync(SuiteCopy copy, params string[] arguments)
     {
@@ -222,6 +223,8 @@ internal sealed class ApprovedVerifier
         await File.WriteAllBytesAsync(path, file.Content);
         return file with { RelativePath = _repository.ToRelative(path) };
     }
+
+    private sealed record SuiteRun(TestReport Report, string Assembly);
 
     private sealed record CurrentRun(TestReport Report, DateTimeOffset FinishedAt, string SdkVersion, string? SuiteSha256);
 }

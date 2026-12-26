@@ -78,7 +78,7 @@ internal static class Application
                 case "replay":
                     return await ReplayCommand.RunAsync(args[1..], repository, output);
                 case "demo":
-                    return await DemoCommand.RunAsync(args[1..], repository, output);
+                    return await DemoCommand.RunAsync(args[1..], repository, output, tools ?? AttemptTools.Installed);
                 default:
                     throw new InvalidInputException(Usage);
             }

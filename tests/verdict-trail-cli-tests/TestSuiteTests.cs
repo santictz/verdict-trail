@@ -43,7 +43,7 @@ public sealed class TestSuiteTests : IAsyncLifetime
 
         var project = _scenario.InRepository(Project);
         var suite = globalJson == "{}" ? project : $"--project {project}";
-        Assert.Equal($"test {suite} --no-build --results-directory {_scenario.Run} {options}", TestCall());
+        Assert.Equal($"test --no-build {suite} --results-directory {_scenario.Run} {options}", TestCall());
         Assert.Equal(["build", "msbuild", "test"], Calls().Select(call => call.Split(' ')[0]).Where(call => call != "--version"));
     }
 
