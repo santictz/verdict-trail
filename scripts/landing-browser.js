@@ -11,17 +11,19 @@ async (page) => {
   const colors = { passed: "rgb(12, 104, 71)", failed: "rgb(163, 34, 58)", caution: "rgb(128, 80, 10)" };
   const expected = [
     { tone: "fail", suite: ["× Failed", "failed"], criterion: ["× Failed", "failed"],
-      verdict: ["× Review blocked", "failed"], human: ["Approval unavailable", "caution"], reason: "treats 11:00 as an overlap" },
+      verdict: ["× Review blocked", "failed"], human: ["Approval unavailable", "caution"], reason: "A valid booking was turned away. The other four requirements passed" },
     { tone: "pass", suite: ["✓ Passed", "passed"], criterion: ["✓ Passed", "passed"],
-      verdict: ["✓ Ready for review", "passed"], human: ["Waiting for you", "caution"], reason: "ready for human review" },
+      verdict: ["✓ Ready for review", "passed"], human: ["Waiting for you", "caution"], reason: "all five requirements are proven" },
     { tone: "missing", suite: ["✓ Passed", "passed"], criterion: ["! Unverified", "caution"],
-      verdict: ["! Review blocked", "caution"], human: ["Approval unavailable", "caution"], reason: "Without a link to the test" },
+      verdict: ["! Review blocked", "caution"], human: ["Approval unavailable", "caution"], reason: "none is linked to this requirement. The other four are proven" },
   ];
   const run = (index) => page.locator("#runs button").nth(index);
   const checkRun = async (index, when) => {
     const { tone, reason, ...facts } = expected[index];
     check(await run(index).getAttribute("aria-pressed") === "true", when + ": wrong selector");
-    check(await page.locator(".scene." + tone).count(), when + ": wrong illustration");
+    check(await page.locator("#scene." + tone).count(), when + ": wrong illustration");
+    check(await page.locator(".result > span").evaluateAll(all => all.filter(el => el.checkVisibility({ visibilityProperty: true })).map(el => el.className).join()) ===
+      "when-" + tone, when + ": the drawing of the bookings says something else");
     // innerText leaves out the hidden alternatives.
     check((await page.locator("#reason").innerText()).includes(reason), when + ": wrong reason");
     for (const [fact, [text, role]] of Object.entries(facts)) {
@@ -31,17 +33,34 @@ async (page) => {
     }
   };
 
+  // What it is, what it catches and how an agent uses it come before the example, and its background before any result.
+  check(await page.evaluate(() => {
+    const places = ["#process", "#what .results", ".cases", "#agents", "#example .case", "#runs", "#scene", "#criterion", "#change", "#review", "#start"]
+      .map(place => document.querySelector(place));
+    return places.every((place, i) => place && (!i || places[i - 1].compareDocumentPosition(place) & Node.DOCUMENT_POSITION_FOLLOWING));
+  }), "The page is not in the order of the contract");
+  if (errors.length) throw Error(errors.join(", "));
+  const about = await page.locator(".hero .words, #what").allInnerTexts().then(all => all.join(" "));
+  for (const words of ["coding agent", "requirements", "command-line tool", "No AI decides", ".NET 10 SDK", "xUnit v3"])
+    check(about.includes(words), "The start of the page does not say " + words);
+  const background = await page.locator(".case").innerText();
+  for (const words of ["10:00 to 11:00", "11:00 to 12:00", "should accept it", "AC-01", "The bug", "409", "201"])
+    check(background.includes(words), "The background of the example does not say " + words);
+  const instructions = await page.locator("#agents .file").allInnerTexts().then(all => all.join(" "));
+  for (const words of ["dotnet run --project src/verdict-trail-cli", "Exit code 0", "Exit code 1", "Exit code 2 or 3", "Stop after two attempts"])
+    check(instructions.includes(words), "The instructions do not say " + words);
+
   await page.goto(root + "?run=0");
-  for (const id of ["agents", "review", "start"]) {
+  for (const id of ["what", "agents", "example", "start"]) {
     await page.locator(`nav a[href="#${id}"]`).press("Enter");
     await page.waitForURL("**#" + id);
     const section = page.locator("#" + id);
     check(await section.evaluate(el => getComputedStyle(el).outlineStyle === "none"),
       id + " has a section-wide outline");
-    // The dashboard section has no controls of its own.
-    if (id === "review") continue;
+    // This section has no controls of its own.
+    if (id === "what") continue;
     await page.keyboard.press(webkit ? "Alt+Tab" : "Tab");
-    check(await section.locator("a:focus, button:focus").count(), id + " lost keyboard focus");
+    check(await section.locator("a:focus, button:focus, pre:focus").count(), id + " lost keyboard focus");
   }
 
   await page.goto(root + "?run=0");
@@ -53,7 +72,7 @@ async (page) => {
   await page.goForward();
   await checkRun(1, "Forward");
   await page.goto(root + "?run=9");
-  await checkRun(2, "An invalid run");
+  await checkRun(0, "An invalid run");
 
   for (const width of [360, 520, 640, 641, 1024, 1440]) {
     await page.setViewportSize({ width, height: 844 });
@@ -61,7 +80,7 @@ async (page) => {
     for (const index of [0, 1, 2]) {
       await run(index).press("Enter");
       await checkRun(index, "Run " + index + " at " + width);
-      tops.add(await page.locator("#agents").evaluate(el => el.offsetTop));
+      tops.add(await page.locator("#change").evaluate(el => el.offsetTop));
     }
     check(tops.size === 1, "Changing the run moves the page at " + width + ": " + [...tops]);
     const below = new Set();
@@ -70,7 +89,7 @@ async (page) => {
       await fix.press("Enter");
       check(await fix.getAttribute("aria-pressed") === "true", "Wrong patch button at " + width);
       check(await page.locator("#file-name").innerText() === ["BookingTests.cs", "BookingPolicy.cs"][index] &&
-        await page.locator("#check-result").innerText() === ["Pause for human review", "Send for independent review"][index],
+        await page.locator("#check-result").innerText() === ["The bug is still there", "The bug is fixed"][index],
         "Wrong patch " + index + " at " + width);
       below.add(await page.locator("#review").evaluate(el => el.offsetTop));
     }
@@ -92,11 +111,11 @@ async (page) => {
   const AC = ["fail", "pass", "missing"];
   const signs = { fail: "Expected 201, got 409", missing: "Nothing proves it" };
   const walk = () => page.evaluate(() => ({
-    marks: [...document.querySelectorAll(".mark")].map(el => el.getAttribute("class").replace("mark ", "")),
-    says: [...document.querySelectorAll(".says.on")].map(el => el.textContent).join(" | "),
-    at: document.querySelector(".walker")?.getAttribute("transform").match(/[\d.]+/g).slice(0, 2).map(Number),
-    flag: !!document.querySelector(".no-flag.gone"),
-    lit: !!document.querySelector(".lit.on"),
+    marks: [...document.querySelectorAll("#scene .mark")].map(el => el.getAttribute("class").replace("mark ", "")),
+    says: [...document.querySelectorAll("#scene .says.on")].map(el => el.textContent).join(" | "),
+    at: document.querySelector("#scene .walker")?.getAttribute("transform").match(/[\d.]+/g).slice(0, 2).map(Number),
+    flag: !!document.querySelector("#scene .no-flag.gone"),
+    lit: !!document.querySelector("#scene .lit.on"),
   }));
   const checkRest = async (index, when) => {
     const { marks, says, flag, lit } = await walk();
@@ -108,8 +127,9 @@ async (page) => {
     check(flag === passed && lit === passed, when + ": wrong flag or window");
   };
   const rested = async when => {
-    await page.waitForFunction(() => document.querySelectorAll(".says.on").length ===
-      (document.querySelector(".scene.pass") ? 1 : 2), null, { timeout: 15000 }).catch(() => check(false, when + ": the walk does not end"));
+    await page.locator("#scene").evaluate(el => el.scrollIntoView({ block: "center", behavior: "instant" }));
+    await page.waitForFunction(() => document.querySelectorAll("#scene .says.on").length ===
+      (document.querySelector("#scene.pass") ? 1 : 2), null, { timeout: 15000 }).catch(() => check(false, when + ": the walk does not end"));
   };
   const stops = [];
   for (const width of [360, 1440]) {
@@ -118,7 +138,7 @@ async (page) => {
     for (const index of [0, 1, 2]) {
       await page.goto(root + "?run=" + index);
       await checkRest(index, "Reduced motion, run " + index + " at " + width);
-      check(await page.evaluate(() => document.querySelector(".scene").getAnimations({ subtree: true }).length === 0),
+      check(await page.evaluate(() => document.querySelector("#scene").getAnimations({ subtree: true }).length === 0),
         "Something moves with reduced motion in run " + index);
       stops[index] = (await walk()).at ?? [Infinity];
     }
@@ -129,9 +149,9 @@ async (page) => {
       await page.evaluate(() => {
         window.seen = { x: Infinity, marks: new Set() };
         const look = () => {
-          const x = Number(document.querySelector(".walker")?.getAttribute("transform")?.match(/[\d.]+/)[0]);
+          const x = Number(document.querySelector("#scene .walker")?.getAttribute("transform")?.match(/[\d.]+/)[0]);
           if (x < seen.x) seen.x = x;
-          document.querySelectorAll(".mark.on").forEach(el => seen.marks.add(el.getAttribute("class")));
+          document.querySelectorAll("#scene .mark.on").forEach(el => seen.marks.add(el.getAttribute("class")));
           requestAnimationFrame(look);
         };
         look();
@@ -151,21 +171,36 @@ async (page) => {
     await checkRest(2, "After changing quickly at " + width);
     check(await page.locator(".key li").count() === 4 && await page.locator(".key").isVisible(), "No key at " + width);
   }
+  // The walk of the opening: it says how a change gets to a person, and nothing that looks like a result.
+  await page.setViewportSize({ width: 1440, height: 844 });
+  await page.goto(root);
+  await page.waitForFunction(() => document.querySelector("#process .says.on"), null, { timeout: 15000 })
+    .catch(() => check(false, "The walk of the opening does not end"));
+  const told = await page.evaluate(() => [...document.querySelectorAll("#process text")]
+    .filter(el => el.checkVisibility({ visibilityProperty: true })).map(el => el.textContent));
+  for (const words of ["You agree on what it must do", "Your agent changes the code", "VerdictTrail runs the tests", "Each requirement gets a result", "You decide"])
+    check(told.includes(words), "The opening does not say " + words);
+  check(told.join().match(/\b[1-4]\b/g)?.sort().join() === "1,2,3,4", "The stops of the opening have the numbers " + told);
+  check(await page.locator("#process .sign").evaluateAll(all => !all.some(el => el.checkVisibility())) && !await page.locator("#process .key").count(),
+    "The opening shows marks of a result");
+  check(await page.evaluate(() => !document.querySelector("#scene .walker.on, #scene .says.on, #scene .mark.on")), "The example starts before it is in view");
   // Where the words are, at rest: each inside the window and its own plate, and none over a mark. In every run and layout,
   // when the page opens, after changing the run and after changing the size of the window.
   const misplaced = () => page.evaluate(async () => {
+    const everything = [];
+    for (const place of ["#process", "#example"]) {
     await document.fonts.ready;
     await new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)));
     const box = el => el.getBoundingClientRect();
-    const shown = selector => [...document.querySelectorAll(selector)].filter(el => el.checkVisibility({ visibilityProperty: true }));
+    const shown = selector => [...document.querySelectorAll(place + " " + selector)].filter(el => el.checkVisibility({ visibilityProperty: true }));
     const inside = (a, b, slack) => a.left >= b.left - slack && a.right <= b.right + slack;
     const over = (a, b) => a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1;
-    const circles = [...document.querySelectorAll(".mark circle")].map(box);
+    const circles = [...document.querySelectorAll(place + " .mark circle")].filter(el => el.checkVisibility()).map(box);
     const plates = [...shown(".says.on .paper"), ...shown(".mark .name rect")];
     const found = [];
-    const key = box(document.querySelector(".key"));
-    if (!inside(key, { left: 0, right: innerWidth }, 0)) found.push("the key is cut");
-    if ([...circles, ...plates.map(box)].some(other => over(other, key))) found.push("the key covers a mark or other words");
+    const key = document.querySelector(place + " .key") && box(document.querySelector(place + " .key"));
+    if (key && !inside(key, { left: 0, right: innerWidth }, 0)) found.push("the key is cut");
+    if (key && [...circles, ...plates.map(box)].some(other => over(other, key))) found.push("the key covers a mark or other words");
     for (const plate of plates) {
       const words = [...plate.parentElement.querySelectorAll("text")];
       const name = words[0].textContent;
@@ -174,8 +209,10 @@ async (page) => {
       if (circles.some(circle => over(circle, box(plate)))) found.push(name + " covers a mark");
       if (plates.some(other => other !== plate && over(box(other), box(plate)))) found.push(name + " covers other words");
     }
-    if (shown(".mark .name").length + shown(".says.on").length < 6) found.push("a name is missing");
-    return found;
+    if (shown(".mark .name").length + shown(".says.on").length < (place === "#process" ? 5 : 6)) found.push("a name is missing");
+    everything.push(...found.map(text => place + ": " + text));
+    }
+    return everything;
   });
   await page.emulateMedia({ reducedMotion: "reduce" });
   for (const width of [360, 600, 900, 901, 1024, 1100, 1101, 1180, 1280, 1281, 1440, 1920]) {
@@ -241,13 +278,27 @@ async (page) => {
     "The first picture is not at the lower edge");
   check(await lower.locator(".steps li:first-child canvas").count() === 0, "A picture in view turns back into a drawing");
   await lower.context().close();
+  // Inside a page of another site, where an observer ignores its margin.
+  const outer = await (await page.context().browser().newContext({ viewport: { width: 390, height: 844 } })).newPage();
+  await outer.setContent(`<body style="margin:0"><iframe src="${root}" style="border:0;width:100vw;height:100vh"></iframe>`);
+  const inner = await (await outer.waitForSelector("iframe")).contentFrame();
+  await inner.waitForSelector(".steps", { state: "attached" });
+  await inner.waitForLoadState();
+  let drawn = 0;
+  for (let y = 0, end = await inner.evaluate(() => document.querySelector(".steps").getBoundingClientRect().bottom); y < end; y += 200) {
+    await inner.evaluate(top => scrollTo({ top, behavior: "instant" }), y);
+    await outer.waitForTimeout(40);
+    drawn = Math.max(drawn, await inner.locator(".steps canvas").count());
+  }
+  check(drawn === 3, "Inside another page, the scroll paints " + drawn + " pictures");
+  await outer.context().close();
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto(root);
   await page.evaluate(() => document.querySelector(".steps").scrollIntoView({ behavior: "instant" }));
   await page.waitForTimeout(500);
   check(await page.locator(".steps canvas").count() === 0, "Reduced motion shows a drawing");
 
-  // Text over the painting, with the walk at rest. Compares the ink with the pixels behind it, in the three states.
+  // Text over the painting, with the walk at rest. Compares the ink with the pixels behind it.
   const behind = async () => {
     const boxes = await page.evaluate(() => {
       const found = [];
@@ -296,12 +347,10 @@ async (page) => {
   };
   for (const width of [360, 901, 1024, 1440]) {
     await page.setViewportSize({ width, height: 900 });
-    for (const index of [0, 1, 2]) {
-      await page.goto(root + "?run=" + index);
-      await page.evaluate(() => Promise.all([...document.querySelectorAll("#scene img")].map(img => img.decode())));
-      for (const [place, ratio] of await behind())
-        check(ratio >= 4.5, place + " has contrast " + ratio.toFixed(2) + " in run " + index + " at " + width);
-    }
+    await page.goto(root);
+    await page.evaluate(() => document.querySelector("#process img").decode());
+    for (const [place, ratio] of await behind())
+      check(ratio >= 4.5, place + " has contrast " + ratio.toFixed(2) + " at " + width);
     check(await page.evaluate(() => document.querySelector("h1").getBoundingClientRect().top -
       document.querySelector(".brand").getBoundingClientRect().bottom >= 8), "The title touches the header at " + width);
   }
@@ -344,8 +393,8 @@ async (page) => {
 
   const plain = await (await page.context().browser().newContext({ javaScriptEnabled: false })).newPage();
   await plain.goto(root);
-  check(await plain.locator("#criterion").innerText() === "! Unverified" && await plain.locator(".scene.missing").count(),
-    "Without JavaScript the page does not show Link removed");
+  check(await plain.locator("#criterion").innerText() === "× Failed" && await plain.locator("#scene.fail").count(),
+    "Without JavaScript the page does not show With the bug");
   check(!await plain.locator("#runs, #fixes, #copy").evaluateAll(all => all.some(el => el.checkVisibility())),
     "Without JavaScript a dead control is visible");
   await plain.context().close();
