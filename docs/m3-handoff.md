@@ -24,8 +24,7 @@ On 2026-12-26 he replaced it with the [five tracks](#five-tracks).
 
 | Owner | Work |
 | --- | --- |
-| Astra | Review the [five tracks](#five-tracks) |
-| Santiago | Merge them after that review |
+| Santiago | Decide whether the last fixes of the [five tracks](#five-tracks) need another review, and merge |
 | Neon | Review the code of the [other test frameworks](#other-test-frameworks) |
 | Santiago | Decide whether to merge it, and whether to allow the pull request of the next slice, the [NuGet tool](../ROADMAP.md#m5-public-release) |
 | Santiago | Decide whether to update the [preview](https://verdict-trail-demo.sanfctz.workers.dev/), which still shows the landing of `faa6a8b` |
@@ -60,9 +59,15 @@ so it ran as a normal user.
   report, and links of less than 44 px on a phone. The checks now measure the text over the moving tracks and the focus of every control.
   After the fixes and with `main` at `2a54ff4`, `scripts/check.sh` passed at `a871220` on a clean clone: 1,646 tests, 2 skipped, demo 3 of 3. So did
   `landing-browser.js`, `verdict-trail-visual.js` and `check-dashboard.sh`. The navigation check did not run again: only the drawing of the unverified track changed in the dashboard.
+- **Astra's review of the whole pull request, on `7435e55`, did not pass**, in place of Neon's second round. It confirmed the six fixes and found four medium
+  and three low problems, and five checks that accepted a broken page. All were reproduced and fixed: the drawing of the dashboard with forced
+  colors, the track of the example that kept its evidence for half a second, the text over the tracks in low and wide windows, the meaning
+  of Unverified without its third cause, an exception between two frames, the empty place of a missing picture and a pale focus in Firefox.
+  The checks now look at the tracks as they are painted, at AC-01 beyond its block in every position and at the exact words of each run.
+  They reject the mutations of the review that they accepted before.
 
-Not checked: a real phone, Safari, Firefox, a screen reader and the forced colors of Windows itself.
-Next: Santiago asked Astra to review the whole pull request, in place of Neon's second round. Then he merges.
+Not checked by us: Firefox, WebKit, a real phone, a screen reader and Windows. Astra ran the checks of `7435e55` in Firefox and WebKit.
+Next: two rounds are done, so the fixes after `7435e55` are not reviewed. Santiago asks for another round or accepts that risk, and merges.
 
 ## Other test frameworks
 
