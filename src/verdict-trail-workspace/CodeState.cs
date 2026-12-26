@@ -7,8 +7,7 @@ namespace VerdictTrail.Workspace;
 /// <summary>Identifies the code in the working tree, committed or not.</summary>
 /// <param name="TreeSha256">
 /// SHA-256 over one line per file, in ordinal path order: the path, a NUL, the SHA-256 of its content and a
-/// line feed. It covers tracked files and untracked files that are not ignored. It leaves out the root
-/// <c>artifacts</c> folder and any <c>bin</c> or <c>obj</c> folder.
+/// line feed. It covers every file that Git does not ignore, tracked or not, wherever it is (ADR-016).
 /// </param>
 internal sealed record CodeState(string Commit, bool WorkingTreeDirty, string TreeSha256)
 {
@@ -39,7 +38,7 @@ internal sealed record CodeState(string Commit, bool WorkingTreeDirty, string Tr
     private static string HashTree(Repository repository, string[] paths)
     {
         using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
-        foreach (var path in paths.Distinct().Where(IsCode).Order(StringComparer.Ordinal))
+        foreach (var path in paths.Distinct().Where(path => path.Length > 0).Order(StringComparer.Ordinal))
         {
             // Git lists a separate repository inside the tree, such as a worktree or a clone, as one folder
             // with a trailing slash. Its content is not part of this repository, so it cannot be hashed
@@ -73,14 +72,6 @@ internal sealed record CodeState(string Commit, bool WorkingTreeDirty, string Tr
         }
 
         return Convert.ToHexStringLower(hash.GetHashAndReset());
-    }
-
-    private static bool IsCode(string path)
-    {
-        var segments = path.Split('/');
-        return path.Length > 0
-            && segments[0] != "artifacts"
-            && !segments[..^1].Any(folder => folder is "bin" or "obj");
     }
 
     private static async Task<string> GitAsync(

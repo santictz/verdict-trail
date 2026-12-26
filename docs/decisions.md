@@ -56,7 +56,7 @@ names change. A human still has to decide whether the tests cover the intended b
 
 ## ADR-003 · Bind review evidence to working tree content
 
-**Status** — Accepted
+**Status** — Accepted. [ADR-016](#adr-016--hash-every-file-that-git-does-not-ignore) changes which files it hashes
 
 **Context.** A developer runs `verify`, edits a file and stays on the same commit.
 A commit-only check would accept the old result. Committing the exact files just tested
