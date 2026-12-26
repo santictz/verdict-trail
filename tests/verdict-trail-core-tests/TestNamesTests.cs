@@ -33,6 +33,7 @@ public class TestNamesTests
 
         string[] expected = [.. SameInAll, first, second, $"N.First.Generic{generic}", $"N.Second.Generic{generic}", chosen];
         Assert.Equal(expected.Order(StringComparer.Ordinal), results.Select(result => result.TestId).Order(StringComparer.Ordinal));
+        Assert.Equal(TestOutcome.NotExecuted, Assert.Single(results, result => result.TestId == "N.First.Skipped").Outcome);
         Assert.Equal([first, second], results.Where(result => result.Method == "N.First.Cases").Select(result => result.TestId));
         Assert.Equal($"N.Second.Generic{generic}", Assert.Single(results, result => result.Method == "N.Second.Generic").TestId);
         Assert.Equal(

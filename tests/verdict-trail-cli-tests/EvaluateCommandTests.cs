@@ -58,7 +58,9 @@ public sealed class EvaluateCommandTests : IDisposable
         Assert.Equal(["criterion-failed:AC-02", "test-process-exit-code:2", "evidence-not-bound-to-code"], SavedReasons());
         Assert.Contains("AC-01  PASSED", _output.ToString());
         Assert.Contains("expected 201, observed 409", _output.ToString());
-        Assert.DoesNotContain("bare", _output.ToString());
+        // The output has no values of a test that passed, and the evidence does.
+        Assert.DoesNotContain("bare", await File.ReadAllTextAsync(
+            Path.Combine(_repository.Root, SavedEvidence()), TestContext.Current.CancellationToken));
     }
 
     // Test frameworks 6: an earlier version wrote this evidence, with the name that the report has.

@@ -71,6 +71,8 @@ public abstract class TestFrameworksTests(string source, bool isTestingPlatform,
         Assert.Equal(
             ["passed", "failed", "passed", "unverified", "passed", "passed", "passed", "unverified"],
             _scenario.Evidence["criteria"]!.AsArray().Select(criterion => (string?)criterion!["status"]));
+        // "missing" would also be unverified.
+        Assert.Equal("notExecuted", (string?)_scenario.Evidence["criteria"]![3]!["tests"]![0]!["outcome"]);
         var reasons = _scenario.Reasons;
         Assert.Equal(
             ["criterion-ambiguous:AC-08", "criterion-failed:AC-02", "criterion-unverified:AC-04", "criterion-unverified:AC-08",

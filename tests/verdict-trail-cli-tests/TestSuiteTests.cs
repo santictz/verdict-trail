@@ -52,6 +52,8 @@ public sealed class TestSuiteTests : IAsyncLifetime
     [InlineData(TestingPlatform, true)]
     [InlineData("""{ "test": { "runner": "microsoft.testing.PLATFORM" } }""", true)]
     [InlineData("/* a */ { \"test\": { // b\n\"runner\": \"Microsoft.Testing.Platform\" } }", true)]
+    [InlineData("\ufeff{ \"test\": { \"runner\": \"Microsoft.Testing.Platform\" } }", true)]
+    [InlineData("""{ "test": { "runner": "Microsoft.Testing.Platform", }, }""", true)]
     [InlineData("""{ "test": { "runner": "VSTest" } }""", false)]
     [InlineData("""{ "test": { "runner": 1 } }""", false)]
     [InlineData("""{ "test": {} }""", false)]
@@ -118,6 +120,34 @@ public sealed class TestSuiteTests : IAsyncLifetime
 
         await ExpectStopAsync(withApproval, "one project");
         Assert.DoesNotContain(Calls(), call => call.StartsWith("build", StringComparison.Ordinal));
+    }
+
+    // Test frameworks 9: what is wrong in the input comes first, with its own code.
+    [Theory]
+    [InlineData("../outside.sln", false)]
+    [InlineData("samples/Missing.sln", false)]
+    [InlineData(Suite + "Missing.sln", true)]
+    public async Task ASolutionThatIsNotThereIsInvalidInput(string solution, bool withApproval)
+    {
+        _scenario.Replace(Links, Project, solution);
+
+        Assert.Equal(2, withApproval ? await _scenario.Verify() : await Verify());
+
+        Assert.DoesNotContain("one project", _scenario.Error);
+    }
+
+    // Test frameworks 9
+    [Fact]
+    public async Task AnInvalidApprovalComesBeforeASolution()
+    {
+        _scenario.Write(Suite + "All.slnx", "solution");
+        _scenario.Replace(Links, Project, Suite + "Missing.csproj");
+        await _scenario.ApproveNow();
+        _scenario.Replace(Links, Suite + "Missing.csproj", Suite + "All.slnx");
+
+        Assert.Equal(2, await _scenario.Verify());
+
+        Assert.Contains("does not exist in the approved revision", _scenario.Error);
     }
 
     // Test frameworks 9
