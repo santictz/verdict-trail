@@ -21,17 +21,8 @@ internal sealed record RunDirectory(string RunId, DateTimeOffset CreatedAtUtc, s
         return ($"{timestamp}-{RandomNumberGenerator.GetHexString(8, lowercase: true)}", now);
     }
 
-    public static RunDirectory Create(Repository repository, string runId, DateTimeOffset createdAtUtc)
-    {
-        var path = Path.Combine(repository.Root, "artifacts", "runs", runId);
-        if (Path.Exists(path))
-        {
-            throw new ToolException($"Run directory '{path}' already exists.");
-        }
-
-        Directory.CreateDirectory(path);
-        return new RunDirectory(runId, createdAtUtc, path);
-    }
+    public static RunDirectory Create(Repository repository, string runId, DateTimeOffset createdAtUtc) =>
+        new(runId, createdAtUtc, RunsFolder.Create(repository, runId));
 
     public async Task SaveAsync(Evidence evidence, Specification specification)
     {

@@ -53,6 +53,11 @@ internal static class Verifier
 
         TestSuite.RequireOneProject(files.Specification.Suite);
         var environment = prepared?.Environment ?? new Dictionary<string, string?>();
+        if (prepared is null)
+        {
+            await RunsFolder.RequireReadyAsync(repository);
+        }
+
         var code = await CodeState.ReadAsync(repository, environment: environment);
         var sdkVersion = await DotnetAsync("--version");
         var run = RunDirectory.Create(repository);
@@ -88,9 +93,10 @@ internal static class Verifier
             throw command.WithoutReport(report.ExitCode, repository.ToRelative(run.File("test-output.log")));
         }
 
-        if (await CodeState.ReadAsync(repository, environment: environment) != code)
+        var codeAfter = await CodeState.ReadAsync(repository, environment: environment);
+        if (codeAfter != code)
         {
-            throw new ToolException("The code changed during the run, so the results cannot be tied to it.");
+            throw CodeChange.Between(code, codeAfter);
         }
 
         var subject = new EvidenceSubject(

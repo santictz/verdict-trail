@@ -53,6 +53,7 @@ internal sealed class ApprovedVerifier
             throw new InvalidInputException($"Suite '{_files.Specification.Suite}' does not exist.");
         }
 
+        await RunsFolder.RequireReadyAsync(_repository, _tools.Git, GitRunner.ForApprovedChecks);
         var approved = await ApprovedRevision.ReadAsync(_repository, _git, scope.ApprovedRevision);
         var criteria = await ReadApprovedAsync(approved, _files.Criteria.RelativePath);
         var links = await ReadApprovedAsync(approved, _files.Links.RelativePath);
@@ -94,9 +95,11 @@ internal sealed class ApprovedVerifier
             approvedReport = (await RunSuiteAsync(copy, specification.Suite, folder))?.Report;
         }
 
-        if (await ReadCodeAsync() != code || !(await FilesOnDisk.ReadAsync(_repository, _git)).IsSameAs(disk))
+        var codeAfter = await ReadCodeAsync();
+        byte[][] changed = [.. disk.PathsChangedIn(await FilesOnDisk.ReadAsync(_repository, _git))];
+        if (codeAfter != code || changed.Length > 0)
         {
-            throw new ToolException("The code changed during the run, so the results cannot be tied to it.");
+            throw CodeChange.Between(code, codeAfter, changed);
         }
 
         var evidence = EvidenceComposer.WithApproved(

@@ -20,6 +20,8 @@ public static class LoadFailure
             $"Git could not read the repository: {Safe(query)}. Run it in the repository to see why, then retry.",
         ToolException { Failure: ToolFailure.GitTimedOut, Subject: { } query } =>
             $"{Safe(query)} did not answer in time. Retry, or check the repository for problems.",
+        ToolException { Failure: ToolFailure.NoCommits } =>
+            "The repository has no commits. Make a first commit, then retry.",
         ToolException { Failure: ToolFailure.NestedCheckout, Subject: { } folder } =>
             $"A Git worktree or clone inside the repository blocks the check: {Safe(folder)}. "
             + "Move it outside the repository or list it in .gitignore, then retry.",

@@ -16,6 +16,7 @@ internal static class EvaluateCommand
             options.Optional("--observations") is { } path ? repository.Read(path) : null,
             options.Optional("--exit-code") is { } exitCode ? ParseExitCode(exitCode) : null);
 
+        await RunsFolder.RequireReadyAsync(repository);
         var run = RunDirectory.Create(repository);
         var evidence = EvidenceComposer.Compose(run.RunId, run.CreatedAtUtc, subject: null, execution: null, files, report);
         await run.SaveAsync(evidence, files.Specification);
