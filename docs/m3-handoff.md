@@ -68,9 +68,14 @@ so it ran as a normal user.
   They reject the mutations of the review that they accepted before.
   With all of it, `scripts/check.sh` passed on a clean clone: 1,646 tests, 2 skipped, demo 3 of 3. So did the script tests, `landing-browser.js` and
   `verdict-trail-visual.js`, in Chromium on Linux.
+- **Astra's third round, on `7435e55..4ab413c`, did not pass.** It confirmed five of the seven fixes and all the mutations. Fixed: a new size of the window
+  that jumped over the end of the section, the text over a track in almost square windows, and five checks that accepted an empty drawing,
+  blue just after the block, missing steps or a late frame, or that waited forever in WebKit and Firefox. The checks now reject those
+  mutations too. **Not fixed:** without JavaScript and without the last picture at the same time, its place stays empty, because nothing can
+  know that it is missing. The contract says so.
 
-Not checked by us: Firefox, WebKit, a real phone, a screen reader and Windows. Astra ran the checks of `7435e55` in Firefox and WebKit.
-Next: two rounds are done, so the fixes after `7435e55` are not reviewed. Santiago asks for another round or accepts that risk, and merges.
+Not checked by us: Firefox, WebKit, a real phone, a screen reader and Windows. Astra used Firefox and WebKit in its two rounds.
+Next: the fixes after `4ab413c` are not reviewed. Santiago asks for another round or accepts that risk, and merges.
 
 ## Other test frameworks
 
