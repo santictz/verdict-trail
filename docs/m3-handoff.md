@@ -24,7 +24,7 @@ On 2026-12-26 he replaced it with the [five tracks](#five-tracks).
 
 | Owner | Work |
 | --- | --- |
-| Santiago | Accept how the [five tracks](#five-tracks) look, and merge |
+| Santiago | Merge the [five tracks](#five-tracks) after the review of Neon |
 | Neon | Review the contract of the [other test frameworks](#other-test-frameworks) |
 | Santiago | Accept or change that contract. He already allowed the pull request of its code, which waits for this |
 | Santiago | Decide whether to update the [preview](https://verdict-trail-demo.sanfctz.workers.dev/), which still shows the landing of `faa6a8b` |
@@ -36,7 +36,8 @@ this one on 2026-12-26: five blue tracks, one per requirement, that go as far as
 contracts of the [landing](../specs/landing/page.md) and the [run page](../specs/dashboard/run-review.md) changed first.
 
 - **Landing:** new markup, styles, pictures and animation, with the same facts. He asked for a smoother animation, marked key words, no gaps
-  between sections, a better footer and the GitHub mark.
+  between sections, a better footer and the GitHub mark. He accepted how it looks on 2026-12-26, and asked for his name in the footer,
+  with a link to his portfolio.
 - **Dashboard:** colors, type, mark, badges and the drawing of the criteria, which has one track per criterion. No text, route, state or order changed.
 - **Images:** README, shared links and the five captures. The pictures are renders of [our own scene](design/tracks/scene.py).
 - The CLI, Core, the evidence and the saved decisions did not change.
@@ -53,7 +54,7 @@ wide at 701 px. While a wheel scrolls through the tracks, half of the frames tak
 so it ran as a normal user.
 
 Not checked: a real phone, Safari, Firefox and a screen reader.
-Next: Neon reviews the pull request, and Santiago accepts how it looks and merges.
+Next: Neon reviews the pull request, and Santiago merges.
 
 ## Other test frameworks
 

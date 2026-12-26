@@ -48,7 +48,7 @@ async (page) => {
   await says("#agents", ["AGENTS.md", "dotnet run --project src/verdict-trail-cli", "Exit code 0", "Exit code 1", "Exit code 2 or 3", "Stop after two attempts",
     "There is no package yet", "only in the VerdictTrail repository", "too weak from the start"]);
   check(await page.locator("header .repo svg, footer .repo svg").count() === 2, "The GitHub mark is not in the header and the footer");
-  check(await page.locator("a[href^=http]").evaluateAll(all => all.every(el => /^https:\/\/github\.com\/santictz\/verdict-trail([#/]|$)/.test(el.href))),
+  check(await page.locator("a[href^=http]").evaluateAll(all => all.every(el => /^https:\/\/github\.com\/santictz\/verdict-trail([#/]|$)/.test(el.href) || el.href === "https://santiagocortez.com.ar/" && el.closest(".by"))),
     "A link leaves for another site");
 
   await page.goto(root + "?run=0");

@@ -28,7 +28,7 @@ The page goes in this order:
 - **What it does not do.** Say that an agent can ignore its instructions, that `verify` misses a rewritten test
   unless it gets the version that the person approved, and that no command knows if a test was too weak from the start.
 - **Try it.** The prerequisites, how to clone the repository, the local demo command and the expected outcome.
-- **Footer.** The sections of the page, and the repository, its documentation, issues and license.
+- **Footer.** The sections of the page, and the repository, its documentation, issues and license. It says who developed it.
 
 Rules for all of it:
 
@@ -38,8 +38,8 @@ Rules for all of it:
 - Name only features that a visitor can use today.
 - Keep third-party scripts, remote fonts and telemetry out of the page. It downloads less than 1.5 MB on its first complete scroll.
 - The owner-approved public preview serves only the static landing assets with
-  noindex and no links to private resources. Its only addresses outside are those of the public repository: in the
-  header and in the footer with the GitHub mark, and in the command that clones it. The M5 launch remains separate.
+  noindex and no links to private resources. Its only addresses outside are those of the public repository, in the
+  header and in the footer with the GitHub mark and in the command that clones it, and the portfolio of its author in the footer. The M5 launch remains separate.
 
 ## The example panel
 

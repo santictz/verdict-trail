@@ -155,12 +155,14 @@ del,ins{text-decoration:none}del{color:#8f9db6}ins{color:#a9c4fc}
 .cmd pre{background:var(--ink);color:#fff;padding:24px 110px 24px 26px;border-radius:10px;font-size:15.5px;line-height:1.75;overflow:auto}
 .cmd :focus-visible{outline-color:#7fa6ff}
 .note{color:var(--muted);font-size:16px;margin-top:14px;max-width:29em}
-footer{background:var(--ink);color:#aebbd1;padding:64px 0;font-size:17px}
+footer{background:var(--ink);color:#aebbd1;padding:64px 0 32px;font-size:17px}
 footer .wrap{display:grid;grid-template-columns:1fr auto auto;gap:40px 96px;align-items:start}
 footer .brand{color:#fff;font-size:22px}
 footer .close p+p{margin-top:12px;max-width:21em}
 footer .btn{margin-top:24px;min-height:44px;padding:0 18px;font-size:16px;background:none;border-color:#53637f}
 footer .btn:hover{background:#fff;border-color:#fff;color:var(--ink)}
+footer .by{grid-column:1/-1;padding-top:24px;border-top:1px solid #2a3750}
+footer .by a{color:#fff;font-weight:600;text-underline-offset:4px}
 footer nav{display:grid;gap:12px;justify-items:start;font-size:17px}
 footer h2{font-size:16px;font-weight:400;letter-spacing:0;line-height:1.5;color:#8f9db6}
 footer nav a:not(.btn){color:#fff}
@@ -191,7 +193,7 @@ footer :focus-visible,.green :focus-visible{outline-color:#7fa6ff}
  .tag{position:static;width:auto;padding:14px 20px 0;background:var(--page)}
  .what,.catches,.example,.green{padding:56px 0}.agents{padding:56px 0 40px}
  .rules{margin-top:40px}.rules li{grid-template-columns:minmax(0,1fr)}
- footer{padding:48px 0}footer .wrap{grid-template-columns:1fr 1fr;gap:36px 24px}footer .close{grid-column:1/-1}footer nav{gap:0}footer nav a:not(.btn){display:flex;align-items:center;min-height:44px}
+ footer{padding:48px 0 24px}footer .by a{display:inline-flex;align-items:center;min-height:44px}footer .wrap{grid-template-columns:1fr 1fr;gap:36px 24px}footer .close{grid-column:1/-1}footer nav{gap:0}footer nav a:not(.btn){display:flex;align-items:center;min-height:44px}
  .results{grid-template-columns:1fr;gap:34px;margin-top:44px}.results dt{margin-top:14px}
  .journey{height:230vh}.journey li h3{font-size:19px}
  table,tbody,tr,tbody th,tbody td{display:block;width:auto}thead{position:absolute;clip-path:inset(50%);height:1px;overflow:hidden}
