@@ -385,7 +385,7 @@ other. The text of a case is still the one of each framework, so moving a suite 
 **Status** — Proposed, 2026-12-26
 
 **Context.** VerdictTrail only runs from a clone of its repository. To use it elsewhere, a person has to write the path to that clone in the instructions of
-the agent, and nothing says which version made a piece of evidence.
+the agent. The evidence has a version, but it is the same `0.2.0.0` in clones with different code, and a preview could not be told apart from a final version.
 
 **Decision.** Publish one package, `verdict-trail`, that installs the CLI with `dotnet tool install`. The documents teach the local tool. Its version is the one that the
 evidence records. The package also has the published dashboard, which `verdict-trail dashboard` starts as another process. Santiago chose to include it on 2026-12-26.

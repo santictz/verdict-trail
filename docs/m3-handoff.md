@@ -24,7 +24,7 @@ Santiago accepted the design of the dashboard on 2026-12-21, and confirmed it on
 
 | Owner | Work |
 | --- | --- |
-| Neon | Review the contract of the [NuGet tool](../specs/verify/nuget-tool.md) |
+| Neon | Second and last round on the contract of the [NuGet tool](../specs/verify/nuget-tool.md). The first one, at `36b87ae`, did not pass: eight findings, all accepted |
 | Santiago | Accept that contract and ADR-015, or ask for changes. The code comes after that |
 | Santiago | Decide whether to update the [preview](https://verdict-trail-demo.sanfctz.workers.dev/), which still shows the landing of `faa6a8b` |
 

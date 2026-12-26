@@ -259,7 +259,8 @@ And in the commands:
   other repositories has to widen this for both commands.
 - **A suite that needs an ignored file or `.git` fails** in both copies, for example one with local settings.
 - **A repository that does not ignore its `bin` and `obj`** gets a reason for each file in them. One that does not ignore `artifacts/` stops with 3
-  in every run, because the files of the run are new code for the second comparison.
+  in every run, because the files of the run are new code for the second comparison. The [NuGet tool](../verify/nuget-tool.md#the-first-run) makes it stop
+  before running.
 - **A Git repository inside this one**, or a submodule, stops with 3.
 - **Files above the repository** do not reach the copies. The person's own settings do, such as those of NuGet, as in
   [attempts](attempts.md#limits).
