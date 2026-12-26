@@ -65,6 +65,8 @@ so it ran as a normal user.
   of Unverified without its third cause, an exception between two frames, the empty place of a missing picture and a pale focus in Firefox.
   The checks now look at the tracks as they are painted, at AC-01 beyond its block in every position and at the exact words of each run.
   They reject the mutations of the review that they accepted before.
+  With all of it, `scripts/check.sh` passed on a clean clone: 1,646 tests, 2 skipped, demo 3 of 3. So did the script tests, `landing-browser.js` and
+  `verdict-trail-visual.js`, in Chromium on Linux.
 
 Not checked by us: Firefox, WebKit, a real phone, a screen reader and Windows. Astra ran the checks of `7435e55` in Firefox and WebKit.
 Next: two rounds are done, so the fixes after `7435e55` are not reviewed. Santiago asks for another round or accepts that risk, and merges.
