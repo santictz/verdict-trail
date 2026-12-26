@@ -104,7 +104,7 @@ It is the third stop after the run title, after Human decision and View criteria
 | State | Synthetic example | Must show |
 | --- | --- | --- |
 | Loading, failed | As in run review | The same sentences and the same single Refresh or Retry |
-| Nothing to compare | One run | That another run is needed, and the `demo` command |
+| Nothing to compare | One run | That another run is needed, and the [`verify` command](run-review.md#states-to-cover) |
 | 12 other runs | Twelve and the selected one | All twelve, without search, total or pages |
 | Many other runs | 69 runs | 12 choices, the search, "1–12 of 68 runs" and the pages |
 | No match | A search that no run has | "No matching runs" and Clear search, with the search still there |

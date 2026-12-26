@@ -34,11 +34,12 @@ one NUnit suite on VSTest and nothing else.
 1. **One package, `verdict-trail`**, with the command `verdict-trail`. It has the CLI, `Core`, `Workspace` and, in a folder of its own, the
    [dashboard](#the-dashboard) as it is published. Only that folder has third-party libraries: Dapper, SQLite and what they need. The sample and the recordings are not in the package.
 2. **It needs the .NET 10 SDK or a later one**, as `verify` does. The tool and the dashboard start with a later major version of .NET when 10 is not installed. The dashboard also needs the ASP.NET Core runtime, which comes with the SDK of Microsoft. Some systems install it apart.
-3. **Its page** has a description, the license expression `Apache-2.0`, the address of this repository, the commit that it was built from and a readme of its own. That
+3. **Its page** has a description, the license expression `Apache-2.0 AND MIT AND OFL-1.1`, the address of this repository, the commit that it was built from and a readme of its own. That
    readme says what it is, how to install it, the two files with a complete example, the exit codes and what it does not protect against. Its links are absolute, because
    nuget.org does not follow relative ones.
 4. **SQLite is included only for** Windows, macOS and Linux, with glibc and with musl, on x64 and arm64.
-5. **The licenses** are files in the package: the one of this repository, and those of the third-party libraries and of the fonts.
+5. **The licenses** are files in the package: the one of this repository, and those of the third-party libraries and of the fonts. The code of VerdictTrail is `Apache-2.0`. The others in the expression are of what the dashboard brings, and the
+   expression changes if they do.
 6. **No path of the computer that built it** is in any file of the package.
 7. **One version**, in the project of the CLI. This slice sets `0.3.0-preview.1`, so the command to install it needs `--prerelease`. Santiago decides when it stops being a preview.
 
@@ -61,16 +62,17 @@ A local tool is the way that the documents teach, because its manifest fixes the
 ## The dashboard
 
 `verdict-trail dashboard` starts the dashboard for the repository that contains the current folder, and says its address, `http://127.0.0.1:5188/`. It is what `dotnet run --project
-src/verdict-trail-web` starts today, which still works, with the same [review](../dashboard/run-review.md) and [decisions](../dashboard/decisions.md).
+src/verdict-trail-web` starts today, which still works, with the same [review](../dashboard/run-review.md) and [decisions](../dashboard/decisions.md), except for the texts of rule 6.
 
 1. **Another process.** The CLI starts the published dashboard and waits for it. The CLI does not load ASP.NET Core or SQLite, and the dashboard does not reference the CLI, so
    [ADR-004](../../docs/decisions.md#adr-004--share-repository-access-without-sharing-process-control) stands: it cannot run a suite.
 2. **The same limits.** It only listens on this computer, refuses other hosts and origins, and writes only `artifacts/decisions.db` in that repository.
-3. **The repository does not configure it.** Its `appsettings.json` and its `wwwroot` are not read. Before this slice the dashboard took its settings and its files from
+3. **The repository does not configure it.** Its `appsettings.json`, those for an environment such as `appsettings.Production.json`, and its `wwwroot` are not read. Before this slice the dashboard took its settings and its files from
    the folder where it was started.
 4. **It takes no options.** Any option is an error with 2. A folder that is not in a Git repository gives 3, as in the other commands.
 5. **It ends** with Ctrl+C, with 0, and leaves no process behind. If the port is taken or the ASP.NET Core runtime is missing, it ends with 3 and says which.
-6. **Its own texts** name the command that works where it runs. Today an empty list says to run the demo of this repository. It says to run `verify`.
+6. **Two texts change**, here and in a clone: those of an empty list and of a [comparison](../dashboard/comparison.md) without another run. Today they say to run the demo of this repository. They say
+   to run `verdict-trail verify --criteria <path> --links <path>`.
 
 ## The first run
 
@@ -127,11 +129,12 @@ tool manifest. They never use nuget.org to get VerdictTrail.
 11. The README and the landing give the command of the package only once it is published. Until then they say that there is none.
 12. The installed `dashboard`, started from a folder inside another repository, passes `scripts/check-dashboard.sh`, lists the run of that repository, opens it and saves an approval in its
     `artifacts/decisions.db`. This check uses a browser. After an edit the approval says that it no longer applies.
-13. An `appsettings.json` with other addresses and other allowed hosts, and a `wwwroot`, in that repository change nothing.
-14. Ctrl+C ends both processes. A taken port ends with 3 and says so. An option ends with 2.
+13. In that repository, an `appsettings.json` and an `appsettings.Production.json` that are not valid JSON do not stop the dashboard. With valid ones, other addresses, allowed hosts and log levels change
+    nothing. Neither does a `wwwroot` with files of the same names.
+14. Ctrl+C ends both processes and gives 0. A taken port gives 3 and says so. Without the ASP.NET Core runtime it gives 3 with another message, which names the runtime. An option gives 2.
 15. `Web` does not reference the CLI, and the CLI does not reference `Web`, ASP.NET Core or SQLite.
 16. The runtime configuration of the tool and of the dashboard allows a later major version.
-17. An empty list names `verify` and not the demo of this repository.
+17. An empty list and a comparison without another run show the `verify` command and not the demo of this repository. An unreadable list shows neither.
 
 ## Outside this slice
 
