@@ -38,6 +38,7 @@ Rules for all of it:
   observed value only when the tests record them, as the sample does, so say that next to the output that has them.
 - Name only features that a visitor can use today.
 - Keep third-party scripts, remote fonts and telemetry out of the page. It downloads less than 1.5 MB on its first complete scroll.
+- The icon of the tab has a file of its own, `verdict-trail-favicon.ico`. Browsers keep an icon by its address, so a new drawing needs a new address.
 - The owner-approved public preview serves only the static landing assets with
   noindex and no links to private resources. Its only addresses outside are those of the public repository, in the
   header and in the footer with the GitHub mark and in the command that clones it, and the portfolio of its author in the footer. The M5 launch remains separate.
