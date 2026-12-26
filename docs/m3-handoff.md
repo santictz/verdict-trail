@@ -26,7 +26,7 @@ On 2026-12-26 he replaced it with the [five tracks](#five-tracks).
 
 | Owner | Work |
 | --- | --- |
-| Neon | Review the proposed contract of the [weak tests](#weak-tests) |
+| Santiago | Decide if Neon does a third round on the contract of the [weak tests](#weak-tests) |
 | Santiago | Accept that contract and ADR-017, or ask for changes. There is no code until then |
 | Santiago | Decide if the package is published on nuget.org, with the exact version and commit |
 | Santiago | Decide whether to update the [preview](https://verdict-trail-demo.sanfctz.workers.dev/), which still shows the landing of `faa6a8b` |
@@ -38,6 +38,7 @@ and says which faults no criterion notices and which criteria a person has to re
 
 - Stryker.NET 5.2.0 was tried on the sample, on two changed copies of it and on small projects of the seven suites, on Linux with the SDK 10.0.404. The results are in the contract.
 - Neon's first round did not pass at `d04a454`: eight findings, all accepted. Each one that depends on what Stryker does was tried, and the contract changed. The rule for a criterion compares it only with those that run the same fault, and has two results, `WEAK` and `REVIEW`.
+- Neon's second round, the last one, did not pass at `59c6969` either: eight findings, all accepted and answered in the contract. Nobody has reviewed those last changes. Santiago decides if there is a third round.
 - **Found while trying them:** on Microsoft.Testing.Platform, Stryker gives wrong results when the code has static fields. The faults of their initial values are left out. Values kept while the code runs stay as a limit.
 - The new rule was applied to eight reports of the sample: only AC-03 is `REVIEW`, when its checks are removed. With fewer criteria a false `REVIEW` is possible, and the contract says when it was seen.
 - **A finding about our sample:** no criterion has a booking that ends when another one starts. The unit tests cover it. Santiago decides if a criterion should.
