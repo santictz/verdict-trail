@@ -64,9 +64,13 @@ The suite is one project of xUnit, NUnit, MSTest or TUnit, with one target frame
 ```bash
 dotnet verdict-trail verify --criteria specs/criteria.json --links specs/links.json
 dotnet verdict-trail check --evidence artifacts/runs/<run-id>/evidence.json
+dotnet verdict-trail dashboard
 ```
 
 `verify` runs the suite and saves the evidence. `check` says later if that evidence still describes the code. An edit makes it stale.
+
+`dashboard` opens the runs of this repository at http://127.0.0.1:5188/, where a person approves or rejects each one with a reason. It only answers to this computer,
+and it saves the decisions in `artifacts/decisions.db`. Ctrl+C stops it. It needs the ASP.NET Core runtime, which comes with the SDK of Microsoft.
 
 | Exit code | Meaning |
 | --- | --- |
@@ -78,7 +82,7 @@ dotnet verdict-trail check --evidence artifacts/runs/<run-id>/evidence.json
 An agent can also change a test to get a pass. `verify --approval <file>` compares the work with a revision that you approved, and
 [runs the tests of that revision too](https://github.com/santictz/verdict-trail/blob/main/README.md#compare-with-the-checks-that-you-approved).
 
-`verify`, `check` and `evaluate` work in any Git repository with a commit. The other commands still need files of the
+`verify`, `check`, `evaluate` and `dashboard` work in any Git repository with a commit. The other commands still need files of the
 [VerdictTrail repository](https://github.com/santictz/verdict-trail).
 
 ## What it does not do
@@ -86,8 +90,9 @@ An agent can also change a test to get a pass. `verify --approval <file>` compar
 - It does not say if a test is a good check of its criterion. A weak test passes, and a person has to notice.
 - It does not sign the evidence. It finds old, damaged or inconsistent files, not a careful forgery.
 - It does not stop an agent that edits the tool manifest or runs another program with this name. Run `check` yourself, with your own copy.
+- It does not record who decided. There is no login, and the decisions stay on this computer.
 - It was not tried on Windows.
 
 [Documentation](https://github.com/santictz/verdict-trail/blob/main/README.md) ·
 [Limits of the evidence](https://github.com/santictz/verdict-trail/blob/main/README.md#limits-of-the-evidence) ·
-[License](https://github.com/santictz/verdict-trail/blob/main/LICENSE)
+[License](https://github.com/santictz/verdict-trail/blob/main/LICENSE). The package also has parts of others, listed in `third-party-notices.txt`.

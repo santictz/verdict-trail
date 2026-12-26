@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.WebSockets;
 using Microsoft.AspNetCore.Builder;
+using VerdictTrail.Workspace;
 
 namespace VerdictTrail.Web.Tests;
 
@@ -14,7 +15,7 @@ public sealed class OriginTests : IAsyncLifetime
     private static CancellationToken Token => TestContext.Current.CancellationToken;
 
     public async ValueTask InitializeAsync() => (app, port) =
-        await LoopbackHost.StartAsync(free => DashboardHost.Build(new() { ApplicationName = "verdict-trail-web" }, free));
+        await LoopbackHost.StartAsync(free => DashboardHost.Build(new Repository(AppContext.BaseDirectory), free));
 
     public async ValueTask DisposeAsync()
     {

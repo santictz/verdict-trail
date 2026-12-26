@@ -15,7 +15,7 @@
     <Copyright>Copyright 2026 Santiago Cortez</Copyright>
     <Description>Checks that each acceptance criterion of a .NET project has tests that ran and passed on the current code, before a person reviews what a coding agent did.</Description>
     <PackageTags>testing verification acceptance-criteria code-review ai-agents</PackageTags>
-    <PackageLicenseExpression>Apache-2.0</PackageLicenseExpression>
+    <PackageLicenseExpression>Apache-2.0 AND MIT AND OFL-1.1</PackageLicenseExpression>
     <PackageReadmeFile>README.md</PackageReadmeFile>
     <PackageProjectUrl>https://github.com/santictz/verdict-trail</PackageProjectUrl>
     <RepositoryUrl>https://github.com/santictz/verdict-trail</RepositoryUrl>
@@ -24,7 +24,22 @@
   <ItemGroup>
     <None Include="package-readme.md" Pack="true" PackagePath="README.md" />
     <None Include="../../LICENSE" Pack="true" PackagePath="/" Visible="false" />
+    <None Include="third-party-notices.txt" Pack="true" PackagePath="/" />
   </ItemGroup>
+  <!-- Not a reference: the dashboard is another program, and the CLI only starts it (ADR-004). -->
+  <Target Name="AddTheDashboard" BeforeTargets="ComputeResolvedFilesToPublishList">
+    <PropertyGroup>
+      <DashboardProject>$(MSBuildThisFileDirectory)../verdict-trail-web/verdict-trail-web.csproj</DashboardProject>
+      <DashboardFolder>$([System.IO.Path]::GetFullPath('$(IntermediateOutputPath)dashboard/', '$(MSBuildProjectDirectory)'))</DashboardFolder>
+    </PropertyGroup>
+    <RemoveDir Directories="$(DashboardFolder)" />
+    <MSBuild Projects="$(DashboardProject)" Targets="Restore" Properties="Configuration=$(Configuration);RestoreOfTheDashboard=true" />
+    <MSBuild Projects="$(DashboardProject)" Targets="Publish" Properties="Configuration=$(Configuration);NoBuild=false;PublishDir=$(DashboardFolder)" />
+    <ItemGroup>
+      <DashboardFile Include="$(DashboardFolder)**" />
+      <ResolvedFileToPublish Include="@(DashboardFile)" RelativePath="dashboard/%(RecursiveDir)%(Filename)%(Extension)" CopyToPublishDirectory="PreserveNewest" />
+    </ItemGroup>
+  </Target>
   <ItemGroup>
     <ProjectReference Include="../verdict-trail-core/verdict-trail-core.csproj" />
     <ProjectReference Include="../verdict-trail-workspace/verdict-trail-workspace.csproj" />
