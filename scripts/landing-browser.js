@@ -140,17 +140,17 @@ async (page) => {
       await checkRest(index, "Reduced motion, run " + index + " at " + width);
       check(await page.evaluate(() => document.querySelector("#scene").getAnimations({ subtree: true }).length === 0),
         "Something moves with reduced motion in run " + index);
-      stops[index] = (await walk()).at ?? [Infinity];
+      stops[index] = (await walk()).at ?? [0, Infinity];
     }
     await page.emulateMedia({ reducedMotion: "no-preference" });
     for (const index of [0, 1, 2]) {
       await page.goto(root + "?run=" + index);
       // Every frame of a blocked run: no mark but the one of AC-01, and the person never beyond the obstacle.
       await page.evaluate(() => {
-        window.seen = { x: Infinity, marks: new Set() };
+        window.seen = { y: Infinity, marks: new Set() };
         const look = () => {
-          const x = Number(document.querySelector("#scene .walker")?.getAttribute("transform")?.match(/[\d.]+/)[0]);
-          if (x < seen.x) seen.x = x;
+          const y = Number(document.querySelector("#scene .walker")?.getAttribute("transform")?.match(/[\d.]+/g)[1]);
+          if (y < seen.y) seen.y = y;
           document.querySelectorAll("#scene .mark.on").forEach(el => seen.marks.add(el.getAttribute("class")));
           requestAnimationFrame(look);
         };
@@ -159,8 +159,9 @@ async (page) => {
       await rested("Run " + index + " at " + width);
       await checkRest(index, "After the walk, run " + index + " at " + width);
       if (index === 1) continue;
-      const seen = await page.evaluate(() => ({ x: window.seen.x, marks: [...window.seen.marks] }));
-      check(seen.x >= stops[index][0] - 0.5, "Run " + index + ": the person goes past the obstacle, to " + seen.x);
+      const seen = await page.evaluate(() => ({ y: window.seen.y, marks: [...window.seen.marks] }));
+      // The trail only goes up, so its height tells how far the person got.
+      check(seen.y >= stops[index][1] - 0.5, "Run " + index + ": the person goes past the obstacle, to " + seen.y);
       check(seen.marks.every(mark => mark === "mark on " + AC[index]), "Run " + index + " shows " + seen.marks);
     }
     for (const index of [0, 1, 2, 1, 0, 2, 0, 1, 2]) {
@@ -339,8 +340,11 @@ async (page) => {
         const ink = light(color);
         const { data } = context.getImageData(x * scale, y * scale, Math.max(1, width * scale), Math.max(1, height * scale));
         const ratios = [];
-        for (let i = 0; i < data.length; i += 4) ratios.push((light([data[i], data[i + 1], data[i + 2]]) + 0.05) / (ink + 0.05));
-        // The darkest 2% are single strokes of the brush.
+        for (let i = 0; i < data.length; i += 4) {
+          const [dark, pale] = [light([data[i], data[i + 1], data[i + 2]]), ink].sort((a, b) => a - b);
+          ratios.push((pale + 0.05) / (dark + 0.05));
+        }
+        // The worst 2% are single strokes of the brush.
         return [place, ratios.sort((a, b) => a - b)[Math.floor(ratios.length * 0.02)]];
       });
     }, [picture, boxes]);
