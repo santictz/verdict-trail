@@ -459,6 +459,8 @@ footer a {
   margin: -44px auto 0;
 }
 .panel {
+  display: grid;
+  gap: 20px;
   padding: 26px 28px;
   border-radius: 22px;
   background: #fff;
