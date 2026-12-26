@@ -5,7 +5,10 @@
 
 ## Current state
 
-M3, M4 and M4.1 are complete. [M5](../ROADMAP.md#m5-public-release) is next, and Santiago decides when it starts.
+M3, M4 and M4.1 are complete. [M5](../ROADMAP.md#m5-public-release) is in progress. The contract of its
+first slice, the [approved checks](../specs/agent-workflow/approved-checks.md), passed the third round of Neon at `6d273b9`, and
+Santiago chose to merge it on 2026-12-25. Claude Code implements it next, with the failing tests first and the four low findings of
+[that round](https://github.com/santictz/verdict-trail/pull/80#issuecomment-8080755883).
 
 | Milestone | Closed by Santiago | Main | Record |
 | --- | --- | --- | --- |

@@ -324,3 +324,33 @@ repository and must keep a format that later versions can read. Recording again 
 
 [Contract](../specs/agent-workflow/recorded-session.md) ·
 [Verification plan](m4-verification.md)
+
+## ADR-013 · Run the approved tests again on the new code
+
+**Status** — Proposed, 2026-12-25
+
+**Context.** `verify` uses the tests that it finds. With a defect in the API and its tests edited to expect it, it says `READY FOR
+REVIEW`. One new file in the test project gets the same result without touching any approved test. `guard` stops both, but it needs a
+separate clone and a bundle, so whoever only uses `verify` has no protection.
+
+**Decision.** With the approval file of ADR-007, `verify` compares every file outside the code with the approved revision. Then it runs two
+copies: one with the files that Git shows, and one with the approved checks and the same code. It is ready only if both runs are. A changed check blocks until a person
+approves a new revision, and so does any other new file, because the copy would not have the same code. Only a new test in the folder of
+the suite is listed without blocking.
+
+| Alternative | Why not |
+| --- | --- |
+| Only report which tests changed | It does not say if the change hides a defect, and a new file can change the result too |
+| Only run the approved tests | A test could be weakened without anyone noticing, and it would be in the next approved revision |
+| Run the current suite in the repository, as without an approval | An ignored file, such as a `.csproj.user`, can change that build and hide a defect. No list of the files that a build reads is complete |
+| Copy only the test project from the approved revision | A `Directory.Build.targets` in another folder still changes the run |
+| Block every new file, as `guard` does | Each new test would need an approval. In `guard` it is right, because there is only one run |
+| Let every new file pass, because the copy leaves it out | A new `Directory.Build.targets` can put a defect in the real build, and the copy would never see it |
+| Compare with `main` | The agent can move a local branch. A full SHA in a file of the person names the content |
+| Ask a model if the change is legitimate | The verdict would no longer be deterministic |
+
+**Trade-off.** The suite is built from nothing and run twice, and a suite that needs ignored files cannot use this. A legitimate change to a test stops for a person, and so does a refactor that the
+approved tests cannot compile with. It runs in the agent's folder, so it protects against a wrong or careless change, not against an
+agent that edits the approval or the tool. For that, `guard` and `attempt` are still needed.
+
+[Contract](../specs/agent-workflow/approved-checks.md)
