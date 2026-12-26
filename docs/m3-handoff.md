@@ -37,9 +37,13 @@ first. Only the landing and its checks changed.
   measures the distance itself.
 - At 901 to 1280 px the text of the opening went under the second stop. The new checks found it.
 - Neon read the prototype before this change, as a visitor who did not know the project. That was an opinion, not the review of the code.
+- Neon's first round on the code did not pass, with seven findings, all fixed. The main ones: expected and observed values appear only when
+  the tests record them, the command did not run as written, and `guard`, `attempt` and `review-packet` need the files of this repository.
+  The commands of the page are now compared with the README, and `verify` was run from a clone on a copy of the sample in another folder.
 
-`scripts/landing-browser.js` passed in Chromium on Linux. It failed, as it should, with the landing of `main`, with the old painting
-script and with an example that starts before it is in view. Not checked: Safari, Firefox, a real phone and a screen reader.
+`scripts/landing-browser.js` passed in Chromium on Linux and, before the last fixes, in Chrome and WebKit on a Mac. It failed, as it should,
+with the landing of `main`, with the old painting script, with an example that starts before it is in view, with pictures that stay in
+pencil and with a bubble cut by the edge of the painting. Not checked: Safari itself, Firefox, a real phone and a screen reader.
 
 The limits that the page names (xUnit v3, no installable package, rewritten tests) are those of today. Change them when the tool does.
 
