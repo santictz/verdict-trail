@@ -24,7 +24,7 @@ Santiago accepted the design of the dashboard on 2026-12-21, and confirmed it on
 
 | Owner | Work |
 | --- | --- |
-| Santiago | Decide whether Neon reviews the last answers in the contract of the [NuGet tool](../specs/verify/nuget-tool.md). Three rounds, at `36b87ae`, `75883c2` and `c8a8d4b`, had eight, four and four findings, all accepted. Astra also reviewed the design at `27e8123`. Its main change is ADR-016, which the third round made stricter |
+| Santiago | Decide whether Neon reviews the last answers in the contract of the [NuGet tool](../specs/verify/nuget-tool.md). Four rounds, at `36b87ae`, `75883c2`, `c8a8d4b` and `e891e63`, had eight, four, four and one findings, all accepted. Astra also reviewed the design at `27e8123`. Its main change is ADR-016, which the third round made stricter |
 | Santiago | Accept that contract, ADR-015 and ADR-016, or ask for changes. The code comes after that |
 | Santiago | Decide whether to update the [preview](https://verdict-trail-demo.sanfctz.workers.dev/), which still shows the landing of `faa6a8b` |
 

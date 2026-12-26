@@ -89,7 +89,7 @@ src/verdict-trail-web` starts today, which still works, with the same [review](.
    names up to three paths, and the total when there are more. When one is in a `bin` or `obj`, it names the lines to add. So without those two lines the first run stops. A later one can work, if the build writes the same
    files, and then they are part of its hash.
 4. **No links in the folders of the tool.** If `artifacts` or `artifacts/runs` is a symbolic link, also to a folder inside the repository, every command that writes there stops with 3 before writing. Today the run is written where the link leads.
-5. **A folder that cannot be written** stops with 3 and names it. `check` needs no permission to write. When the dashboard cannot open the decisions, it still shows the runs and says that the history is not available.
+5. **A folder that cannot be written** stops with 3 and names it. `check` needs no permission to write. The dashboard keeps its [states](../dashboard/decisions.md): there, it shows the runs and the history and cannot save a decision. When it cannot read the decisions, it shows the runs and says that the history is not available.
 6. **The repository is the one of the folder.** The Git queries of every command that works in any repository, of `demo` and of the dashboard do not inherit the `GIT_` variables, such as `GIT_DIR` and `GIT_INDEX_FILE`. They could point to another repository or list other files.
 7. **A repository without commits** stops with 3, and the message asks for a first commit.
 8. **No command writes a `.gitignore`.** `verify`, `demo` and `evaluate` write only in `artifacts/runs/`, besides the file of `--summary-file` and what the build and the suite write.
@@ -147,7 +147,7 @@ package that was just built. The packages of the suite come from nuget.org, apar
 17. After a run and an approval, these give `evidence-stale` in `check` and in the dashboard, and the approval no longer applies: an edit in a file that Git follows in `bin/`, `obj/` or the root `artifacts/`, and a new file, or an edit in one, in a nested `bin/` that Git does not
     ignore. A file that Git ignores changes nothing. The hash of this repository does not change with the new rule, and the recordings still pass `replay`.
 18. With `artifacts` or `artifacts/runs` as a link, to a folder outside and to one inside the repository, `verify`, with and without `--approval`, `demo` and `evaluate` stop with 3 and that folder does not change. With a folder that cannot be written they stop with 3 and
-    name it, `check` works, and the dashboard shows the runs and says that the history is not available, also with only the file of the decisions without permission.
+    name it, `check` works, and the dashboard shows the runs and the history and says that a decision was not saved. With a file of the decisions that cannot be read, it shows the runs and says that the history is not available.
 19. With `GIT_DIR` and `GIT_INDEX_FILE` pointing somewhere else, `verify`, `check`, `evaluate`, `demo` and the dashboard give the same as without them.
 20. The dashboard uses the repository of the current folder also when the installed folder is inside another one.
 21. An empty list and a comparison without another run show the `verify` command and not the demo of this repository. An unreadable list shows neither.
