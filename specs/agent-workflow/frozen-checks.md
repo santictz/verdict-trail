@@ -73,7 +73,7 @@ Only 0 lets the workflow continue. Exit code 0 says nothing about the criteria: 
   person, including new files.
 - **Inside an allowed path**, these also need a person:
   - Any other file type. A `.csproj`, `.props` or `.targets` file can run commands during the build.
-  - Anything below a `bin` or `obj` folder, at any depth and in any case. The tree hash leaves those folders out, and
+  - Anything below a `bin` or `obj` folder, at any depth and in any case. Git usually ignores those folders, and
     macOS does not tell `Bin` from `bin`.
   - Any entry whose mode is not `100644` on each side where it exists. That covers links, submodules and executable
     files, whether they are added, edited or deleted.

@@ -407,25 +407,26 @@ version cannot be replaced.
 
 [Contract](../specs/verify/nuget-tool.md)
 
-## ADR-016 · Hash every file that Git follows
+## ADR-016 · Hash every file that Git does not ignore
 
 **Status** — Proposed, 2026-12-26. Changes ADR-003
 
 **Context.** The hash of ADR-003 leaves out the root `artifacts` folder and any `bin` or `obj`, because a build writes there. It also left out files
-that Git follows in them. Tried on 2026-12-26: a source file followed in `bin/` was edited after a run, and `check` still said ready for review. An approval would still apply. In another repository nobody
+that Git shows in them. Tried on 2026-12-26: a source file followed in `bin/` was edited after a run, and `check` still said ready for review. An approval would still apply. In another repository nobody
 knows what those folders have.
 
-**Decision.** The hash includes every file that Git follows, wherever it is. Files that Git does not follow stay out of it in those folders. The format of
-each line does not change.
+**Decision.** The hash includes every file that Git lists, followed or new, wherever it is. What Git ignores is the only thing left out. The tool asks for its own folder to be ignored before it runs, and says which
+lines to add for the build. The format of each line of the hash does not change.
 
 | Alternative | Why not |
 | --- | --- |
+| Include only the files that Git follows there | A new source file in a nested `bin` is compiled, and could be added after an approval |
 | Compare those files only during a run | `verify` and `check` would not agree on what the code is, and an edit after the run would go unnoticed |
-| Include also the new files of those folders | Every build would change the hash |
+| Tell what a build writes from what is code | It depends on each project. The `.gitignore` already says it |
 | Record also the permission to execute | Every hash would change, and it does not alter what .NET compiles |
 | A new version of the evidence | Its fields and format are the same, and an old hash can still be compared |
 
-**Trade-off.** Old evidence of a repository that follows files in those folders becomes `evidence-stale` and has to be made again. It never becomes ready by this change. This repository has no such files,
-so its evidence and its recordings keep their hash. A repository that commits what it builds cannot get stable evidence.
+**Trade-off.** A repository has to ignore what it builds, or its runs stop and its evidence does not last. Old evidence of a repository where Git shows files in those folders becomes `evidence-stale` and has to be
+made again. It never becomes ready by this change. This repository ignores them and follows none, so its evidence and its recordings keep their hash. A pattern that ignores too much still hides code, as before.
 
 [Contract](../specs/verify/nuget-tool.md#files-and-the-first-run)

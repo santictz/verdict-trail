@@ -2,7 +2,7 @@
 
 **Status.** Proposed on 2026-12-26, waiting for Santiago. Third slice of [M5](../../ROADMAP.md#m5-public-release), under
 [ADR-015](../../docs/decisions.md#adr-015--ship-the-cli-and-the-dashboard-as-one-net-tool)
-and [ADR-016](../../docs/decisions.md#adr-016--hash-every-file-that-git-follows).
+and [ADR-016](../../docs/decisions.md#adr-016--hash-every-file-that-git-does-not-ignore).
 
 Today the only way to use `verify` in another repository is the path to a clone of this one. With this slice VerdictTrail is a .NET tool:
 
@@ -82,17 +82,17 @@ src/verdict-trail-web` starts today, which still works, with the same [review](.
 1. **What the tool writes has to be ignored.** Before running, `verify`, `demo` and `evaluate` ask Git whether it ignores what they and the dashboard write in the root `artifacts` folder. If not, they stop with 3,
    create nothing and name the three lines to add: `/artifacts/`, `bin/` and `obj/`. Nothing in a run then has to be told apart from the code, and evidence, logs and decisions do
    not end in a commit by accident. The slash of the first line matters: without it, Git also hides a folder named `artifacts` inside a project, which is code.
-2. **The message of a change says what changed.** During the run, `verify` still compares the commit, the hash and the changes that Git shows, before and after. It now compares the list of those changes and
-   not only whether there are any, so a new file in a `bin` that is not ignored stops the run also when the working tree already had changes. It stops with 3, as today, and
-   names up to three paths. When they are in a `bin` or `obj`, it names the lines to add.
-3. **The hash includes every file that Git follows**, wherever it is ([ADR-016](../../docs/decisions.md#adr-016--hash-every-file-that-git-follows)). Today it leaves out the root `artifacts` and any `bin` or `obj`, also for files
-   that Git follows. So an edit there after a run was not seen by `check`, and an approval still applied. `verify`, `check` and the dashboard use the same definition.
-   New files there that Git does not follow stay out.
-4. **No links in the folders of the tool.** If `artifacts` or `artifacts/runs` is a symbolic link, every command that writes there stops with 3 before writing. Today the run is written where the link leads.
+2. **The hash includes every file that Git does not ignore**, wherever it is, followed or new ([ADR-016](../../docs/decisions.md#adr-016--hash-every-file-that-git-does-not-ignore)). Today it leaves out the root
+   `artifacts` and any `bin` or `obj`, although Git shows them. So an edit there was not seen by `check`, and an approval still applied. `verify`, `check` and the dashboard use the same definition, and what
+   Git ignores is the only thing left out.
+3. **The message of a change says what changed.** During a run, `verify` compares the commit, the hash and whether Git shows changes, before and after, as today. If something is different it stops with 3, as today, and
+   names up to three paths, and the total when there are more. When one is in a `bin` or `obj`, it names the lines to add. So without those two lines the first run stops. A later one can work, if the build writes the same
+   files, and then they are part of its hash.
+4. **No links in the folders of the tool.** If `artifacts` or `artifacts/runs` is a symbolic link, also to a folder inside the repository, every command that writes there stops with 3 before writing. Today the run is written where the link leads.
 5. **A folder that cannot be written** stops with 3 and names it. `check` needs no permission to write. When the dashboard cannot open the decisions, it still shows the runs and says that the history is not available.
-6. **The repository is the one of the folder.** The Git queries of `verify`, `check` and the dashboard do not inherit the `GIT_` variables, such as `GIT_DIR` and `GIT_INDEX_FILE`. They could point to another repository or list other files.
+6. **The repository is the one of the folder.** The Git queries of every command that works in any repository, of `demo` and of the dashboard do not inherit the `GIT_` variables, such as `GIT_DIR` and `GIT_INDEX_FILE`. They could point to another repository or list other files.
 7. **A repository without commits** stops with 3, and the message asks for a first commit.
-8. `verify` does not write a `.gitignore` or any other file outside `artifacts/runs/`.
+8. **No command writes a `.gitignore`.** `verify`, `demo` and `evaluate` write only in `artifacts/runs/`, besides the file of `--summary-file` and what the build and the suite write.
 
 With `--approval`, the lines of rule 1 and the tool manifest have to be in the approved revision. Otherwise they are [changed checks](../agent-workflow/approved-checks.md#what-changed), and that rule does not change.
 
@@ -110,8 +110,8 @@ On 2026-12-26 nobody had the names `verdict-trail` and `VerdictTrail` on nuget.o
 - **One dashboard at a time**, because the port is fixed. Another repository has to wait until it ends.
 - **Decisions stay on this computer.** `artifacts/decisions.db` is not shared, and nobody signs a decision, as today.
 - **The expected and the observed value** still need tests that write `observations.jsonl`.
-- **A repository that commits what it builds** in `bin` or `obj` stops with 3 when the build changes those files.
-- **Two moments are compared, not everything between them.** A file that is changed and restored during the run is not seen. Neither is a new file that Git ignores, nor a change in the permission to execute.
+- **A repository that does not ignore what it builds** stops with 3 when the build changes those files, and its evidence is stale after the next build that does.
+- **Two moments are compared, not everything between them.** A file that is changed and restored during the run is not seen. Neither is a file that Git ignores and nobody added, nor a change in the permission to execute.
 - **Any change in the repository during a run stops it**, also one in another project of the same repository.
 - **The SDK is the one of the root.** `verify` runs `dotnet` there, whatever `global.json` the current folder has.
 - **`--approval` needs the approved commit** in the clone. A CI checkout with a depth of 1 does not have it. A `NuGet.config` above the repository does not reach its copies.
@@ -131,8 +131,8 @@ package that was just built. The packages of the suite come from nuget.org, apar
 4. The package has only the files of [The package](#the-package), its readme and its license, the metadata of rule 3, SQLite only for the systems of rule 4, the licenses of rule 5 and, in the files that this repository builds, no local path. It has no executable for one system. The links of its readme are absolute.
 5. `--version` and `--help` end with 0 outside a repository. No command, an unknown one and an extra argument end with 2, inside and outside.
 6. New evidence of `verify`, with and without `--approval`, has the version that `--version` prints. Evidence with a `toolVersion` of `0.2.0.0` still passes `check`, and the recordings still pass `replay`.
-7. During a run, these stop it, with a clean tree and with one that already had changes: a new file that Git shows, also in `bin/` and in a folder named `artifacts` that is not in the root, and a file that Git follows in `bin/` and is changed, deleted
-   or added to the index. The message names it.
+7. During a run, these stop it, with a clean tree and with one that already had changes: a file in `bin/`, `obj/` or a folder named `artifacts` that is not in the root, which Git does not ignore and which is new, changed or deleted. So does a change in a
+   file that was already new before the run, and one that Git follows. The message names it.
 8. A source file that changes during the run still stops with 3.
 9. A repository without commits stops with 3 and asks for one. `demo` in another repository ends with 2 and names this one.
 10. `guard` and `attempt` still refuse a judge checkout with a new file in `bin/` that is not ignored.
@@ -144,9 +144,11 @@ package that was just built. The packages of the suite come from nuget.org, apar
 14. Ctrl+C and SIGTERM end both processes, also through `dotnet verdict-trail`, give 0 and leave the port free. A dashboard that ends by itself gives 3. A taken port gives 3 and says so. Without the ASP.NET Core runtime it gives 3 with another message, which names the runtime. An option gives 2.
 15. `Web` does not reference the CLI, and the CLI does not reference `Web`, ASP.NET Core or SQLite.
 16. The runtime configuration of the tool and of the dashboard allows a later major version.
-17. After a run and an approval, an edit in a file that Git follows in `bin/`, `obj/` or the root `artifacts/` gives `evidence-stale` in `check` and in the dashboard, and the approval no longer applies. The hash of this repository does not change with the new rule, and one with a followed file there does.
-18. With `artifacts` or `artifacts/runs` as a link to a folder outside, `verify`, with and without `--approval`, and `evaluate` stop with 3 and that folder stays empty. With a folder that cannot be written they stop with 3 and name it, and `check` works.
-19. With `GIT_DIR` and `GIT_INDEX_FILE` pointing somewhere else, `verify`, `check` and the dashboard give the same as without them.
+17. After a run and an approval, these give `evidence-stale` in `check` and in the dashboard, and the approval no longer applies: an edit in a file that Git follows in `bin/`, `obj/` or the root `artifacts/`, and a new file, or an edit in one, in a nested `bin/` that Git does not
+    ignore. A file that Git ignores changes nothing. The hash of this repository does not change with the new rule, and the recordings still pass `replay`.
+18. With `artifacts` or `artifacts/runs` as a link, to a folder outside and to one inside the repository, `verify`, with and without `--approval`, `demo` and `evaluate` stop with 3 and that folder does not change. With a folder that cannot be written they stop with 3 and
+    name it, `check` works, and the dashboard shows the runs and says that the history is not available, also with only the file of the decisions without permission.
+19. With `GIT_DIR` and `GIT_INDEX_FILE` pointing somewhere else, `verify`, `check`, `evaluate`, `demo` and the dashboard give the same as without them.
 20. The dashboard uses the repository of the current folder also when the installed folder is inside another one.
 21. An empty list and a comparison without another run show the `verify` command and not the demo of this repository. An unreadable list shows neither.
 
