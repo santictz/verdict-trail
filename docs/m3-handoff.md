@@ -41,7 +41,12 @@ Base `e6c6efb`. `verify`, `demo` and `attempt` run suites of xUnit v2 and v3, NU
   path that is not ordinary.
 - Neon reviewed the contract twice and the second round passed at `b8459fa`. Its low finding, on old evidence with `InnerResults`, is corrected in the contract.
 
-Not checked: Windows, macOS and any SDK other than 10.0.404. xUnit v3 with `xunit.v3.mtp-off` was tried by hand, and the tests only check its command.
+- Neon's first round on the code, at `a7eb972`, did not pass, with two medium and two low findings. All are answered: a `global.json` that starts with a byte order
+  mark was read as VSTest, an invalid suite that is also a solution gave 3 and not 2, and two tests could not see the error that they name. One part is not accepted:
+  the SDK 10.0.404 refuses a trailing comma in every command, so no suite runs with it. The comma is accepted anyway, in case another SDK does.
+- `TestSuiteTests` and the seven classes of `TestFrameworksTests` passed on a Mac at `a7eb972`.
+
+Not checked: Windows, the rest of the suite on a Mac and any SDK other than 10.0.404. xUnit v3 with `xunit.v3.mtp-off` was tried by hand, and the tests only check its command.
 
 ## Approved checks
 
