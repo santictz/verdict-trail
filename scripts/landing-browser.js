@@ -41,7 +41,7 @@ async (page) => {
   }), "The page is not in the order of the contract");
   if (errors.length) throw Error(errors.join(", "));
   const about = await page.locator(".hero .words, #what").allInnerTexts().then(all => all.join(" "));
-  for (const words of ["coding agent", "requirements", "command-line tool", "No AI decides", ".NET 10 SDK", "xUnit v3"])
+  for (const words of ["coding agent", "requirements", "command-line tool", "No AI decides", ".NET 10 SDK", "xUnit v3 on Microsoft.Testing.Platform"])
     check(about.includes(words), "The start of the page does not say " + words);
   const background = await page.locator(".case").innerText();
   for (const words of ["10:00 to 11:00", "11:00 to 12:00", "should accept it", "AC-01", "The bug", "409", "201"])
@@ -49,6 +49,9 @@ async (page) => {
   const instructions = await page.locator("#agents .file").allInnerTexts().then(all => all.join(" "));
   for (const words of ["dotnet run --project src/verdict-trail-cli", "Exit code 0", "Exit code 1", "Exit code 2 or 3", "Stop after two attempts"])
     check(instructions.includes(words), "The instructions do not say " + words);
+
+  check((await page.locator("#agents").innerText()).includes("only in the VerdictTrail repository"),
+    "The page does not say where guard, attempt and review-packet run");
 
   await page.goto(root + "?run=0");
   for (const id of ["what", "agents", "example", "start"]) {
@@ -149,7 +152,7 @@ async (page) => {
       await page.evaluate(() => {
         window.seen = { y: Infinity, marks: new Set() };
         const look = () => {
-          const y = Number(document.querySelector("#scene .walker")?.getAttribute("transform")?.match(/[\d.]+/g)[1]);
+          const y = Number(document.querySelector("#scene .walker")?.getAttribute("transform")?.match(/[\d.]+/g)?.[1]);
           if (y < seen.y) seen.y = y;
           document.querySelectorAll("#scene .mark.on").forEach(el => seen.marks.add(el.getAttribute("class")));
           requestAnimationFrame(look);
@@ -184,7 +187,25 @@ async (page) => {
   check(told.join().match(/\b[1-4]\b/g)?.sort().join() === "1,2,3,4", "The stops of the opening have the numbers " + told);
   check(await page.locator("#process .sign").evaluateAll(all => !all.some(el => el.checkVisibility())) && !await page.locator("#process .key").count(),
     "The opening shows marks of a result");
-  check(await page.evaluate(() => !document.querySelector("#scene .walker.on, #scene .says.on, #scene .mark.on")), "The example starts before it is in view");
+  // The example waits until it is in view, also when a run is chosen or the window changes before, and then it plays once.
+  const person = () => page.locator("#scene .walker").getAttribute("transform");
+  for (const width of [360, 1280]) {
+    await page.setViewportSize({ width, height: 720 });
+    await page.goto(root);
+    // Just below the lower edge, the buttons are in view and the painting is not.
+    await page.evaluate(() => scrollTo({ top: document.querySelector("#scene").getBoundingClientRect().top + scrollY - innerHeight + 40, behavior: "instant" }));
+    await page.waitForTimeout(100);
+    const start = await person();
+    await run(1).click();
+    await page.setViewportSize({ width: width === 360 ? 1000 : 800, height: 720 });
+    await page.setViewportSize({ width, height: 720 });
+    await page.waitForTimeout(700);
+    check(await person() === start && !await page.locator("#scene .says.on, #scene .mark.on").count(),
+      "The example starts before it is in view at " + width);
+    await rested("Chosen before it is in view at " + width);
+    await checkRest(1, "Chosen before it is in view at " + width);
+  }
+  await page.setViewportSize({ width: 1440, height: 844 });
   // Where the words are, at rest: each inside the window and its own plate, and none over a mark. In every run and layout,
   // when the page opens, after changing the run and after changing the size of the window.
   const misplaced = () => page.evaluate(async () => {
@@ -193,19 +214,22 @@ async (page) => {
     await document.fonts.ready;
     await new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)));
     const box = el => el.getBoundingClientRect();
-    const shown = selector => [...document.querySelectorAll(place + " " + selector)].filter(el => el.checkVisibility({ visibilityProperty: true }));
+    const shown = selector => [...document.querySelectorAll(place + " " + selector)].filter(el => el.checkVisibility({ visibilityProperty: true }) && box(el).width);
     const inside = (a, b, slack) => a.left >= b.left - slack && a.right <= b.right + slack;
+    // What leaves the painting is cut there, before the edge of the window.
+    const whole = (el, scene = el.closest(".scene")) => !scene ? inside(box(el), { left: 0, right: innerWidth }, 0)
+      : inside(box(el), box(scene), 0) && box(el).top >= box(scene).top && box(el).bottom <= box(scene).bottom;
     const over = (a, b) => a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1;
     const circles = [...document.querySelectorAll(place + " .mark circle")].filter(el => el.checkVisibility()).map(box);
     const plates = [...shown(".says.on .paper"), ...shown(".mark .name rect")];
     const found = [];
     const key = document.querySelector(place + " .key") && box(document.querySelector(place + " .key"));
-    if (key && !inside(key, { left: 0, right: innerWidth }, 0)) found.push("the key is cut");
+    if (key && !whole(document.querySelector(place + " .key"))) found.push("the key is cut");
     if (key && [...circles, ...plates.map(box)].some(other => over(other, key))) found.push("the key covers a mark or other words");
     for (const plate of plates) {
       const words = [...plate.parentElement.querySelectorAll("text")];
       const name = words[0].textContent;
-      if (!inside(box(plate), { left: 0, right: innerWidth }, 0)) found.push(name + " is cut");
+      if (!whole(plate)) found.push(name + " is cut");
       if (!words.every(text => inside(box(text), box(plate), 1))) found.push(name + " does not fit its plate");
       if (circles.some(circle => over(circle, box(plate)))) found.push(name + " covers a mark");
       if (plates.some(other => other !== plate && over(box(other), box(plate)))) found.push(name + " covers other words");
@@ -237,7 +261,7 @@ async (page) => {
     "The drawing is not hidden from assistive technology");
 
   // The pictures painted by the scroll.
-  const easels = () => page.evaluate(() => [...document.querySelectorAll(".steps canvas")].map(el => {
+  const easels = (where = page) => where.evaluate(() => [...document.querySelectorAll(".steps canvas")].map(el => {
     const { data } = el.getContext("2d").getImageData(0, 0, el.width, el.height);
     let left = 0;
     for (let i = 3; i < data.length; i += 4) left += data[i];
@@ -285,13 +309,12 @@ async (page) => {
   const inner = await (await outer.waitForSelector("iframe")).contentFrame();
   await inner.waitForSelector(".steps", { state: "attached" });
   await inner.waitForLoadState();
-  let drawn = 0;
   for (let y = 0, end = await inner.evaluate(() => document.querySelector(".steps").getBoundingClientRect().bottom); y < end; y += 200) {
     await inner.evaluate(top => scrollTo({ top, behavior: "instant" }), y);
     await outer.waitForTimeout(40);
-    drawn = Math.max(drawn, await inner.locator(".steps canvas").count());
   }
-  check(drawn === 3, "Inside another page, the scroll paints " + drawn + " pictures");
+  await outer.waitForTimeout(800);
+  check((await easels(inner)).join() === "0,0,0", "Inside another page, the paint left to put is " + await easels(inner));
   await outer.context().close();
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto(root);
@@ -349,7 +372,7 @@ async (page) => {
       });
     }, [picture, boxes]);
   };
-  for (const width of [360, 901, 1024, 1440]) {
+  for (const width of [360, 901, 1024, 1280, 1281, 1440]) {
     await page.setViewportSize({ width, height: 900 });
     await page.goto(root);
     await page.evaluate(() => document.querySelector("#process img").decode());
@@ -382,6 +405,10 @@ async (page) => {
         await button.blur();
       }
     }
+    // Without its fill, a button or a link that looks like one needs a border.
+    for (const [name, border] of await page.locator("button, .button").evaluateAll(all =>
+      all.map(el => [el.textContent.trim(), parseFloat(getComputedStyle(el).borderTopWidth)])))
+      check(border > 0, "No border in " + name);
     const copy = page.locator("#copy");
     const before = await look(copy);
     await page.keyboard.press("Tab");
