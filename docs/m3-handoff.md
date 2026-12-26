@@ -70,8 +70,8 @@ The last part, on base `0c1e44a`, is [the dashboard](../specs/verify/nuget-tool.
 - `third-party-notices.txt` has the licenses of others. A test asks for a line for each library of the dashboard.
 - `DashboardCommandTests` uses the installed package and the real port. Saving an approval needs a browser: `scripts/installed-dashboard.mjs` does it with an NUnit
   suite in a new repository, and passed in Chromium on Linux.
-- `scripts/check.sh` passed on Linux at `e366d62`, with `main` and its new fonts: 1,801 tests, 2 skipped, demo 3 of 3. Only documents changed after it. Deliberate faults, two of them new, each made a
-  test fail. On a Mac, at `1aebe8c`, the classes with these tests passed, and the browser script in Chromium and WebKit.
+- `scripts/check.sh` passed on Linux at `54d88f4`, with `main`, its new fonts and SDK 11 installed: 1,803 tests, 2 skipped, demo 3 of 3. Only documents changed after it. Deliberate faults, three of them new, each made a
+  test fail. On a Mac, at `6d11961`, the classes with these tests passed, and the browser script in Chromium and WebKit.
 - Neon's first round did not pass at `1aebe8c`: two medium findings, about tests that could not fail, and two low ones. All are fixed. The dashboard now says which
   repository it shows, so a test can read it, and the tests start it in a folder with settings of its own, as the command and as a clone.
 - CI found a defect that no run with .NET 10 could show. The `dotnet` of .NET 11.0.101, which GitHub's computers have, dies with SIGTERM without passing it on, and
