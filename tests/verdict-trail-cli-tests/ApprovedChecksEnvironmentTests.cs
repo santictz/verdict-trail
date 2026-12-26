@@ -25,7 +25,7 @@ public sealed class ApprovedChecksEnvironmentTests : IAsyncLifetime
     {
         _scenario.Write(Suite + "RuleTests.cs", "edited");
 
-        await AttemptEnvironmentTests.With(new() { [name] = "/from-the-user" }, async () =>
+        await AttemptEnvironmentTests.With(new() { [name] = await _scenario.UnusableAsync(name) }, async () =>
             Assert.Equal(1, await _scenario.Verify()));
 
         Assert.Equal([$"checks-changed:{Suite}RuleTests.cs"], _scenario.Reasons);

@@ -36,12 +36,14 @@ public abstract class EvidenceFolder : IDisposable
 
     protected void CommitNothing()
     {
-        Git("init", "--quiet");
+        StartRepository();
         Directory.CreateDirectory(Path.Combine(root, ".git/info"));
         File.WriteAllText(Path.Combine(root, ".git/info/exclude"), "/artifacts/\nbin/\nobj/\n");
         Git("-c", "user.email=test@example.invalid", "-c", "user.name=Test", "-c", "commit.gpgsign=false",
             "commit", "--allow-empty", "--quiet", "-m", "empty");
     }
+
+    protected void StartRepository() => Git("init", "--quiet");
 
     /// <summary>Evidence of a run whose own tests passed, compared with an approved revision.</summary>
     /// <param name="approvedReport">The report that the approved tests gave.</param>

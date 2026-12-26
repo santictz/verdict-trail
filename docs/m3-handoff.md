@@ -45,7 +45,11 @@ The first part of the code is [Files and the first run](../specs/verify/nuget-to
   of its rule fail. Not checked: Windows and a Mac.
 - A file whose name is not valid UTF-8 is still not in the hash, because .NET cannot open it. `verify --approval` reports it as a change.
 
-Checks 1, 3 to 6, 11 to 16, 20 and 21 of the contract, and what checks 2, 17, 18 and 19 say about an installed package, are for the next parts.
+Neon's first round, at `405502d`, did not pass, with one medium and two low findings, all accepted. The medium one: a test of the `GIT_` variables gave Git a file of
+the index that does not exist, which Git reads as an empty one, so it could not fail. A similar error was found in PR #84. Now the helper of those tests refuses such a
+file, and the unusable values are first tried with Git.
+
+Checks 1, 3 to 6, 11 to 16, 20 and 21 of the contract, and check 2 with an installed package, are for the next parts.
 
 ## Other test frameworks
 

@@ -16,34 +16,23 @@ public sealed class FirstRunEnvironmentTests : IAsyncLifetime
         return ValueTask.CompletedTask;
     }
 
+    public static MatrixTheoryData<string, string> Cases =>
+        new(["verify", "evaluate", "demo", "check"], ["GIT_DIR", "GIT_INDEX_FILE"]);
+
     [Theory]
-    [InlineData("verify")]
-    [InlineData("evaluate")]
-    [InlineData("demo")]
-    [InlineData("check")]
-    public async Task TheVariablesOfGitPointNowhereElse(string command)
+    [MemberData(nameof(Cases))]
+    public async Task AnUnusableVariableChangesNothing(string command, string variable)
     {
-        // Another repository with other files, so that following a variable gives another answer and not only an error.
-        using var other = new TemporaryRepository();
-        await other.CommitAllAsync();
         Assert.Equal(0, await FirstRunTests.Run(_scenario, "verify"));
         var evidence = _scenario.EvidencePath;
         var (exitCode, lines) = await RunAsync();
 
-        foreach (var variables in new Dictionary<string, string?>[]
+        await AttemptEnvironmentTests.With(new() { [variable] = await _scenario.UnusableAsync(variable) }, async () =>
         {
-            new() { ["GIT_DIR"] = Path.Combine(other.Root, ".git") },
-            new() { ["GIT_INDEX_FILE"] = Path.Combine(other.Root, ".git/index") },
-            new() { ["GIT_DIR"] = "/from-the-user", ["GIT_INDEX_FILE"] = "/from-the-user" },
-        })
-        {
-            await AttemptEnvironmentTests.With(variables, async () =>
-            {
-                var actual = await RunAsync();
-                Assert.True(exitCode == actual.ExitCode, $"{actual.ExitCode}: {_scenario.Error}");
-                Assert.Equal(lines, actual.Lines);
-            });
-        }
+            var actual = await RunAsync();
+            Assert.True(exitCode == actual.ExitCode, $"{actual.ExitCode}: {_scenario.Error}");
+            Assert.Equal(lines, actual.Lines);
+        });
 
         async Task<(int ExitCode, string[] Lines)> RunAsync()
         {
@@ -56,13 +45,16 @@ public sealed class FirstRunEnvironmentTests : IAsyncLifetime
         }
     }
 
-    // The evidence is about this repository, and not only the answer.
-    [Fact]
-    public async Task TheEvidenceNamesTheCommitOfTheFolder()
+    // The output would be the same, and the evidence would be about another repository.
+    [Theory]
+    [InlineData("GIT_DIR", ".git")]
+    [InlineData("GIT_INDEX_FILE", ".git/index")]
+    public async Task TheEvidenceIsAboutTheRepositoryOfTheFolder(string variable, string inTheOther)
     {
         using var other = new TemporaryRepository();
+        await other.CommitAllAsync();
 
-        await AttemptEnvironmentTests.With(new() { ["GIT_DIR"] = Path.Combine(other.Root, ".git") }, async () =>
+        await AttemptEnvironmentTests.With(new() { [variable] = Path.Combine(other.Root, inTheOther) }, async () =>
             Assert.Equal(0, await FirstRunTests.Run(_scenario, "verify")));
 
         Assert.Equal(_scenario.Approved, (string?)_scenario.Evidence["subject"]!["commit"]);
