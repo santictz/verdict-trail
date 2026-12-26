@@ -18,9 +18,11 @@ you inspect runs, compare them and record your own decision.
 **No AI decides the verdict.** The rules are deterministic and the tool needs no AI account. Any agent
 that can run a shell command can use it, and the final approval is always yours.
 
-![The Blazor dashboard compares two runs. AC-01 goes from unverified, with no linked test, to failed, with 201 expected and 409 observed.](docs/design/run-navigation/implementation/compare.png)
+![The dashboard compares two runs of the demo. AC-01 goes from failed, with 201 expected and 409 observed, to passed, with 201 in both. The run goes from blocked to ready for review.](docs/verdict-trail-compare.png)
 
 **Built with** C#, .NET 10, Blazor, SQLite, Dapper, xUnit, bUnit and GitHub Actions.
+
+**Status:** it runs from a clone of this repository. A NuGet package is built and tested, but not published yet. The [roadmap](ROADMAP.md#m5-public-release) shows what is left.
 
 [Use it with an agent](#use-it-with-a-coding-agent) · [Run the demo](#run-the-demo) · [Local review](#local-review) · [How it was built](#how-it-was-built-with-agents) · [Architecture decisions](docs/decisions.md) · [Roadmap](ROADMAP.md)
 
@@ -85,7 +87,8 @@ When a run is blocked, the agent sees which criterion failed and why:
 `evidence.json` holds the same verdicts and [reason codes](#reasons) in a versioned format, together with
 the commit and a [hash of the working tree](#how-a-run-is-tied-to-the-code).
 
-This repository links only its sample API. A suite of your own can use another framework.
+The criteria and links in this repository cover only its sample API. `verify`, `check`, `evaluate` and the dashboard work in any Git
+repository with a commit, and your suite can use another framework. The other commands still need files from this repository.
 
 ### Test frameworks
 
@@ -96,12 +99,12 @@ This repository links only its sample API. A suite of your own can use another f
 | xUnit | v3 | v2, and v3 with the package `xunit.v3.mtp-off` |
 | NUnit | With the package `Microsoft.Testing.Extensions.TrxReport` | Yes, with [a limit](specs/verify/test-frameworks.md#limits) on cases with a chosen name |
 | MSTest | Yes | Yes |
-| TUnit | Yes | It does not exist |
+| TUnit | Yes | Not available |
 
 - **`global.json` chooses the platform**, as in any `dotnet test`: VSTest, unless `test.runner` is `Microsoft.Testing.Platform`.
 - **The suite is one project with one target framework.** With more, one report would replace the other, so `verify` stops.
 - **Each case has the text that its framework prints**, such as `N.First.Cases("a b",1)` in NUnit. Copy it from the output of a run.
-- **It needs the .NET 10 SDK.**
+- **It needs the .NET 10 SDK or a later one.** This repository pins its own version in `global.json`.
 - **Git has to ignore what a run writes.** Before it runs, `verify` asks for `/artifacts/` in `.gitignore`. Without `bin/` and `obj/`, the build counts as a
   change in the code and the run stops.
 
@@ -220,12 +223,14 @@ It needs no agent, AI subscription, Git or network, and it runs nothing of what 
 and a fault that was caused on purpose says so. In this session the agent was right the first time, so there is no
 correction in it, and nothing prevented it from reading earlier versions without the defect. It shows how the workflow
 judges a change, not how good an agent is. The [contract](specs/agent-workflow/recorded-session.md) has the rules and the
-limits. This is the last check of the [verification plan](docs/m4-verification.md) of milestone
-[M4](ROADMAP.md#m4-agent-workflow).
+limits.
 
 ## One booking, three verdicts
 
-![AC-01 fails with a boundary defect, passes after the fix, then becomes unverified when its test link is removed.](docs/verdict-trail-demo.gif)
+![Three runs of the demo in the dashboard. With the boundary defect, AC-01 fails and the run is blocked. With the correct code, all five criteria pass and the run is ready for review. Without the link to its test, AC-01 is unverified and the run is blocked again.](docs/verdict-trail-demo.gif)
+
+These are the three results of the [demo](#run-the-demo) in the dashboard. Each track is one criterion: blue from end to end when it
+passed, stopped by a block when it failed, and only a dashed outline when it is unverified.
 
 A reservation ends at 11:00. Can the next customer book the same equipment starting at 11:00?
 [AC-01](specs/reservations/criteria.json) says yes.
@@ -330,7 +335,7 @@ Until December 22, 2026, Codex was responsible for the visual design, component 
   review ends with a verdict on one exact commit.
 
 The Blazor dashboard milestone closed on December 23, 2026, and the [agent workflow](ROADMAP.md#m4-agent-workflow) on December 25.
-The [roadmap](ROADMAP.md) shows what is left.
+The [public release](ROADMAP.md#m5-public-release) is in progress.
 
 ## Build and test
 
@@ -345,7 +350,7 @@ After a successful build, verification runs even if tests fail. Either failure b
 and returns a nonzero status. For a quick test-only run, use `dotnet test`.
 
 The tests also build the CLI and the dashboard as one [.NET tool](specs/verify/nuget-tool.md), install it from a folder in a new repository and use it there,
-so the port 5188 has to be free. The package is not published yet.
+so port 5188 has to be free.
 
 CI also starts the dashboard and runs `bash scripts/check-dashboard.sh`. Locally, start it first
 with `dotnet run --project src/verdict-trail-web`.
@@ -374,6 +379,8 @@ Evaluate a report produced elsewhere. Nothing ties it to the current code, so th
 ```bash
 dotnet run --project src/verdict-trail-cli -- evaluate --criteria specs/reservations/criteria.json --links specs/reservations/links.json --trx fixtures/trx/correct.trx
 ```
+
+The `dashboard` command is only in the package. In a clone, start the dashboard as in [Local review](#local-review).
 
 | Exit code | Meaning |
 |---|---|
@@ -469,4 +476,4 @@ operating system and installed tools can affect a run and are not part of the tr
 Copyright 2026 Santiago Cortez. Licensed under the [Apache License 2.0](LICENSE).
 
 The landing and the dashboard include the fonts Instrument Sans and Geist Mono, under the [SIL Open Font License 1.1](landing/verdict-trail-fonts-license.txt).
-Their pictures are renders of [our own scene](docs/design/tracks/scene.py), made with Blender.
+The pictures of the landing and the banner of this README are renders of [our own scene](docs/design/tracks/scene.py), made with Blender.
