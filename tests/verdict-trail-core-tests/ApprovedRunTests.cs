@@ -212,6 +212,42 @@ public class ApprovedRunTests
         Assert.Throws<InvalidInputException>(() => Evidence.Parse(Make(second, first).ToJson()));
     }
 
+    // Approved checks 16: the run needs these files in the approved revision, however their path is printed.
+    [Theory]
+    [InlineData("criteria")]
+    [InlineData("links")]
+    [InlineData("suite")]
+    public void ANewFileCannotBeOneThatTheRunNeedsWhenItsPathIsEscaped(string file)
+    {
+        const string path = "tests/a\nb.json";
+        var evidence = Make(new CheckDifference(PrintedPath.Of(Encoding.UTF8.GetBytes(path)), DifferenceKind.New));
+        Evidence.Parse(evidence.ToJson());
+
+        RequireRefused(file switch
+        {
+            "criteria" => evidence with { Inputs = evidence.Inputs with { CriteriaPath = path } },
+            "links" => evidence with { Inputs = evidence.Inputs with { LinksPath = path } },
+            _ => evidence with { Approved = evidence.Approved! with { SuitePath = path } },
+        });
+    }
+
+    // Approved checks 16: such a change is always "changed", because a build or a system could read the path in another way.
+    [Theory]
+    [InlineData("specs/obj/links.json")]
+    [InlineData("specs/a\nb.json")]
+    public void ASpecificationWithoutAnOrdinaryPathNeverOnlyGrew(string path)
+    {
+        var evidence = Make(new CheckDifference(PrintedPath.Of(Encoding.UTF8.GetBytes(path)), DifferenceKind.Specification));
+
+        RequireRefused(evidence with { Inputs = evidence.Inputs with { LinksPath = path } });
+    }
+
+    private static void RequireRefused(Evidence evidence)
+    {
+        var refused = Assert.Throws<InvalidInputException>(() => Evidence.Parse(evidence.ToJson()));
+        Assert.Contains("cannot be of that kind", refused.Message);
+    }
+
     // Approved checks 18
     [Theory]
     [InlineData("a\nb")]

@@ -1,3 +1,4 @@
+using System.Text;
 using System.Text.RegularExpressions;
 
 namespace VerdictTrail.Core;
@@ -82,15 +83,20 @@ internal static partial class ApprovedRunRules
                 {
                     DifferenceKind.NewTest => ApprovedChecks.IsNewTest(
                         new TreeChange(TreeChange.AbsentMode, TreeChange.RegularFileMode, path!), suite),
-                    DifferenceKind.Specification =>
-                        difference.Path == evidence.Inputs.CriteriaPath || difference.Path == evidence.Inputs.LinksPath,
+                    DifferenceKind.Specification => IsOneOf(
+                        AgentScope.ReadOrdinaryPath(new TreeChange(TreeChange.RegularFileMode, TreeChange.RegularFileMode, path!)),
+                        evidence.Inputs.CriteriaPath, evidence.Inputs.LinksPath),
                     // The run needs these in the approved revision.
-                    DifferenceKind.New => difference.Path != evidence.Inputs.CriteriaPath && difference.Path != evidence.Inputs.LinksPath
-                        && difference.Path != approved.SuitePath,
+                    DifferenceKind.New => !IsOneOf(
+                        difference.Path,
+                        [.. new[] { evidence.Inputs.CriteriaPath, evidence.Inputs.LinksPath, approved.SuitePath }.Select(
+                            needed => PrintedPath.Of(Encoding.UTF8.GetBytes(needed)))]),
                     _ => true,
                 },
                 $"'{difference.Path}' cannot be of that kind");
         }
+
+        static bool IsOneOf(string? path, params string[] others) => others.Contains(path);
     }
 
     private static bool FollowsDecision(Evidence evidence, ApprovedRun approved)

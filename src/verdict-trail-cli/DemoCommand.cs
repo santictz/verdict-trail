@@ -10,15 +10,15 @@ internal static class DemoCommand
     private const string Links = "specs/reservations/links.json";
     private const string LinksWithoutAdjacentBooking = "fixtures/demo/links-missing-ac01.json";
 
-    public static async Task<int> RunAsync(string[] args, Repository repository, TextWriter output)
+    public static async Task<int> RunAsync(string[] args, Repository repository, TextWriter output, AttemptTools tools)
     {
         _ = new Options(args);
         var files = SpecificationFiles.Read(repository, Criteria, Links);
         var incompleteFiles = SpecificationFiles.Read(repository, Criteria, LinksWithoutAdjacentBooking);
 
         await output.WriteLineAsync("Running the sample suite twice: with the defect and without it...");
-        var faulty = await Verifier.RunAsync(repository, files, demoFault: "inclusive-end");
-        var correct = await Verifier.RunAsync(repository, files);
+        var faulty = await Verifier.RunAsync(repository, files, tools.Dotnet, demoFault: "inclusive-end");
+        var correct = await Verifier.RunAsync(repository, files, tools.Dotnet);
 
         // Same run and same report as the correct scenario: only the links change.
         var missingLink = EvidenceComposer.Compose(

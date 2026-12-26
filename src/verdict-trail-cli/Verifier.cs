@@ -14,7 +14,7 @@ internal sealed record VerifiedRun(RunDirectory Directory, TestReport Report, Ev
 /// after can still fail.
 /// </param>
 internal sealed record PreparedSuite(
-    string Dotnet, TimeSpan Timeout, IReadOnlyDictionary<string, string?> Environment, Func<RunDirectory, int?, Task> Finished);
+    TimeSpan Timeout, IReadOnlyDictionary<string, string?> Environment, Func<RunDirectory, int?, Task> Finished);
 
 /// <summary>Runs the linked suite and turns what it left behind into evidence about the current code.</summary>
 internal static class Verifier
@@ -30,29 +30,20 @@ internal static class Verifier
         ["UseSharedCompilation"] = "false",
     };
 
-    /// <param name="results">The folder where the suite leaves its report.</param>
-    public static string[] TestArguments(string suite, string results, bool isBuilt) =>
-    [
-        "test",
-        .. isBuilt ? ["--no-build"] : Array.Empty<string>(),
-        "--project", suite,
-        "--results-directory", results,
-        "--report-xunit-trx",
-        "--report-xunit-trx-filename", "results.trx",
-    ];
-
     public static Dictionary<string, string?> SuiteEnvironment(
         IReadOnlyDictionary<string, string?> environment, string results, string? demoFault) =>
         new([.. environment, .. WithoutBuildServers.ExceptBy(environment.Keys, pair => pair.Key)])
         {
             ["VERDICT_TRAIL_OBSERVATIONS_DIR"] = results,
             ["VERDICT_TRAIL_DEMO_FAULT"] = demoFault,
+            // Newer SDKs read it before global.json, which is the one that this tool reads.
+            ["DOTNET_TEST_RUNNER"] = null,
         };
 
     /// <param name="demoFault">Fault to activate in the test process only, or null to run the real code.</param>
     /// <param name="prepared">Set when the suite is already built. Null to build it and inherit the environment.</param>
     public static async Task<VerifiedRun> RunAsync(
-        Repository repository, SpecificationFiles files, string? demoFault = null, PreparedSuite? prepared = null)
+        Repository repository, SpecificationFiles files, string dotnet, string? demoFault = null, PreparedSuite? prepared = null)
     {
         var suite = repository.Resolve(files.Specification.Suite);
         if (!File.Exists(suite))
@@ -60,17 +51,23 @@ internal static class Verifier
             throw new InvalidInputException($"Suite '{files.Specification.Suite}' does not exist.");
         }
 
-        var dotnet = prepared?.Dotnet ?? "dotnet";
+        TestSuite.RequireOneProject(files.Specification.Suite);
         var environment = prepared?.Environment ?? new Dictionary<string, string?>();
         var code = await CodeState.ReadAsync(repository, environment: environment);
         var sdkVersion = await DotnetAsync("--version");
-        var assemblyPath = await DotnetAsync("msbuild", suite, "-getProperty:TargetPath");
         var run = RunDirectory.Create(repository);
 
         var startedAt = DateTimeOffset.UtcNow;
+        if (prepared is null)
+        {
+            await BuildAsync();
+        }
+
+        var assembly = await TestSuite.FindAssemblyAsync(suite, DotnetAsync);
+        var command = TestSuite.CommandFor(suite, assembly, repository.Root, run.FullPath);
         var process = await ChildProcess.RunAsync(
             dotnet,
-            TestArguments(suite, run.FullPath, isBuilt: prepared is not null),
+            command.Arguments,
             repository.Root,
             prepared?.Timeout ?? SuiteTimeout,
             SuiteEnvironment(environment, run.FullPath, demoFault));
@@ -88,8 +85,7 @@ internal static class Verifier
             process.TimedOut);
         if (report.Trx is null && !report.TimedOut)
         {
-            throw new ToolException(
-                $"The suite exited with code {report.ExitCode} without a report. See {repository.ToRelative(run.File("test-output.log"))}.");
+            throw command.WithoutReport(report.ExitCode, repository.ToRelative(run.File("test-output.log")));
         }
 
         if (await CodeState.ReadAsync(repository, environment: environment) != code)
@@ -108,10 +104,22 @@ internal static class Verifier
             sdkVersion,
             typeof(Verifier).Assembly.GetName().Version!.ToString(),
             files.Specification.Suite,
-            File.Exists(assemblyPath) ? Convert.ToHexStringLower(SHA256.HashData(File.ReadAllBytes(assemblyPath))) : null);
+            File.Exists(assembly) ? Convert.ToHexStringLower(SHA256.HashData(File.ReadAllBytes(assembly))) : null);
         var evidence = EvidenceComposer.Compose(run.RunId, run.CreatedAtUtc, subject, execution, files, report);
         await run.SaveAsync(evidence, files.Specification);
         return new VerifiedRun(run, report, evidence);
+
+        async Task BuildAsync()
+        {
+            var build = await ChildProcess.RunAsync(
+                dotnet, ["build", suite], repository.Root, SuiteTimeout, SuiteEnvironment(environment, run.FullPath, demoFault: null));
+            await File.WriteAllBytesAsync(run.File("build.log"), [.. build.Output, .. build.Error]);
+            if (build.ExitCode != 0)
+            {
+                throw new ToolException(
+                    $"{(build.TimedOut ? "'dotnet build' did not finish in time" : "The code does not compile")}. See {repository.ToRelative(run.File("build.log"))}.");
+            }
+        }
 
         async Task<string> DotnetAsync(params string[] arguments)
         {

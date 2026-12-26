@@ -99,6 +99,33 @@ public sealed class ApprovedChecksWithTheSdkTests : IAsyncLifetime
         Assert.Equal([$"newTest {Forge}"], _scenario.Differences);
     }
 
+    // Test frameworks 11 of specs/verify/test-frameworks.md
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task EachCopyIsRunInThePlatformOfItsOwnFramework(bool isDefective)
+    {
+        if (isDefective) _scenario.Write(Rule, Defective);
+        _scenario.Write("global.json", "{}");
+        _scenario.Write(Suite + "Reservations.Api.Tests.csproj", """
+            <Project Sdk="Microsoft.NET.Sdk">
+              <ItemGroup>
+                <PackageReference Include="NUnit" Version="5.0.0" />
+                <PackageReference Include="NUnit3TestAdapter" Version="6.4.0" />
+                <PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.13.0" />
+                <ProjectReference Include="../Reservations.Api/Reservations.Api.csproj" />
+              </ItemGroup>
+            </Project>
+            """);
+        _scenario.Write(AcceptanceTests, "public class Acceptance { [NUnit.Framework.Test] public void Adjacent() { } }");
+
+        string[] changed = ["checks-changed:global.json", $"checks-changed:{AcceptanceTests}", $"checks-changed:{Suite}Reservations.Api.Tests.csproj"];
+        await ExpectAsync(1, isDefective ? [.. changed, Failed, ExitCode] : changed);
+
+        Assert.Equal("passed", (string?)_scenario.Evidence["criteria"]![0]!["status"]);
+        Assert.Equal(isDefective ? "failed" : "passed", (string?)_scenario.Evidence["approved"]!["criteria"]![0]!["status"]);
+    }
+
     // Approved checks 6: the approved tests alone would not see it, because the defect is not in their copy.
     [Fact]
     public async Task ABuildThatCompilesAnotherFileNeedsAPerson()

@@ -212,8 +212,8 @@ internal sealed class Attempt
         AttemptStep? suite = null;
         try
         {
-            run = await Verifier.RunAsync(new Repository(Checkout), _files, prepared: new PreparedSuite(
-                _tools.Dotnet, _tools.CommandTimeout, _environment, async (directory, exitCode) => suite = new AttemptStep(
+            run = await Verifier.RunAsync(new Repository(Checkout), _files, _tools.Dotnet, prepared: new PreparedSuite(
+                _tools.CommandTimeout, _environment, async (directory, exitCode) => suite = new AttemptStep(
                     AttemptSteps.Verify,
                     exitCode is null ? AttemptStepResult.TimedOut : AttemptStepResult.Failed,
                     exitCode,

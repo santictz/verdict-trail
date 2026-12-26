@@ -42,7 +42,7 @@ async (page) => {
     const text = (await page.locator(place).allTextContents()).join(" ");
     for (const words of all) check(text.includes(words), place + " does not say " + words);
   };
-  await says(".pitch, .what", ["coding agent", "requirement", "command-line tool", "No AI decides", "One gap blocks", ".NET 10 SDK", "xUnit v3 on Microsoft.Testing.Platform"]);
+  await says(".pitch, .what", ["coding agent", "requirement", "command-line tool", "No AI decides", "One gap blocks", ".NET 10 SDK", "xUnit, NUnit, MSTest or TUnit"]);
   await says("#how", ["You agree on what it must do", "Your agent says it is done", "VerdictTrail runs the tests", "You decide"]);
   await says("#example .story", ["10:00 to 11:00", "11:00 to 12:00", "should accept it", "AC-01", "The bug", "409", "201"]);
   await says("#agents", ["AGENTS.md", "dotnet run --project src/verdict-trail-cli", "Exit code 0", "Exit code 1", "Exit code 2 or 3", "Stop after two attempts",

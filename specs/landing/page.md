@@ -12,8 +12,8 @@ The page goes in this order:
 
 - **What it is.** The opening names the coding agent and the requirements, says that it is a command-line tool for .NET, and shows five
   tracks of which one stopped. The next section says why a passing suite can leave a requirement untested, what Passed, Failed and
-  Unverified mean, that one gap blocks the change, that no AI decides, and what it needs today: the .NET 10 SDK and tests in xUnit v3 on
-  Microsoft.Testing.Platform.
+  Unverified mean, that one gap blocks the change, that no AI decides, and what it needs today: the .NET 10 SDK and one test project in
+  xUnit, NUnit, MSTest or TUnit.
 - **From request to decision.** Four steps: you agree on what it must do, your agent says it is done, VerdictTrail runs the tests, you decide.
 - **What it catches.** Four cases, each with what the tool reports, Failed or Unverified for a requirement and Blocked for the whole run: a broken requirement, a test that was skipped or never linked, code
   edited after the last run, and a report that is not tied to this code.
