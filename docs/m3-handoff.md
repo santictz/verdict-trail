@@ -18,7 +18,8 @@ M3, M4 and M4.1 are complete. [M5](../ROADMAP.md#m5-public-release) is in progre
 
 Santiago accepted the design of the dashboard on 2026-12-21, and confirmed it on 2026-12-25. The change to the
 [comparison choice](m3-history.md#after-closing-m3) was accepted on 2026-12-23. On 2026-12-25 Santiago chose the
-[painted trail](../DESIGN.md#trail-mark) among the alternatives for the landing. The landing and the dashboard have it, and he accepted how both look.
+painted trail among the alternatives for the landing. The landing and the dashboard have it, and he accepted how both look.
+On 2026-12-26 he replaced it with the [five tracks](#five-tracks).
 
 ## Next
 
@@ -76,6 +77,58 @@ The last part, on base `0c1e44a`, is [the dashboard](../specs/verify/nuget-tool.
 - In CI, once, the dashboard did not end within 60 seconds of a SIGTERM to `dotnet verdict-trail`. The cause is not known: hundreds of starts and stops with that SDK and with
   10.0.404, also under load, did not repeat it. The test now says which processes are alive and leaves none behind. Look there first if it happens again.
 - Not checked: Windows and a global installation.
+
+## Five tracks
+
+Base `e6c6efb`. Santiago found that the painted trail had little to do with code or with the product, rejected ten first concepts and approved
+this one on 2026-12-26: five blue tracks, one per requirement, that go as far as their evidence. [DESIGN.md](../DESIGN.md) is new, and the
+contracts of the [landing](../specs/landing/page.md) and the [run page](../specs/dashboard/run-review.md) changed first.
+
+- **Landing:** new markup, styles, pictures and animation, with the same facts. He asked for a smoother animation, marked key words, no gaps
+  between sections, a better footer and the GitHub mark. He accepted how it looks on 2026-12-26, and asked for his name in the footer,
+  with a link to his portfolio.
+- **Dashboard:** colors, type, mark, badges and the drawing of the criteria, which has one track per criterion. No text, route, state or order changed.
+- **Images:** README, shared links and the five captures. The pictures are renders of [our own scene](design/tracks/scene.py).
+- The CLI, Core, the evidence and the saved decisions did not change.
+
+- **Gemini, through `agy`, criticized the first version** of the landing from its code and 34 captures. Used: tracks that move for the whole step, a label on
+  the block, code that wraps on a phone, a footer with the project links, the tracks of the example on a phone and fewer bold words. Not used:
+  labels in capitals, numbers such as 01, a pulse in the second step and a sentence that promised to detect every rewritten test. It was an opinion, not the review of the code.
+
+Checked in Chromium on Linux: `scripts/landing-browser.js`, rewritten for this page, `scripts/verdict-trail-visual.js`, `scripts/verdict-trail-navigation.js` on its
+69 synthetic runs, and `scripts/check-dashboard.sh`. The landing checks fail, as they should, with tracks that fill before the tests run, with
+no block, with an empty gap between sections and with pale text. They found the text of the last section over the tracks and code that made the page too
+wide at 701 px. While a wheel scrolls through the tracks, half of the frames take 16.7 ms, also at twice the pixels, without a graphics card.
+`scripts/check.sh` passed at `e0e67ef` on a clean clone: 1,558 tests, 2 skipped, demo 3 of 3. As root, one test of a read-only database cannot pass,
+so it ran as a normal user.
+
+- **Neon's first round, on `764fe27`, did not pass**, with three medium and three low findings. All were reproduced and fixed, each with a check that
+  failed before: the frozen drawing over the last picture when reduced motion is turned on with the page open, the focus of the command
+  block, the signs and tracks in a dark system theme, outlines that became solid with 29 or more criteria, the sign of a stale or imported
+  report, and links of less than 44 px on a phone. The checks now measure the text over the moving tracks and the focus of every control.
+  After the fixes and with `main` at `2a54ff4`, `scripts/check.sh` passed at `a871220` on a clean clone: 1,646 tests, 2 skipped, demo 3 of 3. So did
+  `landing-browser.js`, `verdict-trail-visual.js` and `check-dashboard.sh`. The navigation check did not run again: only the drawing of the unverified track changed in the dashboard.
+- **Astra's review of the whole pull request, on `7435e55`, did not pass**, in place of Neon's second round. It confirmed the six fixes and found four medium
+  and three low problems, and five checks that accepted a broken page. All were reproduced and fixed: the drawing of the dashboard with forced
+  colors, the track of the example that kept its evidence for half a second, the text over the tracks in low and wide windows, the meaning
+  of Unverified without its third cause, an exception between two frames, the empty place of a missing picture and a pale focus in Firefox.
+  The checks now look at the tracks as they are painted, at AC-01 beyond its block in every position and at the exact words of each run.
+  They reject the mutations of the review that they accepted before.
+  With all of it, `scripts/check.sh` passed on a clean clone: 1,646 tests, 2 skipped, demo 3 of 3. So did the script tests, `landing-browser.js` and
+  `verdict-trail-visual.js`, in Chromium on Linux.
+- **Astra's third round, on `7435e55..4ab413c`, did not pass.** It confirmed five of the seven fixes and all the mutations. Fixed: a new size of the window
+  that jumped over the end of the section, the text over a track in almost square windows, and five checks that accepted an empty drawing,
+  blue just after the block, missing steps or a late frame, or that waited forever in WebKit and Firefox. The checks now reject those
+  mutations too. **Not fixed:** without JavaScript and without the last picture at the same time, its place stays empty, because nothing can
+  know that it is missing. The contract says so.
+- **Astra's fourth round, on `4ab413c..36ce661`, did not pass.** It confirmed the fixes of the third and accepted the open limit. Fixed: going back in
+  Firefox moved the page 1300 px, a new size of the window lost the step when the section was a fraction of a pixel from its edge, and a check
+  made more changes of the address than WebKit allows. The checks now repeat every change of size at and outside both edges, and restore the
+  place before the script runs, as Firefox does. If the window changes while another page is open, the browser decides the place. The contract says so.
+
+Not checked by us: Firefox, WebKit, a real phone, a screen reader and Windows. Astra used Firefox and WebKit in its three rounds.
+The fixes after `36ce661` are not reviewed. Santiago accepted that risk on 2026-12-26 and asked to merge.
+Next: update the public preview after the merge, as he asked.
 
 ## Other test frameworks
 
@@ -153,7 +206,7 @@ rewritten tests changed with the [approved checks](#approved-checks).
 ## Motion of the landing
 
 Base `8fc8c39`. A person with a lantern walks the trail of the opening, and the scroll paints the three pictures of the workflow. The
-[contract](../specs/landing/page.md#the-walk-through-the-mist) says what each run may show. Only the landing, its preview and its
+[contract](../specs/landing/page.md) says what each run may show. Only the landing, its preview and its
 checks changed. The dashboard, the CLI and the evidence did not.
 
 Neon's first round found a bubble over the AC-01 mark with reduced motion or after a resize, a bubble cut between 1101 and 1180 px, and

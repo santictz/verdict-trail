@@ -110,7 +110,7 @@ public sealed class PackageTests(InstalledTool tool) : IDisposable
                 $"{dashboard}verdict-trail-workspace.dll", $"{dashboard}verdict-trail-workspace.pdb",
                 $"{page}_framework/blazor.server.js", $"{page}_framework/blazor.web.js", $"{page}favicon.ico",
                 $"{page}verdict-trail-fonts-license.txt", $"{page}verdict-trail-mark-dark.svg", $"{page}verdict-trail-mark.svg",
-                $"{page}verdict-trail-mulish.woff2", $"{page}verdict-trail-web.styles.css", $"{page}verdict-trail-young-serif.woff2",
+                $"{page}verdict-trail-mono.woff2", $"{page}verdict-trail-sans.woff2", $"{page}verdict-trail-web.styles.css",
                 $"{page}verdict-trail.css", $"{page}verdict-trail.js",
                 $"{folder}verdict-trail-core.dll", $"{folder}verdict-trail-core.pdb",
                 $"{folder}verdict-trail-workspace.dll", $"{folder}verdict-trail-workspace.pdb",

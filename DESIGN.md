@@ -1,70 +1,61 @@
 # VerdictTrail design
 
-Santiago selected **A · Header** for M3. The run list is the only history.
-A shared forest header holds the trail mark, local context, Refresh or Retry and
-the theme control. Light is the default. Dark mode keeps the same hierarchy.
+On 2026-12-26 Santiago chose the **five tracks** identity for the [landing](specs/landing/page.md), the dashboard and the images.
+It replaces the painted trail. It changes no route, text, state or order of the dashboard.
 
-On 2026-12-25 Santiago chose the **painted trail** identity: the mark, colors and
-type below, for the dashboard and the [landing](specs/landing/page.md). It changes no
-route, text, state or order of the dashboard.
+Three ideas hold it together:
 
-These captures show the Blazor viewer with synthetic evidence, at twice their size. Santiago accepted
-the hierarchy on 2026-12-21. The colors, type and logo are those of the painted trail.
+1. **The drawing is the result.** Five parallel tracks, one per requirement. A track is blue as far as its evidence goes.
+2. **Few colors.** Blue, white, grey and black. Blue means proven, or something that a person can act on.
+3. **Understood in seconds.** Short sentences, the key words in bold, and one large picture instead of many small ones.
 
-![Run summary with criteria beside Human decision at 1440 px](docs/design/run-navigation/implementation/run.png)
+## The language of the tracks
 
-[Run list · 1440 px](docs/design/run-navigation/implementation/list.png) ·
-[Selected criterion · dark · 1024 px](docs/design/run-navigation/implementation/selected.png) ·
-[Run summary · 360 px](docs/design/run-navigation/implementation/mobile.png) ·
-[Comparison · 1440 px](docs/design/run-navigation/implementation/compare.png)
+| Result | Track | Status label |
+| --- | --- | --- |
+| Passed | Blue from end to end | Blue text with a check |
+| Failed | Blue, then a solid block, then grey | Solid block with a cross |
+| Unverified, out of date or not tied to this code | Only a dashed outline | Dashed outline with an exclamation mark |
 
-The [prototype](docs/design/run-navigation/index.html) and its
-[captures](docs/design/run-navigation/captures) set the hierarchy and placement.
-The [run review contract](specs/dashboard/run-review.md#navigation-contract)
-governs data, states, routes and behavior. In particular, use the recorded variant
-verbatim instead of the study's “Faulty” and “Corrected” labels. Use the contract's
-cause order. [Comparison](specs/dashboard/comparison.md) uses the same titles, with the run ID below.
+- A track never goes past its block. No track is blue before its tests run.
+- Never use red, amber or green for a result, and never the color alone: a word and a sign always say the same.
+- Every status, notice and drawing uses these three forms, so what a person learns on the landing also reads in the dashboard.
 
-## Trail mark
+## Mark
 
-The V goes down one slope and climbs a trail to a flag. Use the original 36 × 36
-viewBox. Choose the file by the background directly behind the mark. Use the
-dark-background version on the forest header in both themes.
+Three of the tracks. The nearest one stops at its block. Choose the file by the background directly behind the mark.
 
-| Surface | SVG | Slope | Trail | Flag |
-| --- | --- | --- | --- | --- |
-| White or pale | `docs/design/verdict-trail-mark.svg` | `#4B8A63` | `#12352B` | `#E0563B` |
-| Forest or dark | `docs/design/verdict-trail-mark-dark.svg` | `#8CC7A1` | `#F3F7F2` | `#FF8A66` |
+| Surface | SVG | Tracks | Block |
+| --- | --- | --- | --- |
+| White or pale | `docs/design/verdict-trail-mark.svg` | `#8FB2FB`, `#1D4FE0` | `#0B1220` |
+| Dark | `docs/design/verdict-trail-mark-dark.svg` | `#B9CFFD`, `#5B8CFF` | `#FFFFFF` |
 
-- Set the name in Young Serif with no space, 22 px type, −0.02em tracking, a 34 px mark and a
-  10 px gap. **Verdict** is `#12352B` and Trail `#3C7552`, or `#2F6547` on sky. On dark they are `#F3F7F2` and `#A9D8B9`.
-- In the compact header use 18 px type and a 28 px mark. Use the symbol alone
-  for the favicon. Check the silhouette at 16, 24 and 36 px.
-- Keep the mark flat and proportional. Its color stays constant across verdicts.
-  Hide decorative SVGs from assistive technology. Give a symbol-only home link
-  the accessible name “VerdictTrail”.
-- The red of the flag belongs to the mark, the illustrations and the criteria trail. Never use it
-  for a failure, which has its own garnet, an icon and words.
+- Set the name in Instrument Sans 600 with no space, one color and −0.025em tracking. The gap is a third of the mark.
+- The name is `#0B1220` on light and white on dark. In the landing header use 20 px type and a 30 px mark, and in the dashboard 21 px and
+  34 px, or 18 px and 28 px on a phone.
+- Use the mark alone for the favicon. Keep it flat and proportional. Its colors do not change with a verdict.
+- Hide it from assistive technology beside the name. Give a link that has only the mark the accessible name “VerdictTrail”.
 
 ## Color
 
-Use roles throughout the interface. The logo has its own fixed colors above.
+Use roles. The dashboard has light and dark. The landing is light, with one dark section and a dark footer.
 
 | Role | Light | Dark |
 | --- | --- | --- |
-| Page | `#FFFFFF` | `#10241D` |
-| Primary text | `#12352B` | `#ECF4EE` |
-| Secondary text | `#4C665A` | `#A9C2B4` |
-| Divider | `#D5E0D8` | `#2C473B` |
-| Subtle surface | `#F0F5EF` | `#18332A` |
-| Link | `#1F6A47` | `#8FD6AB` |
-| Primary action, fill and text | `#12352B` / `#FFFFFF` | `#A9D8B9` / `#10241D` |
-| Passed / ready, foreground and fill | `#0C6847` / `#E0F2E7` | `#83DFAE` / `#173F2F` |
-| Failed, foreground and fill | `#A3223A` / `#FDECEE` | `#FF9DAB` / `#47262D` |
-| Unverified / caution, foreground and fill | `#80500A` / `#FDF1D8` | `#F6CD7C` / `#40361D` |
+| Page | `#FFFFFF`, landing `#FAFBFD` | `#0B1220` |
+| Primary text | `#0B1220` | `#EEF2F9` |
+| Secondary text | `#4F5D75` | `#AEBBD1` |
+| Divider | `#D9E1ED` | `#2A3750` |
+| Subtle surface | `#F1F5FC`, landing `#EDF2FB` | `#141E31` |
+| Track that passed | `#1D4FE0` | `#5B8CFF` |
+| Link and passed text | `#1540BD` | `#A9C4FC` |
+| Selected filter, fill and text | `#1D4FE0` / `#FFFFFF` | `#A9C4FC` / `#0B1220` |
+| Failed, block and its text | `#0B1220` / `#FFFFFF` | `#FFFFFF` / `#0B1220` |
+| Failed, notice | `#DFE5EF` | `#34425C` |
+| Unverified and caution, text | `#4F5D75` | `#C3CEDE` |
 
-The landing also uses sky `#CFE3E6` for its opening and dawn `#F7C9B2` for its limits. Its one Copy command
-button is `#B8402A` with white text, and `#9C3220` on hover. No other control uses that color.
+The main button of the landing is ink and turns blue on hover. Controls have corners of 7–8 px, like the block, and never the shape of a pill. The dashboard header is `#0B1220` in light and `#060B15` in dark, with white text
+and `#AEBBD1` for context. Its buttons are `#1C2740`, and `#2B3A5A` on hover.
 
 Text that needs attention takes a tone. It also has an icon or words that say why.
 
@@ -82,29 +73,52 @@ Forced colors remove fills and shadows. There, the active filter swaps the syste
 and fill, and the bar of the selected criterion is a border in the text color. `SelectedItem` can be too
 pale against the page. Neither mark depends on focus.
 
-Use forest `#12352B` for the header in light and `#0A1A14` in dark, `#F3F7F2` for its text and `#A9C2B4` for
-context. Header buttons use white text on `#1F4A3D` and `#2C5D4E` on hover.
+## Type
 
-## Type and layout
+Instrument Sans for everything that is read, with Arial as its fallback. Geist Mono, with the monospace of the system, only for commands, code,
+IDs, revisions, paths, test names, reason codes and comparison values. Serve both from the project, with their Open Font License, and never from
+another host. Weights go from 400 to 700. Let long strings wrap anywhere.
 
-Use Mulish for the interface, with Arial as its fallback, and Young Serif, with Georgia, for the name, section
-headings and the headings of the landing. Its old-style figures make dates and IDs hard to read, so run titles
-use Mulish. Serve both fonts from the project, with their Open Font License, and never from another host.
-Reserve `ui-monospace, Menlo, monospace` for IDs, revisions, paths, test names,
-reason codes and comparison values. Let long strings wrap anywhere.
-
-| Element | Size | Weight |
+| Dashboard | Size | Weight |
 | --- | --- | --- |
-| Run title | clamp(29px, 2.5vw, 40px) | 800, Mulish |
-| Criterion title | clamp(22px, 1.85vw, 30px) | 400, Young Serif |
-| Expected and observed values | clamp(22px, 2vw, 31px) | 600 |
-| Region heading | 21 px | 400, Young Serif |
+| Run title | clamp(29px, 2.5vw, 40px) | 600 |
+| Criterion title | clamp(22px, 1.85vw, 30px) | 600 |
+| Expected and observed values | clamp(22px, 2vw, 31px) | 600, mono |
+| Region heading | 21 px | 600 |
 | Section heading | 16 px | 600 |
 | Body | 15 px, line height 1.48 | 400 |
 | Navigation and actions | 14–15 px | 500–600 |
 | Metadata | 14 px | 400 |
 | Status labels | 13 px | 600 |
-| Codes | 13 px | 400 |
+| Codes | 13 px | 400, mono |
+
+| Landing | Size | Weight |
+| --- | --- | --- |
+| Title | clamp(42px, 5.3vw, 80px), line height 1.04 | 500 |
+| Section heading | clamp(32px, 3.7vw, 54px) | 500 |
+| Subheading | 20–26 px | 500–600 |
+| Lead text | clamp(18px, 1.45vw, 21px) | 400 |
+| Body | 18 px, and 17 px on a phone | 400 |
+| Code | 13–16 px | 400, mono |
+
+Sentence case everywhere. No labels in capitals, no small label above a heading and no single colored word inside one.
+
+## Emphasis
+
+- Mark the idea that a hurried reader must keep: 600 weight in the primary color, inside secondary text.
+- One mark per paragraph, or two when they are different ideas, of two to six words. Do not mark what the heading already says. A whole sentence only when it is the rule itself, such as “One gap blocks the change.”
+- Never mark a word with color, italics or an underline. Underlines are for links.
+
+## Layout
+
+**Landing.** Content up to 1240 px with 48 px gutters, or 20 px up to 700 px. Text starts on the left. Leave 80 px above and below a section, and
+56 px on a phone. A tinted, a dark and a white
+background tell the sections apart. Do not put text over a track.
+The footer is dark and closes the page: the name, the repository with the GitHub mark, the sections and the project links. On a phone, code wraps
+instead of going out of view, and every link has 44 px to touch.
+
+**Dashboard.** Santiago selected **A · Header** for M3 and accepted its hierarchy on 2026-12-21. The run list is the only history. A shared header
+holds the mark, local context, Refresh or Retry and the theme control. Light is the default. Dark mode keeps the same hierarchy.
 
 Separate sections with whitespace and 1 px rules. Use 20–24 px between related
 sections and 34–35 px between major regions. Keep corners modest (6–9 px).
@@ -121,6 +135,35 @@ Reserve tinted surfaces for selected rows, decisions and observed values.
 Use the same source order at every width. Position columns with CSS so the
 [decision panel](specs/dashboard/decisions.md#on-the-run-page) stays mounted
 when a criterion opens.
+
+### Captures
+
+The Blazor viewer with synthetic evidence, at twice its size.
+
+![Run summary with criteria beside Human decision at 1440 px](docs/design/run-navigation/implementation/run.png)
+
+[Run list · 1440 px](docs/design/run-navigation/implementation/list.png) ·
+[Selected criterion · dark · 1024 px](docs/design/run-navigation/implementation/selected.png) ·
+[Run summary · 360 px](docs/design/run-navigation/implementation/mobile.png) ·
+[Comparison · 1440 px](docs/design/run-navigation/implementation/compare.png)
+
+The [prototype](docs/design/run-navigation/index.html) and its
+[captures](docs/design/run-navigation/captures) set the hierarchy and placement, not the colors.
+The [run review contract](specs/dashboard/run-review.md#navigation-contract)
+governs data, states, routes and behavior. In particular, use the recorded variant
+verbatim instead of the study's “Faulty” and “Corrected” labels. Use the contract's
+cause order. [Comparison](specs/dashboard/comparison.md) uses the same titles, with the run ID below.
+
+## Pictures and motion
+
+- Every picture comes from [one scene](docs/design/tracks/scene.py), rendered with Blender on the CPU. Render a new one from it instead of drawing
+  another style. Its background is the one of the page, without a frame.
+- One moment of the landing moves with the scroll: the tracks that fill while VerdictTrail runs the tests. The drawing is continuous and follows
+  the native scroll. Do not replace it with a sequence of frames, which looked jerky.
+- The tracks start as soon as their step does and end with it. The label of the block appears when it is the turn of the person. A stretch of the
+  scroll in which nothing changes looks broken.
+- Everything else moves only as the answer to an action. No entrances on scroll and no loops.
+- Reduced motion and no JavaScript show the final picture and all the text.
 
 ## Finding a run
 
@@ -145,11 +188,10 @@ more than 12 other runs.
 3. Lead with the selected criterion and its status. Keep expected and observed
    values aligned. Follow with Given, When, Then, the linked test, sanitized
    excerpt and evidence paths. Make the report path easy to find.
-4. Keep the other criteria visible on desktop. Pair the segmented progress
-   bar with a count and each status with an icon and text. Use a check for
+4. Keep the other criteria visible on desktop. Pair the tracks
+   with a count and each status with an icon and text. Use a check for
    Passed, a cross for Failed and an exclamation mark for Unverified.
-   On the run page the bar is a trail with one stop per criterion, in the order of the specification.
-   Its flag is a dashed outline and turns solid only when every criterion passes. It is
+   On the run page the drawing has one track per criterion, in the order of the specification. It is
    decorative: the count and the list say the same in text.
 5. Distinguish readiness from human approval. Keep “Independent review: none
    recorded” visible while the dashboard does not read the reviews that `review-record` saves.

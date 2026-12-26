@@ -9,7 +9,7 @@
   border-block: 1px solid var(--line);
 }
 .summaries h2 {
-  font: 800 20px/1.25 Mulish, Arial, sans-serif;
+  font-size: 20px;
   letter-spacing: -0.02em;
   margin: 7px 0;
 }

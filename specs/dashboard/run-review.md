@@ -471,9 +471,10 @@ reach a criterion link without returning to the list.
   during it. Check the two separately, in both themes.
 - With forced colors, the active verdict filter and the selected criterion stay
   marked after focus moves away. System colors replace the fill and the bar.
-- The trail over the criteria has one stop per criterion, in their order, with the symbol and tone of its
-  status. Its flag is raised only when there is at least one criterion and all of them passed. The flag says nothing about the run: a stale
-  run can have it raised and still be blocked. The trail is hidden from assistive technology, because the count and the list say the same.
+- The drawing over the criteria has one track per criterion, in their order. A passed one is whole, a failed one stops at a block and
+  an unverified one is an empty outline. The tracks say nothing about the run: a stale run can have all of them whole and still be blocked.
+  Without criteria there is no drawing, and many criteria make thinner tracks, not a taller drawing. It is hidden from assistive
+  technology, because the count and the list say the same. With forced colors it takes the system colors, whatever the theme of the page.
 - Tampered or corrupt evidence takes the failure tone even when stale or
   imported. Stale evidence alone remains a warning.
 - After View criteria and Tab, Back returns focus to the visible jump link.

@@ -28,14 +28,69 @@ async (page) => {
     await work();
     await page.emulateMedia({ forcedColors: "none" });
   };
-  // Young Serif comes in one weight. The browser fakes any other one, usually where a rule for h2 meets a smaller label.
+  // Instrument Sans goes from 400 to 700. The browser fakes any heavier one.
   const checkType = async place => {
     const wrong = await page.evaluate(() => [...document.querySelectorAll("body *")].filter(el => {
       const { fontFamily, fontWeight } = getComputedStyle(el);
       return [...el.childNodes].some(node => node.nodeType === Node.TEXT_NODE && node.data.trim()) &&
-        fontFamily.startsWith('"Young Serif"') && fontWeight !== "400";
+        fontFamily.startsWith('"Instrument Sans"') && Number(fontWeight) > 700;
     }).map(el => el.textContent.trim()));
-    check(wrong.length === 0, "Young Serif with a fake weight in " + place + ": " + wrong.join(" / "));
+    check(wrong.length === 0, "Instrument Sans with a fake weight in " + place + ": " + wrong.join(" / "));
+  };
+  // The drawing of the criteria as it is painted, along the middle of each track, in both themes and with forced colors.
+  const drawing = async (run, statuses) => {
+    const drawn = await page.locator("svg.tracks g.track").evaluateAll(all => all.map(el => el.getAttribute("class").replace("track ", "")));
+    check(drawn.join() === statuses, "The tracks of " + run + " are " + drawn);
+    for (const media of [{}, { forcedColors: "active", colorScheme: "light" }, { forcedColors: "active", colorScheme: "dark" }]) {
+      if (media.forcedColors && page.context().browser()?.browserType().name() === "webkit") continue;
+      await page.emulateMedia({ forcedColors: "none", colorScheme: "light", ...media });
+      for (const theme of ["first theme", "second theme"]) {
+        await page.locator("svg.tracks").evaluate(el => el.scrollIntoView({ block: "center", behavior: "instant" }));
+        const picture = (await page.screenshot({ animations: "disabled" })).toString("base64");
+        const wrong = await page.evaluate(async picture => {
+          const image = new Image();
+          image.src = "data:image/png;base64," + picture;
+          await image.decode();
+          const canvas = document.createElement("canvas");
+          canvas.width = image.width;
+          canvas.height = image.height;
+          const context = canvas.getContext("2d");
+          context.drawImage(image, 0, 0);
+          const scale = image.width / innerWidth;
+          const light = color => color.map(value => value / 255)
+            .map(value => value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4)
+            .reduce((sum, value, i) => sum + value * [0.2126, 0.7152, 0.0722][i], 0);
+          const ratio = (a, b) => {
+            const [low, high] = [light(a), light(b)].sort((a, b) => a - b);
+            return (high + 0.05) / (low + 0.05);
+          };
+          const drawing = document.querySelector("svg.tracks");
+          const at = (path, x, y = 0) => {
+            const point = path.getPointAtLength(path.getTotalLength() * x);
+            const place = new DOMPoint(point.x, point.y + y).matrixTransform(path.getScreenCTM());
+            return [...context.getImageData(place.x * scale, place.y * scale, 1, 1).data].slice(0, 3);
+          };
+          const box = drawing.getBoundingClientRect();
+          // The tracks climb, so the first corner is empty.
+          const page = [...context.getImageData((box.x + 3) * scale, (box.y + 3) * scale, 1, 1).data].slice(0, 3);
+          const wrong = [];
+          for (const [i, track] of [...drawing.querySelectorAll("g.track")].entries()) {
+            const path = track.querySelector("path");
+            const seen = x => ratio(at(path, x), page);
+            const same = (a, b) => at(path, a).every((value, i) => Math.abs(value - at(path, b)[i]) < 12);
+            const good = track.matches(".Passed") ? [0.1, 0.5, 0.95].every(x => seen(x) >= 3) && same(0.1, 0.95)
+              : track.matches(".Failed") ? seen(0.1) >= 3 && seen(0.59) >= 3 && !same(0.1, 0.59) && !same(0.1, 0.8) && !same(0.59, 0.8)
+              : [0.1, 0.5, 0.95].every(x => seen(x) < 1.1) &&
+                Math.max(...Array.from({ length: 40 }, (_, x) => ratio(at(path, 0.1 + x / 200, -4.3), page))) >= 3;
+            if (!good) wrong.push(track.getAttribute("class") + " " + (i + 1));
+          }
+          return wrong;
+        }, picture);
+        check(wrong.length === 0, "Wrong tracks in " + run + ", " + theme + ", " + JSON.stringify(media) + ": " + wrong);
+        await page.locator(".theme").click();
+      }
+    }
+    await page.emulateMedia({ forcedColors: "none", colorScheme: "light" });
   };
   await checkType("the list");
   for (const width of widths) {
@@ -94,9 +149,16 @@ async (page) => {
     check(await contrast(selected.locator(".badge span")) >= 4.5, "Status of the selected criterion on hover, " + theme);
     await page.locator(".theme").click();
   }
-  check(await page.locator(".summary .badge").evaluate(badge =>
-    getComputedStyle(badge).color === getComputedStyle(document.querySelector(".causes")).color),
-    "Current decision and explanation disagree");
+  // What failed is a block with the color of its explanation. The other tones share the color of the text.
+  check(await page.locator(".summary .badge").evaluate(badge => {
+    const [sign, causes] = [badge, document.querySelector(".causes")].map(el => getComputedStyle(el));
+    const probe = badge.parentElement.appendChild(document.createElement("i"));
+    probe.style.color = "var(--failed)";
+    const failed = getComputedStyle(probe).color;
+    probe.remove();
+    return badge.matches(".bad") && document.querySelector(".causes").matches(".bad") && sign.backgroundColor === failed && causes.color === failed;
+  }), "Current decision and explanation disagree");
+  await drawing("a run that failed", "Failed,Passed,Passed,Passed,Passed");
   for (const width of widths) {
     await page.setViewportSize({ width, height: 900 });
     const result = await page.locator(".compare").first().evaluate(panel => {
@@ -146,5 +208,9 @@ async (page) => {
   await page.locator(".choice").first().press("Enter");
   await page.locator(".summaries").waitFor();
   await checkType("a comparison");
+  await page.goto(new URL("/", page.url()).href);
+  await rows.filter({ hasText: "links-missing-ac01" }).first().press("Enter");
+  await page.locator("svg.tracks").waitFor();
+  await drawing("a run with an unlinked criterion", "Unverified,Passed,Passed,Passed,Passed");
   if (errors.length) throw Error(errors.join(", "));
 }
