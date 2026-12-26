@@ -6,7 +6,7 @@
 ## Current state
 
 M3, M4 and M4.1 are complete. [M5](../ROADMAP.md#m5-public-release) is in progress. Its first slice, the
-[approved checks](#approved-checks), is implemented and waits for its review.
+[approved checks](#approved-checks), is implemented and reviewed, and waits for Santiago's decision to merge it.
 
 | Milestone | Closed by Santiago | Main | Record |
 | --- | --- | --- | --- |
@@ -22,7 +22,6 @@ Santiago accepted the design of the dashboard on 2026-12-21, and confirmed it on
 
 | Owner | Work |
 | --- | --- |
-| Neon | Second round of the pull request of the [approved checks](#approved-checks) |
 | Santiago | Decide whether to merge it, and whether to allow the pull request of the next slice, the [other test frameworks](../ROADMAP.md#m5-public-release) |
 | Santiago | Decide whether to update the [preview](https://verdict-trail-demo.sanfctz.workers.dev/), which still shows the landing of `faa6a8b` |
 
@@ -47,7 +46,12 @@ evidence is the same as before.
 - `scripts/check.sh` passed on Linux: 1,555 tests, 2 skipped, demo 3 of 3. The detail of a blocked run was looked at in Chromium at 1280 and 360 px,
   and `scripts/landing-browser.js` passed there with the changed sentence.
 
-Not checked: Windows and macOS. Two tests that could not pass on a Mac were changed, but not run there.
+- The second round passed at `ed1e5f5`, with one low finding that stays open: `ApprovedRunRules` compares the printed path of a difference with the
+  path of the criteria, the links or the suite as it is. With special characters it accepts evidence that `verify` cannot write. `check` and the
+  dashboard are not affected. Fix it with the next slice.
+- The 98 tests of `ApprovedChecksTests` passed on a Mac, where the case of a name that is not valid UTF-8 cannot run.
+
+Not checked: Windows, and the rest of the suite on a Mac.
 
 ## Landing that explains the product
 
