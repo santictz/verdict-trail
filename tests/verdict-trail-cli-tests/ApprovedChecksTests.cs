@@ -194,7 +194,7 @@ public sealed class ApprovedChecksTests : IAsyncLifetime
     [InlineData(Api + "More.csproj", "new")]
     [InlineData("samples/Shared/Code.cs", "new")]
     [InlineData("tests/other/New.cs", "new")]
-    [InlineData(Api + "Bin/Code.cs", "new")]
+    [InlineData(Api + "Bin/Code.cs", "new", true)]
     [InlineData(Api + "Sub/bin/Code.cs", "new", true)]
     [InlineData("obj/Code.cs", "new", true)]
     [InlineData("artifacts/Code.cs", "new", true)]
@@ -403,12 +403,29 @@ public sealed class ApprovedChecksTests : IAsyncLifetime
     [Fact]
     public async Task AMonitorOfTheRepositoryDoesNotStart()
     {
-        TestFiles.WriteProgram(_scenario.PathOf("monitor"), $"#!/bin/sh\necho ran > '{_scenario.PathOf("ran")}'\n");
+        var ran = _scenario.PathOf("ran");
+        TestFiles.WriteProgram(_scenario.PathOf("monitor"), $"#!/bin/sh\necho ran > '{ran}'\n");
         await _scenario.Git("config", "core.fsmonitor", _scenario.PathOf("monitor"));
+        await _scenario.Git("status");
+        Assert.SkipUnless(File.Exists(ran), "This Git never starts a monitor, so there is nothing to prove.");
+        File.Delete(ran);
+
+        await ExpectAsync(0);
+        Assert.Equal(0, await _scenario.Check());
+
+        Assert.False(File.Exists(ran));
+    }
+
+    // Approved checks 11
+    [Fact]
+    public async Task ASettingThatHidesNewFilesDoesNotMakeTheTreeClean()
+    {
+        await _scenario.Git("config", "status.showUntrackedFiles", "no");
+        _scenario.Write(Api + "New.cs", "new");
 
         await ExpectAsync(0);
 
-        Assert.False(File.Exists(_scenario.PathOf("ran")));
+        Assert.True((bool)_scenario.Evidence["subject"]!["workingTreeDirty"]!);
     }
 
     // Approved checks 12
@@ -426,6 +443,15 @@ public sealed class ApprovedChecksTests : IAsyncLifetime
     [InlineData("in the suite")]
     [InlineData("the specification")]
     [InlineData("the suite through a link")]
+    [InlineData("not a regular file")]
+    [InlineData("links not approved")]
+    [InlineData("suite not approved")]
+    [InlineData("a suite with a dot")]
+    [InlineData("the approved suite when the current one is another")]
+    [InlineData("the current suite when the approved one is another")]
+    [InlineData("the specification through a link")]
+    [InlineData("a link in the approved revision")]
+    [InlineData("below a link in the approved revision")]
     public async Task AnInvalidPlaceStopsBeforeAnythingRuns(string place)
     {
         var approval = _scenario.Approval;
@@ -458,6 +484,40 @@ public sealed class ApprovedChecksTests : IAsyncLifetime
                 Directory.CreateSymbolicLink(_scenario.InRepository("alias"), "samples/Reservations.Api.Tests");
                 _scenario.Approve(_scenario.Approved, "alias/");
                 break;
+            case "not a regular file":
+                File.Delete(approval);
+                await _scenario.Shell($"mkfifo '{approval}'");
+                break;
+            case "links not approved":
+                await _scenario.Git("rm", "--quiet", "--cached", Links);
+                await _scenario.Git("commit", "--quiet", "-m", "without links");
+                _scenario.Approve(await _scenario.Git("rev-parse", "HEAD"));
+                break;
+            case "suite not approved":
+                await _scenario.Git("rm", "--quiet", "--cached", Suite + "Reservations.Api.Tests.csproj");
+                await _scenario.Git("commit", "--quiet", "-m", "without the suite");
+                _scenario.Approve(await _scenario.Git("rev-parse", "HEAD"));
+                break;
+            case "a suite with a dot": _scenario.Replace(Links, $"\"{Suite}", $"\"./{Suite}"); break;
+            case "the approved suite when the current one is another":
+                UseAnotherSuite();
+                _scenario.Approve(_scenario.Approved, Suite);
+                break;
+            case "the current suite when the approved one is another":
+                UseAnotherSuite();
+                _scenario.Approve(_scenario.Approved, "tests/other/");
+                break;
+            case "the specification through a link":
+                Directory.CreateSymbolicLink(_scenario.InRepository("alias"), "specs/reservations");
+                _scenario.Approve(_scenario.Approved, "alias/");
+                break;
+            case "a link in the approved revision":
+            case "below a link in the approved revision":
+                Directory.CreateSymbolicLink(_scenario.InRepository("alias"), "samples/Reservations.Api.Tests");
+                await _scenario.ApproveNow();
+                _scenario.Delete("alias");
+                _scenario.Approve(_scenario.Approved, place.StartsWith("below", StringComparison.Ordinal) ? "Alias/Helpers/" : "alias/");
+                break;
         }
 
         Assert.Equal(2, await _scenario.Verify(approval));
@@ -466,6 +526,26 @@ public sealed class ApprovedChecksTests : IAsyncLifetime
         Assert.DoesNotContain("Unknown option", _scenario.Error);
         Assert.Empty(_scenario.Runs);
         Assert.False(File.Exists(_scenario.PathOf("calls")));
+
+        void UseAnotherSuite()
+        {
+            _scenario.Write("tests/other/Other.csproj", "suite");
+            _scenario.Replace(Links, Suite + "Reservations.Api.Tests.csproj", "tests/other/Other.csproj");
+        }
+    }
+
+    // Approved checks 12 and 15: the file is on disk, but Git does not show it. It is not in the copies, so it is a deleted one.
+    [Fact]
+    public async Task ASpecificationThatGitNoLongerShowsNeedsAPerson()
+    {
+        await _scenario.Git("rm", "--quiet", "--cached", Criteria);
+        _scenario.Write(".git/info/exclude", Criteria);
+
+        await ExpectAsync(1, $"checks-changed:{Criteria}");
+
+        Assert.Equal([$"deleted {Criteria}"], _scenario.Differences);
+        Assert.Equal(1, await _scenario.Check());
+        Assert.Equal([$"checks-changed:{Criteria}"], _scenario.Reasons);
     }
 
     // Approved checks 13
@@ -569,6 +649,27 @@ public sealed class ApprovedChecksTests : IAsyncLifetime
     }
 
     // Approved checks 15
+    [Theory]
+    [InlineData(Criteria)]
+    [InlineData(Links)]
+    public async Task ARewrittenApprovedResultIsFoundAlsoWhenTheSpecificationChangedLater(string changed)
+    {
+        _scenario.Write(Rule, "defect");
+        _scenario.Write(Forge, "forge");
+        await ExpectAsync(1, Failed, ExitCode);
+        _scenario.Write(changed, File.ReadAllText(_scenario.InRepository(changed)) + "\n");
+        Assert.Equal(1, await _scenario.Check());
+        Assert.Equal([Failed, ExitCode, "evidence-stale"], _scenario.Reasons);
+
+        Edit("""["approved","criteria"]""", _scenario.Evidence["criteria"]!.ToJsonString());
+        Edit("""["approved","inputs","testExitCode"]""", "0");
+        Edit("""["decision"]""", """{"status":"readyForReview","reasons":[]}""");
+
+        Assert.Equal(1, await _scenario.Check());
+        Assert.Equal(["evidence-stale", "evidence-tampered-or-corrupt"], _scenario.Reasons);
+    }
+
+    // Approved checks 15
     [Fact]
     public async Task ALaterEditOfTheCodeIsStale()
     {
@@ -583,11 +684,13 @@ public sealed class ApprovedChecksTests : IAsyncLifetime
     [Fact]
     public async Task EveryPathIsPrintedOnOneLineAndInAWayOfItsOwn()
     {
-        await _scenario.Shell("printf new > \"$(printf 'a\\nb')\"; printf new > 'a\\u000ab'; printf new > \"$(printf 'a\\342\\200\\256b')\"; printf new > \"$(printf 'a\\377b')\"");
+        // A Mac refuses to create a name that is not valid UTF-8.
+        var invalid = OperatingSystem.IsMacOS() ? "" : "; printf new > \"$(printf 'a\\377b')\"";
+        await _scenario.Shell($"printf new > \"$(printf 'a\\nb')\"; printf new > 'a\\u000ab'; printf new > \"$(printf 'a\\342\\200\\256b')\"{invalid}");
 
         try
         {
-            string[] printed = [@"a\u000ab", @"a\\u000ab", @"a\u202eb", @"a\xffb"];
+            string[] printed = [@"a\u000ab", @"a\\u000ab", @"a\u202eb", .. invalid.Length > 0 ? [@"a\xffb"] : Array.Empty<string>()];
             await ExpectAsync(1, [.. printed.Select(path => $"checks-changed:{path}")]);
 
             Assert.Equal(printed.Select(path => $"new {path}"), _scenario.Differences);

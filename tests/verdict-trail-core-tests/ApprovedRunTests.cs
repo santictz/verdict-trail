@@ -8,6 +8,7 @@ public class ApprovedRunTests
 {
     private const string Suite = "tests/api/Api.Tests.csproj";
     private const string Folder = "artifacts/runs/run-1/approved/";
+    private static readonly string Hash = new('b', 64);
 
     // Approved checks 16
     [Fact]
@@ -68,6 +69,24 @@ public class ApprovedRunTests
         { "a reason less", "decision.reasons.1", null },
         { "a reason that changed", "decision.reasons.0", "\"checks-changed:docs/b.md\"" },
         { "a result that the reasons do not say", "approved.inputs.testExitCode", "0" },
+        { "a suite path with a dot", "approved.suitePath", "\"./src/api/Tests.csproj\"" },
+        { "a suite path that goes back", "approved.suitePath", "\"other/../src/api/Tests.csproj\"" },
+        { "a current suite path with a dot", "execution.suitePath", "\"./src/api/Tests.csproj\"" },
+        { "criteria with a dot", "inputs.criteriaPath", "\"./src/api/criteria.json\"" },
+        { "links with an empty name", "inputs.linksPath", "\"specs//links.json\"" },
+        { "a new specification", "approved.differences.1.kind", "\"new\"" },
+        { "a new approved suite", "approved.differences.2", $$"""{"path":"{{Suite}}","kind":"new"}""" },
+        { "a hash of the approved criteria", "approved.inputs.criteriaSha256", "\"c\"" },
+        { "a hash of the approved links", "approved.inputs.linksSha256", "\"\"" },
+        { "a hash of the approved report", "approved.inputs.trxSha256", $"\"{new string('A', 64)}\"" },
+        { "a hash of the current criteria", "inputs.criteriaSha256", "\"c\"" },
+        { "a current report outside the run", "inputs.trxPath", "\"artifacts/results.trx\"" },
+        { "a current report without its hash", "inputs.trxSha256", "null" },
+        { "no current criteria", "criteria", "[]" },
+        { "a criterion that passed without tests", "criteria.0.tests", "[]" },
+        { "a criterion that passed with a failed test", "criteria.0.tests.0.outcome", "\"failed\"" },
+        { "a criterion that passed with an unlisted case", "criteria.0.unlistedCases", """["N.T.A(x: 1)"]""" },
+        { "an approved criterion that failed with no failed test", "approved.criteria.0.tests.0.outcome", "\"passed\"" },
     };
 
     // Approved checks 16
@@ -92,6 +111,85 @@ public class ApprovedRunTests
         }
 
         Assert.True(Record.Exception(() => Evidence.Parse(root.ToJsonString())) is InvalidInputException, name);
+    }
+
+    // Approved checks 16
+    [Fact]
+    public void Version2DoesNotHaveTheFieldNotEvenNull()
+    {
+        var root = JsonNode.Parse((Make() with { Approved = null }).ToJson())!;
+        Evidence.Parse(root.ToJsonString());
+
+        root["approved"] = null;
+
+        Assert.Throws<InvalidInputException>(() => Evidence.Parse(root.ToJsonString()));
+    }
+
+    // Approved checks 16
+    [Theory]
+    [InlineData("report")]
+    [InlineData("observations")]
+    [InlineData("exit code")]
+    [InlineData("criteria")]
+    public void ABuildThatFailedLeavesNothing(string left)
+    {
+        var evidence = Make();
+        var none = evidence.Approved!.Inputs with { TrxPath = null, TrxSha256 = null, TestExitCode = null };
+        var failed = evidence with
+        {
+            Approved = evidence.Approved with { BuildFailed = true, Criteria = [], Inputs = none },
+            Decision = new Decision(DecisionStatus.Blocked, ["checks-changed:docs/a.md", "approved-checks:build-failed"]),
+        };
+        Evidence.Parse(failed.ToJson());
+
+        var impossible = left switch
+        {
+            "report" => failed.Approved with { Inputs = none with { TrxPath = Folder + "results.trx", TrxSha256 = Hash } },
+            "observations" => failed.Approved with { Inputs = none with { ObservationsPath = Folder + "observations.jsonl", ObservationsSha256 = Hash } },
+            "exit code" => failed.Approved with { Inputs = none with { TestExitCode = 0 } },
+            _ => failed.Approved with { Criteria = evidence.Approved.Criteria },
+        };
+
+        Assert.Throws<InvalidInputException>(() => Evidence.Parse((failed with { Approved = impossible }).ToJson()));
+    }
+
+    // Approved checks 16: only a suite out of time leaves no report, and then no test ran.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ASuiteWithoutAReportFoundNoTest(bool isApproved)
+    {
+        CriterionResult[] missing =
+            [new("AC-01", CriterionStatus.Unverified, [new LinkedTest("N.T.A", TestOutcome.Missing)])];
+        string[] complete = ["criterion-unverified:AC-01", "no-tests-discovered", "test-exit-code-unknown", "tool-timeout"];
+        string[] withoutTests = [.. complete.Where(reason => reason != "no-tests-discovered")];
+
+        Evidence.Parse(OutOfTime(missing, complete).ToJson());
+        Assert.Throws<InvalidInputException>(() => Evidence.Parse(OutOfTime(missing, withoutTests).ToJson()));
+        Assert.Throws<InvalidInputException>(() => Evidence.Parse(OutOfTime(Make().Criteria, withoutTests[1..]).ToJson()));
+
+        Evidence OutOfTime(IReadOnlyList<CriterionResult> criteria, string[] reasons)
+        {
+            var evidence = Make(new CheckDifference("docs/a.md", DifferenceKind.New));
+            var approved = evidence.Approved!;
+            string[] other = ["approved-checks:criterion-failed:AC-01", "approved-checks:test-process-exit-code:2"];
+            return isApproved
+                ? evidence with
+                {
+                    Approved = approved with { Criteria = criteria, Inputs = WithoutReport(approved.Inputs) },
+                    Decision = new Decision(
+                        DecisionStatus.Blocked, ["checks-changed:docs/a.md", .. reasons.Select(reason => $"approved-checks:{reason}")]),
+                }
+                : evidence with
+                {
+                    Criteria = criteria,
+                    Inputs = WithoutReport(evidence.Inputs),
+                    Decision = new Decision(DecisionStatus.Blocked, [.. reasons, "checks-changed:docs/a.md", .. other]),
+                };
+        }
+
+        static EvidenceInputs WithoutReport(EvidenceInputs inputs) =>
+            inputs with { TrxPath = null, TrxSha256 = null, TestExitCode = null };
     }
 
     // Approved checks 16
@@ -153,14 +251,13 @@ public class ApprovedRunTests
             ];
         var passed = new CriterionResult("AC-01", CriterionStatus.Passed, [new LinkedTest("N.T.A", TestOutcome.Passed)]);
         var failed = new CriterionResult("AC-01", CriterionStatus.Failed, [new LinkedTest("N.T.A", TestOutcome.Failed, "m", "201", "409")]);
-        var hash = new string('b', 64);
         return new Evidence(
             "run-1",
             DateTimeOffset.UnixEpoch,
             EvidenceSource.Generated,
-            new EvidenceSubject("c", WorkingTreeDirty: true, "t", EvidenceSubject.RealCode),
+            new EvidenceSubject(new string('c', 40), WorkingTreeDirty: true, Hash, EvidenceSubject.RealCode),
             new EvidenceExecution(DateTimeOffset.UnixEpoch, DateTimeOffset.UnixEpoch, "10", "1", Suite, SuiteAssemblySha256: null),
-            new EvidenceInputs("1", "specs/criteria.json", "c", "specs/links.json", "l", "artifacts/runs/run-1/results.trx", "r", null, null, 0),
+            new EvidenceInputs("1", "specs/criteria.json", Hash, "specs/links.json", Hash, "artifacts/runs/run-1/results.trx", Hash, null, null, 0),
             [passed],
             new Decision(DecisionStatus.Blocked,
             [
@@ -169,8 +266,8 @@ public class ApprovedRunTests
             ]))
         {
             Approved = new ApprovedRun(
-                new string('a', 40), hash, ["src/api/"], all, Suite,
-                new EvidenceInputs("1", Folder + "criteria.json", "c", Folder + "links.json", "l", Folder + "results.trx", "r", null, null, 2),
+                new string('a', 40), Hash, ["src/api/"], all, Suite,
+                new EvidenceInputs("1", Folder + "criteria.json", Hash, Folder + "links.json", Hash, Folder + "results.trx", Hash, null, null, 2),
                 BuildFailed: false, [failed]),
         };
     }

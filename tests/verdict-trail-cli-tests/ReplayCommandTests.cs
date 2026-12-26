@@ -1,6 +1,7 @@
 using System.Text;
 using System.Text.Json.Nodes;
 using VerdictTrail.Core;
+using VerdictTrail.Workspace;
 
 namespace VerdictTrail.Cli.Tests;
 
@@ -263,6 +264,20 @@ public sealed class ReplayCommandTests : IDisposable
         _scenario.SaveHashes();
 
         await AssertRefused(3, RecordingScenario.Before);
+    }
+
+    // Approved checks 16: everything else in it is right.
+    [Fact]
+    public async Task RefusesEvidenceWithAnApproval()
+    {
+        var file = RecordingScenario.Before;
+        var checkout = new Repository(_scenario.PathOf(file[..file.IndexOf("artifacts/runs/", StringComparison.Ordinal)]));
+        var evidence = ApprovedEvidence.Of(checkout, Core.Evidence.Parse(File.ReadAllText(_scenario.PathOf(file))));
+        Directory.Delete(_scenario.PathOf(file.Replace("evidence.json", "approved")), recursive: true);
+        _scenario.Write(file, evidence.ToJson());
+        _scenario.SaveList();
+
+        await AssertRefused(3, file);
     }
 
     // Recorded session 5

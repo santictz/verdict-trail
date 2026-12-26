@@ -1,4 +1,5 @@
 using VerdictTrail.Core;
+using VerdictTrail.Workspace;
 
 namespace VerdictTrail.Cli.Tests;
 
@@ -176,6 +177,19 @@ public sealed class ReviewPacketTests : IAsyncLifetime
 
         Assert.True(await _scenario.WritePacket() == 3, reason);
         Assert.False(File.Exists(_scenario.Packet), reason);
+    }
+
+    // Approved checks 16: everything else in it is right.
+    [Fact]
+    public async Task EvidenceWithAnApprovalIsNotReviewed()
+    {
+        var checkout = new Repository(Path.Combine(_scenario.Folder, "checkout"));
+        _scenario.ForgeEvidence(evidence => ApprovedEvidence.Of(checkout, evidence));
+
+        await RequireRefused(3);
+        Assert.Contains("cannot be read", _scenario.Work.Error);
+        Assert.Equal(3, await _scenario.RecordText(_scenario.Ending("PASS")));
+        Assert.False(File.Exists(_scenario.Review));
     }
 
     // Reviews 5

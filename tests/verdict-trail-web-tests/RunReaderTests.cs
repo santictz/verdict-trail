@@ -45,6 +45,35 @@ public sealed class RunReaderTests : EvidenceFolder
         Assert.Contains(Reasons.TamperedOrCorrupt, damaged.Summary.Current.Reasons);
     }
 
+    // Approved checks 15 and 19
+    [Fact]
+    public async Task ReadsTheApprovedRunFromTheDisk()
+    {
+        CommitNothing();
+        var evidence = MakeApproved("faulty.trx", 2);
+        Write(Folder + "/evidence.json", evidence.ToJson());
+
+        var read = await LoadAsync();
+        Assert.Equal(new string('a', 40), read.ApprovedRevision);
+        Assert.Equal(["approved-checks:criterion-failed:AC-01", "approved-checks:test-process-exit-code:2"], read.Current.Reasons);
+
+        Write(evidence.Inputs.CriteriaPath, "new criteria");
+        Assert.Equal([.. read.Recorded.Reasons, Reasons.Stale], (await LoadAsync()).Current.Reasons);
+
+        // What the approved tests found is taken out, and the file that says it stays.
+        var clean = MakeApproved("correct.trx", 0);
+        Write(Folder + "/approved/results.trx", File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "fixtures/trx/faulty.trx")));
+        Write(Folder + "/evidence.json", (clean with
+        {
+            Approved = clean.Approved! with { Inputs = clean.Approved.Inputs with { TrxSha256 = evidence.Approved!.Inputs.TrxSha256 } },
+        }).ToJson());
+        Write(evidence.Inputs.CriteriaPath, "new criteria");
+        Assert.Equal([Reasons.Stale, Reasons.TamperedOrCorrupt], (await LoadAsync()).Current.Reasons);
+
+        async Task<RunSummary> LoadAsync() =>
+            Assert.Single((await new RunReader(new Repository(root)).LoadAsync()).Runs).Summary;
+    }
+
     [Fact]
     public async Task ListsTheNewestRunFirst()
     {

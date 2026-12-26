@@ -57,9 +57,12 @@ These stop with 2, before the first run:
 
 - An approval that is missing, malformed, not a regular file, or inside the repository. Links are resolved first.
 - Criteria or links that do not exist at the same paths in both versions, the approved revision and the disk. The suite of the approved links
-  has to exist in the approved revision, and the suite of the current links on disk. They can be two different ones.
+  has to exist in the approved revision, and the suite of the current links on disk. They can be two different ones. Each of these paths is
+  written without `.`, `..`, empty or `.git` names, so that it can be compared with the allowed ones.
 - An allowed path that equals, contains or is inside the folder of either suite, or that contains the criteria or the links, in the approved
-  revision or on disk. Links are resolved and case is ignored. Code in the folder of the suite would be part of the approved tests.
+  revision or on disk. Links on disk are resolved and case is ignored. Code in the folder of the suite would be part of the approved tests.
+- An allowed path that is a link in the approved revision, or that goes through one. Wherever it points, a person would have approved another
+  folder than the one that is read.
 - A temporary folder that is inside a Git repository, or that has a file that the SDK reads from parent folders, in it or above it, as in
   [`attempt`](attempts.md#places). The message names the file. The folder is the one of the system, so `TMPDIR` can choose another.
 
@@ -128,7 +131,8 @@ The criteria or the links only grow when the file is still an ordinary one and:
 Every Git command of this mode, also those that read the state of the code, gets the root of the repository as its work tree and runs without
 `GIT_*` variables from outside, replacements, grafts, the commit graph, lazy fetches, the cache of untracked files or a file system monitor.
 The approved revision is read only with `git ls-tree` and `git cat-file`. A file on disk is equal when the id that Git gives to its bytes,
-computed by this tool, is the one in the approved tree. `git archive` is not used, because attributes in `.git` can leave
+computed by this tool, is the one in the approved tree. `git status` lists every new file whatever `status.showUntrackedFiles` says, here and in
+every other command. `git archive` is not used, because attributes in `.git` can leave
 files out of it.
 
 The settings of the user are kept, because they say which files to ignore.
@@ -206,21 +210,27 @@ Core refuses evidence that this command cannot produce:
 
 - Version 3 without `approved`, or imported. Version 2 with `approved`, even null.
 - `buildFailed` with a report, observations, an exit code or criteria. Without `buildFailed`, no criteria.
-- A revision or a hash that is malformed, or allowed paths that the approval or the [places](#places) would refuse.
+- In either run, a file outside the folder of the run, a hash without its file, or no report in a suite that ended. Without a report, a test that is
+  not `missing`, or reasons without `no-tests-discovered`.
+- A criterion whose status does not follow from its tests and its unlisted cases.
+- A revision or a hash that is malformed, or allowed paths, criteria, links or suites that the approval or the [places](#places) would refuse.
 - A difference with an unknown kind, an empty or repeated path, one that `guard` would not print, or out of order. A `new-test` that does not
-  follow its rule in [What changed](#what-changed) for the folder of `suitePath`, and a `specification` on another path than the criteria or the links.
+  follow its rule in [What changed](#what-changed) for the folder of `suitePath`, and a `specification` on another path than the criteria or the links. A `new` for one
+  of those two or for the approved suite, which have to be in the approved revision.
 - A decision whose reasons do not follow from the rest, in the order of [Reasons](#reasons). The number of tests is only in the reports, so
   `check` is the one that confirms `no-tests-discovered`.
 
 And in the commands:
 
 - **Evidence without an approval stays in version 2**, byte for byte.
-- **`check`** evaluates both reports again. It compares the approved criteria and links with the current ones, so that a `specification`
+- **`check`** evaluates both reports again, each one from its own files. So a result of the approved run that was rewritten is found also after the
+  current criteria or links change. It compares the approved criteria and links with the current ones, so that a `specification`
   that did not only grow is found. A file in `approved/` that is missing or changed gives `evidence-tampered-or-corrupt`, never
   `evidence-stale`. It does not need the approval or the approved revision. It gives Git the root of the repository as its work tree, for both
-  versions, so that `core.worktree` cannot hide a file that was added after the run.
-- **`evaluate`, `demo` and `guard`** do not change. **`attempt`, `review-packet`, `review-record` and `replay`** go on with version 2 only and
-  refuse version 3, because they have their own approval. `attempt` needs no approved run: `guard` lets no check change, not even a new file.
+  versions, so that `core.worktree` cannot hide a file that was added after the run. No Git command that reads the state of the code starts a
+  file system monitor or uses the cache of untracked files, which could hide one too.
+- **`evaluate`, `demo` and `guard`** do not change. **`attempt`, `review-packet`, `review-record` and `replay`** go on with version 2 only,
+  because they have their own approval. `attempt` reads no evidence but its own, and the others refuse version 3. `attempt` needs no approved run: `guard` lets no check change, not even a new file.
 
 ## Dashboard
 
@@ -286,7 +296,8 @@ those of `attempt`. One test repeats 1, 2, 3, 6 and 7 with the real SDK and a sm
     changes during either run.
 11. An edited test hidden with `--assume-unchanged` or `--skip-worktree`, a replaced approved commit, a clean filter, and attributes that leave a
     file out of an archive change nothing: the edit is reported. So do `core.worktree` with a clean copy, for a new file, and `GIT_DIR` and
-    `GIT_INDEX_FILE` in the environment. A file system monitor does not start.
+    `GIT_INDEX_FILE` in the environment. With `status.showUntrackedFiles=no`, the evidence says that there are uncommitted changes. A file system
+    monitor does not start.
 12. Each case of [Places](#places) exits with 2 and creates no run folder. That includes an allowed path above, equal to and inside the folder of the
     suite, also in another case and through a link, and a `Directory.Build.targets` in the temporary folder itself.
 13. These exit with 3: an unknown revision, one that is a tag or a tree, one that is not an ancestor of `HEAD`, also with a graft or a
@@ -294,9 +305,10 @@ those of `attempt`. One test repeats 1, 2, 3, 6 and 7 with the real SDK and a sm
 14. Without `--approval`, the evidence is equal to that of today. The output and `report.md` of `verify` say that the checks were not compared. Those
     of `evaluate`, `demo`, `check`, `guard` and `attempt` are as before.
 15. `check` gives the same decision for evidence of version 3. For each file in `approved/`, missing or changed, it adds `evidence-tampered-or-corrupt`.
-    So it does for a `specification` that did not only grow, and for a result that does not follow. A later edit of the code gives
+    So it does for a `specification` that did not only grow, and for a result that does not follow, also when the current criteria
+    changed later. A later edit of the code gives
     `evidence-stale`.
-16. Core refuses each kind of evidence in the [list](#evidence), and accepts a `new-test` in the approved suite when the current one is another. `replay`, `attempt` and the review commands refuse version 3, and version 2 works
+16. Core refuses each kind of evidence in the [list](#evidence), and accepts a `new-test` in the approved suite when the current one is another. `replay` and the review commands refuse version 3, and version 2 works
     as before.
 17. Both copies are gone after a success, a block and a failure. The repository keeps the same files, except the run folder.
 18. A path with a line feed, one with the six characters `\u000a`, one with U+202E and one with an invalid byte are printed as `guard` does, and

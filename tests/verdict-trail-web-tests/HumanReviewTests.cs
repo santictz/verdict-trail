@@ -142,6 +142,34 @@ public sealed class HumanReviewTests : EvidenceFolder
         Assert.Equal(3, Rows());
     }
 
+    // Decisions 4 and approved checks 19
+    [Theory]
+    [InlineData(false, "approved-checks:criterion-failed:AC-01")]
+    [InlineData(true, "checks-changed:docs/a.md")]
+    public async Task WhatTheApprovedChecksFoundCannotBeApproved(bool isDifference, string reason)
+    {
+        var key = Save("evidence-approved", isDifference
+            ? MakeApproved("correct.trx", 0, new CheckDifference("docs/a.md", DifferenceKind.New))
+            : MakeApproved("faulty.trx", 2));
+
+        var history = await HistoryAsync(key);
+        Assert.False(history.CanApprove);
+        Assert.Contains(reason, history.ApprovalBlockedBy);
+        Assert.Contains(reason, Assert.IsType<SubmitState.NoLongerReady>(await ApproveAsync(key)).Reasons);
+        Assert.False(File.Exists(Database));
+        Assert.IsType<SubmitState.Saved>(await RejectAsync(key));
+    }
+
+    // Decisions 4 and approved checks 19: with nothing to say, they do not stop it.
+    [Fact]
+    public async Task ARunThatPassedTheApprovedChecksCanBeApproved()
+    {
+        var key = Save("evidence-approved", MakeApproved("correct.trx", 0));
+
+        Assert.True((await HistoryAsync(key)).CanApprove);
+        Assert.IsType<SubmitState.Saved>(await ApproveAsync(key));
+    }
+
     // Decisions 5
     [Fact]
     public async Task AnEditWhileDecidingStopsTheApproval()
