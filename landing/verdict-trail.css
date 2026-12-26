@@ -588,6 +588,10 @@ footer a {
   margin-top: 84px;
   font-size: clamp(28px, 3vw, 42px);
 }
+.today {
+  margin-top: 12px;
+  font-size: 18px;
+}
 .steps {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
@@ -848,7 +852,8 @@ footer {
 }
 /* Forced colors drop the fills. Selection swaps the system colors, and the outline stays free for the focus. */
 @media (forced-colors: active) {
-  button {
+  button,
+  .go .button {
     border: 1px solid ButtonText;
   }
   .switch button[aria-pressed="true"] {
@@ -857,7 +862,8 @@ footer {
     color: ButtonFace;
   }
   a:focus-visible,
-  button:focus-visible {
+  button:focus-visible,
+  pre:focus-visible {
     outline-color: Highlight;
   }
 }

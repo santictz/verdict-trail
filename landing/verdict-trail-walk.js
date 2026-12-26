@@ -220,20 +220,27 @@ const walkTrail = (scene, names, steps = false) => {
   };
   const follow = (play) => {
     let last = scene.className;
+    // Until it is in view it only waits, so that a run chosen before plays once.
+    let begun = false;
+    const begin = () => {
+      begun = true;
+      play();
+    };
+    const again = () => begun && play();
     new MutationObserver(() => {
-      if (scene.className !== last) play();
+      if (scene.className !== last) again();
       last = scene.className;
     }).observe(scene, { attributeFilter: ["class"] });
-    still.addEventListener("change", play);
-    narrow.addEventListener("change", play);
+    still.addEventListener("change", begin);
+    narrow.addEventListener("change", again);
     // It starts when most of the painting is in view, so that nobody misses it.
     fog.getContext("2d").drawImage(mist, 0, 0, 672, 378);
-    if (still.matches) return play();
+    if (still.matches) return begin();
     new IntersectionObserver(
       ([entry], seen) => {
         if (!entry.isIntersecting) return;
         seen.disconnect();
-        play();
+        if (!begun) begin();
       },
       { threshold: 0.45 },
     ).observe(scene);

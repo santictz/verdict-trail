@@ -47,7 +47,7 @@
             </div>
             <div>
               <dt class="failed">× Failed</dt>
-              <dd>You see what was <strong>expected</strong> and what <strong>happened</strong>.</dd>
+              <dd>A linked test <strong>failed</strong>. You see which one.</dd>
             </div>
             <div>
               <dt class="caution">! Unverified</dt>
@@ -62,7 +62,7 @@
               <strong>No AI decides.</strong> The rules are fixed, and you need no AI account.
             </li>
             <li>
-              <strong>For .NET today.</strong> It is a command-line tool. It needs the .NET 10 SDK and tests in xUnit v3.
+              <strong>For .NET today.</strong> It is a command-line tool. It needs the .NET 10 SDK and tests in xUnit v3 on Microsoft.Testing.Platform.
             </li>
           </ul>
         </div>
@@ -74,7 +74,7 @@
             <li>
               <h3>Your agent breaks a requirement</h3>
               <p class="failed">× Failed</p>
-              <p>You see <strong>which one</strong>, what it expected and what happened.</p>
+              <p>You see <strong>which one</strong>, and the test that caught it.</p>
             </li>
             <li>
               <h3>It skips a test, or never links one</h3>
@@ -117,15 +117,17 @@ AC-02  Overlapping booking is rejected
             <li>
               <div>
                 <h3>Tell your agent when to run it</h3>
-                <p>Add these lines to <strong>the instructions it already reads</strong>. There is no package to install yet: you run it from a clone.</p>
+                <p>Add these lines to <strong>the instructions it already reads</strong>. </p>
+                <p>There is no package yet, so this command runs <strong>in a clone of VerdictTrail</strong>. In your own repository, write the path to that clone and your two files.</p>
               </div>
               <div>
                 <pre class="file" tabindex="0"><small>AGENTS.md or CLAUDE.md</small>
 Before you say that a change is done, run:
 
 dotnet run --project src/verdict-trail-cli -- \
-  verify --criteria criteria.json \
-  --links links.json
+  verify \
+  --criteria specs/reservations/criteria.json \
+  --links specs/reservations/links.json
 
 - Exit code 0: ready for a person to review.
 - Exit code 1: read the reasons, fix the code
@@ -138,11 +140,13 @@ dotnet run --project src/verdict-trail-cli -- \
             <li>
               <div>
                 <h3>It gets the reasons and tries again</h3>
-                <p>It sees <strong>which requirement failed and why</strong>. Here, a booking app answered “slot taken” (409) instead of “booking created” (201).</p>
+                <p>It sees <strong>which requirement failed</strong> and in which test. Here, a booking app answered “slot taken” (409) instead of “booking created” (201).</p>
+                <p>The two values appear because <strong>the tests of this app record them</strong>.</p>
               </div>
               <div>
                 <pre class="file" tabindex="0"><small>What the agent reads back</small>
 AC-01  <span class="removed">FAILED</span>  Adjacent booking is accepted
+       BookingTests.AdjacentBookingIsAccepted: failed
        expected 201, observed 409
 AC-02  <span class="added">PASSED</span>  Overlapping booking is rejected
 ...
@@ -152,6 +156,7 @@ Decision: <span class="removed">BLOCKED</span>
             </li>
           </ol>
           <h3 class="more">When you want to enforce it</h3>
+          <p class="today">Today these three run <strong>only in the VerdictTrail repository</strong>, because they need its files.</p>
           <ol class="steps">
             <li>
               <img src="verdict-trail-protect.webp" width="1152" height="864" alt="" loading="lazy" />
@@ -269,7 +274,6 @@ Decision: <span class="removed">BLOCKED</span>
             </div>
           </div>
         </div>
-      </div>
     </section>
     <section class="band dashboard" id="review" tabindex="-1">
       <div class="in">
