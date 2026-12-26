@@ -38,8 +38,8 @@ Three of the tracks. The nearest one stops at its block. Choose the file by the 
 - The name is `#0B1220` on light and white on dark. In the landing header use 20 px type and a 30 px mark, and in the dashboard 21 px and
   34 px, or 18 px and 28 px on a phone.
 - Use the mark alone for the favicon. Keep it flat and proportional. Its colors do not change with a verdict.
-- The favicon is also an `.ico` file, for browsers that do not take an SVG one, with the mark at 16, 32 and 48 px. Draw it again when the
-  mark changes. The landing and the dashboard have the same file.
+- The favicon is an `.ico` file with the mark at 16, 32 and 48 px, the same on the landing and in the dashboard. The dashboard also offers
+  the SVG one. Draw the `.ico` again when the mark changes. The address of each icon changes with its content.
 - Hide it from assistive technology beside the name. Give a link that has only the mark the accessible name “VerdictTrail”.
 
 ## Color
