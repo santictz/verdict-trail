@@ -1,12 +1,9 @@
-.trail { display: block; width: 100%; height: auto; margin: 10px 0 4px; }
-.path { stroke: var(--line); stroke-width: 9; }
-.stop { stroke-width: 2.5; }
-.stop circle { stroke: currentColor; fill: var(--tint); }
-.stop path { stroke: currentColor; }
-.Passed { color: var(--passed); --tint: var(--passed-fill); }
-.Failed { color: var(--failed); --tint: var(--failed-fill); }
-.Unverified { color: var(--caution); --tint: var(--caution-fill); }
-.ground { fill: var(--ink); }
-.pole { stroke: var(--ink); stroke-width: 3; }
-.flag { stroke: var(--ink); stroke-width: 2; stroke-dasharray: 4 3; }
-.flag.raised { stroke: var(--flag); stroke-dasharray: none; fill: var(--flag); }
+.tracks { display: block; width: 100%; max-width: 560px; height: auto; margin: 14px 0 6px; }
+.whole, .done { stroke: var(--track); }
+/* The lengths are parts of 100. The block ends the part that has evidence, with a gap at each side. */
+.done { stroke-dasharray: 56 100; }
+.block { stroke: var(--failed); stroke-dasharray: 0 57 4 100; }
+.rest { stroke: var(--line); stroke-dasharray: 0 62 100; }
+/* A line under a narrower one in the color of the page leaves only its outline. */
+.open { stroke: var(--caution); }
+.inside { stroke: var(--paper); }

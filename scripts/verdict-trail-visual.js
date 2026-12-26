@@ -28,14 +28,14 @@ async (page) => {
     await work();
     await page.emulateMedia({ forcedColors: "none" });
   };
-  // Young Serif comes in one weight. The browser fakes any other one, usually where a rule for h2 meets a smaller label.
+  // Instrument Sans goes from 400 to 700. The browser fakes any heavier one.
   const checkType = async place => {
     const wrong = await page.evaluate(() => [...document.querySelectorAll("body *")].filter(el => {
       const { fontFamily, fontWeight } = getComputedStyle(el);
       return [...el.childNodes].some(node => node.nodeType === Node.TEXT_NODE && node.data.trim()) &&
-        fontFamily.startsWith('"Young Serif"') && fontWeight !== "400";
+        fontFamily.startsWith('"Instrument Sans"') && Number(fontWeight) > 700;
     }).map(el => el.textContent.trim()));
-    check(wrong.length === 0, "Young Serif with a fake weight in " + place + ": " + wrong.join(" / "));
+    check(wrong.length === 0, "Instrument Sans with a fake weight in " + place + ": " + wrong.join(" / "));
   };
   await checkType("the list");
   for (const width of widths) {
@@ -95,7 +95,7 @@ async (page) => {
     await page.locator(".theme").click();
   }
   check(await page.locator(".summary .badge").evaluate(badge =>
-    getComputedStyle(badge).color === getComputedStyle(document.querySelector(".causes")).color),
+    ["ok", "warn", "bad"].every(tone => badge.classList.contains(tone) === document.querySelector(".causes").classList.contains(tone))),
     "Current decision and explanation disagree");
   for (const width of widths) {
     await page.setViewportSize({ width, height: 900 });

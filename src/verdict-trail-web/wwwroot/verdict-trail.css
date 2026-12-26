@@ -1,52 +1,52 @@
-/* Painted trail identity. Roles and values come from DESIGN.md. */
-@font-face { font-family: Mulish; src: url("verdict-trail-mulish.woff2") format("woff2"); font-weight: 400 900; font-display: swap; }
-@font-face { font-family: "Young Serif"; src: url("verdict-trail-young-serif.woff2") format("woff2"); font-display: swap; }
+/* Five tracks identity. Roles and values come from DESIGN.md. */
+@font-face { font-family: "Instrument Sans"; src: url("verdict-trail-sans.woff2") format("woff2"); font-weight: 400 700; font-display: swap; }
+@font-face { font-family: "Geist Mono"; src: url("verdict-trail-mono.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
 
 * { box-sizing: border-box; }
 body { margin: 0; }
 
 .shell {
   min-height: 100vh;
-  font: 15px/1.48 Mulish, Arial, sans-serif;
+  font: 15px/1.48 "Instrument Sans", Arial, sans-serif;
   -webkit-font-smoothing: antialiased;
   overflow-wrap: anywhere;
   --paper: #fff;
-  --ink: #12352b;
-  --mut: #4c665a;
-  --line: #d5e0d8;
-  --soft: #f0f5ef;
-  --header: #12352b;
-  --link: #1f6a47;
-  --action: #12352b;
+  --ink: #0b1220;
+  --mut: #4f5d75;
+  --line: #d9e1ed;
+  --soft: #f1f5fc;
+  --header: #0b1220;
+  --link: #1540bd;
+  --action: #1d4fe0;
   --on-action: #fff;
-  --passed: #0c6847;
-  --passed-fill: #e0f2e7;
-  --failed: #a3223a;
-  --failed-fill: #fdecee;
-  --caution: #80500a;
-  --caution-fill: #fdf1d8;
-  --flag: #e0563b;
+  --track: #1d4fe0;
+  --passed: #1540bd;
+  --passed-fill: #e6edfd;
+  --failed: #0b1220;
+  --failed-fill: #dfe5ef;
+  --caution: #4f5d75;
+  --caution-fill: #f1f5fc;
   background: var(--paper);
   color: var(--ink);
 }
 .shell.dark {
   color-scheme: dark;
-  --paper: #10241d;
-  --ink: #ecf4ee;
-  --mut: #a9c2b4;
-  --line: #2c473b;
-  --soft: #18332a;
-  --header: #0a1a14;
-  --link: #8fd6ab;
-  --action: #a9d8b9;
-  --on-action: #10241d;
-  --passed: #83dfae;
-  --passed-fill: #173f2f;
-  --failed: #ff9dab;
-  --failed-fill: #47262d;
-  --caution: #f6cd7c;
-  --caution-fill: #40361d;
-  --flag: #ff8a66;
+  --paper: #0b1220;
+  --ink: #eef2f9;
+  --mut: #aebbd1;
+  --line: #2a3750;
+  --soft: #141e31;
+  --header: #060b15;
+  --link: #a9c4fc;
+  --action: #a9c4fc;
+  --on-action: #0b1220;
+  --track: #5b8cff;
+  --passed: #a9c4fc;
+  --passed-fill: #1a2c55;
+  --failed: #fff;
+  --failed-fill: #34425c;
+  --caution: #c3cede;
+  --caution-fill: #1a2436;
 }
 
 /* Header. The same on every screen. */
@@ -58,23 +58,24 @@ header {
   height: 68px;
   padding: 0 max(4%, (100% - 1180px) / 2);
   background: var(--header);
-  color: #f3f7f2;
+  color: #fff;
 }
 .brand {
   display: flex;
   align-items: center;
   gap: 10px;
-  font: 400 22px/1 "Young Serif", Georgia, serif;
-  letter-spacing: -0.02em;
+  font-size: 21px;
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: -0.025em;
   color: inherit;
 }
-.brand span span { color: #a9d8b9; }
 .brand img { flex: none; width: 34px; height: 34px; }
 a.brand:hover { text-decoration: none; }
-header .context { color: #a9c2b4; }
+header .context { color: #aebbd1; }
 header .tools { display: flex; gap: 12px; }
-header .btn { background: #1f4a3d; border-color: #5f8a78; color: #fff; font-weight: 600; }
-header .btn:hover { background: #2c5d4e; }
+header .btn { background: #1c2740; border-color: #53637f; color: #fff; font-weight: 600; }
+header .btn:hover { background: #2b3a5a; }
 header .theme { padding-inline: 11px; }
 
 main {
@@ -89,14 +90,14 @@ main {
 
 /* Type */
 h1, h2, h3, p { margin: 0; }
-h1 { font-size: clamp(29px, 2.5vw, 40px); font-weight: 800; line-height: 1.2; letter-spacing: -0.03em; }
-h2 { font: 400 21px/1.25 "Young Serif", Georgia, serif; letter-spacing: -0.02em; }
+h1 { font-size: clamp(29px, 2.5vw, 40px); font-weight: 600; line-height: 1.15; letter-spacing: -0.035em; }
+h2 { font-size: 21px; font-weight: 600; line-height: 1.25; letter-spacing: -0.02em; }
 h3 { font-size: 16px; font-weight: 600; }
 strong { font-weight: 600; }
 small { font-size: 14px; color: var(--mut); }
-code { font: 13px/1.55 ui-monospace, Menlo, monospace; }
+code { font: 13px/1.55 "Geist Mono", ui-monospace, Menlo, monospace; }
 .mut { color: var(--mut); }
-.eyebrow { font: 650 12px/1.48 Mulish, Arial, sans-serif; letter-spacing: 0.09em; text-transform: uppercase; color: var(--mut); }
+.eyebrow { font-size: 13px; font-weight: 600; line-height: 1.48; letter-spacing: normal; color: var(--mut); }
 svg { flex: none; width: 17px; height: 17px; vertical-align: -3px; }
 
 /* Links and controls */
@@ -158,6 +159,9 @@ select { cursor: pointer; }
   white-space: nowrap;
 }
 .badge svg { width: 13px; height: 13px; }
+/* A failure is a solid block, as on its track. What nothing proves is an outline. */
+.badge.bad { background: var(--failed); color: var(--paper); }
+.badge.warn { outline: 1px dashed currentColor; outline-offset: -1px; }
 .badge.quiet { padding-inline: 0; background: none; }
 .banner {
   margin: 16px 0;
