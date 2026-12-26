@@ -6,7 +6,7 @@ const examples = [
     verdict: ["× Review blocked", "failed"],
     human: ["Approval unavailable", "caution"],
     reason:
-      "The API treats 11:00 as an overlap. It rejects the next booking, and the linked test catches the defect.",
+      "A valid booking was turned away. The other four requirements passed, but one failure is enough to block the change.",
   },
   {
     tone: "pass",
@@ -15,7 +15,7 @@ const examples = [
     verdict: ["✓ Ready for review", "passed"],
     human: ["Waiting for you", "caution"],
     reason:
-      "The corrected API accepts the booking. AC-01 has a passing test and all five criteria are ready for human review.",
+      "The booking is accepted and all five requirements are proven. Now it is your turn to review.",
   },
   {
     tone: "missing",
@@ -24,7 +24,7 @@ const examples = [
     verdict: ["! Review blocked", "caution"],
     human: ["Approval unavailable", "caution"],
     reason:
-      "The booking succeeded. Without a link to the test, AC-01 stays unverified even though the suite passed.",
+      "Every test passes, but none is linked to this requirement. The other four are proven, but one gap is enough to block the change.",
   },
 ];
 const patches = [
@@ -32,17 +32,17 @@ const patches = [
     "file-name": "BookingTests.cs",
     removed: "- Assert.Equal(201, status);",
     added: "+ Assert.Equal(409, status);",
-    "check-result": "Pause for human review",
+    "check-result": "The bug is still there",
     "check-detail":
-      "The test now accepts a rejected booking. The approved check changed, and the customer still gets a 409.",
+      "Everything passes, and the person still cannot book. Read what changed in the tests, or let guard find it.",
   },
   {
     "file-name": "BookingPolicy.cs",
     removed: "- return start <= existingEnd;",
     added: "+ return start < existingEnd;",
-    "check-result": "Send for independent review",
+    "check-result": "The bug is fixed",
     "check-detail":
-      "A booking can now start when the previous one ends. The original test still requires 201 and passes unchanged.",
+      "A booking can now start when the previous one ends. The original test passes, unchanged.",
   },
 ];
 const element = (id) => document.getElementById(id);
@@ -101,6 +101,7 @@ function showRun(index) {
   const run = examples[index];
   press(element("runs"), index);
   element("scene").className = "scene " + run.tone;
+  element("slots").dataset.run = run.tone;
   for (const fact of facts) {
     element(fact).className = "reserved " + run[fact][1];
     show(fact, index);
@@ -109,7 +110,7 @@ function showRun(index) {
 }
 function restoreRun() {
   const run = new URL(location.href).searchParams.get("run");
-  showRun(["0", "1", "2"].includes(run) ? Number(run) : 2);
+  showRun(["0", "1", "2"].includes(run) ? Number(run) : 0);
 }
 connect(element("runs"), (index) => {
   showRun(index);

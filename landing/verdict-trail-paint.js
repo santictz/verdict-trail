@@ -138,24 +138,24 @@ const SLOPE = 46;
     look();
   };
   // Each sketch is drawn shortly before its turn, so opening the page costs nothing more.
-  const soon = new IntersectionObserver(
-    (entries) => {
-      for (const { isIntersecting, target } of entries) {
-        if (!isIntersecting) continue;
-        soon.unobserve(target);
-        target.loading = "eager";
-        target
-          .decode()
-          .then(() => {
-            // Colour that somebody is already looking at is not taken away.
-            const { top } = target.getBoundingClientRect();
-            if (!still.matches && top >= innerHeight) easel(target);
-          })
-          .catch(() => {}); // Opened as a file, the browser does not let a page read its pictures: they stay painted.
-      }
-    },
-    { rootMargin: "1000px 0px" },
-  );
-  if (!still.matches)
-    document.querySelectorAll(".steps img").forEach((img) => soon.observe(img));
+  // It measures the distance itself: inside a frame of another site, an observer ignores its margin.
+  const waiting = new Set(document.querySelectorAll(".steps img"));
+  const prepare = () => {
+    for (const img of waiting) {
+      if (img.getBoundingClientRect().top > innerHeight + 1500) continue;
+      waiting.delete(img);
+      img.loading = "eager";
+      img
+        .decode()
+        .then(() => {
+          // Colour that somebody is already looking at is not taken away.
+          if (!still.matches && img.getBoundingClientRect().top >= innerHeight)
+            easel(img);
+        })
+        .catch(() => {}); // Opened as a file, the browser does not let a page read its pictures: they stay painted.
+    }
+    if (!waiting.size) removeEventListener("scroll", prepare);
+  };
+  addEventListener("scroll", prepare, { passive: true });
+  prepare();
 }

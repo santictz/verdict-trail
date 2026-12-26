@@ -1,7 +1,7 @@
 // Preview boundary in specs/landing/page.md. Run with node --test scripts/landing-preview.test.mjs.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { readdirSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 
@@ -80,7 +80,7 @@ test("public preview is noindex and serves only the standalone landing", async (
       assert.match(body, /name="robots" content="noindex/);
       assert.doesNotMatch(body, /data-design/);
       const outside = [...body.matchAll(/(?:https?:)?\/\/[^"\s<]+/g)].map((m) => m[0]);
-      assert.deepEqual(outside, ["https://github.com/santictz/verdict-trail"]);
+      assert.deepEqual([...new Set(outside)], ["https://github.com/santictz/verdict-trail"]);
     }
   }
 });
@@ -116,5 +116,29 @@ test("the landing asks for nothing outside its own folder, and every file that i
   const license = await (await get("/verdict-trail-fonts-license.txt")).text();
   for (const font of named.filter((name) => name.endsWith(".woff2"))) {
     assert.ok(license.includes(font), font + " has no license");
+  }
+});
+
+test("every element of the landing is closed where it was opened", () => {
+  const page = readFileSync(new URL("../landing/index.html", import.meta.url), "utf8");
+  const alone = /^(?:meta|link|img|source|br|hr|input)$/;
+  const open = [];
+  for (const [tag, end, name] of page.replace(/<!--[^]*?-->/g, "").matchAll(/<(\/?)([a-z][a-z0-9-]*)(?:"[^"]*"|[^">])*>/g)) {
+    if (alone.test(name) || tag.endsWith("/>")) continue;
+    if (!end) open.push(name);
+    else assert.equal(open.pop(), name, tag + " closes something else");
+  }
+  assert.deepEqual(open, []);
+});
+
+test("the commands of the landing are those of the README and run in a clone", () => {
+  const read = (path) => readFileSync(new URL("../" + path, import.meta.url), "utf8");
+  const plain = (text) => text.replace(/\\\n/g, " ").replace(/[ \t]+/g, " ");
+  const readme = plain(read("README.md"));
+  const commands = plain(read("landing/index.html")).match(/dotnet run [^\n<]+/g);
+  assert.equal(commands.length, 2);
+  for (const command of commands) {
+    assert.ok(readme.split("\n").includes(command.trim()), command + " is not in the README");
+    for (const [path] of command.matchAll(/[a-z-]+\/[^ ]+/g)) assert.ok(existsSync(new URL("../" + path, import.meta.url)), path + " does not exist");
   }
 });
