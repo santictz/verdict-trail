@@ -3,9 +3,11 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { execFileSync } from "node:child_process";
+import { createHash } from "node:crypto";
 import { fileURLToPath } from "node:url";
 
 const types = {
+  ico: "image/x-icon",
   html: "text/html; charset=utf-8",
   css: "text/css; charset=utf-8",
   js: "text/javascript; charset=utf-8",
@@ -36,6 +38,7 @@ test("public preview is noindex and serves only the standalone landing", async (
     "/verdict-trail-tracks.js",
     "/verdict-trail-mark.svg",
     "/verdict-trail-mark-dark.svg",
+    "/verdict-trail-favicon.ico",
     "/verdict-trail-sans.woff2",
     "/verdict-trail-mono.woff2",
     "/verdict-trail-blocked.webp",
@@ -138,4 +141,20 @@ test("the commands of the landing are those of the README and run in a clone", (
     assert.ok(readme.split("\n").includes(command.trim()), command + " is not in the README");
     for (const [path] of command.matchAll(/[a-z-]+\/[^ ]+/g)) assert.ok(existsSync(new URL("../" + path, import.meta.url)), path + " does not exist");
   }
+});
+
+test("the icon of the tab is the current mark, on the landing and on the dashboard", () => {
+  const read = (path) => readFileSync(new URL("../" + path, import.meta.url));
+  const hash = (path) => createHash("sha256").update(read(path)).digest("hex");
+  const icons = [...read("landing/index.html").toString().matchAll(/<link rel="icon" href="([^"]+)">/g)].map((m) => m[1]);
+  assert.deepEqual(icons, ["verdict-trail-favicon.ico"]);
+  // The address of the asset changes with its content, so a browser does not keep the icon of an older mark.
+  assert.match(read("src/verdict-trail-web/Components/App.razor").toString(), /<link rel="icon" href="@Assets\["verdict-trail-mark\.svg"\]" \/>/);
+  // An .ico file cannot be compared with an SVG one. When the mark changes, draw the icon again and write both hashes here.
+  const drawn = {
+    mark: "6e31903f14baf992a773b42470e63bc6d9acb4a530008784d22a5722fdce9cbc",
+    icon: "40719cc14a75a3a9dd492cdd2200664221099515dbb80301d935c4a76065dd12",
+  };
+  for (const mark of ["docs/design", "landing", "src/verdict-trail-web/wwwroot"]) assert.equal(hash(mark + "/verdict-trail-mark.svg"), drawn.mark, mark);
+  for (const icon of ["landing/verdict-trail-favicon.ico", "src/verdict-trail-web/wwwroot/favicon.ico"]) assert.equal(hash(icon), drawn.icon, icon);
 });
