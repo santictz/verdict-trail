@@ -38,7 +38,9 @@ async (page) => {
     check(wrong.length === 0, "Instrument Sans with a fake weight in " + place + ": " + wrong.join(" / "));
   };
   // The drawing of the criteria as it is painted, along the middle of each track, in both themes and with forced colors.
-  const drawing = async run => {
+  const drawing = async (run, statuses) => {
+    const drawn = await page.locator("svg.tracks g.track").evaluateAll(all => all.map(el => el.getAttribute("class").replace("track ", "")));
+    check(drawn.join() === statuses, "The tracks of " + run + " are " + drawn);
     for (const media of [{}, { forcedColors: "active", colorScheme: "light" }, { forcedColors: "active", colorScheme: "dark" }]) {
       if (media.forcedColors && page.context().browser()?.browserType().name() === "webkit") continue;
       await page.emulateMedia({ forcedColors: "none", colorScheme: "light", ...media });
@@ -156,7 +158,7 @@ async (page) => {
     probe.remove();
     return badge.matches(".bad") && document.querySelector(".causes").matches(".bad") && sign.backgroundColor === failed && causes.color === failed;
   }), "Current decision and explanation disagree");
-  await drawing("a run that failed");
+  await drawing("a run that failed", "Failed,Passed,Passed,Passed,Passed");
   for (const width of widths) {
     await page.setViewportSize({ width, height: 900 });
     const result = await page.locator(".compare").first().evaluate(panel => {
@@ -209,6 +211,6 @@ async (page) => {
   await page.goto(new URL("/", page.url()).href);
   await rows.filter({ hasText: "links-missing-ac01" }).first().press("Enter");
   await page.locator("svg.tracks").waitFor();
-  await drawing("a run with an unlinked criterion");
+  await drawing("a run with an unlinked criterion", "Unverified,Passed,Passed,Passed,Passed");
   if (errors.length) throw Error(errors.join(", "));
 }

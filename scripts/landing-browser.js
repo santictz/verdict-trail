@@ -92,6 +92,26 @@ async (page) => {
       await checkRun(index, "Run " + index + " at " + width);
       tops.add(await page.locator(".green").evaluate(el => el.offsetTop));
     }
+    // The track and the words change together: at once and in each of the next frames.
+    const frames = await page.evaluate(async () => {
+      const seen = [];
+      const buttons = [...document.querySelectorAll("#runs button")];
+      const lane = document.querySelector("#ac1 .lane");
+      for (const [from, to] of [[1, 2], [1, 0], [2, 1], [0, 1], [0, 2], [2, 0]]) {
+        buttons[from].click();
+        await new Promise(done => setTimeout(done, 30));
+        buttons[to].click();
+        for (let frame = 0; frame < 5; frame++) {
+          const part = lane.querySelector("i").getBoundingClientRect().width / lane.getBoundingClientRect().width;
+          const status = document.querySelector("#status > .shown").textContent;
+          if (!(status === "Passed" ? part > 0.98 : status === "Unverified" ? part < 0.02 : part > 0.4 && part < 0.6))
+            seen.push(status + " with " + part.toFixed(2) + " in the frame " + frame);
+          await new Promise(requestAnimationFrame);
+        }
+      }
+      return seen;
+    });
+    check(!frames.length, "The track is late at " + width + ": " + frames);
     check(tops.size === 1, "Changing the run moves the page at " + width + ": " + [...tops]);
     check(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "Horizontal overflow at " + width);
     // No section is followed by an empty screen: between two of them there are at most 200 px without content.
@@ -184,14 +204,14 @@ async (page) => {
   });
   const drawn = () => page.evaluate(() => {
     const canvas = document.querySelector(".journey canvas");
-    // The middle of AC-01 beyond its block.
-    const [left, top, width, height] = window.picture;
-    const past = [[0.7625, 0.5088], [0.8193, 0.4627], [0.866, 0.437], [0.9214, 0.417]].map(([x, y]) => [left + x * width, top + y * height])
-      .filter(([x, y]) => x > 0 && y > 0 && x < canvas.width && y < canvas.height).map(([x, y]) => {
-        const [r, , b] = canvas.getContext("2d").getImageData(x, y, 1, 1).data;
-        return b - r > 40;
-      });
     const { data } = canvas.getContext("2d").getImageData(0, 0, canvas.width, canvas.height);
+    // All of AC-01 beyond its block, with points across it and closer to each other than any mark that can be seen.
+    const [left, top, width, height] = window.picture;
+    const past = (window.beyond ?? []).map(([x, y]) => [left + x * width, top + y * height])
+      .filter(([x, y]) => x > 0 && y > 0 && x < canvas.width && y < canvas.height).map(([x, y]) => {
+        const at = (Math.floor(y) * canvas.width + Math.floor(x)) * 4;
+        return data[at + 2] - data[at] > 40;
+      });
     let blue = 0;
     let black = 0;
     for (let i = 0; i < data.length; i += 16) {
@@ -214,6 +234,21 @@ async (page) => {
     await page.setViewportSize({ width, height });
     await page.goto(root);
     await page.waitForSelector(".journey.live");
+    // The edges of the track, from the script that draws them.
+    const points = await page.evaluate(async () => {
+      const source = await (await fetch("verdict-trail-tracks.js")).text();
+      const track = JSON.parse(source.match(/const TRACKS = \[\s*(\[\[.*\]\]),\n/)[1]);
+      const block = Number(source.match(/const BLOCK = ([\d.]+)/)[1]);
+      window.beyond = [];
+      track.slice(1).forEach((to, i) => {
+        for (let step = 0; step < 12; step++) {
+          const [along, ax, ay, bx, by] = track[i].map((value, n) => value + (to[n] - value) * step / 12);
+          if (along > block + 0.02) for (const side of [0.15, 0.3, 0.5, 0.7, 0.85]) window.beyond.push([ax + (bx - ax) * side, ay + (by - ay) * side]);
+        }
+      });
+      return window.beyond.length;
+    });
+    check(points > 500, "Only " + points + " points of AC-01 are watched");
     const seen = [];
     for (let i = 0; i <= 50; i++) seen.push(await place(i / 50));
     const at = " at " + width;
@@ -253,8 +288,17 @@ async (page) => {
   check(beyond.join() === "false,true,true,true,true", "Beyond the block the tracks are proven: " + beyond);
 
   // Without movement, or without a picture, the section is the last picture and every text.
+  // A lazy picture loads when it is in view. It is asked again and again, because decode() can wait forever.
+  const loaded = async picture => {
+    await picture.evaluate(el => el.scrollIntoView({ block: "center", behavior: "instant" }));
+    for (let i = 0; i < 50; i++) {
+      if (await picture.evaluate(el => el.checkVisibility() && el.complete && el.naturalWidth > 0)) return true;
+      await page.waitForTimeout(100);
+    }
+    return false;
+  };
   const still = async (target, when) => {
-    check(!await target.locator(".journey.live").count() && await target.locator(".journey img").evaluate(el => el.checkVisibility() && el.decode().then(() => el.naturalWidth > 0, () => false)) &&
+    check(!await target.locator(".journey.live").count() && await loaded(target.locator(".journey img")) &&
       !await target.locator(".journey canvas").isVisible(), when + " does not show the picture");
     check(await target.locator(".journey li p").evaluateAll(all => all.length === 4 && all.every(el => el.offsetHeight > 15 && getComputedStyle(el).opacity === "1")),
       when + " hides the text of a step");
@@ -291,20 +335,21 @@ async (page) => {
     await page.locator(".journey").evaluate(el => el.scrollIntoView({ behavior: "instant" }));
     await page.waitForTimeout(500);
     check(await page.locator(".journey").evaluate(el => !el.matches(".live") && !el.querySelector("img").checkVisibility() && el.offsetHeight < 700 &&
-      [...el.querySelectorAll("li p")].every(text => text.offsetHeight > 15)), "Without the last picture, the steps are not alone, " + reducedMotion);
+      [...el.querySelectorAll("li p")].filter(text => text.offsetHeight > 15).length === 4), "Without the last picture, the steps are not alone, " + reducedMotion);
   }
   await page.unroute("**/verdict-trail-run.webp");
   await page.emulateMedia({ reducedMotion: "no-preference" });
 
   // The text stays off the tracks in low and wide windows, where they do not move, and at the limit of the ones where they do.
-  for (const [width, height, moves] of [[844, 390, false], [360, 560, false], [1440, 450, false], [2560, 900, false], [360, 600, true], [844, 600, true], [1500, 600, true], [2560, 1024, true]]) {
+  for (const [width, height, moves] of [[844, 390, false], [360, 560, false], [600, 600, false], [1440, 450, false], [2560, 900, false],
+    [360, 640, true], [600, 640, true], [701, 640, true], [740, 640, true], [844, 640, true], [1600, 640, true], [2560, 1024, true]]) {
     await page.setViewportSize({ width, height });
     await page.goto(root);
     await page.waitForTimeout(300);
     const at = " at " + width + " × " + height;
     check(await page.locator(".journey.live").count() === Number(moves), "The tracks " + (moves ? "do not move" : "move") + at);
     if (!moves) await still(page, "A low window");
-    for (const part of moves ? [0, 0.4, 0.75, 1] : ["h2", "li:nth-child(1)", "li:nth-child(2)", "li:nth-child(3)", "li:nth-child(4)"]) {
+    for (const part of moves ? [0, 0.4, 0.68, 0.76, 1] : ["h2", "li:nth-child(1)", "li:nth-child(2)", "li:nth-child(3)", "li:nth-child(4)"]) {
       if (moves) await place(part);
       else await page.locator(".journey " + part).evaluate(el => el.scrollIntoView({ block: "center", behavior: "instant" }));
       await page.waitForTimeout(moves ? 350 : 50);
@@ -313,6 +358,46 @@ async (page) => {
       for (const [name, ratio] of texts) check(ratio >= 4.5, name + " has contrast " + ratio.toFixed(2) + at + ", " + part);
     }
   }
+  // A new size or preference in the middle of the section leaves the reader in the same step, and coming back too.
+  const reading = () => page.evaluate(() => {
+    const journey = document.querySelector(".journey");
+    const middle = innerHeight / 2;
+    const { top, bottom } = journey.getBoundingClientRect();
+    if (top > middle || bottom < middle) return "outside";
+    const steps = [...journey.querySelectorAll("li")];
+    if (journey.matches(".live")) return steps.findIndex(el => el.matches(".on"));
+    const far = steps.map(el => el.getBoundingClientRect()).map(box => Math.abs(box.top + box.height / 2 - middle));
+    return far.indexOf(Math.min(...far));
+  });
+  for (const [from, to] of [[[2560, 1024], [2560, 1023]], [[1920, 768], [1920, 767]], [[390, 844], [844, 390]], [[1440, 900], [1000, 700]], [[1440, 900], "reduce"]]) {
+    const change = async size => {
+      if (Array.isArray(size)) await page.setViewportSize({ width: size[0], height: size[1] });
+      else await page.emulateMedia({ reducedMotion: size });
+      await page.waitForTimeout(400);
+    };
+    await change("no-preference");
+    await change(from);
+    await page.goto(root);
+    await page.waitForSelector(".journey.live");
+    for (const [step, part] of [[0, 0.06], [1, 0.2], [2, 0.64], [2, 0.78], [3, 0.95]]) {
+      await place(part);
+      const seen = [await reading()];
+      await change(to);
+      seen.push(await reading());
+      await change(Array.isArray(to) ? from : "no-preference");
+      seen.push(await reading());
+      check(seen.every(value => value === step), "From " + from + " to " + to + " and back, the step " + step + " at " + part + " becomes " + seen);
+    }
+    // Below the section, the text in view stays.
+    if (from[0] !== to[0]) continue;
+    const below = () => page.locator(".catches h2").evaluate(el => Math.round(el.getBoundingClientRect().top));
+    await page.locator(".catches h2").evaluate(el => el.scrollIntoView({ behavior: "instant" }));
+    await page.waitForTimeout(100);
+    const top = await below();
+    await change(to);
+    check(Math.abs(await below() - top) <= 5, "The text below the tracks moves " + (await below() - top) + " px from " + from + " to " + to);
+  }
+  await page.emulateMedia({ reducedMotion: "no-preference" });
   await page.setViewportSize({ width: 1440, height: 900 });
 
   await page.emulateMedia({ reducedMotion: "reduce" });
