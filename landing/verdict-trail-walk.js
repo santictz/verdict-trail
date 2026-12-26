@@ -1,6 +1,7 @@
 // A person climbs through the mist with a lantern, and its light uncovers the trail.
-// Contract in specs/landing/page.md. What it adds is only for the eyes: the card says the same in words.
-{
+// Contract in specs/landing/page.md. What it adds is only for the eyes: the page says the same in words.
+// With `steps`, the stops are the numbered steps of a process, in the places that have a name, and not results.
+const walkTrail = (scene, names, steps = false) => {
   const NS = "http://www.w3.org/2000/svg";
   const POINTS =
     "1000,740 1100,690 1165,650 1195,620 1180,595 1130,578 1080,562 1020,550 985,530 960,512 935,505 900,500 850,487 800,474 760,466 720,455 700,443 650,430 610,418 600,408 640,395 690,385 740,383 790,373 830,365 880,360 940,350 985,338 1008,325 1000,314 970,306 900,299 870,290 840,275 808,262 808,254 840,246 890,238 950,222 990,210 1002,203 985,197 960,188 940,180 932,170 945,160 962,150"
@@ -26,7 +27,6 @@
       [0, 1].map((k) => p[k] + (sign * (r[k] - q[k])) / 6);
     return `C${bend(b, a, c, 1)} ${bend(c, b, d, -1)} ${c}`;
   }).join("");
-  const scene = document.getElementById("scene");
   const still = matchMedia("(prefers-reduced-motion: reduce)");
   const svg = node(
     "svg",
@@ -75,7 +75,7 @@
   };
   // The flag is part of the painting: the same sky without it covers it until it is earned.
   const cover = (parent) => {
-    const clip = node("clipPath", { id: "flag-sky" }, node("defs", {}, parent));
+    const clip = node("clipPath", { id: scene.id + "-sky" }, node("defs", {}, parent));
     node("rect", { x: 958, y: 62, width: 42, height: 42 }, clip);
     return node(
       "image",
@@ -83,14 +83,14 @@
         href: "verdict-trail-defect.webp",
         width: 1344,
         height: 756,
-        "clip-path": "url(#flag-sky)",
+        "clip-path": `url(#${scene.id}-sky)`,
         class: "no-flag",
       },
       parent,
     );
   };
   const narrow = matchMedia("(max-width: 900px)");
-  const middle = matchMedia("(max-width: 1280px)");
+  const compact = () => scene.clientWidth <= 1280;
   const PLACES = { pass: [868, 488], missing: [872, 490], fail: [1030, 528] };
   // Marks and words keep a readable size when the painting gets small. Everything that is placed by this size is placed
   // again in `resized`, below: it is measured before the first drawing and each time that the window changes.
@@ -179,7 +179,7 @@
         ];
         place(
           crossing[tone],
-          () => (middle.matches ? under() : wide),
+          () => (compact() ? under() : wide),
           ...text[tone],
           tone,
         );
@@ -190,11 +190,16 @@
           () =>
             narrow.matches
               ? [938, 116, "left"]
-              : middle.matches
+              : compact()
                 ? [1018, 138, "right"]
                 : [1040, 118, "right"],
           ...(tone === "pass"
-            ? ["Ready for review", "A person decides", "pass"]
+            ? [
+                ...(steps
+                  ? ["You decide", "With the evidence in view"]
+                  : ["Ready for review", "A person decides"]),
+                "pass",
+              ]
             : ["Approval unavailable", "AC-01 blocks the review", "wait"]),
         ),
     };
@@ -221,8 +226,17 @@
     }).observe(scene, { attributeFilter: ["class"] });
     still.addEventListener("change", play);
     narrow.addEventListener("change", play);
-    middle.addEventListener("change", play);
-    play();
+    // It starts when most of the painting is in view, so that nobody misses it.
+    fog.getContext("2d").drawImage(mist, 0, 0, 672, 378);
+    if (still.matches) return play();
+    new IntersectionObserver(
+      ([entry], seen) => {
+        if (!entry.isIntersecting) return;
+        seen.disconnect();
+        play();
+      },
+      { threshold: 0.45 },
+    ).observe(scene);
   };
   const below = svg.cloneNode();
   below.classList.add("below");
@@ -303,27 +317,22 @@
   };
 
   const marks = drawMarks();
-  const NAMES = [
-    "Adjacent booking",
-    "Overlapping booking",
-    "Other equipment",
-    "Invalid interval",
-    "Concurrent booking",
-  ];
   const nameMarks = () => {
     const spots = [
       "below",
-      "below",
+      // In the opening, the text is on the left of this stop.
+      steps && !narrow.matches ? "right" : "below",
       ...(narrow.matches
         ? ["left", "left", "left"]
-        : middle.matches
+        : compact()
           ? ["left", "right", "left"]
           : ["right", "right", "right"]),
     ];
     marks.forEach(({ mark }, i) => {
       const name = mark.querySelector(".name");
       const text = name.querySelector("text");
-      text.textContent = middle.matches ? NAMES[i] : `AC-0${i + 1} ${NAMES[i]}`;
+      text.textContent =
+        steps || compact() ? names[i] : `AC-0${i + 1} ${names[i]}`;
       const width = text.getComputedTextLength() + 18;
       const side = {
         left: [-width / 2 - 19, 0],
@@ -360,11 +369,13 @@
     narrow.matches
       ? document.querySelector(".panel")?.prepend(key)
       : scene.append(key);
-  placeKey();
-  narrow.addEventListener("change", placeKey);
+  if (!steps) {
+    placeKey();
+    narrow.addEventListener("change", placeKey);
+  }
   const halo = node(
     "radialGradient",
-    { id: "lamp-light" },
+    { id: scene.id + "-light" },
     node("defs", {}, svg),
   );
   for (const [offset, opacity] of [
@@ -379,7 +390,7 @@
     );
   const light = node(
     "circle",
-    { class: "light", r: 95, fill: "url(#lamp-light)" },
+    { class: "light", r: 95, fill: `url(#${scene.id}-light)` },
     svg,
   );
   // The person. A side view, 100 units tall, with the feet at (0, 0) and the face to the right.
@@ -537,7 +548,18 @@
     below,
   );
   const words = drawWords();
+  if (steps) {
+    svg.classList.add("steps-walk");
+    marks.forEach(({ mark, place }, i) => {
+      if (!names[i]) place.style.display = "none";
+      else
+        node("text", { class: "count", y: 5.5 }, mark).textContent = names
+          .slice(0, i + 1)
+          .filter(Boolean).length;
+    });
+  }
   const resized = () => {
+    svg.classList.toggle("compact", compact());
     measure();
     nameMarks();
     words.again();
@@ -641,4 +663,23 @@
     frame = requestAnimationFrame(tick);
   };
   follow(play);
-}
+};
+
+walkTrail(
+  document.getElementById("process"),
+  [
+    "You agree on what it must do",
+    "Your agent changes the code",
+    "VerdictTrail runs the tests",
+    "",
+    "Each requirement gets a result",
+  ],
+  true,
+);
+walkTrail(document.getElementById("scene"), [
+  "Adjacent booking",
+  "Overlapping booking",
+  "Other equipment",
+  "Invalid interval",
+  "Concurrent booking",
+]);

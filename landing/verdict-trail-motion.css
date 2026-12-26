@@ -304,17 +304,34 @@
   }
 }
 /* In two rows, so that it leaves room for the bubble below AC-01. */
-@media (min-width: 901px) and (max-width: 1100px) {
+@media (width > 900px) and (max-width: 1100px) {
   .key {
     flex-wrap: wrap;
     max-width: 270px;
   }
 }
-@media (max-width: 1280px) {
-  .mark.fail .name,
-  .mark.missing .name {
-    visibility: hidden;
-  }
+.compact .mark.fail .name,
+.compact .mark.missing .name {
+  visibility: hidden;
+}
+
+/* The opening tells steps, so its stops have numbers and no signs. */
+.steps-walk .sign {
+  display: none;
+}
+.steps-walk .count {
+  fill: #5d7a72;
+  font-size: 15px;
+  text-anchor: middle;
+}
+.steps-walk .mark.on .count {
+  fill: #0c6847;
+}
+.steps-walk .mark circle {
+  r: 14px;
+}
+.steps-walk .name text {
+  font-size: 14px;
 }
 
 .easel {
@@ -331,14 +348,6 @@
 }
 .easel canvas.done {
   opacity: 0;
-}
-.steps li:nth-child(2) .easel {
-  order: 2;
-}
-@media (max-width: 900px) {
-  .steps li:nth-child(2) .easel {
-    order: 0;
-  }
 }
 @media print {
   .easel canvas {
