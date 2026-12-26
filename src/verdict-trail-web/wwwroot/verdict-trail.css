@@ -10,6 +10,7 @@ body { margin: 0; }
   font: 15px/1.48 "Instrument Sans", Arial, sans-serif;
   -webkit-font-smoothing: antialiased;
   overflow-wrap: anywhere;
+  word-spacing: 0.06em;
   --paper: #fff;
   --ink: #0b1220;
   --mut: #4f5d75;
