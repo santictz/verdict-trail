@@ -39,7 +39,7 @@ On 2026-12-25 Santiago decided that M5 also solves two limits before the launch:
 `verify`, and the tool only runs xUnit v3 on Microsoft.Testing.Platform. Each slice has its own specification, in this order:
 
 1. **Approved checks.** `verify` compares with an approved revision and runs its tests on the new code.
-   [Contract](specs/agent-workflow/approved-checks.md), proposed.
+   [Contract](specs/agent-workflow/approved-checks.md), implemented.
 2. **Other test frameworks.** NUnit, MSTest, xUnit v2 and TUnit.
 3. **A NuGet tool**, installed with `dotnet tool install`. Santiago decides when it is published.
 4. **Weak tests.** Find approved tests that would not notice a defect.

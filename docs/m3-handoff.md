@@ -5,10 +5,8 @@
 
 ## Current state
 
-M3, M4 and M4.1 are complete. [M5](../ROADMAP.md#m5-public-release) is in progress. The contract of its
-first slice, the [approved checks](../specs/agent-workflow/approved-checks.md), passed the third round of Neon at `6d273b9`, and
-Santiago chose to merge it on 2026-12-25. Claude Code implements it next, with the failing tests first and the four low findings of
-[that round](https://github.com/santictz/verdict-trail/pull/80#issuecomment-8080755883).
+M3, M4 and M4.1 are complete. [M5](../ROADMAP.md#m5-public-release) is in progress. Its first slice, the
+[approved checks](#approved-checks), is implemented and waits for its review.
 
 | Milestone | Closed by Santiago | Main | Record |
 | --- | --- | --- | --- |
@@ -24,9 +22,26 @@ Santiago accepted the design of the dashboard on 2026-12-21, and confirmed it on
 
 | Owner | Work |
 | --- | --- |
-| Neon | Review the pull request of the [landing that explains the product](#landing-that-explains-the-product) |
-| Santiago | Decide whether to merge it and to update the [preview](https://verdict-trail-demo.sanfctz.workers.dev/), which still shows the landing of `faa6a8b` |
-| Santiago | Decide how to start [M5](../ROADMAP.md#m5-public-release) |
+| Neon | Review the pull request of the [approved checks](#approved-checks) |
+| Santiago | Decide whether to merge it, and whether to allow the pull request of the next slice, the [other test frameworks](../ROADMAP.md#m5-public-release) |
+| Santiago | Decide whether to update the [preview](https://verdict-trail-demo.sanfctz.workers.dev/), which still shows the landing of `faa6a8b` |
+
+## Approved checks
+
+Base `bc2a124`. `verify --approval <file>` compares the working tree with a revision that a person approved, and runs the approved tests on
+the current code ([contract](../specs/agent-workflow/approved-checks.md), ADR-013). Evidence of these runs has `schemaVersion` 3. Without the option the
+evidence is the same as before.
+
+- Tried on this repository with the boundary defect and the acceptance test edited to expect it: AC-01 is `PASSED` with the edited test and
+  `FAILED` with the approved one, and the run is blocked. With no change it is ready, in about 20 seconds.
+- The four low findings of the last round on the contract are settled in it and in the code.
+- Six deliberate faults, such as leaving replacements of Git on or skipping the rules of the evidence, each made the tests of that rule fail.
+- `check` now gives Git the root of the repository as its work tree, for every evidence. This also changes the dashboard, which uses the same code.
+
+- `scripts/check.sh` passed on Linux: 1,510 tests, 2 skipped, demo 3 of 3. The detail of a blocked run was looked at in Chromium at 1280 and 360 px,
+  and `scripts/landing-browser.js` passed there with the changed sentence.
+
+Not checked: Windows, macOS and a file system monitor, because the Git of the cloud container never starts one.
 
 ## Landing that explains the product
 
@@ -48,7 +63,8 @@ first. Only the landing and its checks changed.
 with the landing of `main`, with the old painting script, with an example that starts before it is in view, with pictures that stay in
 pencil and with a bubble cut by the edge of the painting. Not checked: Safari itself, Firefox, a real phone and a screen reader.
 
-The limits that the page names (xUnit v3, no installable package, rewritten tests) are those of today. Change them when the tool does.
+The limits that the page names (xUnit v3, no installable package, rewritten tests) are those of today. Change them when the tool does. The one of
+rewritten tests changed with the [approved checks](#approved-checks).
 
 ## Motion of the landing
 

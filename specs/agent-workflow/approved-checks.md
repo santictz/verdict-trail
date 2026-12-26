@@ -1,6 +1,6 @@
 # Approved checks · Technical contract
 
-**Status.** Accepted by Santiago on 2026-12-25. First slice of [M5](../../ROADMAP.md#m5-public-release), under
+**Status.** Accepted by Santiago on 2026-12-25. Implemented. First slice of [M5](../../ROADMAP.md#m5-public-release), under
 [ADR-013](../../docs/decisions.md#adr-013--run-the-approved-tests-again-on-the-new-code). It uses the terms of the
 [frozen checks](frozen-checks.md) and the same approval file.
 
