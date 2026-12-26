@@ -33,20 +33,15 @@ test("public preview is noindex and serves only the standalone landing", async (
     "/",
     "/verdict-trail.css",
     "/verdict-trail.js",
-    "/verdict-trail-motion.css",
-    "/verdict-trail-walk.js",
-    "/verdict-trail-paint.js",
+    "/verdict-trail-tracks.js",
     "/verdict-trail-mark.svg",
-    "/verdict-trail-mulish.woff2",
-    "/verdict-trail-young-serif.woff2",
-    "/verdict-trail-fixed.webp",
-    "/verdict-trail-defect.webp",
-    "/verdict-trail-link-removed.webp",
-    "/verdict-trail-protect.webp",
-    "/verdict-trail-verify.webp",
-    "/verdict-trail-review.webp",
-    "/verdict-trail-dashboard.webp",
-    "/verdict-trail-dashboard-narrow.webp",
+    "/verdict-trail-mark-dark.svg",
+    "/verdict-trail-sans.woff2",
+    "/verdict-trail-mono.woff2",
+    "/verdict-trail-blocked.webp",
+    "/verdict-trail-empty.webp",
+    "/verdict-trail-run.webp",
+    "/verdict-trail-ready.webp",
     "/verdict-trail-fonts-license.txt",
     "/verdict-trail-switchback.svg",
     "/runs",
@@ -80,7 +75,9 @@ test("public preview is noindex and serves only the standalone landing", async (
       assert.match(body, /name="robots" content="noindex/);
       assert.doesNotMatch(body, /data-design/);
       const outside = [...body.matchAll(/(?:https?:)?\/\/[^"\s<]+/g)].map((m) => m[0]);
-      assert.deepEqual([...new Set(outside)], ["https://github.com/santictz/verdict-trail"]);
+      const repository = "https://github.com/santictz/verdict-trail";
+      assert.deepEqual([...new Set(outside)], ["", "#readme", "/issues", "/blob/main/LICENSE"].map((part) => repository + part)
+        .concat("https://santiagocortez.com.ar/"));
     }
   }
 });
