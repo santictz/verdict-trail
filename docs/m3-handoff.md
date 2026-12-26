@@ -73,9 +73,13 @@ so it ran as a normal user.
   blue just after the block, missing steps or a late frame, or that waited forever in WebKit and Firefox. The checks now reject those
   mutations too. **Not fixed:** without JavaScript and without the last picture at the same time, its place stays empty, because nothing can
   know that it is missing. The contract says so.
+- **Astra's fourth round, on `4ab413c..36ce661`, did not pass.** It confirmed the fixes of the third and accepted the open limit. Fixed: going back in
+  Firefox moved the page 1300 px, a new size of the window lost the step when the section was a fraction of a pixel from its edge, and a check
+  made more changes of the address than WebKit allows. The checks now repeat every change of size at and outside both edges, and restore the
+  place before the script runs, as Firefox does. If the window changes while another page is open, the browser decides the place. The contract says so.
 
-Not checked by us: Firefox, WebKit, a real phone, a screen reader and Windows. Astra used Firefox and WebKit in its two rounds.
-Next: the fixes after `4ab413c` are not reviewed. Santiago asks for another round or accepts that risk, and merges.
+Not checked by us: Firefox, WebKit, a real phone, a screen reader and Windows. Astra used Firefox and WebKit in its three rounds.
+Next: the fixes after `36ce661` are not reviewed. Santiago asks for another round or accepts that risk, and merges.
 
 ## Other test frameworks
 
