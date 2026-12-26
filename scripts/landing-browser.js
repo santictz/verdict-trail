@@ -97,6 +97,8 @@ async (page) => {
       const seen = [];
       const buttons = [...document.querySelectorAll("#runs button")];
       const lane = document.querySelector("#ac1 .lane");
+      // WebKit refuses more than 100 changes of the address in ten seconds. The address is checked above.
+      history.replaceState = () => {};
       for (const [from, to] of [[1, 2], [1, 0], [2, 1], [0, 1], [0, 2], [2, 0]]) {
         buttons[from].click();
         await new Promise(done => setTimeout(done, 30));
@@ -109,6 +111,7 @@ async (page) => {
           await new Promise(requestAnimationFrame);
         }
       }
+      delete history.replaceState;
       return seen;
     });
     check(!frames.length, "The track is late at " + width + ": " + frames);
@@ -369,7 +372,7 @@ async (page) => {
     const far = steps.map(el => el.getBoundingClientRect()).map(box => Math.abs(box.top + box.height / 2 - middle));
     return far.indexOf(Math.min(...far));
   });
-  for (const [from, to] of [[[2560, 1024], [2560, 1023]], [[1920, 768], [1920, 767]], [[390, 844], [844, 390]], [[1440, 900], [1000, 700]], [[1440, 900], "reduce"]]) {
+  for (const [from, to] of [[[2560, 1024], [2560, 1023]], [[1920, 768], [1920, 767]], [[390, 844], [844, 390]], [[1440, 900], [1000, 700]], [[1440, 900], [720, 450]], [[1280, 800], [800, 1280]], [[1440, 900], "reduce"]]) {
     const change = async size => {
       if (Array.isArray(size)) await page.setViewportSize({ width: size[0], height: size[1] });
       else await page.emulateMedia({ reducedMotion: size });
@@ -379,8 +382,16 @@ async (page) => {
     await change(from);
     await page.goto(root);
     await page.waitForSelector(".journey.live");
-    for (const [step, part] of [[0, 0.06], [1, 0.2], [2, 0.64], [2, 0.78], [3, 0.95]]) {
-      await place(part);
+    // The link of the header leaves the section a fraction of a pixel below the top. The last places are the edges and just outside them.
+    for (const [step, part] of [[0, 0.06], [1, 0.2], [2, 0.64], [2, 0.78], [3, 0.95], [0, "link"], [0, -0.2], [3, 1], [3, 1.2]]) {
+      if (part === "link") {
+        await page.evaluate(() => {
+          window.moved = true;
+          document.documentElement.style.scrollBehavior = "auto";
+          document.querySelector(".bar a[href='#how']").click();
+        });
+        await settle();
+      } else await place(part);
       const seen = [await reading()];
       await change(to);
       seen.push(await reading());
@@ -399,6 +410,28 @@ async (page) => {
   }
   await page.emulateMedia({ reducedMotion: "no-preference" });
   await page.setViewportSize({ width: 1440, height: 900 });
+  // Firefox restores the place before the script runs, when the section is still low. Here the script waits for that.
+  for (const [step, part] of [[0, 0.06], [1, 0.2], [2, 0.64], [3, 0.95]]) {
+    await page.goto(root);
+    await page.waitForSelector(".journey.live");
+    await place(part);
+    const left = await page.evaluate(() => scrollY);
+    await page.goto(root + "?other=1");
+    const script = "**/verdict-trail-tracks.js";
+    await page.route(script, async route => {
+      await page.evaluate(top => {
+        history.scrollRestoration = "manual";
+        scrollTo({ top, behavior: "instant" });
+      }, left);
+      await route.continue();
+    });
+    await page.goBack();
+    await page.waitForSelector(".journey.live");
+    await page.waitForTimeout(400);
+    await page.unroute(script);
+    const seen = await reading();
+    check(seen === step, "Going back to the step " + step + " shows " + seen + ", " + Math.round(await page.evaluate(() => scrollY) - left) + " px away");
+  }
 
   await page.emulateMedia({ reducedMotion: "reduce" });
   for (const width of [360, 768, 1024, 1280, 1440, 1920]) {
