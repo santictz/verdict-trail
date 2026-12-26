@@ -145,6 +145,7 @@ public class RunViewTests : BunitContext
         static double Width(AngleSharp.Dom.IElement line) => double.Parse(line.GetAttribute("stroke-width")!, CultureInfo.InvariantCulture);
         var view = Render<CriteriaTracks>(p => p.Add(v => v.Criteria, [.. Enumerable.Repeat(CriterionStatus.Unverified, count)]));
         var whole = Width(view.Find("svg"));
+        Assert.Equal(count, view.FindAll(".inside").Count);
         Assert.All(view.FindAll(".inside"), inside => Assert.InRange(Width(inside), whole * 0.3, whole * 0.9));
     }
 

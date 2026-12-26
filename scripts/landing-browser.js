@@ -6,23 +6,24 @@ async (page) => {
   const check = (ok, message) => {
     if (!ok) errors.push(message);
   };
+  page.on("pageerror", error => errors.push("The page throws " + error.message));
   const root = page.url().split(/[?#]/)[0];
   const webkit = page.context().browser().browserType().name() === "webkit";
   const shown = (id) => page.locator(`#${id} > .shown`).innerText();
   const expected = [
-    { tone: "fail", verdict: "Review blocked", status: "Failed", observed: "409 slot taken", human: "cannot approve", reason: "The other four requirements passed" },
-    { tone: "pass", verdict: "Ready for review", status: "Passed", observed: "201 booking created", human: "still up to you", reason: "all five requirements are proven" },
-    { tone: "none", verdict: "Review blocked", status: "Unverified", observed: "no test is linked", human: "cannot approve", reason: "none is linked to this requirement" },
+    { tone: "fail", verdict: "Review blocked", status: "Failed", observed: "409 slot taken", human: "You cannot approve a blocked run.", reason: "The other four requirements passed" },
+    { tone: "pass", verdict: "Ready for review", status: "Passed", observed: "201 booking created", human: "Everything is proven. Approving it is still up to you.", reason: "all five requirements are proven" },
+    { tone: "none", verdict: "Review blocked", status: "Unverified", observed: "Nothing no test is linked", human: "You cannot approve a blocked run.", reason: "none is linked to this requirement" },
   ];
   const run = (index) => page.locator("#runs button").nth(index);
   const checkRun = async (index, when) => {
-    const { tone, ...facts } = expected[index];
+    const { tone, reason, ...facts } = expected[index];
     check(await run(index).getAttribute("aria-pressed") === "true" && await page.locator("#runs [aria-pressed=true]").count() === 1,
       when + ": wrong selector");
-    for (const [fact, text] of Object.entries(facts)) check((await shown(fact)).replace(/\s+/g, " ").includes(text), when + ": wrong text in " + fact);
+    for (const [fact, text] of Object.entries(facts)) check((await shown(fact)).replace(/\s+/g, " ").trim() === text, when + ": wrong text in " + fact);
+    check((await shown("reason")).includes(reason), when + ": wrong reason");
     check(await page.locator("#status > .shown").evaluate((el, tone) => el.classList.contains(tone), tone), when + ": wrong sign");
     // The track says the same as the words: whole, stopped at a block, or only an outline.
-    await page.waitForTimeout(600);
     const [part, block, outline] = await page.locator("#ac1 .lane").evaluate(el => [
       el.querySelector("i").getBoundingClientRect().width / Math.max(1, el.getBoundingClientRect().width),
       getComputedStyle(el.querySelector("b")).display !== "none", getComputedStyle(el).borderTopStyle === "dashed"]);
@@ -46,6 +47,11 @@ async (page) => {
   await says("#example .story", ["10:00 to 11:00", "11:00 to 12:00", "should accept it", "AC-01", "The bug", "409", "201"]);
   await says("#agents", ["AGENTS.md", "dotnet run --project src/verdict-trail-cli", "Exit code 0", "Exit code 1", "Exit code 2 or 3", "Stop after two attempts",
     "There is no package yet", "only in the VerdictTrail repository", "too weak from the start"]);
+  await says(".results", ["No test is linked", "did not run", "leaves out a case"]);
+  const lines = await page.locator(".diffs pre").allTextContents();
+  check(lines.join("\n") === ["BookingTests.cs", "- Assert.Equal(201, status);", "+ Assert.Equal(409, status);",
+    "BookingPolicy.cs", "- return start <= existingEnd;", "+ return start < existingEnd;"].join("\n"), "The two changes are not the ones of the example: " + lines);
+  check(await page.locator(".journey canvas[aria-hidden=true], .journey .stop[aria-hidden=true]").count() === 2, "The drawing is not hidden from assistive technology");
   check(await page.locator("header .repo svg, footer .repo svg").count() === 2, "The GitHub mark is not in the header and the footer");
   check(await page.locator("a[href^=http]").evaluateAll(all => all.every(el => /^https:\/\/github\.com\/santictz\/verdict-trail([#/]|$)/.test(el.href) || el.href === "https://santiagocortez.com.ar/" && el.closest(".by"))),
     "A link leaves for another site");
@@ -83,7 +89,7 @@ async (page) => {
     const tops = new Set();
     for (const index of [0, 1, 2]) {
       await run(index).press("Enter");
-      if ([360, 1024, 1440].includes(width)) await checkRun(index, "Run " + index + " at " + width);
+      await checkRun(index, "Run " + index + " at " + width);
       tops.add(await page.locator(".green").evaluate(el => el.offsetTop));
     }
     check(tops.size === 1, "Changing the run moves the page at " + width + ": " + [...tops]);
@@ -168,8 +174,23 @@ async (page) => {
     window.before = now;
     return same;
   }, null, { polling: 120, timeout: 10000 });
+  // Where the picture was last drawn, to look at places of it while it moves.
+  await page.addInitScript(() => {
+    const draw = CanvasRenderingContext2D.prototype.drawImage;
+    CanvasRenderingContext2D.prototype.drawImage = function (image, ...place) {
+      if (this.canvas.isConnected) window.picture = place;
+      return draw.call(this, image, ...place);
+    };
+  });
   const drawn = () => page.evaluate(() => {
     const canvas = document.querySelector(".journey canvas");
+    // The middle of AC-01 beyond its block.
+    const [left, top, width, height] = window.picture;
+    const past = [[0.7625, 0.5088], [0.8193, 0.4627], [0.866, 0.437], [0.9214, 0.417]].map(([x, y]) => [left + x * width, top + y * height])
+      .filter(([x, y]) => x > 0 && y > 0 && x < canvas.width && y < canvas.height).map(([x, y]) => {
+        const [r, , b] = canvas.getContext("2d").getImageData(x, y, 1, 1).data;
+        return b - r > 40;
+      });
     const { data } = canvas.getContext("2d").getImageData(0, 0, canvas.width, canvas.height);
     let blue = 0;
     let black = 0;
@@ -178,7 +199,7 @@ async (page) => {
       if (b - r > 70) blue++;
       if (data[i + 3] && Math.max(r, g, b) < 90) black++;
     }
-    return { blue: blue / (data.length / 16), black: black / (data.length / 16) };
+    return { blue: blue / (data.length / 16), black: black / (data.length / 16), past };
   });
   const place = async (part) => {
     await page.evaluate(part => {
@@ -197,6 +218,8 @@ async (page) => {
     for (let i = 0; i <= 50; i++) seen.push(await place(i / 50));
     const at = " at " + width;
     check(seen.slice(0, 14).every(({ blue, black }) => blue < 0.001 && black < 0.001), "A track fills before VerdictTrail runs the tests" + at);
+    check(seen[50].past.length && !seen.some(({ past }) => past.includes(true)),
+      "AC-01 is proven beyond its block" + at + ", in the steps " + seen.flatMap(({ past }, i) => past.includes(true) ? [i] : []));
     check(seen[50].blue > 0.08 && seen[50].black > 0.0008, "The tracks do not end full with a black block" + at + ": " + JSON.stringify(seen[50]));
     check(new Set(seen.map(({ step }) => step)).size === 4 && seen.every(({ step }) => step.match(/true/g).length === 1),
       "The four steps are not marked one at a time" + at);
@@ -231,13 +254,24 @@ async (page) => {
 
   // Without movement, or without a picture, the section is the last picture and every text.
   const still = async (target, when) => {
-    check(!await target.locator(".journey.live").count() && await target.locator(".journey img").isVisible() &&
+    check(!await target.locator(".journey.live").count() && await target.locator(".journey img").evaluate(el => el.checkVisibility() && el.decode().then(() => el.naturalWidth > 0, () => false)) &&
       !await target.locator(".journey canvas").isVisible(), when + " does not show the picture");
     check(await target.locator(".journey li p").evaluateAll(all => all.length === 4 && all.every(el => el.offsetHeight > 15 && getComputedStyle(el).opacity === "1")),
       when + " hides the text of a step");
-    check(await target.locator(".journey").evaluate(el => el.offsetHeight <= Math.max(innerHeight, 900)), when + " keeps the long scroll");
+    check(await target.locator(".journey").evaluate(el => el.offsetHeight <= Math.max(innerHeight, 900, innerWidth * 0.41)), when + " keeps the long scroll");
   };
-  await page.emulateMedia({ reducedMotion: "reduce" });
+  // Turned on between two frames of the movement.
+  for (let i = 0; i < 6; i++) {
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+    await page.waitForSelector(".journey.live");
+    await page.evaluate(part => {
+      const box = document.querySelector(".journey").getBoundingClientRect();
+      scrollTo({ top: box.top + scrollY + part * (box.height - innerHeight), behavior: "instant" });
+    }, i % 2 ? 0.2 : 0.9);
+    await page.waitForTimeout(40);
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.waitForTimeout(60);
+  }
   await page.waitForTimeout(300);
   await still(page, "Reduced motion with the page open");
   await page.goto(root);
@@ -250,6 +284,36 @@ async (page) => {
   await page.waitForTimeout(500);
   await still(page, "A missing picture");
   await page.unroute("**/verdict-trail-empty.webp");
+  await page.route("**/verdict-trail-run.webp", route => route.abort());
+  for (const reducedMotion of ["no-preference", "reduce"]) {
+    await page.emulateMedia({ reducedMotion });
+    await page.goto(root);
+    await page.locator(".journey").evaluate(el => el.scrollIntoView({ behavior: "instant" }));
+    await page.waitForTimeout(500);
+    check(await page.locator(".journey").evaluate(el => !el.matches(".live") && !el.querySelector("img").checkVisibility() && el.offsetHeight < 700 &&
+      [...el.querySelectorAll("li p")].every(text => text.offsetHeight > 15)), "Without the last picture, the steps are not alone, " + reducedMotion);
+  }
+  await page.unroute("**/verdict-trail-run.webp");
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+
+  // The text stays off the tracks in low and wide windows, where they do not move, and at the limit of the ones where they do.
+  for (const [width, height, moves] of [[844, 390, false], [360, 560, false], [1440, 450, false], [2560, 900, false], [360, 600, true], [844, 600, true], [1500, 600, true], [2560, 1024, true]]) {
+    await page.setViewportSize({ width, height });
+    await page.goto(root);
+    await page.waitForTimeout(300);
+    const at = " at " + width + " × " + height;
+    check(await page.locator(".journey.live").count() === Number(moves), "The tracks " + (moves ? "do not move" : "move") + at);
+    if (!moves) await still(page, "A low window");
+    for (const part of moves ? [0, 0.4, 0.75, 1] : ["h2", "li:nth-child(1)", "li:nth-child(2)", "li:nth-child(3)", "li:nth-child(4)"]) {
+      if (moves) await place(part);
+      else await page.locator(".journey " + part).evaluate(el => el.scrollIntoView({ block: "center", behavior: "instant" }));
+      await page.waitForTimeout(moves ? 350 : 50);
+      const texts = await behind(".journey");
+      check(texts.length, "No text of the steps is in view" + at);
+      for (const [name, ratio] of texts) check(ratio >= 4.5, name + " has contrast " + ratio.toFixed(2) + at + ", " + part);
+    }
+  }
+  await page.setViewportSize({ width: 1440, height: 900 });
 
   await page.emulateMedia({ reducedMotion: "reduce" });
   for (const width of [360, 768, 1024, 1280, 1440, 1920]) {
@@ -343,38 +407,41 @@ async (page) => {
     await copy.focus();
     check(await look(copy) !== before, "Forced colors hide the focus of Copy command");
     check(await copy.evaluate(el => parseFloat(getComputedStyle(el).borderTopWidth) > 0), "No border in Copy command");
-    // A dark system theme: the signs, the tracks and the mark of the focus take its colors.
-    await page.emulateMedia({ forcedColors: "active", colorScheme: "dark" });
-    await page.goto(root);
-    await page.keyboard.press("Tab");
-    await page.locator("#runs [aria-pressed=true]").focus();
-    const signs = await page.evaluate(() => {
-      const probe = document.body.appendChild(document.createElement("i"));
-      const system = color => {
-        probe.style.cssText = "forced-color-adjust: none; color: " + color;
-        return getComputedStyle(probe).color;
-      };
-      const light = color => color.match(/[\d.]+/g).slice(0, 3).map(value => value / 255)
-        .map(value => value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4)
-        .reduce((sum, value, i) => sum + value * [0.2126, 0.7152, 0.0722][i], 0);
-      const ratio = (a, b) => (Math.max(light(a), light(b)) + 0.05) / (Math.min(light(a), light(b)) + 0.05);
-      const clear = color => /, 0\)$/.test(color);
-      const canvas = system("Canvas");
-      const found = [];
-      for (const el of document.querySelectorAll(".st")) {
-        const { color, backgroundColor } = getComputedStyle(el, "::before");
-        found.push(["The sign of " + el.textContent, ratio(color, clear(backgroundColor) ? canvas : backgroundColor), 4.5]);
-        if (el.matches(".fail")) found.push(["The block of " + el.textContent, ratio(backgroundColor, canvas), 3]);
-      }
-      for (const el of document.querySelectorAll(".lane i, .lane b")) if (el.checkVisibility() && el.offsetWidth)
-        found.push(["A track", ratio(getComputedStyle(el).backgroundColor, canvas), 3]);
-      found.push(["The focus", ratio(getComputedStyle(document.activeElement).outlineColor, canvas), 3]);
-      const dark = light(canvas) < 0.1;
-      probe.remove();
-      return { dark, found };
-    });
-    check(signs.dark, "The dark system theme is not on");
-    for (const [name, ratio, least] of signs.found) check(ratio >= least, name + " has contrast " + ratio.toFixed(2) + " in a dark system theme");
+    // The signs, the tracks and the mark of the focus take the system colors, in a light and in a dark theme.
+    for (const colorScheme of ["light", "dark"]) {
+      await page.emulateMedia({ forcedColors: "active", colorScheme });
+      await page.goto(root);
+      await page.keyboard.press("Tab");
+      await page.locator("#runs [aria-pressed=true]").focus();
+      const signs = await page.evaluate(() => {
+        const probe = document.body.appendChild(document.createElement("i"));
+        const system = color => {
+          probe.style.cssText = "forced-color-adjust: none; color: " + color;
+          return getComputedStyle(probe).color;
+        };
+        const light = color => color.match(/[\d.]+/g).slice(0, 3).map(value => value / 255)
+          .map(value => value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4)
+          .reduce((sum, value, i) => sum + value * [0.2126, 0.7152, 0.0722][i], 0);
+        const ratio = (a, b) => (Math.max(light(a), light(b)) + 0.05) / (Math.min(light(a), light(b)) + 0.05);
+        const clear = color => /, 0\)$/.test(color);
+        const canvas = system("Canvas");
+        const found = [];
+        for (const el of document.querySelectorAll(".st")) {
+          const { color, backgroundColor } = getComputedStyle(el, "::before");
+          found.push(["The sign of " + el.textContent, ratio(color, clear(backgroundColor) ? canvas : backgroundColor), 4.5]);
+          if (el.matches(".fail")) found.push(["The block of " + el.textContent, ratio(backgroundColor, canvas), 3]);
+        }
+        for (const el of document.querySelectorAll(".lane i, .lane b")) if (el.checkVisibility() && el.offsetWidth)
+          found.push(["A track", ratio(getComputedStyle(el).backgroundColor, canvas), 3]);
+        found.push(["The focus", ratio(getComputedStyle(document.activeElement).outlineColor, canvas), 3]);
+        const dark = light(canvas) < 0.1;
+        probe.remove();
+        return { dark, found };
+      });
+      // Firefox keeps its light system colors when it is automated.
+      if (page.context().browser().browserType().name() === "chromium") check(signs.dark === (colorScheme === "dark"), "The system theme is not " + colorScheme);
+      for (const [name, ratio, least] of signs.found) check(ratio >= least, name + " has contrast " + ratio.toFixed(2) + " in a " + colorScheme + " system theme");
+    }
     await page.emulateMedia({ forcedColors: "none", colorScheme: "light" });
   }
 
