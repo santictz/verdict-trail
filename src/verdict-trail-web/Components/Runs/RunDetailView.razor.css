@@ -35,7 +35,7 @@ dl { display: grid; grid-template-columns: 60px minmax(0, 1fr); gap: 8px 0; marg
 dt { color: var(--mut); font-size: 14px; font-weight: 600; }
 dd { margin: 0; }
 .source { display: block; margin-top: 6px; color: var(--mut); }
-.excerpt { display: block; margin-top: 10px; color: var(--failed); white-space: pre-wrap; }
+.excerpt { display: block; margin-top: 10px; white-space: pre-wrap; }
 
 .criterion { display: block; padding: 16px 4px; border-bottom: 1px solid var(--line); color: inherit; font-weight: 400; }
 .criterion:hover { background: var(--soft); text-decoration: none; }

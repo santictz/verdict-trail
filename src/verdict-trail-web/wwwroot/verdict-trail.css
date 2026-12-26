@@ -23,10 +23,11 @@ body { margin: 0; }
   --track: #1d4fe0;
   --passed: #1540bd;
   --passed-fill: #e6edfd;
-  --failed: #0b1220;
-  --failed-fill: #dfe5ef;
-  --caution: #4f5d75;
-  --caution-fill: #f1f5fc;
+  --block: #0b1220;
+  --failed: #b3261e;
+  --failed-fill: #fcebe9;
+  --caution: #8a5200;
+  --caution-fill: #fdf4e3;
   background: var(--paper);
   color: var(--ink);
 }
@@ -44,10 +45,11 @@ body { margin: 0; }
   --track: #5b8cff;
   --passed: #a9c4fc;
   --passed-fill: #1a2c55;
-  --failed: #fff;
-  --failed-fill: #34425c;
-  --caution: #c3cede;
-  --caution-fill: #1a2436;
+  --block: #fff;
+  --failed: #ff9d92;
+  --failed-fill: #452022;
+  --caution: #f0c36a;
+  --caution-fill: #33290f;
 }
 
 /* Header. The same on every screen. */
@@ -160,9 +162,10 @@ select { cursor: pointer; }
   white-space: nowrap;
 }
 .badge svg { width: 13px; height: 13px; }
-/* A failure is a solid block, as on its track. What nothing proves is an outline. */
+/* A failure is a solid block, and what nothing proves is an outline. A blocked run has the color of the block of a track. */
 .badge.bad { background: var(--failed); color: var(--paper); }
 .badge.warn { outline: 1px dashed currentColor; outline-offset: -1px; }
+.badge.blocked { background: var(--block); color: var(--paper); outline: none; }
 .badge.quiet { padding-inline: 0; background: none; }
 .banner {
   margin: 16px 0;

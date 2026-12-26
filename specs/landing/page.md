@@ -4,7 +4,7 @@ This is a standalone static introduction for developers reviewing .NET test evid
 Opening it must not start a suite, read a workspace or replace the dashboard at /.
 
 On 2026-12-26 Santiago replaced the painted trail of the first landing with the **five tracks** of [DESIGN.md](../../DESIGN.md), and asked for a
-page that is understood quickly, in blue, white, grey and black, with the key words marked and no empty gaps between sections.
+page that is understood quickly, in blue, white, grey and black, with a small color for each status, with the key words marked and no empty gaps between sections.
 
 ## Content
 
@@ -50,7 +50,8 @@ Rules for all of it:
   frame after a change. Changing the run does not move the page.
 - The panel follows the run page of the dashboard and says that its data is a sample. A blocked run cannot be approved. Its Approve and Request
   changes are drawings and not controls, so they do not take the focus.
-- Every status has a sign and a word, not only a color.
+- Every status has a sign and a word, not only a color. Failed is red, Unverified is amber, Blocked is black and Passed is blue.
+- In the two changes that are compared, the removed line is red and the added one is green. Both keep their minus and plus.
 
 ## The tracks that fill with the scroll
 

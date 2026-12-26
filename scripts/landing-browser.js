@@ -56,8 +56,8 @@ async (page) => {
   check(await page.locator("a[href^=http]").evaluateAll(all => all.every(el => /^https:\/\/github\.com\/santictz\/verdict-trail([#/]|$)/.test(el.href) || el.href === "https://santiagocortez.com.ar/" && el.closest(".by"))),
     "A link leaves for another site");
 
-  // The sign of the dashboard: only what failed has the block. Evidence that does not count has the dashed one.
-  check(await page.locator(".catches .st").evaluateAll(all => all.map(el => el.className.replace("st ", "")).join()) === "fail,none,none,none",
+  // The sign of the dashboard. A run is blocked with an exclamation mark, and not a cross, when nothing failed.
+  check(await page.locator(".catches .st").evaluateAll(all => all.map(el => el.className.replace("st ", "")).join()) === "fail,none,none block,none block",
     "A case has a sign that the dashboard does not give it");
 
   await page.goto(root + "?run=0");
@@ -126,6 +126,31 @@ async (page) => {
     for (const [name, above, below] of gaps)
       check(above <= 120 && below <= 120, name + " leaves " + Math.round(above) + " and " + Math.round(below) + " px empty at " + width);
   }
+
+  // Each status has its own color in its word and its sign. Red and green also tell the removed line from the added one.
+  const palette = await page.evaluate(() => {
+    const family = color => {
+      const [r, g, b] = color.match(/[\d.]+/g).map(Number);
+      const [high, low] = [Math.max(r, g, b), Math.min(r, g, b)];
+      if (high - low < 30) return "neutral";
+      if (high === b) return "blue";
+      if (high === g) return "green";
+      return (g - b) / (high - low) > 0.4 ? "amber" : "red";
+    };
+    const wrong = [];
+    for (const el of document.querySelectorAll(".catches .st, .app .st, .stop")) {
+      const word = el.textContent.split(" ").at(-1).toLowerCase();
+      const wanted = { passed: "blue", failed: "red", unverified: "amber", blocked: "neutral" }[word];
+      const sign = getComputedStyle(el, "::before");
+      const painted = word === "unverified" ? sign.borderTopColor : sign.backgroundColor;
+      if (family(painted) !== wanted || family(getComputedStyle(el).color) !== wanted) wrong.push(el.textContent + " is " + family(getComputedStyle(el).color) + " with a sign in " + family(painted));
+    }
+    for (const [place, wanted] of [["del", "red"], ["ins", "green"]])
+      for (const el of document.querySelectorAll(".diffs " + place))
+        if (family(getComputedStyle(el).color) !== wanted) wrong.push(el.textContent + " is " + family(getComputedStyle(el).color));
+    return wrong;
+  });
+  check(!palette.length, "Wrong colors: " + palette.join("; "));
 
   // Text over a picture or a tinted surface. Compares the ink with the pixels behind it.
   const behind = async (areas) => {

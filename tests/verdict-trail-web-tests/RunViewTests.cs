@@ -421,6 +421,19 @@ public class RunViewTests : BunitContext
         Assert.Contains(tone, Render<RunStatus>(p => p.Add(v => v.Decision, decision)).Find(".badge").ClassList);
     }
 
+    // Blocked has one color for every cause, and no criterion takes it.
+    [Fact]
+    public void BlockedHasItsOwnMark()
+    {
+        bool Marked(DecisionStatus? decision, CriterionStatus? criterion, params string[] reasons) =>
+            Render<RunStatus>(p => p.Add(v => v.Decision, decision is { } status ? new Decision(status, reasons) : null)
+                .Add(v => v.Criterion, criterion)).Find(".badge").ClassList.Contains("blocked");
+        Assert.True(Marked(DecisionStatus.Blocked, null, "criterion-failed:AC-01"));
+        Assert.True(Marked(DecisionStatus.Blocked, null, Reasons.Stale));
+        Assert.False(Marked(DecisionStatus.ReadyForReview, null));
+        Assert.All(Enum.GetValues<CriterionStatus>(), status => Assert.False(Marked(null, status)));
+    }
+
     [Fact]
     public void MissingAndUnavailable()
     {
