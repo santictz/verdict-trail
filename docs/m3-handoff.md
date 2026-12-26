@@ -22,7 +22,7 @@ Santiago accepted the design of the dashboard on 2026-12-21, and confirmed it on
 
 | Owner | Work |
 | --- | --- |
-| Neon | Review the pull request of the [approved checks](#approved-checks) |
+| Neon | Second round of the pull request of the [approved checks](#approved-checks) |
 | Santiago | Decide whether to merge it, and whether to allow the pull request of the next slice, the [other test frameworks](../ROADMAP.md#m5-public-release) |
 | Santiago | Decide whether to update the [preview](https://verdict-trail-demo.sanfctz.workers.dev/), which still shows the landing of `faa6a8b` |
 
@@ -38,10 +38,16 @@ evidence is the same as before.
 - Six deliberate faults, such as leaving replacements of Git on or skipping the rules of the evidence, each made the tests of that rule fail.
 - `check` now gives Git the root of the repository as its work tree, for every evidence. This also changes the dashboard, which uses the same code.
 
-- `scripts/check.sh` passed on Linux: 1,510 tests, 2 skipped, demo 3 of 3. The detail of a blocked run was looked at in Chromium at 1280 and 360 px,
+- Neon's first round on the code did not pass, with five findings, all reproduced first and fixed. The main one: a rewritten result of the approved
+  run was not found when the current criteria or links had changed later. One part is not accepted: criteria that Git no longer shows can be
+  `deleted`, and a test shows it.
+- A real test of the file system monitor, which that round asked for, found that `check` and the dashboard started the one of the repository. They
+  no longer do.
+- `git status` had missed a setting that hides new files for the second time. Now one place writes that command, and a test keeps it so.
+- `scripts/check.sh` passed on Linux: 1,555 tests, 2 skipped, demo 3 of 3. The detail of a blocked run was looked at in Chromium at 1280 and 360 px,
   and `scripts/landing-browser.js` passed there with the changed sentence.
 
-Not checked: Windows, macOS and a file system monitor, because the Git of the cloud container never starts one.
+Not checked: Windows and macOS. Two tests that could not pass on a Mac were changed, but not run there.
 
 ## Landing that explains the product
 
