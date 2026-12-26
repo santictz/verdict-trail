@@ -438,8 +438,8 @@ made again. It never becomes ready by this change. This repository ignores them 
 **Context.** `--approval` keeps the approved tests, also the ones that would not notice a defect. Tried on 2026-12-26: with the test of AC-01 five minutes away from the
 boundary, everything passes with the defect of our demo. The way to know it is to put faults in the code and see which tests fail.
 
-**Decision.** A command apart, `weak-tests`, runs Stryker.NET on a copy, only with the linked tests, and turns its report into criteria: which faults nobody notices, and which
-criteria notice nothing of their own. It does not change the decision of `verify` or its evidence. Stryker is a local tool of the repository and not part of our package.
+**Decision.** A command apart, `weak-tests`, runs Stryker.NET on a copy, only with the linked tests, and turns its report into criteria: which faults nobody notices, which
+criteria notice none, and which ones notice only what all the others notice. It does not change the decision of `verify` or its evidence. Stryker is a local tool of the repository and not part of our package.
 
 | Alternative | Why not |
 | --- | --- |
@@ -451,7 +451,7 @@ criteria notice nothing of their own. It does not change the decision of `verify
 | Measure the coverage of lines | A test without any check covers the same lines |
 | Ask a model if a test is weak | It can help a person, but nothing runs to support its answer |
 
-**Trade-off.** One more tool to install, whose runner for Microsoft.Testing.Platform is in preview, and a run that is much longer than `verify`. A person has to read the faults,
+**Trade-off.** One more tool to install, whose runner for Microsoft.Testing.Platform is in preview and can be wrong when the code keeps values in static fields, and a run that is much longer than `verify`. A person has to read the faults,
 and some do not matter. Nothing forces anyone to run it.
 
 [Contract](../specs/verify/weak-tests.md)

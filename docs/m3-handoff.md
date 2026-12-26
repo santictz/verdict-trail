@@ -34,10 +34,12 @@ On 2026-12-26 he replaced it with the [five tracks](#five-tracks).
 ## Weak tests
 
 Base `3978c9b`. The [contract](../specs/verify/weak-tests.md) and ADR-017 are proposed, without code. A command apart, `weak-tests`, runs Stryker.NET with the linked tests
-and says which faults no criterion notices and which criteria are weak. It does not change the decision of `verify`.
+and says which faults no criterion notices and which criteria a person has to read again. It does not change the decision of `verify`.
 
 - Stryker.NET 5.2.0 was tried on the sample, on two changed copies of it and on small projects of the seven suites, on Linux with the SDK 10.0.404. The results are in the contract.
-- The rule for a weak criterion was applied to the reports of those runs of the sample: no criterion of the sample is weak, and only AC-03 is when its checks are removed.
+- Neon's first round did not pass at `d04a454`: eight findings, all accepted. Each one that depends on what Stryker does was tried, and the contract changed. The rule for a criterion compares it only with those that run the same fault, and has two results, `WEAK` and `REVIEW`.
+- **Found while trying them:** on Microsoft.Testing.Platform, Stryker gives wrong results when the code has static fields. The faults of their initial values are left out. Values kept while the code runs stay as a limit.
+- The new rule was applied to eight reports of the sample: only AC-03 is `REVIEW`, when its checks are removed. With fewer criteria a false `REVIEW` is possible, and the contract says when it was seen.
 - **A finding about our sample:** no criterion has a booking that ends when another one starts. The unit tests cover it. Santiago decides if a criterion should.
 - The implementation also fixes the three open findings of [the last part of the NuGet tool](#nuget-tool).
 
