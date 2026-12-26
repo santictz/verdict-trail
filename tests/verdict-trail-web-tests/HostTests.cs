@@ -1,5 +1,6 @@
 using System.Net;
 using Microsoft.AspNetCore.Builder;
+using Microsoft.Extensions.DependencyInjection;
 using VerdictTrail.Workspace;
 
 namespace VerdictTrail.Web.Tests;
@@ -7,6 +8,7 @@ namespace VerdictTrail.Web.Tests;
 // scripts/check-dashboard.sh also checks the address the real server listens on.
 public sealed class HostTests : IAsyncLifetime
 {
+    private readonly string shown = Directory.CreateTempSubdirectory("verdict-trail-shown-").FullName;
     private readonly HttpClient client = new();
     private WebApplication app = null!;
     private int port;
@@ -14,13 +16,14 @@ public sealed class HostTests : IAsyncLifetime
     private static CancellationToken Token => TestContext.Current.CancellationToken;
 
     public async ValueTask InitializeAsync() => (app, port) =
-        await LoopbackHost.StartAsync(free => DashboardHost.Build(new Repository(AppContext.BaseDirectory), free));
+        await LoopbackHost.StartAsync(free => DashboardHost.Build(new Repository(shown), free));
 
     public async ValueTask DisposeAsync()
     {
         client.Dispose();
         await app.StopAsync(Token);
         await app.DisposeAsync();
+        Directory.Delete(shown, true);
     }
 
     [Theory]
@@ -36,6 +39,11 @@ public sealed class HostTests : IAsyncLifetime
 
         Assert.Equal(expected, response.StatusCode);
     }
+
+    // NuGet tool 20: these tests run inside this repository, which is not the one to show.
+    [Fact]
+    public void UsesTheRepositoryThatItReceives() =>
+        Assert.Equal(shown, app.Services.GetRequiredService<Repository>().Root);
 
     // NuGet tool 15
     [Fact]

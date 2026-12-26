@@ -63,7 +63,7 @@ A local tool is the way that the documents teach, because its manifest fixes the
 
 ## The dashboard
 
-`verdict-trail dashboard` starts the dashboard for the repository that contains the current folder. When the port is open, and not before, it says its address, `http://127.0.0.1:5188/`. It is what `dotnet run --project
+`verdict-trail dashboard` starts the dashboard for the repository that contains the current folder. When the port is open, and not before, it says which repository it shows and its address, `http://127.0.0.1:5188/`. It is what `dotnet run --project
 src/verdict-trail-web` starts today, which still works, with the same [review](../dashboard/run-review.md) and [decisions](../dashboard/decisions.md), except for the texts of rule 6.
 
 1. **Another process.** The CLI starts the published dashboard and waits for it. The CLI does not load ASP.NET Core or SQLite, and the dashboard does not reference the CLI, so
@@ -139,8 +139,8 @@ package that was just built. The packages of the suite come from nuget.org, apar
 11. The README and the landing give the command of the package only once it is published. Until then they say that there is none.
 12. The installed `dashboard`, started from a folder inside another repository, passes `scripts/check-dashboard.sh`, lists the run of that repository, opens it and saves an approval in its
     `artifacts/decisions.db`. This check uses a browser. After an edit the approval says that it no longer applies.
-13. In that repository, an `appsettings.json` and an `appsettings.Production.json` that are not valid JSON do not stop the dashboard. With valid ones, other addresses, allowed hosts and log levels change
-    nothing. Neither does a `wwwroot` with files of the same names.
+13. In that repository, in its root and in the folder where the dashboard is started, an `appsettings.json` and an `appsettings.Production.json` that are not valid JSON do not stop the dashboard. With valid ones, other addresses, allowed hosts and log levels change
+    nothing. Neither does a `wwwroot` with files of the same names. The dashboard of a clone gives the same.
 14. Ctrl+C and SIGTERM end both processes, also through `dotnet verdict-trail`, give 0 and leave the port free. A dashboard that ends by itself gives 3. A taken port gives 3 and says so. Without the ASP.NET Core runtime it gives 3 with another message, which names the runtime. An option gives 2.
 15. `Web` does not reference the CLI, and the CLI does not reference `Web`, ASP.NET Core or SQLite.
 16. The runtime configuration of the tool and of the dashboard allows a later major version.
@@ -149,7 +149,7 @@ package that was just built. The packages of the suite come from nuget.org, apar
 18. With `artifacts` or `artifacts/runs` as a link, to a folder outside and to one inside the repository, `verify`, with and without `--approval`, `demo` and `evaluate` stop with 3 and that folder does not change. With a folder that cannot be written they stop with 3 and
     name it, `check` works, and the dashboard shows the runs and the history and says that a decision was not saved. With a file of the decisions that cannot be read, it shows the runs and says that the history is not available.
 19. With `GIT_DIR` and `GIT_INDEX_FILE` pointing somewhere else, `verify`, `check`, `evaluate`, `demo` and the dashboard give the same as without them.
-20. The dashboard uses the repository of the current folder also when the installed folder is inside another one.
+20. The dashboard uses, and says, the repository of the current folder also when the installed folder is inside another one.
 21. An empty list and a comparison without another run show the `verify` command and not the demo of this repository. An unreadable list shows neither.
 
 ## Outside this slice

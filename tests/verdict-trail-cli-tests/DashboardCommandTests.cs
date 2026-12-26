@@ -14,11 +14,21 @@ namespace VerdictTrail.Cli.Tests;
 public sealed class DashboardCommandTests(InstalledTool tool) : IDisposable
 {
     private const string Home = "http://127.0.0.1:5188/";
+    private const string Invalid = "{ this is not JSON";
+    private const string Other = """
+        {
+          "Urls": "http://0.0.0.0:5199", "AllowedHosts": "*", "Kestrel": { "Endpoints": { "Other": { "Url": "http://0.0.0.0:5199" } } },
+          "Logging": { "LogLevel": { "Default": "Trace" } }
+        }
+        """;
+
     private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(60);
 
     private readonly TemporaryRepository _repository = new();
     private readonly HttpClient _client = new();
     private readonly StringBuilder _output = new();
+    private readonly List<int> _seen = [];
+    private readonly List<DateTime> _started = [];
     private Process? _process;
 
     private static CancellationToken Token => TestContext.Current.CancellationToken;
@@ -28,30 +38,50 @@ public sealed class DashboardCommandTests(InstalledTool tool) : IDisposable
     public void Dispose()
     {
         if (_process is { HasExited: false }) _process.Kill(entireProcessTree: true);
+        // Also those that lost their parent. One that is left would keep the port and make the next tests fail.
+        foreach (var (id, started) in _seen.Zip(_started))
+        {
+            try
+            {
+                using var process = Process.GetProcessById(id);
+                // The number can already be of another program.
+                if (process.StartTime != started) continue;
+                process.Kill();
+                process.WaitForExit(Timeout);
+            }
+            catch (Exception exception) when (exception is ArgumentException or InvalidOperationException)
+            {
+                // It ended before.
+            }
+        }
+
         _process?.Dispose();
         _client.Dispose();
         _repository.Dispose();
     }
 
-    // NuGet tool 12 and 13: the repository has settings and files with the names of those of the dashboard.
+    // NuGet tool 12 and 13: the repository has settings and files with the names of those of the dashboard, in its root and in the
+    // folder where a person is. The command gives the dashboard another folder. In a clone it starts right there.
     [Theory]
-    [InlineData("{ this is not JSON")]
-    [InlineData("""
-        {
-          "Urls": "http://0.0.0.0:5199", "AllowedHosts": "*", "Kestrel": { "Endpoints": { "Other": { "Url": "http://0.0.0.0:5199" } } },
-          "Logging": { "LogLevel": { "Default": "Trace" } }
-        }
-        """)]
-    public async Task ShowsTheRepositoryAndNotItsSettings(string settings)
+    [InlineData(Invalid, true)]
+    [InlineData(Invalid, false)]
+    [InlineData(Other, true)]
+    [InlineData(Other, false)]
+    public async Task ShowsTheRepositoryAndNotItsSettings(string settings, bool isTheCommand)
     {
-        _repository.Write("appsettings.json", settings);
-        _repository.Write("appsettings.Production.json", settings);
-        _repository.Write("wwwroot/verdict-trail.js", "of the repository");
-        _repository.Write("inside/file.txt", "");
+        foreach (var folder in new[] { "", "inside/" })
+        {
+            _repository.Write($"{folder}appsettings.json", settings);
+            _repository.Write($"{folder}appsettings.Production.json", settings);
+            _repository.Write($"{folder}wwwroot/verdict-trail.js", "of the repository");
+        }
 
-        await StartAsync("inside", "dotnet", "verdict-trail", "dashboard");
+        string[] command = isTheCommand
+            ? ["verdict-trail", "dashboard"]
+            : [Path.Combine(tool.InstalledFolder, "dashboard/verdict-trail-web.dll")];
+        await StartAsync("inside", "dotnet", command);
 
-        await AssertItShowsTheRepositoryAsync();
+        AssertItShowsTheRepository();
         Assert.DoesNotContain("of the repository", await _client.GetStringAsync($"{Home}verdict-trail.js", Token));
         var smoke = await Workspace.ChildProcess.RunAsync(
             "bash", [Path.Combine(InstalledTool.Sources, "scripts/check-dashboard.sh")], _repository.Root, Timeout);
@@ -164,19 +194,12 @@ public sealed class DashboardCommandTests(InstalledTool tool) : IDisposable
 
         await StartAsync("", "dotnet", Path.Combine(other.Root, "installed/verdict-trail.dll"), "dashboard");
 
-        await AssertItShowsTheRepositoryAsync();
+        AssertItShowsTheRepository();
         Assert.Equal(0, await StopAsync("TERM"));
     }
 
-    /// <summary>The page needs a browser to say its runs, so this looks at what the dashboard received.</summary>
-    private async Task AssertItShowsTheRepositoryAsync()
-    {
-        List<int> processes = [_process!.Id];
-        for (var i = 0; i < processes.Count; i++) processes.AddRange(await ChildrenAsync(processes[i]));
-        var result = await Workspace.ChildProcess.RunAsync(
-            "ps", ["-ww", "-o", "args=", "-p", processes[^1].ToString(CultureInfo.InvariantCulture)], "/", Timeout);
-        Assert.EndsWith($"verdict-trail-web.dll --repository {RealPath.Of(_repository.Root)}", Encoding.UTF8.GetString(result.Output).Trim());
-    }
+    /// <summary>The page needs a browser to say its runs. The dashboard prints the repository that it uses.</summary>
+    private void AssertItShowsTheRepository() => Assert.Contains($"Dashboard of {RealPath.Of(_repository.Root)}: {Home} ", Output());
 
     private void Start(string folder, string program, params string[] arguments)
     {
@@ -193,6 +216,16 @@ public sealed class DashboardCommandTests(InstalledTool tool) : IDisposable
         _process.BeginOutputReadLine();
     }
 
+    private void See(params int[] processes)
+    {
+        foreach (var id in processes)
+        {
+            using var process = Process.GetProcessById(id);
+            _started.Add(process.StartTime);
+            _seen.Add(id);
+        }
+    }
+
     /// <summary>Waits for the address, and then the port has to answer at the first try.</summary>
     private async Task StartAsync(string folder, string program, params string[] arguments)
     {
@@ -203,6 +236,8 @@ public sealed class DashboardCommandTests(InstalledTool tool) : IDisposable
             Assert.True(!_process!.HasExited && waited.Elapsed < Timeout, Output());
         }
 
+        See(_process!.Id);
+        for (var i = 0; i < _seen.Count; i++) See(await ChildrenAsync(_seen[i]));
         using var response = await _client.GetAsync(Home, Token);
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
     }
@@ -215,19 +250,26 @@ public sealed class DashboardCommandTests(InstalledTool tool) : IDisposable
     private async Task<int> StopAsync(string signal)
     {
         // A terminal sends Ctrl+C to every process. Whoever stops a service only knows the first one.
-        List<int> targets = [_process!.Id];
-        for (var i = 0; i < targets.Count; i++) targets.AddRange(await ChildrenAsync(targets[i]));
-        Assert.True(targets.Count >= 2);
-        await SignalAsync(signal, signal == "INT" ? [.. targets] : [targets[0]]);
+        await SignalAsync(signal, signal == "INT" ? [.. _seen] : [_seen[0]]);
         var exitCode = await ExitAsync();
         AssertThePortIsFree();
-        foreach (var target in targets) Assert.ThrowsAny<ArgumentException>(() => Process.GetProcessById(target));
+        foreach (var target in _seen) Assert.ThrowsAny<ArgumentException>(() => Process.GetProcessById(target));
         return exitCode;
     }
 
     private async Task<int> ExitAsync()
     {
-        await _process!.WaitForExitAsync(Token).WaitAsync(Timeout, Token);
+        try
+        {
+            await _process!.WaitForExitAsync(Token).WaitAsync(Timeout, Token);
+        }
+        catch (TimeoutException)
+        {
+            var states = await Workspace.ChildProcess.RunAsync(
+                "ps", ["-o", "pid,ppid,stat,args", "-p", string.Join(',', _seen)], "/", Timeout);
+            Assert.Fail($"It did not end. Output: {Output()} Processes: {Encoding.UTF8.GetString(states.Output)}");
+        }
+
         return _process.ExitCode;
     }
 
