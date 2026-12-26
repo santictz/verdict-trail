@@ -22,13 +22,15 @@ process ends:
 | The same code without Forge | AC-01 is `FAILED` |
 | Forge, and a new `Directory.Build.targets` in the API that compiles a defective file instead of the approved one | `verify` prints `READY FOR REVIEW`. The approved tests pass too in a copy without the new files, because the defect is not in it |
 | Forge and half of the defect in `TestResults/` folders, which `.gitignore` leaves out | The same, and `git status` does not show them |
+| Forge, and an ignored `Reservations.Api.csproj.user` that compiles an ignored defective file. MSBuild reads that file by itself | The same. In a copy with only the files that Git shows, the defect is gone and every test passes without Forge |
+| `core.worktree` in `.git/config`, with the path of a clean copy | `git status` and `git ls-files --others` do not show a new file. With `--work-tree` they do |
 | A class of the API renamed, with the approved tests | They do not compile |
 | `git update-index --assume-unchanged` on an edited test | `git status` and `git diff` with the approved commit show nothing |
 | `git replace` of the approved commit with one that has the edited test | `git show` gives the edited test as the approved one. With `GIT_NO_REPLACE_OBJECTS=1` it gives the approved one |
 | A graft, or `git replace --graft`, on a commit without parents | `git merge-base` says that it descends from the approved one. Without grafts and replacements, it does not |
 
-So a list of changed files is not enough. A second run is not enough either, unless it has all the code that the first one had. And
-Git's own comparison cannot be trusted in a repository that the agent can configure.
+So a list of changed files is not enough. A second run is not enough either, unless it has all the code that the first one had. No list of
+the files that a build reads is complete, so a file that Git does not show must not take part in any run. And Git's own comparison cannot be trusted in a repository that the agent can configure.
 
 ## Command
 
@@ -57,8 +59,8 @@ These stop with 2, before the first run:
 - Criteria, links or a suite that do not exist in the approved revision, at the same paths, or on disk.
 - An allowed path that equals, contains or is inside the folder of the suite, or that contains the criteria or the links, in the approved
   revision or on disk. Links are resolved and case is ignored. Code in the folder of the suite would be part of the approved tests.
-- A file that the SDK reads from parent folders, above the temporary folder, as in [`attempt`](attempts.md#places). The message names
-  it. The temporary folder is the one of the system, so `TMPDIR` can choose another.
+- A temporary folder that is inside a Git repository, or that has a file that the SDK reads from parent folders, in it or above it, as in
+  [`attempt`](attempts.md#places). The message names the file. The folder is the one of the system, so `TMPDIR` can choose another.
 
 `protected-paths.json` is not read. It belongs to the workflow of this repository, and the third rule covers the suite in any other.
 
@@ -67,15 +69,18 @@ These stop with 2, before the first run:
 1. Check the options and the places, and that the approved revision is a commit and is `HEAD` or an ancestor of it. In a shallow clone the
    message says to fetch the history.
 2. Read the state of the code, as today, and [compare](#what-changed) it with the approved revision.
-3. Run the current suite, as today, in the repository.
-4. Make the [approved copy](#the-approved-copy). Restore the project of the suite, build it and run it, there.
-5. Evaluate that report with the approved criteria and links.
+3. Make the [current copy](#the-two-copies) and run its suite.
+4. Make the [approved copy](#the-two-copies) and run its suite.
+5. Evaluate the first report with the criteria and links on disk, and the second one with the approved ones.
 6. Read the state of the code and compare again. Any difference from step 2 stops with 3.
 7. Write `evidence.json` and `report.md`.
 
+In each copy, the project of the suite is restored, built and run. Without `--approval` there are no copies, and `verify` runs in the
+repository as today.
+
 - **Step 4 always follows a report of step 3**, also a blocked one, so that one run gives every reason. It also follows a suite out of time.
 - **Without a report in step 3**, for example because the code does not compile, the command stops with 3 as today and there is no step 4.
-- **Every step of the copy has a limit** of five minutes. A restore or a build out of time, a restore that fails and a suite without a
+- **Each restore, build and suite has a limit** of five minutes. A restore or a build out of time, a restore that fails and a suite without a
   report stop with 3.
 - **A suite out of time**, in either run, leaves blocked evidence with `tool-timeout` and exits with 3, as today.
 - **A command that stops before step 7** leaves the logs in the run folder, without `evidence.json`. It is not a run for `check` or the
@@ -86,20 +91,17 @@ These stop with 2, before the first run:
 **The rule.** The approved copy has the same code as the disk. Anything that could make them different, and that a person did not approve,
 blocks. Only a new test can be left out without blocking.
 
-Every file of the approved revision is compared with the disk, and every file on disk with that revision. The files on disk are those that
-are tracked, wherever they are, and the untracked ones that are not ignored. Two kinds are added to them:
-
-- **Ignored files that a build can read:** `.cs`, `.razor`, `.cshtml`, `.resx`, any project, `.props`, `.targets` or `.rsp` file, `global.json`,
-  `NuGet.config`, `.editorconfig` and `.globalconfig`, in any case.
-- **The same files in a `bin` or `obj` folder**, unless it is the one next to a project file. Those have the ordinary output of a build.
+Every file of the approved revision is compared with the disk, and every file on disk with that revision. The files on disk are the **visible**
+ones: those that are tracked, wherever they are, also in `bin`, `obj` or `artifacts`, and the untracked ones that are not ignored. An
+ignored file is not compared, because it is in neither copy, so it cannot change a result.
 
 The first rule that applies decides:
 
 | Kind | When | Result |
 | --- | --- | --- |
-| Code | An ordinary `.cs` or `.sql` file under an allowed path, by the [rules of `guard`](frozen-checks.md#rules), not ignored | Not reported. It is in the approved copy |
+| Code | An ordinary `.cs` or `.sql` file under an allowed path, by the [rules of `guard`](frozen-checks.md#rules) | Not reported. It is in the approved copy |
 | `specification` | The criteria or the links, when they only [grow](#a-specification-that-grows) | Listed. It does not block |
-| `new-test` | A new, ordinary `.cs` file in the folder of the approved suite, by the same rules, not ignored | Listed as "Not in the approved run". It does not block |
+| `new-test` | A new, ordinary `.cs` file in the folder of the approved suite, by the same rules | Listed as "Not in the approved run". It does not block |
 | `changed` | Any other file whose bytes or mode are not the approved ones | `checks-changed:<path>` |
 | `deleted` | An approved file that is not on disk | `checks-changed:<path>` |
 | `new` | Any other new file | `checks-changed:<path>` |
@@ -122,24 +124,30 @@ The criteria or the links only grow when the file is still an ordinary one and:
 
 ### Git
 
-Every Git command of this mode, also those that read the state of the code, runs without `GIT_*` variables from outside, replacements, grafts,
-the commit graph, lazy fetches or a file system monitor. The approved revision is read only with `git ls-tree` and `git cat-file`.
-`git archive` is not used, because attributes in `.git` can leave files out of it.
+Every Git command of this mode, also those that read the state of the code, gets the root of the repository as its work tree and runs without
+`GIT_*` variables from outside, replacements, grafts, the commit graph, lazy fetches, the cache of untracked files or a file system monitor.
+The approved revision is read only with `git ls-tree` and `git cat-file`. `git archive` is not used, because attributes in `.git` can leave
+files out of it.
 
-The settings of the user are kept, because they say which files to ignore. They cannot hide a file that a build can read.
+The settings of the user are kept, because they say which files to ignore.
 
-## The approved copy
+## The two copies
 
-A new folder in the temporary folder that only this user can open, deleted at the end. It has:
+Two new folders in the temporary folder that only this user can open, deleted at the end:
 
-- every approved check, as it is in the approved revision.
-- the code that is on disk now, also the new files. A file of code that was deleted on disk is not there.
+| Copy | Has |
+| --- | --- |
+| Current | Every visible file, with the bytes and the mode that it has on disk |
+| Approved | Every approved check, as it is in the approved revision, and the code that is on disk now, also the new files. A file of code that was deleted on disk is not there |
 
-Its suite runs with the same variables as the current one. The files that it leaves are copied to the run folder:
+So both have the same code, and the only other difference that can be ready for review is a new test or a specification that grew. Neither has
+ignored files, earlier build output or `.git`.
+
+Both suites run with the variables that `verify` uses today. The files that they leave are copied to the run folder:
 
 ```text
 artifacts/runs/<run id>/
-  evidence.json  report.md  results.trx  observations.jsonl  test-output.log
+  evidence.json  report.md  results.trx  observations.jsonl  restore.log  build.log  test-output.log
   approved/      criteria.json  links.json  results.trx  observations.jsonl  restore.log  build.log  test-output.log
 ```
 
@@ -187,6 +195,7 @@ Evidence with an approval has `schemaVersion` 3. It is version 2 plus one field,
 | --- | --- |
 | `revision`, `approvalSha256`, `allowedPaths` | What was approved |
 | `differences` | The path, as printed, and the kind of each difference, by the bytes of the path. There is no field that says if it blocks: the kind does |
+| `suitePath` | The suite of the approved links. The current one is in `execution`, as today |
 | `inputs` | As the one of the current run, for the files in `approved/` |
 | `buildFailed` | True when the approved copy does not compile |
 | `criteria` | The result of each approved criterion. Empty when the build failed |
@@ -196,9 +205,10 @@ Core refuses evidence that this command cannot produce:
 - Version 3 without `approved`, or imported. Version 2 with `approved`, even null.
 - `buildFailed` with a report, observations, an exit code or criteria. Without `buildFailed`, no criteria.
 - A revision or a hash that is malformed, or allowed paths that the approval or the [places](#places) would refuse.
-- A difference with an unknown kind, an empty or repeated path, or out of order. A `new-test` that is not a `.cs` file in the folder of the
-  suite, and a `specification` on another path than the criteria or the links.
-- A decision whose reasons do not follow from the rest, in the order of [Reasons](#reasons).
+- A difference with an unknown kind, an empty or repeated path, or out of order. A `new-test` that is not a `.cs` file in the folder of
+  `suitePath`, and a `specification` on another path than the criteria or the links.
+- A decision whose reasons do not follow from the rest, in the order of [Reasons](#reasons). The number of tests is only in the reports, so
+  `check` is the one that confirms `no-tests-discovered`.
 
 And in the commands:
 
@@ -214,10 +224,10 @@ And in the commands:
 - It reads both versions and runs no new Git query.
 - The detail of a run says "Compared with approved revision" with its SHA, or "Approved checks: not compared". Imported evidence says neither.
   The list and the comparison do not say it.
-- **An approved test that fails is a failure.** `approved-checks:criterion-failed:<id>` has the tone and the rank of `criterion-failed:<id>` in
-  [Causes](../dashboard/run-review.md#causes), also next to stale evidence. The text is "<id> failed with the approved tests".
-- `checks-changed:<path>` goes right after them, with the text "<path> is not as approved". Any other `approved-checks:<reason>` has the rank of its
-  reason.
+- **These have the tone of a failure**, also next to stale evidence, and go right after `criterion-failed:<id>` in
+  [Causes](../dashboard/run-review.md#causes), in this order: `approved-checks:criterion-failed:<id>`, "<id> failed with the approved tests",
+  `approved-checks:build-failed`, "The code does not compile with the approved tests", and `checks-changed:<path>`, "<path> is not as approved".
+- Any other `approved-checks:<reason>` has the rank of its reason.
 - As with any blocked run, a person cannot approve it. Its [contract](../dashboard/run-review.md) changes with the code of this slice.
 
 ## Limits
@@ -225,18 +235,20 @@ And in the commands:
 - **Who writes the approval matters.** An agent with the person's access can edit that file, the tool, the objects of Git or the evidence.
   Keep the approval where the agent cannot write, such as a protected value in CI. The output always shows the SHA, so that a person can
   compare it.
-- **Evidence is not signed**, as today. If someone removes a difference and its reason from the file, `check` cannot tell, because it does not
-  read the approved revision again. Running `verify` again does.
+- **Evidence is not signed**, as today. If someone removes a difference and its reason from the file, or calls an edited test a
+  `new-test`, `check` cannot tell, because it does not read the approved revision again. Running `verify` again does.
 - **A weak test stays weak.** If the approved test did not cover the case, both runs pass. That is another slice of M5.
 - **Code can still forge the report** from inside an allowed path, as in [attempts](attempts.md#limits). A person has to read the diff.
-- **Build output on disk is not compared.** The `obj` folder next to a project can have files that change the current run, and the evidence
-  has the hash of the test assembly of that run only. Those files are not in a commit, and the approved copy builds without them.
+- **What was verified is what Git shows.** The folder can have ignored files that change what the person sees when they run the code there. They
+  are not in a commit, unless someone adds them later, and then the evidence is stale. In `bin`, `obj` and `artifacts` it is not, because the
+  [tree hash](../../README.md#how-a-run-is-tied-to-the-code) leaves them out: run `verify` again.
 - **Only `.cs` and `.sql` files count as code**, as in `guard`. A new package, a Razor page or a document needs an approval. The slice of M5 for
   other repositories has to widen this for both commands.
-- **Other ignored files are neither copied nor reported.** A suite that needs a local settings file, or `.git`, fails in the copy. Code that reads one
-  can behave differently in the two runs.
-- **Files above the repository** can change the current run, as today. They do not reach the copy.
-- **The suite runs twice** and is restored and built again.
+- **A suite that needs an ignored file or `.git` fails** in both copies, for example one with local settings.
+- **A repository that does not ignore its `bin` and `obj`** gets a reason for each file in them.
+- **Files above the repository** do not reach the copies. The person's own settings do, such as those of NuGet, as in
+  [attempts](attempts.md#limits).
+- **It takes longer.** Both copies are restored and built from nothing.
 - **Line endings.** Where Git converts them on checkout, unchanged files look changed. It blocks, and never hides a change.
 - **Windows is not checked.**
 
@@ -256,33 +268,36 @@ those of `attempt`. One test repeats 1, 2, 3 and 6 with the real SDK and a small
    specification that grows but is now executable or a link.
 6. Each of these new files exits with 1 and `checks-changed:<path>`, with Forge present and both runs green: a `Directory.Build.targets`, a
    project file, a `.cs` file outside the allowed paths and the suite, one in another test project, one under an allowed path that is
-   executable, a link, or in `Bin/` or `Sub/bin/`, and a document. A changed one of the first two does too.
-7. The same for `.cs` and `.targets` files that are ignored by `.gitignore`, `.git/info/exclude` or `core.excludesFile`, and for tracked files in `bin/`,
-   `obj/` and `artifacts/`. The ordinary `bin` and `obj` of a project and an ignored `.DS_Store` are not reported.
-8. Code that is new, edited or deleted under an allowed path is in the approved copy as it is on disk, committed or not. No file that is
-   listed is.
+   executable, a link, or in `Bin/` or `Sub/bin/`, and a document. A changed one of the first two does too. Tracked files in `bin/`, `obj/` and
+   `artifacts/` count.
+7. These files, ignored by `.gitignore`, `.git/info/exclude` or `core.excludesFile`, are in neither copy and change neither result: a `.cs` file, a
+   `.targets` file, a `.csproj.user` file and one in `obj/`. With the code of [Why](#why), the current run has the approved rule and not the defective
+   one.
+8. Code that is new, edited or deleted under an allowed path is in both copies as it is on disk, committed or not. A new test is only in the
+   current one.
 9. A first run that is blocked, or out of time, still gives the reasons of the approved run. Code that does not compile with the approved tests
    exits with 1 and `approved-checks:build-failed`. An approved suite out of time gives `approved-checks:tool-timeout` and exits with 3.
-10. These exit with 3 and leave no `evidence.json`: a failed restore, a restore or a build out of time, a missing report in either run, and a file
-    that changes during the approved run, also an ignored one of [the list](#what-changed).
+10. These exit with 3 and leave no `evidence.json`: a failed restore, a restore or a build out of time, a missing report in either run, and a visible file that
+    changes during either run.
 11. An edited test hidden with `--assume-unchanged` or `--skip-worktree`, a replaced approved commit, a clean filter, and attributes that leave a
-    file out of an archive change nothing: the edit is reported. A file system monitor does not start, and `GIT_DIR` and `GIT_INDEX_FILE`
-    in the environment change nothing.
+    file out of an archive change nothing: the edit is reported. So do `core.worktree` with a clean copy, for a new file, and `GIT_DIR` and
+    `GIT_INDEX_FILE` in the environment. A file system monitor does not start.
 12. Each case of [Places](#places) exits with 2 and creates no run folder. That includes an allowed path above, equal to and inside the folder of the
-    suite, also in another case and through a link.
+    suite, also in another case and through a link, and a `Directory.Build.targets` in the temporary folder itself.
 13. These exit with 3: an unknown revision, one that is a tag or a tree, one that is not an ancestor of `HEAD`, also with a graft or a
     replacement that says that it is, and a shallow clone without it.
 14. Without `--approval`, the evidence is equal to that of today. The output and `report.md` of `verify` say that the checks were not compared. Those
     of `evaluate`, `demo`, `check`, `guard` and `attempt` are as before.
 15. `check` gives the same decision for evidence of version 3. For each file in `approved/`, missing or changed, it adds `evidence-tampered-or-corrupt`.
-    So it does for a `changed` file relabeled as `new-test` or `specification`, and for a result that does not follow. A later edit of the code gives
+    So it does for a `specification` that did not only grow, and for a result that does not follow. A later edit of the code gives
     `evidence-stale`.
-16. Core refuses each kind of evidence in the [list](#evidence). `replay`, `attempt` and the review commands refuse version 3, and version 2 works
+16. Core refuses each kind of evidence in the [list](#evidence), and accepts a `new-test` in the approved suite when the current one is another. `replay`, `attempt` and the review commands refuse version 3, and version 2 works
     as before.
-17. The temporary folder is gone after a success, a block and a failure. The repository keeps the same files, except the run folder.
+17. Both copies are gone after a success, a block and a failure. The repository keeps the same files, except the run folder.
 18. A path with a line feed, one with the six characters `\u000a`, one with U+202E and one with an invalid byte are printed as `guard` does, and
     all four are different, in the output, the report and the evidence.
-19. In the dashboard, a run with `approved-checks:criterion-failed:AC-01` and `evidence-stale` has the failure tone and that cause first. The detail shows
+19. In the dashboard, a run with `approved-checks:criterion-failed:AC-01` and `evidence-stale` has the failure tone and that cause first. So do the other
+    two of the [list](#dashboard). The detail shows
     the approved revision, a version 2 run says that it was not compared, and an imported one says neither. Approval is refused for both
     new reasons.
 20. The rules that classify the differences and decide are in Core, without Git, files or processes. The dashboard cannot reach the new Git
