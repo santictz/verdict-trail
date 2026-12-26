@@ -60,7 +60,7 @@ public sealed class InstalledTool : IAsyncLifetime
     public void AddManifestTo(string root)
     {
         Directory.CreateDirectory(Path.Combine(root, ".config"));
-        File.Copy(Manifest, Path.Combine(root, ".config/dotnet-tools.json"));
+        TestFiles.Copy(Manifest, Path.Combine(root, ".config/dotnet-tools.json"));
     }
 
     /// <summary>Runs "dotnet verdict-trail" as a person would.</summary>

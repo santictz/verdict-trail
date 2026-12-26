@@ -1,4 +1,3 @@
-using System.Reflection;
 using VerdictTrail.Core;
 using VerdictTrail.Workspace;
 
@@ -12,7 +11,7 @@ internal sealed record AttemptTools(
     TimeSpan CopyTimeout)
 {
     public static AttemptTools Installed { get; } = new(
-        RevisionIn(typeof(AttemptTools).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion),
+        RevisionIn(ToolVersion.Full),
         "git", "dotnet", "bash", TimeSpan.FromMinutes(5), TimeSpan.FromMinutes(15), TimeSpan.FromMinutes(1));
 
     /// <summary>The SDK writes the version as "0.2.0+(commit)".</summary>

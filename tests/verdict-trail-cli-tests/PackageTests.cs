@@ -9,7 +9,6 @@ namespace VerdictTrail.Cli.Tests;
 /// <summary>The checks of specs/verify/nuget-tool.md that need the real package. The suite comes from nuget.org.</summary>
 public sealed class PackageTests(InstalledTool tool) : IClassFixture<InstalledTool>, IDisposable
 {
-    private const string AllLines = "/artifacts/\nbin/\nobj/\n";
     private const string Report = "reports/results.trx";
     private static readonly string[] Files = ["--criteria", "specs/criteria.json", "--links", "specs/links.json"];
 
@@ -43,7 +42,7 @@ public sealed class PackageTests(InstalledTool tool) : IClassFixture<InstalledTo
         await AssertExit(3, commands[0]);
         Assert.Matches("'tests/(bin|obj)/", _error);
 
-        _repository.Write(".gitignore", AllLines);
+        _repository.Write(".gitignore", InTheReadme("text", 0));
         await _repository.CommitAllAsync();
         await ApproveAsync(approval);
         await AssertExit(0, commands[0]);
@@ -107,7 +106,7 @@ public sealed class PackageTests(InstalledTool tool) : IClassFixture<InstalledTo
     public void SaysWhatItIs()
     {
         using var package = ZipFile.OpenRead(tool.Package);
-        var metadata = XDocument.Parse(Text(package, "verdict-trail.nuspec")).Root!.Elements().Single();
+        var metadata = XDocument.Load(new MemoryStream(Bytes(package.GetEntry("verdict-trail.nuspec")!))).Root!.Elements().Single();
 
         Assert.Equal("verdict-trail", Value("id"));
         Assert.Equal("Apache-2.0", Value("license"));
@@ -176,14 +175,8 @@ public sealed class PackageTests(InstalledTool tool) : IClassFixture<InstalledTo
         foreach (var folder in new[] { "specs", "fixtures" }) Directory.Delete(Path.Combine(_repository.Root, folder), recursive: true);
         File.Delete(Path.Combine(_repository.Root, ".git/info/exclude"));
         tool.AddManifestTo(_repository.Root);
-        _repository.Write("specs/criteria.json", """
-            {"schemaVersion":1,"specVersion":"1.0","criteria":[
-              {"id":"AC-01","title":"Eighteen is an adult","given":"a person of 18","when":"they buy a ticket","then":"it is accepted"}]}
-            """);
-        _repository.Write("specs/links.json", """
-            {"schemaVersion":1,"specVersion":"1.0","suite":"tests/Tests.csproj",
-             "links":[{"criterionId":"AC-01","tests":["Tickets.RuleTests.EighteenIsAnAdult"]}]}
-            """);
+        _repository.Write("specs/criteria.json", InTheReadme("json", 0));
+        _repository.Write("specs/links.json", InTheReadme("json", 1));
         _repository.Write("tests/Tests.csproj", """
             <Project Sdk="Microsoft.NET.Sdk">
               <PropertyGroup><TargetFramework>net10.0</TargetFramework></PropertyGroup>
@@ -205,6 +198,13 @@ public sealed class PackageTests(InstalledTool tool) : IClassFixture<InstalledTo
             """);
         _repository.Write(Report, File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "fixtures/trx/correct.trx")));
         await _repository.CommitAllAsync();
+    }
+
+    /// <summary>The examples of the readme are the ones that run here, so they work as written.</summary>
+    private string InTheReadme(string language, int index)
+    {
+        using var package = ZipFile.OpenRead(tool.Package);
+        return Regex.Matches(Text(package, "README.md").ReplaceLineEndings("\n"), $"```{language}\n(.*?)```", RegexOptions.Singleline)[index].Groups[1].Value;
     }
 
     private static string Rule(string comparison) =>
