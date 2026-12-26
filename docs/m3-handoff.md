@@ -8,7 +8,7 @@
 M3, M4 and M4.1 are complete. [M5](../ROADMAP.md#m5-public-release) is in progress. Its first slice, the
 [approved checks](#approved-checks), was merged with PR #82 (`af398b6`). The second one, the
 [other test frameworks](#other-test-frameworks), was merged with PR #83 (`e6c6efb`) and PR #84 (`2a54ff4`). The contract of the third one, the
-[NuGet tool](#nuget-tool), was merged with PR #86 (`320676e`), and its code is in progress.
+[NuGet tool](#nuget-tool), was merged with PR #86 (`320676e`), and the first of the three parts of its code with PR #87 (`95023c5`).
 
 | Milestone | Closed by Santiago | Main | Record |
 | --- | --- | --- | --- |
@@ -24,8 +24,8 @@ Santiago accepted the design of the dashboard on 2026-12-21, and confirmed it on
 
 | Owner | Work |
 | --- | --- |
-| Neon | Review the first part of the code of the [NuGet tool](#nuget-tool): the files and the first run |
-| Claude Code | Then the package, and the dashboard inside it |
+| Neon | Review the second part of the code of the [NuGet tool](#nuget-tool): the package |
+| Claude Code | Then the dashboard inside the package |
 | Santiago | Decide whether to update the [preview](https://verdict-trail-demo.sanfctz.workers.dev/), which still shows the landing of `faa6a8b` |
 
 ## NuGet tool
@@ -33,7 +33,7 @@ Santiago accepted the design of the dashboard on 2026-12-21, and confirmed it on
 Base `320676e`. Santiago accepted the [contract](../specs/verify/nuget-tool.md), ADR-015 and ADR-016 on 2026-12-26. Neon reviewed it in five rounds, and
 the last one passed at `900589e`. Astra reviewed the design at `27e8123`.
 
-The first part of the code is [Files and the first run](../specs/verify/nuget-tool.md#files-and-the-first-run). There is no package yet.
+The first part of the code is [Files and the first run](../specs/verify/nuget-tool.md#files-and-the-first-run), merged with PR #87. Neon's second round passed at `8135da3`.
 
 - The hash includes every file that Git does not ignore, for `verify`, `check` and the dashboard. This repository follows nothing in the root `artifacts`, `bin` or
   `obj`, so its hash is the same as before.
@@ -49,7 +49,18 @@ Neon's first round, at `405502d`, did not pass, with one medium and two low find
 the index that does not exist, which Git reads as an empty one, so it could not fail. A similar error was found in PR #84. Now the helper of those tests refuses such a
 file, and the unusable values are first tried with Git.
 
-Checks 1, 3 to 6, 11 to 16, 20 and 21 of the contract, and check 2 with an installed package, are for the next parts.
+The second part, on base `95023c5`, is [the package](../specs/verify/nuget-tool.md#the-package) with the CLI, and its `--version` and `--help`. Nothing is published.
+
+- `dotnet pack` builds `verdict-trail` `0.3.0-preview.1`. New evidence has that version. `ToolVersion` is the only place that reads it.
+- `PackageTests` packs these sources, installs the package from its folder only, with an empty cache, and uses it in a new repository with an NUnit suite. The files of
+  that repository are the examples of the readme of the package.
+- A build in Release has no path of the computer, also when it writes outside the repository. That is in `Directory.Build.props`.
+- The license is `Apache-2.0` until the dashboard brings the others.
+- `scripts/check.sh` passed on Linux: 1,775 tests, 2 skipped, demo 3 of 3. Only this file and the README changed after it. Thirteen deliberate faults each made a test
+  fail. One was not detected at first: a PDB saves the path of each source in pieces, so a search for the whole path misses it. Now a test reads those paths.
+- Not checked: Windows, a Mac, a global installation and any SDK other than 10.0.404.
+
+For the last part: checks 12 to 15, 20 and 21 of the contract, and the dashboard in checks 4, 11 and 16.
 
 ## Other test frameworks
 
