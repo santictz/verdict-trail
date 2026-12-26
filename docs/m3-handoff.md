@@ -69,8 +69,13 @@ The last part, on base `0c1e44a`, is [the dashboard](../specs/verify/nuget-tool.
 - `third-party-notices.txt` has the licenses of others. A test asks for a line for each library of the dashboard.
 - `DashboardCommandTests` uses the installed package and the real port. Saving an approval needs a browser: `scripts/installed-dashboard.mjs` does it with an NUnit
   suite in a new repository, and passed in Chromium on Linux.
-- `scripts/check.sh` passed on Linux: 1,794 tests, 2 skipped, demo 3 of 3. Only documents changed after it. Eleven deliberate faults each made a test fail.
-- Not checked: Windows, WebKit, a Mac, a global installation and any SDK other than 10.0.404.
+- `scripts/check.sh` passed on Linux at `8296255`: 1,794 tests, 2 skipped, demo 3 of 3. Eleven deliberate faults each made a test fail. On a Mac, at `1aebe8c`,
+  the classes with these tests passed, and the browser script in Chromium and WebKit.
+- Neon's first round did not pass at `1aebe8c`: two medium findings, about tests that could not fail, and two low ones. All are fixed. The dashboard now says which
+  repository it shows, so a test can read it, and the tests start it in a folder with settings of its own, as the command and as a clone.
+- In CI, once, the dashboard did not end within 60 seconds of a SIGTERM to `dotnet verdict-trail`. The cause is not known: hundreds of starts and stops with that SDK and with
+  10.0.404, also under load, did not repeat it. The test now says which processes are alive and leaves none behind. Look there first if it happens again.
+- Not checked: Windows and a global installation.
 
 ## Other test frameworks
 
