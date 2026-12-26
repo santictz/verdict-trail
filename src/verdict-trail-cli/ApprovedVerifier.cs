@@ -48,7 +48,6 @@ internal sealed class ApprovedVerifier
         var (scope, approvalSha256) = await ReadApprovalAsync(options);
         AttemptsFolder.RequirePlainTemporaryFolder();
         RequirePlaces(scope, _files.Specification.Suite);
-        TestSuite.RequireOneProject(_files.Specification.Suite);
         if (!File.Exists(_repository.Resolve(_files.Specification.Suite)))
         {
             throw new InvalidInputException($"Suite '{_files.Specification.Suite}' does not exist.");
@@ -64,12 +63,13 @@ internal sealed class ApprovedVerifier
         }
 
         RequirePlaces(scope, specification.Suite);
-        TestSuite.RequireOneProject(specification.Suite);
         if (scope.AllowedPaths.FirstOrDefault(approved.GoesThroughALink) is { } linked)
         {
             throw new InvalidInputException($"approval: '{linked}' is or goes through a link in the approved revision.");
         }
 
+        TestSuite.RequireOneProject(_files.Specification.Suite);
+        TestSuite.RequireOneProject(specification.Suite);
         var checks = new ApprovedChecks(scope, criteria.RelativePath, links.RelativePath, specification.Suite);
         var code = await ReadCodeAsync();
         var disk = await FilesOnDisk.ReadAsync(_repository, _git);

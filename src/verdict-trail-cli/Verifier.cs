@@ -45,13 +45,13 @@ internal static class Verifier
     public static async Task<VerifiedRun> RunAsync(
         Repository repository, SpecificationFiles files, string dotnet, string? demoFault = null, PreparedSuite? prepared = null)
     {
-        TestSuite.RequireOneProject(files.Specification.Suite);
         var suite = repository.Resolve(files.Specification.Suite);
         if (!File.Exists(suite))
         {
             throw new InvalidInputException($"Suite '{files.Specification.Suite}' does not exist.");
         }
 
+        TestSuite.RequireOneProject(files.Specification.Suite);
         var environment = prepared?.Environment ?? new Dictionary<string, string?>();
         var code = await CodeState.ReadAsync(repository, environment: environment);
         var sdkVersion = await DotnetAsync("--version");

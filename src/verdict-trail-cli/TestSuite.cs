@@ -107,8 +107,9 @@ internal static class TestSuite
     {
         try
         {
+            // As text, because the file can start with a byte order mark.
             using var json = JsonDocument.Parse(
-                File.ReadAllBytes(file), new JsonDocumentOptions { CommentHandling = JsonCommentHandling.Skip });
+                File.ReadAllText(file), new JsonDocumentOptions { AllowTrailingCommas = true, CommentHandling = JsonCommentHandling.Skip });
             return json.RootElement is { ValueKind: JsonValueKind.Object } root
                 && root.TryGetProperty("test", out var test) && test.ValueKind == JsonValueKind.Object
                 && test.TryGetProperty("runner", out var runner) && runner.ValueKind == JsonValueKind.String
