@@ -21,8 +21,27 @@ Santiago accepted the design of the dashboard on 2026-12-21, and confirmed it on
 
 | Owner | Work |
 | --- | --- |
-| Santiago | Review the [motion of the landing](m4-motion.md), and decide whether to merge it and update the [preview](https://verdict-trail-demo.sanfctz.workers.dev/) |
+| Neon | Review the pull request of the [landing that explains the product](#landing-that-explains-the-product) |
+| Santiago | Decide whether to merge it and to update the [preview](https://verdict-trail-demo.sanfctz.workers.dev/), which still shows the landing of `faa6a8b` |
 | Santiago | Decide how to start [M5](../ROADMAP.md#m5-public-release) |
+
+## Landing that explains the product
+
+Base `faa6a8b`. On 2026-12-25 Santiago noticed that a visitor could not tell what VerdictTrail is, and that the example had no background.
+He chose one of three prototypes and accepted how it looks. The page now says what it is, what it catches, how an agent uses it and what it
+does not do, and then shows the example with the two bookings, the rule and the bug. The [contract](../specs/landing/page.md) changed
+first. Only the landing and its checks changed.
+
+- The opening has its own walk, with the four steps of a change. The walk of the example starts when it comes into view, on With the bug.
+- The scroll did not paint the pictures when the page was inside another one, because an observer ignores its margin there. The page now
+  measures the distance itself.
+- At 901 to 1280 px the text of the opening went under the second stop. The new checks found it.
+- Neon read the prototype before this change, as a visitor who did not know the project. That was an opinion, not the review of the code.
+
+`scripts/landing-browser.js` passed in Chromium on Linux. It failed, as it should, with the landing of `main`, with the old painting
+script and with an example that starts before it is in view. Not checked: Safari, Firefox, a real phone and a screen reader.
+
+The limits that the page names (xUnit v3, no installable package, rewritten tests) are those of today. Change them when the tool does.
 
 ## Motion of the landing
 
