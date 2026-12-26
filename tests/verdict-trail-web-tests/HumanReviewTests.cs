@@ -202,6 +202,24 @@ public sealed class HumanReviewTests : EvidenceFolder
         Assert.Empty(approval.BlockedBy);
     }
 
+    // NuGet tool 17
+    [Theory]
+    [InlineData("bin/Rules.cs", true)]
+    [InlineData("artifacts/Rules.cs", true)]
+    [InlineData("code/bin/Rules.cs", false)]
+    public async Task AnApprovalAlsoFollowsWhatGitShowsInTheFoldersOfABuild(string path, bool isFollowed)
+    {
+        await ApproveAsync(ready);
+        if (!isFollowed) File.WriteAllText(Path.Combine(root, ".git/info/exclude"), "/artifacts/\n");
+
+        Write(path, "new");
+        if (isFollowed) Git("add", "--force", path);
+
+        var history = await HistoryAsync(ready);
+        Assert.Equal(DecisionStanding.NoLongerApplies, Assert.Single(history.Decisions).Standing);
+        Assert.False(history.CanApprove);
+    }
+
     // Decisions 7
     [Fact]
     public async Task ANewerDecisionReplacesTheEarlierOneAndKeepsIt()
