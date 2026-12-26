@@ -6,7 +6,8 @@
 ## Current state
 
 M3, M4 and M4.1 are complete. [M5](../ROADMAP.md#m5-public-release) is in progress. Its first slice, the
-[approved checks](#approved-checks), is implemented and reviewed, and waits for Santiago's decision to merge it.
+[approved checks](#approved-checks), was merged with PR #82 (`af398b6`). The contract of the second one, the
+[other test frameworks](#other-test-frameworks), is proposed.
 
 | Milestone | Closed by Santiago | Main | Record |
 | --- | --- | --- | --- |
@@ -22,8 +23,16 @@ Santiago accepted the design of the dashboard on 2026-12-21, and confirmed it on
 
 | Owner | Work |
 | --- | --- |
-| Santiago | Decide whether to merge it, and whether to allow the pull request of the next slice, the [other test frameworks](../ROADMAP.md#m5-public-release) |
+| Neon | Review the contract of the [other test frameworks](#other-test-frameworks) |
+| Santiago | Accept or change that contract. He already allowed the pull request of its code, which waits for this |
 | Santiago | Decide whether to update the [preview](https://verdict-trail-demo.sanfctz.workers.dev/), which still shows the landing of `faa6a8b` |
+
+## Other test frameworks
+
+Base `af398b6`. Only documents: the [contract](../specs/verify/test-frameworks.md) and ADR-014. The tables come from small throwaway projects that were built
+and run with the SDK 10.0.404 on Linux. Neon's round 1 on
+`467891c` gave eight findings. All are answered in the contract: generic methods, chosen names in NUnit, solutions, exit codes, the folder of `global.json` and more
+acceptance checks. The pull request of the code also fixes the low finding that is open in the approved checks.
 
 ## Approved checks
 

@@ -41,6 +41,7 @@ On 2026-12-25 Santiago decided that M5 also solves two limits before the launch:
 1. **Approved checks.** `verify` compares with an approved revision and runs its tests on the new code.
    [Contract](specs/agent-workflow/approved-checks.md), implemented.
 2. **Other test frameworks.** NUnit, MSTest, xUnit v2 and TUnit.
+   [Contract](specs/verify/test-frameworks.md), proposed.
 3. **A NuGet tool**, installed with `dotnet tool install`. Santiago decides when it is published.
 4. **Weak tests.** Find approved tests that would not notice a defect.
 5. **`guard` and `attempt` in other repositories.** Today they depend on the files and the build of this one.

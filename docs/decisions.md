@@ -354,3 +354,28 @@ approved tests cannot compile with. It runs in the agent's folder, so it protect
 agent that edits the approval or the tool. For that, `guard` and `attempt` are still needed.
 
 [Contract](../specs/agent-workflow/approved-checks.md)
+
+## ADR-014 · Ask each suite for a TRX report in its own platform
+
+**Status** — Proposed, 2026-12-26
+
+**Context.** `verify` passes an option that only xUnit v3 on Microsoft.Testing.Platform has. The reader of TRX reports already understands
+those of NUnit, MSTest, xUnit v2 and TUnit, but only xUnit writes the class in the name of a test, so two tests can have the same name.
+
+**Decision.** `verify` builds the suite, reads in `global.json` which platform `dotnet test` uses, and looks in the built folder for the
+extension that writes the report. Core puts the class in front of a name that does not have it. A link is `Namespace.Class.Method` in every framework.
+
+| Alternative | Why not |
+| --- | --- |
+| An option or a file that names the framework | One more thing to get wrong, and what was built already says it |
+| Try one option and then the other | A suite would run twice, and an error in the tests could look like a wrong option |
+| Read the packages of the project | They can come from another package or from a shared file. The built folder has what is really used |
+| Start the suite without `dotnet test` | Only Testing.Platform allows it. VSTest needs its own host, so there would be two ways to run |
+| An adapter for each framework | All of them already write TRX. There is nothing else to adapt |
+| Link by class and method in separate fields | Every links file would need a new version for the same information |
+
+**Trade-off.** NUnit on VSTest does not say which method a chosen name belongs to, so a new case with one can go unnoticed. NUnit on Testing.Platform
+needs one more package. A suite with several target frameworks stops, because one report would replace the
+other. The text of a case is still the one of each framework, so moving a suite to another one means changing those links.
+
+[Contract](../specs/verify/test-frameworks.md)
