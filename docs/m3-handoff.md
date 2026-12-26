@@ -8,7 +8,7 @@
 M3, M4 and M4.1 are complete. [M5](../ROADMAP.md#m5-public-release) is in progress. Its first slice, the
 [approved checks](#approved-checks), was merged with PR #82 (`af398b6`). The second one, the
 [other test frameworks](#other-test-frameworks), was merged with PR #83 (`e6c6efb`) and PR #84 (`2a54ff4`). The contract of the third one, the
-[NuGet tool](../specs/verify/nuget-tool.md), is proposed.
+[NuGet tool](#nuget-tool), was merged with PR #86 (`320676e`), and its code is in progress.
 
 | Milestone | Closed by Santiago | Main | Record |
 | --- | --- | --- | --- |
@@ -24,9 +24,28 @@ Santiago accepted the design of the dashboard on 2026-12-21, and confirmed it on
 
 | Owner | Work |
 | --- | --- |
-| Santiago | Decide whether Neon reviews the last answers in the contract of the [NuGet tool](../specs/verify/nuget-tool.md). Four rounds, at `36b87ae`, `75883c2`, `c8a8d4b` and `e891e63`, had eight, four, four and one findings, all accepted. Astra also reviewed the design at `27e8123`. Its main change is ADR-016, which the third round made stricter |
-| Santiago | Accept that contract, ADR-015 and ADR-016, or ask for changes. The code comes after that |
+| Neon | Review the first part of the code of the [NuGet tool](#nuget-tool): the files and the first run |
+| Claude Code | Then the package, and the dashboard inside it |
 | Santiago | Decide whether to update the [preview](https://verdict-trail-demo.sanfctz.workers.dev/), which still shows the landing of `faa6a8b` |
+
+## NuGet tool
+
+Base `320676e`. Santiago accepted the [contract](../specs/verify/nuget-tool.md), ADR-015 and ADR-016 on 2026-12-26. Neon reviewed it in five rounds, and
+the last one passed at `900589e`. Astra reviewed the design at `27e8123`.
+
+The first part of the code is [Files and the first run](../specs/verify/nuget-tool.md#files-and-the-first-run). There is no package yet.
+
+- The hash includes every file that Git does not ignore, for `verify`, `check` and the dashboard. This repository follows nothing in the root `artifacts`, `bin` or
+  `obj`, so its hash is the same as before.
+- `RunsFolder` in the CLI is the only place that creates the folder of a run. Before anything runs, it asks for a commit, refuses links and asks Git about every name
+  that a run and the dashboard write.
+- `RepositoryGit` in Workspace runs the queries that `CodeState` had, without the `GIT_` variables of the person.
+- `CodeChange` names the files that changed during a run. `attempt` still keeps its own message, without names.
+- `scripts/check.sh` passed on Linux: 1,743 tests, 2 skipped, demo 3 of 3. One test and documents changed after it. Eleven deliberate faults in the new code each made a test
+  of its rule fail. Not checked: Windows and a Mac.
+- A file whose name is not valid UTF-8 is still not in the hash, because .NET cannot open it. `verify --approval` reports it as a change.
+
+Checks 1, 3 to 6, 11 to 16, 20 and 21 of the contract, and what checks 2, 17, 18 and 19 say about an installed package, are for the next parts.
 
 ## Other test frameworks
 

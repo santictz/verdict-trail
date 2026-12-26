@@ -116,6 +116,15 @@ public sealed class FirstRunTests : IAsyncLifetime
         await AssertStops(VerifyWithApproval, $"'{Rule}'");
     }
 
+    // NuGet tool 7: with an approval the permission to execute is compared too, and the hash does not have it.
+    [Fact]
+    public async Task AFileThatOnlyChangesItsPermissionWithAnApprovalIsNamed()
+    {
+        _scenario.During("test", $"chmod 700 '{_scenario.InRepository(Rule)}'");
+
+        await AssertStops(VerifyWithApproval, $"'{Rule}'");
+    }
+
     // NuGet tool 7
     [Theory]
     [InlineData(3, "'a1', 'a2', 'a3'.")]

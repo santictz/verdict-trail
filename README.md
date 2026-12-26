@@ -102,6 +102,8 @@ This repository links only its sample API. A suite of your own can use another f
 - **The suite is one project with one target framework.** With more, one report would replace the other, so `verify` stops.
 - **Each case has the text that its framework prints**, such as `N.First.Cases("a b",1)` in NUnit. Copy it from the output of a run.
 - **It needs the .NET 10 SDK.**
+- **Git has to ignore what a run writes.** Before it runs, `verify` asks for `/artifacts/` in `.gitignore`. Without `bin/` and `obj/`, the build counts as a
+  change in the code and the run stops.
 
 The [contract](specs/verify/test-frameworks.md) has the versions that were tried, the names and the limits.
 
@@ -373,7 +375,7 @@ dotnet run --project src/verdict-trail-cli -- evaluate --criteria specs/reservat
 | 0 | Ready for review |
 | 1 | Blocked |
 | 2 | Invalid input |
-| 3 | Tool error: the suite could not start, timed out or left no report, or the code changed during the run |
+| 3 | Tool error: the suite could not start, timed out or left no report, the code changed during the run, or Git does not ignore what the run writes |
 
 `demo` exits with 0 when the three verdicts match and with 1 when any does not.
 `guard` exits with 1 when a change needs a person, and with 3 also when the bundle or the judge checkout cannot be trusted.
