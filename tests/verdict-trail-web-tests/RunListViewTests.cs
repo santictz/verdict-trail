@@ -39,19 +39,20 @@ public class RunListViewTests : BunitContext
         Assert.Empty(Show(RunListExamples.Runs).FindAll("details"));
     }
 
-    // Run review 19c
+    // Run review 19c, NuGet tool 21
     [Fact]
     public void EachEmptyListSaysWhy()
     {
-        const string demo = "dotnet run --project src/verdict-trail-cli -- demo";
+        const string verify = "dotnet verdict-trail verify --criteria <path> --links <path>";
         var nothing = Show([]);
         Assert.Contains("No runs yet", nothing.Markup);
-        Assert.Contains(demo, nothing.Markup);
+        Assert.Equal(verify, nothing.Find(".empty code").TextContent);
+        Assert.DoesNotContain("demo", nothing.Markup);
 
         var unreadable = Show([], RunListExamples.Unreadable);
         Assert.Contains("No readable runs", unreadable.Markup);
         Assert.Contains("13 unreadable files", unreadable.Markup);
-        Assert.DoesNotContain(demo, unreadable.Markup);
+        Assert.DoesNotContain("dotnet", unreadable.Markup);
 
         // With no readable runs there is nothing to filter.
         Assert.All((IRenderedComponent<RunListView>[])[nothing, unreadable],
@@ -59,7 +60,7 @@ public class RunListViewTests : BunitContext
 
         var none = Show(RunListExamples.Runs, query: new(VerdictFilter.Blocked, Search: "nothing", Page: 1));
         Assert.Contains("No matching runs", none.Markup);
-        Assert.DoesNotContain(demo, none.Markup);
+        Assert.DoesNotContain("dotnet", none.Markup);
         none.Find(".clear").Click();
         Assert.Equal(new RunQuery(), Assert.Single(queries));
     }

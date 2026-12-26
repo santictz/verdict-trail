@@ -48,10 +48,13 @@ public class CompareViewTests : BunitContext
         Assert.DoesNotContain("Same report", links[1].TextContent);
     }
 
+    // NuGet tool 21
     [Fact]
     public void ChoicesExplainThatThereIsNothingToCompareOrNoSuchRun()
     {
-        Assert.Contains("dotnet run --project src/verdict-trail-cli -- demo", Show(ComparisonExamples.NoChoices).Markup);
+        var nothing = Show(ComparisonExamples.NoChoices);
+        Assert.Equal("dotnet verdict-trail verify --criteria <path> --links <path>", nothing.Find("code.command").TextContent);
+        Assert.DoesNotContain("demo", nothing.Markup);
         var missing = Show((ComparisonChoices?)null);
         Assert.Contains("Run not found", missing.Markup);
         Assert.NotNull(missing.Find("a[href='/']"));
