@@ -16,6 +16,9 @@ public static class RunCauses
         [.. codes.Select(code => (Code: code, Known: Describe(code))).OrderBy(item => item.Known.Rank)
             .Select(item => new RunCause(item.Code, item.Known.Text))];
 
+    private const int CriterionFailed = 2;
+    private const int Unknown = 14;
+
     // A cause goes before its effect: a timeout or an empty report leaves the criteria unverified.
     private static (int Rank, string Text) Describe(string code)
     {
@@ -24,17 +27,28 @@ public static class RunCauses
         var (name, detail) = colon > 0 && !string.IsNullOrWhiteSpace(code[(colon + 1)..]) ? (code[..(colon + 1)], code[(colon + 1)..]) : (code, "");
         return name switch
         {
+            // Only one level. The reasons of the approved run never come from another approved run.
+            $"{Reasons.ApprovedChecks}:" when detail != "" && !detail.StartsWith($"{Reasons.ApprovedChecks}:", StringComparison.Ordinal) =>
+                DescribeApproved(code, detail),
+            $"{Reasons.ChecksChanged}:" when detail != "" => (5, $"{detail} is not as approved"),
             Reasons.TamperedOrCorrupt => (1, "Evidence does not match its inputs"),
-            "criterion-failed:" when detail != "" => (2, $"{detail} failed"),
-            "tool-timeout" => (3, "The run timed out"),
-            "no-tests-discovered" => (4, "No tests were discovered"),
-            "criterion-unverified:" when detail != "" => (5, $"{detail} unverified"),
-            "criterion-ambiguous:" when detail != "" => (6, $"{detail} has unlisted test cases"),
-            "test-exit-code-unknown" => (7, "The test process exit code is unknown"),
-            "test-process-exit-code:" when detail != "" => (8, $"The test process exited with code {detail}"),
-            Reasons.NotBoundToCode => (9, "The report is not bound to this code"),
-            Reasons.Stale => (10, "Code or specification inputs changed after the run"),
-            _ => (11, code),
+            "criterion-failed:" when detail != "" => (CriterionFailed, $"{detail} failed"),
+            "tool-timeout" => (6, "The run timed out"),
+            "no-tests-discovered" => (7, "No tests were discovered"),
+            "criterion-unverified:" when detail != "" => (8, $"{detail} unverified"),
+            "criterion-ambiguous:" when detail != "" => (9, $"{detail} has unlisted test cases"),
+            "test-exit-code-unknown" => (10, "The test process exit code is unknown"),
+            "test-process-exit-code:" when detail != "" => (11, $"The test process exited with code {detail}"),
+            Reasons.NotBoundToCode => (12, "The report is not bound to this code"),
+            Reasons.Stale => (13, "Code or specification inputs changed after the run"),
+            _ => (Unknown, code),
         };
+    }
+
+    private static (int Rank, string Text) DescribeApproved(string code, string reason)
+    {
+        if (reason == Reasons.BuildFailed) return (4, "The code does not compile with the approved tests");
+        var (rank, text) = Describe(reason);
+        return rank == Unknown ? (Unknown, code) : (rank == CriterionFailed ? 3 : rank, $"{text} with the approved tests");
     }
 }

@@ -40,6 +40,20 @@ public class RunViewTests : BunitContext
         Assert.Contains(reason, view.Find(".cause").TextContent);
     }
 
+    // Approved checks 19
+    [Fact]
+    public void TheDetailSaysWhetherTheChecksWereCompared()
+    {
+        const string notCompared = "Approved checks: not compared";
+        var revision = new string('a', 40);
+        var generated = Examples.Details[3];
+        var compared = Show(generated with { Summary = generated.Summary with { ApprovedRevision = revision } }).Find(".meta").TextContent;
+        Assert.Contains($"Compared with approved revision {revision}", compared);
+        Assert.DoesNotContain(notCompared, compared);
+        Assert.Contains(notCompared, Show(generated).Find(".meta").TextContent);
+        Assert.DoesNotContain("pproved", Show(Examples.Details[1]).Find(".meta").TextContent);
+    }
+
     /// <summary>The page supplies the label and the causes. The view only shows them.</summary>
     private IRenderedComponent<RunDetailView> Show(RunDetail run, string? criterion = null)
     {

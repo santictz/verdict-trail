@@ -63,6 +63,14 @@
         }
         · Spec @run.SpecVersion · @if (run.TestCount is { } tests) { <text>Tests · @tests.ToString(CultureInfo.InvariantCulture)</text> } else { <span class="warn">Tests · unknown</span> }
       </div>
+      @if (run.ApprovedRevision is { } revision)
+      {
+        <div>Compared with approved revision <code class="source">@revision</code></div>
+      }
+      else if (run.Source == EvidenceSource.Generated)
+      {
+        <div>Approved checks: not compared</div>
+      }
     </div>
     break;
 }

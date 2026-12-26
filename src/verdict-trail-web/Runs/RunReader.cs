@@ -64,7 +64,7 @@ public class RunReader(Repository repository)
             evidence.Inputs.SpecVersion, evidence.Inputs.LinksPath,
             check.Report is null ? null : TrxReader.Read(new MemoryStream(check.Report.Content)).Count,
             evidence.Criteria.Count(c => c.Status == CriterionStatus.Passed), evidence.Criteria.Count,
-            evidence.Decision, check.Decision);
+            evidence.Decision, check.Decision, evidence.Approved?.Revision);
 
         CriterionView Project(CriterionResult item)
         {
