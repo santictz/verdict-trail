@@ -83,7 +83,7 @@ behaves as none.
 | State | Example | Must show |
 | --- | --- | --- |
 | Loading | | That runs are being checked |
-| Empty | No runs and nothing unreadable | The `demo` command that creates runs |
+| Empty | No runs and nothing unreadable | The command that creates runs, `dotnet verdict-trail verify --criteria <path> --links <path>`. It is the same in a clone and in the [NuGet tool](../verify/nuget-tool.md#the-dashboard), and replaces the `demo` command, which only works in this repository |
 | Failed | Git is not available | The message and a way to retry |
 | Not found | Unknown key | A link back to the list |
 | Blocked by a failure | Boundary defect | AC-01 failed, expected 201, observed 409 |
@@ -170,7 +170,7 @@ Tests cite the letter, such as `Run review 20c`.
       shows every path and problem. With none, there is no disclosure.
     - b. Typing in the search, filtering and changing page leave it open or closed as it was.
     - c. No files, only unreadable files, no matches and an unknown key each show a different message.
-      Only the first shows the `demo` command. No matches offers **Clear filters**.
+      Only the first shows the `verify` command. No matches offers **Clear filters**.
 20. **Order, filters and pages**
     - a. 69 runs show 12 per page in 6 pages, newest first and then by key. The last page says "61–69 of 69".
     - b. Search, verdict and reason apply to the whole snapshot before paging. A match on row 41 appears on page 1.
@@ -392,8 +392,8 @@ Known criteria only. An unknown one counts as no selection: the URL stays as typ
 
 | Case | Must show | Checks |
 | --- | --- | --- |
-| 0 runs, 0 unreadable | "No runs yet" and the `demo` command, without filters | 19c |
-| 0 runs, 13 unreadable | "No readable runs" and the count, without the `demo` command | 19a, 19c |
+| 0 runs, 0 unreadable | "No runs yet" and the `verify` command, without filters | 19c |
+| 0 runs, 13 unreadable | "No readable runs" and the count, without the `verify` command | 19a, 19c |
 | 3 runs, 0 unreadable | The `demo` verdicts, no page controls, two titles that differ by mapping | 20a, 21b |
 | 69 runs, 13 unreadable | 66 blocked, 3 ready, 6 pages, 17 run IDs that appear twice | 19a, 20, 21 |
 | Row 41 | Page 4 again after All runs and after Back, with and without filters | 23b, 23c |

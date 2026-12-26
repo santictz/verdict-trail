@@ -379,3 +379,54 @@ needs one more package. A suite with several target frameworks stops, because on
 other. The text of a case is still the one of each framework, so moving a suite to another one means changing those links.
 
 [Contract](../specs/verify/test-frameworks.md)
+
+## ADR-015 · Ship the CLI and the dashboard as one .NET tool
+
+**Status** — Proposed, 2026-12-26
+
+**Context.** VerdictTrail only runs from a clone of its repository. To use it elsewhere, a person has to write the path to that clone in the instructions of
+the agent. The evidence has a version, but it is the same `0.2.0.0` in clones with different code, and a preview could not be told apart from a final version.
+
+**Decision.** Publish one package, `verdict-trail`, that installs the CLI with `dotnet tool install`. The documents teach the local tool. Its version is the one that the
+evidence records. The package also has the published dashboard, which `verdict-trail dashboard` starts as another process. Santiago chose to include it on 2026-12-26.
+
+| Alternative | Why not |
+| --- | --- |
+| A library that the tests reference | The verifier would be inside the code that it judges, and each framework would need its own |
+| An MSBuild task | It would run in the build that the agent controls, and only when someone builds |
+| One package for each command | More versions to keep equal, for commands that share almost all of their code |
+| A single executable for each system | One download for each system, and the .NET SDK is needed anyway to run the suite |
+| Leave the dashboard out | Whoever installs the tool could verify a change, but not record a decision without a clone of this repository |
+| The dashboard in a second package | Possible, because the evidence has a version, but two installations to keep compatible. Today both change together |
+| Two commands in one package | No process to watch, but one more public name, and a tool with two commands has to be proven to install locally and globally |
+| One package for each system | Smaller downloads, but several packages to publish together |
+| The dashboard inside the process of the CLI | The CLI would depend on ASP.NET Core and SQLite, and the code that starts suites would be next to the page, which ADR-004 avoids |
+
+**Trade-off.** The package is much larger, and it has third-party libraries that need updates. Some commands of the package only work in this repository until their own slice. A published
+version cannot be replaced.
+
+[Contract](../specs/verify/nuget-tool.md)
+
+## ADR-016 · Hash every file that Git does not ignore
+
+**Status** — Proposed, 2026-12-26. Changes ADR-003
+
+**Context.** The hash of ADR-003 leaves out the root `artifacts` folder and any `bin` or `obj`, because a build writes there. It also left out files
+that Git shows in them. Tried on 2026-12-26: a source file followed in `bin/` was edited after a run, and `check` still said ready for review. An approval would still apply. In another repository nobody
+knows what those folders have.
+
+**Decision.** The hash includes every file that Git lists, followed or new, wherever it is. What Git ignores is the only thing left out. The tool asks for its own folder to be ignored before it runs, and says which
+lines to add for the build. The format of each line of the hash does not change.
+
+| Alternative | Why not |
+| --- | --- |
+| Include only the files that Git follows there | A new source file in a nested `bin` is compiled, and could be added after an approval |
+| Compare those files only during a run | `verify` and `check` would not agree on what the code is, and an edit after the run would go unnoticed |
+| Tell what a build writes from what is code | It depends on each project. The `.gitignore` already says it |
+| Record also the permission to execute | Every hash would change, and it does not alter what .NET compiles |
+| A new version of the evidence | Its fields and format are the same, and an old hash can still be compared |
+
+**Trade-off.** A repository has to ignore what it builds, or its runs stop and its evidence does not last. Old evidence of a repository where Git shows files in those folders becomes `evidence-stale` and has to be
+made again. It never becomes ready by this change. This repository ignores them and follows none, so its evidence and its recordings keep their hash. A pattern that ignores too much still hides code, as before.
+
+[Contract](../specs/verify/nuget-tool.md#files-and-the-first-run)

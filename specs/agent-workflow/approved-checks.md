@@ -253,13 +253,13 @@ And in the commands:
 - **A weak test stays weak.** If the approved test did not cover the case, both runs pass. That is another slice of M5.
 - **Code can still forge the report** from inside an allowed path, as in [attempts](attempts.md#limits). A person has to read the diff.
 - **What was verified is what Git shows.** The folder can have ignored files that change what the person sees when they run the code there. They
-  are not in a commit, unless someone adds them later, and then the evidence is stale. In `bin`, `obj` and `artifacts` it is not, because the
-  [tree hash](../../README.md#how-a-run-is-tied-to-the-code) leaves them out: run `verify` again.
+  are not in a commit, unless someone adds them later, and then the evidence is stale. Until the
+  [NuGet tool](../verify/nuget-tool.md#files-and-the-first-run) changes the hash, it is not in `bin`, `obj` and the root `artifacts`: run `verify` again.
 - **Only `.cs` and `.sql` files count as code**, as in `guard`. A new package, a Razor page or a document needs an approval. The slice of M5 for
   other repositories has to widen this for both commands.
 - **A suite that needs an ignored file or `.git` fails** in both copies, for example one with local settings.
-- **A repository that does not ignore its `bin` and `obj`** gets a reason for each file in them. One that does not ignore `artifacts/` stops with 3
-  in every run, because the files of the run are new code for the second comparison.
+- **A repository that does not ignore its `bin` and `obj`** gets a reason for each file in them. One that does not ignore the root `artifacts/` stops with
+  3 in every run, because the files of the run are new code for the second comparison. That slice makes it stop before running, and asks for `/artifacts/`.
 - **A Git repository inside this one**, or a submodule, stops with 3.
 - **Files above the repository** do not reach the copies. The person's own settings do, such as those of NuGet, as in
   [attempts](attempts.md#limits).
