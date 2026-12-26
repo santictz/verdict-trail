@@ -19,8 +19,9 @@ switch (args)
 }
 
 await using var app = DashboardHost.Build(repository, LocalBinding.Port);
+var shown = app.Services.GetRequiredService<Repository>().Root;
 app.Lifetime.ApplicationStarted.Register(
-    () => Console.WriteLine($"Dashboard: http://127.0.0.1:{LocalBinding.Port}/ (Ctrl+C to stop)"));
+    () => Console.WriteLine($"Dashboard of {shown}: http://127.0.0.1:{LocalBinding.Port}/ (Ctrl+C to stop)"));
 try
 {
     await app.StartAsync();
@@ -31,13 +32,14 @@ catch (IOException exception) when (exception.InnerException is AddressInUseExce
     return 1;
 }
 
-if (args.Length > 0) StopWithTheInput(app);
+if (args.Length > 0) StopWithTheInput(app.Lifetime);
 await app.WaitForShutdownAsync();
 return 0;
 
 // Works on every system, and also when the command ends without a chance to say so.
-static void StopWithTheInput(WebApplication app) => new Thread(() =>
+// It gets the lifetime and not the application, which can already be disposed when the input closes.
+static void StopWithTheInput(IHostApplicationLifetime lifetime) => new Thread(() =>
 {
     while (Console.In.Read() >= 0) { }
-    app.Lifetime.StopApplication();
+    lifetime.StopApplication();
 }) { IsBackground = true }.Start();

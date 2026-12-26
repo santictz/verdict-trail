@@ -47,9 +47,18 @@ internal static class AttachedProcess
         }
         catch (TimeoutException)
         {
-            process.Kill(entireProcessTree: true);
-            await exit;
-            throw new ToolException($"'{Path.GetFileName(fileName)}' did not end in {TimeToEnd.TotalSeconds} seconds and was stopped.");
+            try
+            {
+                process.Kill(entireProcessTree: true);
+            }
+            catch (Exception exception) when (exception is Win32Exception or InvalidOperationException or AggregateException)
+            {
+                // Something in the tree could not be stopped. The person still has to know.
+            }
+
+            await Task.WhenAny(exit, Task.Delay(TimeSpan.FromSeconds(5)));
+            throw new ToolException($"'{Path.GetFileName(fileName)}' did not end in {TimeToEnd.TotalSeconds} seconds"
+                + (exit.IsCompleted ? " and was stopped." : ", and it could not be stopped."));
         }
 
         return null;

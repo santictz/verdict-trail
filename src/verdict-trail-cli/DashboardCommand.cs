@@ -39,7 +39,7 @@ internal static class DashboardCommand
     private static string Dotnet()
     {
         var current = Environment.ProcessPath;
-        return Path.GetFileNameWithoutExtension(current) == "dotnet"
+        return string.Equals(Path.GetFileNameWithoutExtension(current), "dotnet", StringComparison.OrdinalIgnoreCase)
             ? current!
             : Environment.GetEnvironmentVariable("DOTNET_HOST_PATH") ?? "dotnet";
     }
