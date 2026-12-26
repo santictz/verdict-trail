@@ -16,7 +16,8 @@ The page goes in this order:
   xUnit, NUnit, MSTest or TUnit.
 - **From request to decision.** Four steps: you agree on what it must do, your agent says it is done, VerdictTrail runs the tests, you decide.
 - **What it catches.** Four cases, each with what the tool reports, Failed or Unverified for a requirement and Blocked for the whole run: a broken requirement, a test that was skipped or never linked, code
-  edited after the last run, and a report that is not tied to this code.
+  edited after the last run, and a report that is not tied to this code. The last two have the dashed sign of Unverified, as in the dashboard,
+  because nothing failed: the evidence does not count.
 - **The example.** Before any result, say who booked what, what should happen, why, and what the bug does. Explain AC-01, 201 and 409 where they
   first appear. Then a panel shows the run, with its five criteria and the human decision.
 - **Two changes with the same green result.** Compare changing an assertion with fixing the code, side by side. Say that
@@ -58,7 +59,7 @@ Rules for all of it:
   when the page scrolls back. In every window the tracks move from the start of their step until its end, and then a label says that the change is
   blocked.
 - One step of the four is marked at a time, and its text is shown. The others stay readable.
-- With reduced motion, without JavaScript or if a picture does not load, the section shows the last picture and the four steps with their texts, at
+- With reduced motion, also when it is turned on with the page open, without JavaScript or if a picture does not load, the section shows the last picture and the four steps with their texts, at
   its natural height.
 - The drawing is hidden from assistive technology, because the four steps say the same in words.
 
@@ -76,4 +77,5 @@ Rules for all of it:
   the next Tab inside the destination and show keyboard focus on controls, at 3:1 or better against its background.
 - Every text has a contrast of 4.5:1 or better.
 - With forced colors, every button, and every link that looks like one, has a border, the pressed one is distinct from the rest, and the focus is distinct from both.
+  The signs and the tracks use the system colors, also in a dark theme.
 - Without JavaScript, the page shows With the bug, hides the controls that need it and keeps every text and the command.

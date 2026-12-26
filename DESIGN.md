@@ -15,7 +15,7 @@ Three ideas hold it together:
 | --- | --- | --- |
 | Passed | Blue from end to end | Blue text with a check |
 | Failed | Blue, then a solid block, then grey | Solid block with a cross |
-| Unverified, or out of date | Only a dashed outline | Dashed outline with an exclamation mark |
+| Unverified, out of date or not tied to this code | Only a dashed outline | Dashed outline with an exclamation mark |
 
 - A track never goes past its block. No track is blue before its tests run.
 - Never use red, amber or green for a result, and never the color alone: a word and a sign always say the same.
