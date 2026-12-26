@@ -6,8 +6,9 @@
 ## Current state
 
 M3, M4 and M4.1 are complete. [M5](../ROADMAP.md#m5-public-release) is in progress. Its first slice, the
-[approved checks](#approved-checks), was merged with PR #82 (`af398b6`). The contract of the second one, the
-[other test frameworks](#other-test-frameworks), was merged with PR #83 (`e6c6efb`), and its code waits for a review.
+[approved checks](#approved-checks), was merged with PR #82 (`af398b6`). The second one, the
+[other test frameworks](#other-test-frameworks), was merged with PR #83 (`e6c6efb`) and PR #84 (`2a54ff4`). The contract of the third one, the
+[NuGet tool](../specs/verify/nuget-tool.md), is proposed.
 
 | Milestone | Closed by Santiago | Main | Record |
 | --- | --- | --- | --- |
@@ -23,8 +24,8 @@ Santiago accepted the design of the dashboard on 2026-12-21, and confirmed it on
 
 | Owner | Work |
 | --- | --- |
-| Neon | Review the code of the [other test frameworks](#other-test-frameworks) |
-| Santiago | Decide whether to merge it, and whether to allow the pull request of the next slice, the [NuGet tool](../ROADMAP.md#m5-public-release) |
+| Neon | Review the contract of the [NuGet tool](../specs/verify/nuget-tool.md) |
+| Santiago | Accept that contract and ADR-015, or ask for changes. The code comes after that |
 | Santiago | Decide whether to update the [preview](https://verdict-trail-demo.sanfctz.workers.dev/), which still shows the landing of `faa6a8b` |
 
 ## Other test frameworks
@@ -45,6 +46,7 @@ Base `e6c6efb`. `verify`, `demo` and `attempt` run suites of xUnit v2 and v3, NU
   mark was read as VSTest, an invalid suite that is also a solution gave 3 and not 2, and two tests could not see the error that they name. One part is not accepted:
   the SDK 10.0.404 refuses a trailing comma in every command, so no suite runs with it. The comma is accepted anyway, in case another SDK does.
 - `TestSuiteTests` and the seven classes of `TestFrameworksTests` passed on a Mac at `a7eb972`.
+- The second round passed at `cb9f3e7` without new findings.
 
 Not checked: Windows, the rest of the suite on a Mac and any SDK other than 10.0.404. xUnit v3 with `xunit.v3.mtp-off` was tried by hand, and the tests only check its command.
 

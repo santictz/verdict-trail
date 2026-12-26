@@ -379,3 +379,26 @@ needs one more package. A suite with several target frameworks stops, because on
 other. The text of a case is still the one of each framework, so moving a suite to another one means changing those links.
 
 [Contract](../specs/verify/test-frameworks.md)
+
+## ADR-015 · Ship the CLI as one .NET tool
+
+**Status** — Proposed, 2026-12-26
+
+**Context.** VerdictTrail only runs from a clone of its repository. To use it elsewhere, a person has to write the path to that clone in the instructions of
+the agent, and nothing says which version made a piece of evidence.
+
+**Decision.** Publish one package, `verdict-trail`, that installs the CLI with `dotnet tool install`. The documents teach the local tool. Its version is the one that the
+evidence records.
+
+| Alternative | Why not |
+| --- | --- |
+| A library that the tests reference | The verifier would be inside the code that it judges, and each framework would need its own |
+| An MSBuild task | It would run in the build that the agent controls, and only when someone builds |
+| One package for each command | More versions to keep equal, for commands that share almost all of their code |
+| A single executable for each system | One download for each system, and the .NET SDK is needed anyway to run the suite |
+| The dashboard in the same package | It adds ASP.NET Core and SQLite to a tool that has no dependencies. It can be a second package if people ask for it |
+
+**Trade-off.** The dashboard still needs a clone. Some commands of the package only work in this repository until their own slice. A published
+version cannot be replaced.
+
+[Contract](../specs/verify/nuget-tool.md)
