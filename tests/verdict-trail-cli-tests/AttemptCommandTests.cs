@@ -218,6 +218,21 @@ public sealed class AttemptCommandTests : IAsyncLifetime
         Assert.Empty(Directory.GetFileSystemEntries(_scenario.Attempts));
     }
 
+    // NuGet tool 10
+    [Fact]
+    public async Task AJudgeWithANewFileInABinThatIsNotIgnoredIsRefused()
+    {
+        await _scenario.Work.WithApproved(".gitignore", "obj/\nartifacts/\n");
+        _scenario.Tools = _scenario.Tools with { Revision = _scenario.Work.Approved };
+        var candidate = await _scenario.AllowedCandidate();
+        _scenario.Work.WriteInJudge("src/bin/New.cs", "new");
+
+        Assert.Equal(3, await _scenario.Run(candidate));
+
+        Assert.Contains("has changes", _scenario.Work.Error);
+        Assert.Empty(Directory.GetFileSystemEntries(_scenario.Attempts));
+    }
+
     // Attempts 7
     [Theory]
     [InlineData("samples/Reservations.Api/Suite.csproj", "agent may change")]

@@ -82,9 +82,14 @@ internal sealed class FilesOnDisk
         return new FilesOnDisk(repository.Root, files);
     }
 
-    public bool IsSameAs(FilesOnDisk other) => Files.Count == other.Files.Count
-        && Files.All(item => other.Files.TryGetValue(item.Key, out var file)
-            && (file.IsSameAs(item.Value) || (file.Id.Length == 0 && item.Value.Id.Length == 0)));
+    /// <summary>The paths of the files that are new, changed or gone in another moment of the same disk.</summary>
+    public IEnumerable<byte[]> PathsChangedIn(FilesOnDisk other) =>
+        from key in Files.Keys.Union(other.Files.Keys)
+        let before = Files.GetValueOrDefault(key)
+        let after = other.Files.GetValueOrDefault(key)
+        // Nobody could read either of the two, so there is nothing to compare.
+        where before is null || after is null || !(after.IsSameAs(before) || (after.Id.Length == 0 && before.Id.Length == 0))
+        select (before ?? after)!.Path;
 
     /// <summary>Copies one file to the same path in another folder, with what was compared and nothing else.</summary>
     /// <exception cref="ToolException">The file is not the one that was compared.</exception>
@@ -105,7 +110,7 @@ internal sealed class FilesOnDisk
 
         if (Read(folder, file.Path, []) is not { } copied || !copied.IsSameAs(file))
         {
-            throw new ToolException("The code changed during the run, so the results cannot be tied to it.");
+            throw CodeChange.Of(file.Path);
         }
     }
 

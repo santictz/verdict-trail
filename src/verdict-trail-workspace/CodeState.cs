@@ -1,4 +1,3 @@
-using System.ComponentModel;
 using System.Security.Cryptography;
 using System.Text;
 
@@ -7,8 +6,7 @@ namespace VerdictTrail.Workspace;
 /// <summary>Identifies the code in the working tree, committed or not.</summary>
 /// <param name="TreeSha256">
 /// SHA-256 over one line per file, in ordinal path order: the path, a NUL, the SHA-256 of its content and a
-/// line feed. It covers tracked files and untracked files that are not ignored. It leaves out the root
-/// <c>artifacts</c> folder and any <c>bin</c> or <c>obj</c> folder.
+/// line feed. It covers every file that Git does not ignore, tracked or not, wherever it is (ADR-016).
 /// </param>
 internal sealed record CodeState(string Commit, bool WorkingTreeDirty, string TreeSha256)
 {
@@ -16,30 +14,39 @@ internal sealed record CodeState(string Commit, bool WorkingTreeDirty, string Tr
     public static readonly string[] StatusArguments =
         ["status", "--porcelain", "--untracked-files=all", "--ignore-submodules=none"];
 
-    private static readonly TimeSpan DefaultGitTimeout = TimeSpan.FromSeconds(30);
+    /// <summary>The SHA-256 of each file, by its path. The hash of the tree already says whether they are the same.</summary>
+    private IReadOnlyDictionary<string, string> Files { get; init; } = new Dictionary<string, string>();
 
     /// <param name="git">The Git executable. Tests stand in for it to make Git fail.</param>
     /// <param name="timeout">How long each Git query may take. Defaults to 30 seconds.</param>
-    /// <param name="environment">Variables to set or remove for Git, or null to inherit them all.</param>
+    /// <param name="environment">Variables to set or remove for Git, besides its own, which are never inherited.</param>
     public static async Task<CodeState> ReadAsync(
         Repository repository,
         string git = "git",
         TimeSpan? timeout = null,
         IReadOnlyDictionary<string, string?>? environment = null)
     {
-        var limit = timeout ?? DefaultGitTimeout;
-        var commit = (await QueryAsync("rev-parse", "HEAD")).Trim();
-        var status = await QueryAsync(["--no-optional-locks", .. StatusArguments]);
-        var files = await QueryAsync("ls-files", "--cached", "--others", "--exclude-standard", "-z");
-        return new CodeState(commit, status.Length > 0, HashTree(repository, files.Split('\0')));
-
-        Task<string> QueryAsync(params string[] arguments) => GitAsync(git, limit, environment, repository, arguments);
+        var queries = new RepositoryGit(repository, git, timeout, environment);
+        var commit = await queries.HeadAsync();
+        var status = await queries.QueryAsync(["--no-optional-locks", .. StatusArguments]);
+        var paths = await queries.QueryAsync("ls-files", "--cached", "--others", "--exclude-standard", "-z");
+        var files = HashFiles(repository, paths.Split('\0', StringSplitOptions.RemoveEmptyEntries));
+        return new CodeState(commit, status.Length > 0, HashTree(files)) { Files = files };
     }
 
-    private static string HashTree(Repository repository, string[] paths)
+    /// <summary>The files that are new, changed or gone in another state of the same repository.</summary>
+    public IEnumerable<string> PathsChangedIn(CodeState other) =>
+        Files.Keys.Union(other.Files.Keys).Where(path => Files.GetValueOrDefault(path) != other.Files.GetValueOrDefault(path));
+
+    public bool Equals(CodeState? other) => other is not null
+        && (Commit, WorkingTreeDirty, TreeSha256) == (other.Commit, other.WorkingTreeDirty, other.TreeSha256);
+
+    public override int GetHashCode() => (Commit, WorkingTreeDirty, TreeSha256).GetHashCode();
+
+    private static Dictionary<string, string> HashFiles(Repository repository, string[] paths)
     {
-        using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
-        foreach (var path in paths.Distinct().Where(IsCode).Order(StringComparer.Ordinal))
+        var files = new Dictionary<string, string>();
+        foreach (var path in paths.Distinct())
         {
             // Git lists a separate repository inside the tree, such as a worktree or a clone, as one folder
             // with a trailing slash. Its content is not part of this repository, so it cannot be hashed
@@ -69,53 +76,20 @@ internal sealed record CodeState(string Commit, bool WorkingTreeDirty, string Tr
             }
 
             var content = file.LinkTarget is { } link ? Encoding.UTF8.GetBytes(link) : File.ReadAllBytes(file.FullName);
-            hash.AppendData(Encoding.UTF8.GetBytes($"{path}\0{Convert.ToHexStringLower(SHA256.HashData(content))}\n"));
+            files[path] = Convert.ToHexStringLower(SHA256.HashData(content));
+        }
+
+        return files;
+    }
+
+    private static string HashTree(Dictionary<string, string> files)
+    {
+        using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
+        foreach (var (path, sha256) in files.OrderBy(file => file.Key, StringComparer.Ordinal))
+        {
+            hash.AppendData(Encoding.UTF8.GetBytes($"{path}\0{sha256}\n"));
         }
 
         return Convert.ToHexStringLower(hash.GetHashAndReset());
-    }
-
-    private static bool IsCode(string path)
-    {
-        var segments = path.Split('/');
-        return path.Length > 0
-            && segments[0] != "artifacts"
-            && !segments[..^1].Any(folder => folder is "bin" or "obj");
-    }
-
-    private static async Task<string> GitAsync(
-        string git,
-        TimeSpan timeout,
-        IReadOnlyDictionary<string, string?>? environment,
-        Repository repository,
-        params string[] arguments)
-    {
-        ProcessResult result;
-        try
-        {
-            // The settings of the repository can name another folder, a monitor or a cache, where a new file would not be
-            // seen. Apart from the arguments, because errors show those and not where the repository is.
-            string[] settings = ["-c", "core.fsmonitor=false", "-c", "core.untrackedCache=false", $"--work-tree={repository.Root}"];
-            result = await ChildProcess.RunAsync(git, [.. settings, .. arguments], repository.Root, timeout, environment);
-        }
-        catch (ToolException error) when (error.InnerException is Win32Exception)
-        {
-            throw new ToolException(error.Message, error, ToolFailure.GitUnavailable);
-        }
-
-        // The subject is safe to show: a fixed subcommand of ours and a number, never Git's own words.
-        var query = $"git {arguments.First(argument => !argument.StartsWith('-'))}";
-        if (result.TimedOut)
-        {
-            throw new ToolException(
-                $"'git {string.Join(' ', arguments)}' did not finish within {timeout.TotalSeconds:0.#} seconds.",
-                failure: ToolFailure.GitTimedOut, subject: query);
-        }
-
-        return result.ExitCode == 0
-            ? Encoding.UTF8.GetString(result.Output)
-            : throw new ToolException(
-                $"'git {string.Join(' ', arguments)}' failed: {Encoding.UTF8.GetString(result.Error).Trim()}",
-                failure: ToolFailure.GitFailed, subject: $"{query} (exit code {result.ExitCode})");
     }
 }

@@ -26,6 +26,7 @@ public class LoadFailureTests : BunitContext
         { "start", "Git is not available" },
         { "git-failed", "git status (exit code 128)" },
         { "timeout", "git ls-files did not answer in time" },
+        { "no-commits", "Make a first commit" },
         { "worktree", "inner/" },
         { "submodule", "vendor/lib" },
         { "link", "refused for safety" },
@@ -42,6 +43,7 @@ public class LoadFailureTests : BunitContext
             failure: ToolFailure.GitFailed, subject: "git status (exit code 128)"),
         "timeout" => new ToolException(
             $"'git ls-files' failed: {Secret}", failure: ToolFailure.GitTimedOut, subject: "git ls-files"),
+        "no-commits" => new ToolException($"No commits in /Users/someone/repo {Secret}", failure: ToolFailure.NoCommits),
         "worktree" => new ToolException(
             $"'inner/' is a Git worktree inside /Users/someone/repo. {Secret}",
             failure: ToolFailure.NestedCheckout, subject: "inner/"),

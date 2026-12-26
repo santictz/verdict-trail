@@ -39,7 +39,9 @@ public sealed class CodeStateTests : IDisposable
     {
         await Git("init", "--quiet");
 
-        await Assert.ThrowsAsync<ToolException>(Read);
+        var error = await Assert.ThrowsAsync<ToolException>(Read);
+
+        Assert.Equal(ToolFailure.NoCommits, error.Failure);
     }
 
     // Run review 1

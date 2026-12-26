@@ -7,6 +7,7 @@ public enum ToolFailure
     GitUnavailable,
     GitFailed,
     GitTimedOut,
+    NoCommits,
     NestedCheckout,
     Submodule,
 }

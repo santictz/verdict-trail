@@ -186,6 +186,17 @@ internal sealed class ApprovedChecksScenario : IDisposable
         return exitCode;
     }
 
+    /// <summary>A value with which every query of Git in this repository fails, for a variable that says where to look.</summary>
+    public async Task<string> UnusableAsync(string variable)
+    {
+        var path = PathOf($"unusable-{variable}");
+        await File.WriteAllTextAsync(path, "not what Git expects");
+        var result = await ChildProcess.RunAsync(
+            "git", ["status"], Root, TimeSpan.FromSeconds(30), new Dictionary<string, string?> { [variable] = path });
+        Assert.True(result.ExitCode > 0, $"Git does not notice {variable}, so a test with it could not fail.");
+        return path;
+    }
+
     // Without maintenance, which "git commit" can leave running while the test deletes the folder.
     public async Task<string> Git(params string[] arguments)
     {

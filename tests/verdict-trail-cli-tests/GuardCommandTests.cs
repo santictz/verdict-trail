@@ -346,12 +346,17 @@ public sealed class GuardCommandTests : IAsyncLifetime
     [InlineData("unstaged")]
     [InlineData("staged")]
     [InlineData("untracked")]
+    [InlineData("untracked in bin")] // NuGet tool 10
     [InlineData("revision")]
     public async Task AJudgeThatIsNotTheApprovedRevisionIsRefused(string change)
     {
+        if (change == "untracked in bin") await _scenario.WithApproved(".gitignore", "obj/\n");
         await _scenario.Export();
         switch (change)
         {
+            case "untracked in bin":
+                _scenario.WriteInJudge("src/bin/New.cs", "new");
+                break;
             case "revision":
                 await _scenario.Git(_scenario.Judge, "commit", "--quiet", "--allow-empty", "-m", "later");
                 break;

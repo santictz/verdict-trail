@@ -74,6 +74,17 @@ public sealed class RunReaderTests : EvidenceFolder
             Assert.Single((await new RunReader(new Repository(root)).LoadAsync()).Runs).Summary;
     }
 
+    // Run review 17, with the failure of a real repository.
+    [Fact]
+    public async Task ARepositoryWithoutCommitsAsksForTheFirstOne()
+    {
+        StartRepository();
+
+        var error = await Assert.ThrowsAsync<ToolException>(() => new RunReader(new Repository(root)).LoadAsync());
+
+        Assert.Equal("The repository has no commits. Make a first commit, then retry.", LoadFailure.Describe(error));
+    }
+
     [Fact]
     public async Task ListsTheNewestRunFirst()
     {

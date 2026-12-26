@@ -202,6 +202,24 @@ public sealed class HumanReviewTests : EvidenceFolder
         Assert.Empty(approval.BlockedBy);
     }
 
+    // NuGet tool 17
+    [Theory]
+    [InlineData("bin/Rules.cs", true)]
+    [InlineData("artifacts/Rules.cs", true)]
+    [InlineData("code/bin/Rules.cs", false)]
+    public async Task AnApprovalAlsoFollowsWhatGitShowsInTheFoldersOfABuild(string path, bool isFollowed)
+    {
+        await ApproveAsync(ready);
+        if (!isFollowed) File.WriteAllText(Path.Combine(root, ".git/info/exclude"), "/artifacts/\n");
+
+        Write(path, "new");
+        if (isFollowed) Git("add", "--force", path);
+
+        var history = await HistoryAsync(ready);
+        Assert.Equal(DecisionStanding.NoLongerApplies, Assert.Single(history.Decisions).Standing);
+        Assert.False(history.CanApprove);
+    }
+
     // Decisions 7
     [Fact]
     public async Task ANewerDecisionReplacesTheEarlierOneAndKeepsIt()
@@ -299,6 +317,42 @@ public sealed class HumanReviewTests : EvidenceFolder
         {
             File.SetAttributes(Database, FileAttributes.Normal);
         }
+    }
+
+    // NuGet tool 18
+    [Fact]
+    public async Task AFolderThatCannotBeWrittenStillShowsTheRunsAndTheHistory()
+    {
+        Assert.SkipWhen(OperatingSystem.IsWindows() || Environment.IsPrivilegedProcess, "It needs permissions that apply.");
+        await ApproveAsync(ready);
+        var folder = Path.Combine(root, "artifacts");
+        SetMode(folder, UnixFileMode.UserRead | UnixFileMode.UserExecute);
+        try
+        {
+            AssertSafe(Assert.IsType<SubmitState.Failed>(await RejectAsync(ready)).Message);
+            Assert.Equal(HumanOutcome.Approved, Assert.Single((await HistoryAsync(ready)).Decisions).Outcome);
+        }
+        finally
+        {
+            SetMode(folder, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
+        }
+    }
+
+    // NuGet tool 18
+    [Fact]
+    public async Task DecisionsThatCannotBeReadStillShowTheRuns()
+    {
+        Assert.SkipWhen(OperatingSystem.IsWindows() || Environment.IsPrivilegedProcess, "It needs permissions that apply.");
+        await ApproveAsync(ready);
+        SetMode(Database, UnixFileMode.None);
+
+        // LoadAsync finds the run before asking for its history.
+        AssertSafe(Assert.IsType<ViewState<DecisionHistory>.Failed>(await LoadAsync(ready)).Message);
+    }
+
+    private static void SetMode(string path, UnixFileMode mode)
+    {
+        if (!OperatingSystem.IsWindows()) File.SetUnixFileMode(path, mode);
     }
 
     // Decisions 11
