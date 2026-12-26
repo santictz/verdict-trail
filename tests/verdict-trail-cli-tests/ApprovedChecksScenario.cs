@@ -75,6 +75,7 @@ internal sealed class ApprovedChecksScenario : IDisposable
 
         await scenario.Git("init", "--quiet", "--initial-branch=main");
         await scenario.ApproveNow();
+        scenario.Builds("/nowhere.dll");
         TestFiles.WriteProgram(scenario.PathOf("dotnet"), $$"""
             #!/bin/sh
             here='{{scenario._folder}}'
@@ -87,7 +88,7 @@ internal sealed class ApprovedChecksScenario : IDisposable
             if [ -f "$here/on-$1.sh" ]; then . "$here/on-$1.sh"; fi
             case $1 in
               --version) echo 10.0.404;;
-              msbuild) echo /nowhere.dll;;
+              msbuild) cat "$here/properties";;
               build)
                 if grep -q broken "$rule"; then exit 1; fi
                 if grep -q renamed "$rule" && ! grep -q renamed {{AcceptanceTests}}; then exit 1; fi;;
@@ -143,6 +144,11 @@ internal sealed class ApprovedChecksScenario : IDisposable
     /// <summary>Shell commands to run during a command of the SDK. $run is 1 or 2, and $here the folder of the scenario.</summary>
     public void During(string command, string shell) => File.WriteAllText(PathOf($"on-{command}.sh"), $"{shell}\n");
 
+    /// <summary>What MSBuild says about every suite.</summary>
+    public void Builds(string assembly, string frameworks = "") => File.WriteAllText(PathOf("properties"), $$"""
+        { "Properties": { "TargetPath": "{{assembly}}", "TargetFrameworks": "{{frameworks}}" } }
+        """);
+
     public async Task ApproveNow()
     {
         await Commit("approved");
@@ -167,11 +173,14 @@ internal sealed class ApprovedChecksScenario : IDisposable
 
     public Task<int> Check() => RunAsync("check", "--evidence", EvidencePath);
 
-    public async Task<int> RunAsync(params string[] arguments)
+    public Task<int> RunAsync(params string[] arguments) => RunInAsync("", arguments);
+
+    /// <param name="folder">A folder of the repository, or nothing for its root.</param>
+    public async Task<int> RunInAsync(string folder, params string[] arguments)
     {
         using var output = new StringWriter();
         using var error = new StringWriter();
-        var exitCode = await Application.RunAsync(arguments, Root, output, error, Tools);
+        var exitCode = await Application.RunAsync(arguments, InRepository(folder), output, error, Tools);
         Output = output.ToString();
         Error = error.ToString();
         return exitCode;

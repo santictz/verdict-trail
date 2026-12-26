@@ -69,6 +69,40 @@ public sealed class AttemptWithTheSdkTests : IAsyncLifetime
         Assert.Equal(steps, string.Join(' ', _scenario.Record.Steps.Select(step => step.Name)));
     }
 
+    // Test frameworks 12 of specs/verify/test-frameworks.md
+    [Theory]
+    [InlineData("<", 0)]
+    [InlineData("<=", 1)]
+    public async Task ASuiteOfNUnitGivesTheSameOutcomes(string sign, int exitCode)
+    {
+        _scenario.Work.WriteInJudge("global.json", "{}");
+        _scenario.Work.WriteInJudge("samples/Reservations.Api.Tests/Reservations.Api.Tests.csproj", """
+            <Project Sdk="Microsoft.NET.Sdk">
+              <ItemGroup>
+                <PackageReference Include="NUnit" Version="5.0.0" />
+                <PackageReference Include="NUnit3TestAdapter" Version="6.4.0" />
+                <PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.13.0" />
+                <ProjectReference Include="../Reservations.Api/Reservations.Api.csproj" />
+              </ItemGroup>
+            </Project>
+            """);
+        _scenario.Work.WriteInJudge("samples/Reservations.Api.Tests/AcceptanceTests.cs", """
+            public class AcceptanceTests
+            {
+                [NUnit.Framework.Test] public void Adjacent() => NUnit.Framework.Assert.That(Api.Rule.Touches(1, 1), NUnit.Framework.Is.False);
+            }
+            """);
+        await _scenario.Work.CommitJudgeAsync();
+        _scenario.Work.Approve();
+        _scenario.Tools = _scenario.Tools with { Revision = _scenario.Work.Approved };
+        await _scenario.Work.Git(_scenario.Work.Agent, "pull", "--quiet", "--ff-only");
+
+        var actual = await _scenario.Run(await _scenario.AllowedCandidate($"// changed\n{Rule.Replace("SIGN", sign)}"));
+
+        Assert.True(actual == exitCode, _scenario.Work.Output + _scenario.Work.Error);
+        Assert.Equal(exitCode == 0 ? [] : ["criterion-failed:AC-01", "test-process-exit-code:1"], _scenario.Record.Reasons);
+    }
+
     // Attempts 3
     [Fact]
     public async Task ARestoreThatFailsIsNotForTheAgent()

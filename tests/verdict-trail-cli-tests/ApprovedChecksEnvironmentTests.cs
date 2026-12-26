@@ -97,4 +97,21 @@ public sealed class ApprovedChecksEnvironmentTests : IAsyncLifetime
             .Where(file => !file.StartsWith(_scenario.InRepository("artifacts/"), StringComparison.Ordinal))
             .Order(StringComparer.Ordinal).Select(file => $"{file} {AttemptScenario.Hash(file)}"),
     ];
+
+    // Test frameworks 7 of specs/verify/test-frameworks.md
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task AVariableDoesNotChooseThePlatformOfTheSuite(bool withApproval)
+    {
+        _scenario.During("test", "echo \"[$DOTNET_TEST_RUNNER]\" >> \"$here/runner\"");
+
+        await AttemptEnvironmentTests.With(new() { ["DOTNET_TEST_RUNNER"] = "Microsoft.Testing.Platform" }, async () =>
+            Assert.Equal(0, withApproval
+                ? await _scenario.Verify()
+                : await _scenario.RunAsync("verify", "--criteria", Criteria, "--links", Links)));
+
+        var runners = await File.ReadAllLinesAsync(_scenario.PathOf("runner"), TestContext.Current.CancellationToken);
+        Assert.Equal(withApproval ? ["[]", "[]"] : ["[]"], runners);
+    }
 }
