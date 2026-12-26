@@ -9,7 +9,8 @@ public class RunCausesTests
     // One code for each rank, in the order of the table.
     private static readonly string[] Ranked =
     [
-        Reasons.TamperedOrCorrupt, "criterion-failed:AC-01", "tool-timeout", "no-tests-discovered",
+        Reasons.TamperedOrCorrupt, "criterion-failed:AC-01", "approved-checks:criterion-failed:AC-01",
+        "approved-checks:build-failed", "checks-changed:tests/A.cs", "tool-timeout", "no-tests-discovered",
         "criterion-unverified:AC-01", "criterion-ambiguous:AC-01", "test-exit-code-unknown",
         "test-process-exit-code:1", Reasons.NotBoundToCode, Reasons.Stale, "something-new",
     ];
@@ -39,6 +40,10 @@ public class RunCausesTests
     [InlineData("evidence-tampered-or-corrupt", "Evidence does not match its inputs")]
     [InlineData("criterion-failed:AC-01", "AC-01 failed")]
     [InlineData("tool-timeout", "The run timed out")]
+    [InlineData("approved-checks:criterion-failed:AC-01", "AC-01 failed with the approved tests")]
+    [InlineData("approved-checks:build-failed", "The code does not compile with the approved tests")]
+    [InlineData("approved-checks:tool-timeout", "The run timed out with the approved tests")]
+    [InlineData("checks-changed:tests/A.cs", "tests/A.cs is not as approved")]
     [InlineData("no-tests-discovered", "No tests were discovered")]
     [InlineData("criterion-unverified:AC-02", "AC-02 unverified")]
     [InlineData("criterion-ambiguous:AC-04", "AC-04 has unlisted test cases")]
@@ -59,11 +64,23 @@ public class RunCausesTests
     [InlineData("criterion-failed-twice:AC-01")]
     [InlineData("evidence-stale:extra")]
     [InlineData("Evidence-Stale")]
+    [InlineData("build-failed")]
+    [InlineData("checks-changed:")]
+    [InlineData("approved-checks")]
+    [InlineData("approved-checks:")]
+    [InlineData("approved-checks:something-new")]
+    [InlineData("approved-checks:approved-checks:tool-timeout")]
     public void AnUnknownCodeIsShownVerbatimAndLast(string code)
     {
         Assert.Equal(new RunCause(code, code), Assert.Single(RunCauses.For(RunListExamples.Blocked(code))));
         Assert.Equal([Reasons.Stale, code], Codes(code, Reasons.Stale));
     }
+
+    // Approved checks 19
+    [Fact]
+    public void AnyOtherReasonOfTheApprovedRunHasTheRankOfItsReason() =>
+        Assert.Equal(["tool-timeout", "approved-checks:tool-timeout", "approved-checks:test-process-exit-code:2", Reasons.Stale],
+            Codes(Reasons.Stale, "approved-checks:test-process-exit-code:2", "tool-timeout", "approved-checks:tool-timeout"));
 
     // Run review 22d. Only the opened criterion knows whether it has linked tests.
     [Fact]
