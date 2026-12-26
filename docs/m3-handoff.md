@@ -74,8 +74,9 @@ The last part, on base `0c1e44a`, is [the dashboard](../specs/verify/nuget-tool.
   test fail. On a Mac, at `1aebe8c`, the classes with these tests passed, and the browser script in Chromium and WebKit.
 - Neon's first round did not pass at `1aebe8c`: two medium findings, about tests that could not fail, and two low ones. All are fixed. The dashboard now says which
   repository it shows, so a test can read it, and the tests start it in a folder with settings of its own, as the command and as a clone.
-- In CI, once, the dashboard did not end within 60 seconds of a SIGTERM to `dotnet verdict-trail`. The cause is not known: hundreds of starts and stops with that SDK and with
-  10.0.404, also under load, did not repeat it. The test now says which processes are alive and leaves none behind. Look there first if it happens again.
+- CI found a defect that no run with .NET 10 could show. The `dotnet` of .NET 11.0.101, which GitHub's computers have, dies with SIGTERM without passing it on, and
+  the dashboard stayed open with the port taken. Now the CLI also ends with the `dotnet` that started it. The tests use the newest SDK of the computer, because the
+  installed tool runs outside this repository. They passed with SDK 11.0.101, 10.0.405 and 10.0.404. After SIGTERM the exit code with .NET 11 is 143, the one of `dotnet`.
 - Not checked: Windows and a global installation.
 
 ## Five tracks

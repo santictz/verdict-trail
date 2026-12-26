@@ -118,6 +118,22 @@ public sealed class DashboardCommandTests(InstalledTool tool) : IDisposable
         Assert.Contains("The dashboard stopped.", Output());
     }
 
+    // NuGet tool 14: a person can leave it open and close the shell.
+    [Fact]
+    public async Task ItGoesOnWithoutTheShellThatStartedIt()
+    {
+        Assert.SkipWhen(OperatingSystem.IsWindows(), "It needs a shell.");
+        await StartAsync("", "sh", "-c", $"dotnet '{Program}' dashboard; true");
+        Assert.Equal(3, _seen.Count);
+
+        await SignalAsync("KILL", _seen[0]);
+        await Task.Delay(TimeSpan.FromSeconds(1), Token);
+
+        using (var response = await _client.GetAsync(Home, Token)) Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        await SignalAsync("TERM", _seen[1]);
+        await ExitAsync();
+    }
+
     // NuGet tool 14: nobody is there to end it.
     [Fact]
     public async Task ItAlsoEndsWhenTheCommandIsKilled()
