@@ -52,6 +52,11 @@ internal sealed class ApprovedRevision
     public ComparedFile? Find(string path) =>
         Files.TryGetValue(ComparedFile.KeyOf(Encoding.UTF8.GetBytes(path)), out var file) && !file.IsLink ? file : null;
 
+    /// <summary>Ignoring case, because on some systems both names are the same folder.</summary>
+    /// <param name="folder">With a final slash.</param>
+    public bool GoesThroughALink(string folder) => Files.Values.Any(file =>
+        file.IsLink && folder.StartsWith($"{file.Key}/", StringComparison.OrdinalIgnoreCase));
+
     public Task<byte[]> ReadAsync(ComparedFile file) => _git.ApprovedBytesAsync(_repository, "cat-file", "blob", file.Id);
 
     /// <summary>Every path that is not the same on disk.</summary>

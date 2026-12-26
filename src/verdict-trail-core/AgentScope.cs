@@ -123,7 +123,7 @@ public sealed partial class AgentScope
     }
 
     // Git refuses these names too, but its own settings can turn that off.
-    private static bool IsUnsafeName(string name) =>
+    internal static bool IsUnsafeName(string name) =>
         name is "" or "." or ".." || name.Equals(".git", StringComparison.OrdinalIgnoreCase);
 
     private static bool IsBuildFolder(string name) =>

@@ -63,6 +63,11 @@ internal sealed class ApprovedVerifier
         }
 
         RequirePlaces(scope, specification.Suite);
+        if (scope.AllowedPaths.FirstOrDefault(approved.GoesThroughALink) is { } linked)
+        {
+            throw new InvalidInputException($"approval: '{linked}' is or goes through a link in the approved revision.");
+        }
+
         var checks = new ApprovedChecks(scope, criteria.RelativePath, links.RelativePath, specification.Suite);
         var code = await ReadCodeAsync();
         var disk = await FilesOnDisk.ReadAsync(_repository, _git);

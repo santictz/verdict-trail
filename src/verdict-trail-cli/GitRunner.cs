@@ -124,8 +124,7 @@ internal sealed class GitRunner(string git = "git")
         // Settings can hide some changes, or start a monitor that writes to the checkout.
         var result = await ChildProcess.RunAsync(
             git,
-            ["--no-optional-locks", "-c", "core.fsmonitor=false",
-                "status", "--porcelain", "--untracked-files=all", "--ignore-submodules=none"],
+            ["--no-optional-locks", "-c", "core.fsmonitor=false", .. CodeState.StatusArguments],
             folder, Timeout, environment);
         RequireSuccess(result, "status");
         return result.Output.Length > 0;

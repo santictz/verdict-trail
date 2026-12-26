@@ -1,3 +1,4 @@
+using System.Text;
 using VerdictTrail.Core;
 
 namespace VerdictTrail.Workspace;
@@ -46,7 +47,8 @@ public sealed class EvidenceChecker
             problems = [.. problems, Reasons.TamperedOrCorrupt];
         }
         // Evidence that is stale or imported can also be rewritten. Only its own inputs are needed to tell.
-        else if (files.Match(inputs) && !FollowsFromItsInputs(evidence, criteria!, links!, trx, observations, approved))
+        else if ((files.Match(inputs) && !FollowsFromItsInputs(evidence, criteria!, links!, trx, observations))
+            || (approved is not null && !ApprovedRunFollows(evidence, approved, files)))
         {
             problems = [.. problems, Reasons.TamperedOrCorrupt];
         }
@@ -59,10 +61,10 @@ public sealed class EvidenceChecker
             trx?.Sha256 == inputs.TrxSha256 ? trx : null);
     }
 
-    // The files are the ones that were evaluated, so evaluating them again must give the same evidence.
+    // The files are the ones that were evaluated, so evaluating them again must give the same evidence. Of evidence with an
+    // approval, only what the current run found.
     internal static bool FollowsFromItsInputs(
-        Evidence evidence, SourceFile criteria, SourceFile links, SourceFile? trx, SourceFile? observations,
-        InputFiles? approvedFiles = null)
+        Evidence evidence, SourceFile criteria, SourceFile links, SourceFile? trx, SourceFile? observations)
     {
         var exitCode = evidence.Inputs.TestExitCode;
         var files = new SpecificationFiles(Specification.Parse(criteria.Text, links.Text), criteria, links);
@@ -74,39 +76,53 @@ public sealed class EvidenceChecker
             files,
             // An import may lack the exit code. Only a run made by this tool lacks it because of a timeout.
             new TestReport(trx, observations, exitCode, TimedOut: exitCode is null && evidence.Source == EvidenceSource.Generated));
-        if (evidence.Approved is { } approved)
-        {
-            var approvedCriteria = approvedFiles!.Criteria!;
-            var approvedLinks = approvedFiles.Links!;
-            var approvedSpecification = Specification.Parse(approvedCriteria.Text, approvedLinks.Text);
-            var onlyGrew = ApprovedChecks.OnlyGrew(approvedSpecification, files.Specification);
-            if (!IsKindPossible(approved, criteria, approvedCriteria, onlyGrew) || !IsKindPossible(approved, links, approvedLinks, onlyGrew))
-            {
-                return false;
-            }
+        return (recomputed with { Approved = evidence.Approved, Decision = evidence.Approved is null ? recomputed.Decision : evidence.Decision })
+            .ToJson() == evidence.ToJson();
+    }
 
-            var approvedExitCode = approved.Inputs.TestExitCode;
-            recomputed = EvidenceComposer.WithApproved(
-                recomputed,
-                new ApprovedComparison(approved.Revision, approved.ApprovalSha256, approved.AllowedPaths, approved.Differences),
-                new SpecificationFiles(approvedSpecification, approvedCriteria, approvedLinks),
-                approved.BuildFailed
-                    ? null
-                    : new TestReport(approvedFiles.Trx, approvedFiles.Observations, approvedExitCode, TimedOut: approvedExitCode is null));
+    // Apart from the current run, because the current criteria and links can change later and these files cannot.
+    private static bool ApprovedRunFollows(Evidence evidence, InputFiles approvedFiles, InputFiles currentFiles)
+    {
+        var approved = evidence.Approved!;
+        var specification = Specification.Parse(approvedFiles.Criteria!.Text, approvedFiles.Links!.Text);
+        if (!IsKindPossible(approved, evidence.Inputs.CriteriaPath, evidence.Inputs.CriteriaSha256, approvedFiles.Criteria)
+            || !IsKindPossible(approved, evidence.Inputs.LinksPath, evidence.Inputs.LinksSha256, approvedFiles.Links)
+            || (currentFiles.Match(evidence.Inputs)
+                && approved.Differences.Any(difference => difference.Kind == DifferenceKind.Specification)
+                && !ApprovedChecks.OnlyGrew(specification, Specification.Parse(currentFiles.Criteria!.Text, currentFiles.Links!.Text))))
+        {
+            return false;
         }
 
+        // A current report that changed is already a reason, whatever its number of tests is.
+        var testCount = currentFiles.Trx is { } trx && trx.Sha256 == evidence.Inputs.TrxSha256
+            ? TrxReader.Read(new MemoryStream(trx.Content)).Count
+            : 0;
+        var exitCode = evidence.Inputs.TestExitCode;
+        var current = evidence with
+        {
+            Decision = DecisionPolicy.Decide(evidence.Criteria, testCount, exitCode, evidence.Source, timedOut: exitCode is null),
+        };
+        var approvedExitCode = approved.Inputs.TestExitCode;
+        var recomputed = EvidenceComposer.WithApproved(
+            current,
+            new ApprovedComparison(approved.Revision, approved.ApprovalSha256, approved.AllowedPaths, approved.Differences),
+            new SpecificationFiles(specification, approvedFiles.Criteria, approvedFiles.Links),
+            approved.BuildFailed
+                ? null
+                : new TestReport(approvedFiles.Trx, approvedFiles.Observations, approvedExitCode, TimedOut: approvedExitCode is null));
         return recomputed.ToJson() == evidence.ToJson();
     }
 
     // What the evidence says about the criteria or the links, next to their two versions. The mode is not kept, so a file with
     // the same bytes can still be a change.
-    private static bool IsKindPossible(ApprovedRun approved, SourceFile current, SourceFile approvedFile, bool onlyGrew)
+    private static bool IsKindPossible(ApprovedRun approved, string path, string currentSha256, SourceFile approvedFile)
     {
-        var isSame = current.Sha256 == approvedFile.Sha256;
-        return approved.Differences.FirstOrDefault(difference => difference.Path == current.RelativePath)?.Kind switch
+        var isSame = currentSha256 == approvedFile.Sha256;
+        return approved.Differences.FirstOrDefault(difference => difference.Path == PrintedPath.Of(Encoding.UTF8.GetBytes(path)))?.Kind switch
         {
             null => isSame,
-            DifferenceKind.Specification => !isSame && onlyGrew,
+            DifferenceKind.Specification => !isSame,
             _ => true,
         };
     }

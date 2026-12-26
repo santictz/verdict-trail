@@ -21,28 +21,51 @@ internal static partial class ApprovedRunRules
         Require(
             evidence.Criteria.Concat(approved.Criteria).All(item => item is not null && item.Tests.All(test => test is not null)),
             "a criterion or a test is null");
-        RequireInputs(evidence.RunId, approved);
+        Require(
+            evidence.Criteria.Concat(approved.Criteria).All(
+                item => item.Status == CriterionEvaluator.ToStatus(item.Tests, item.UnlistedCases)),
+            "the status of a criterion does not follow from its tests");
+        RequireInputs(evidence, approved);
         RequireDifferences(evidence, approved);
         Require(FollowsDecision(evidence, approved), "the decision does not follow from the rest");
     }
 
-    private static void RequireInputs(string runId, ApprovedRun approved)
+    private static void RequireInputs(Evidence evidence, ApprovedRun approved)
     {
-        var inputs = approved.Inputs;
-        var folder = $"artifacts/runs/{runId}/approved/";
+        var folder = $"artifacts/runs/{evidence.RunId}/";
+        RequireFiles(evidence.Inputs, folder);
+        RequireFiles(approved.Inputs, $"{folder}approved/");
         Require(
-            inputs.CriteriaPath == $"{folder}criteria.json" && inputs.LinksPath == $"{folder}links.json"
-                && inputs.TrxPath is null == inputs.TrxSha256 is null
+            approved.Inputs.CriteriaPath == $"{folder}approved/criteria.json" && approved.Inputs.LinksPath == $"{folder}approved/links.json",
+            "its specification must be in the folder of the run");
+        Require(HasResults(evidence.Criteria, evidence.Inputs), "the current run has no results");
+        Require(
+            approved.BuildFailed
+                ? approved.Inputs is { TrxPath: null, ObservationsPath: null, TestExitCode: null } && approved.Criteria.Count == 0
+                : HasResults(approved.Criteria, approved.Inputs),
+            "a build that failed has no results, and one that did not has them");
+    }
+
+    private static void RequireFiles(EvidenceInputs inputs, string folder)
+    {
+        Require(
+            inputs.TrxPath is null == inputs.TrxSha256 is null
                 && inputs.ObservationsPath is null == inputs.ObservationsSha256 is null
                 && (inputs.TrxPath is null || inputs.TrxPath == $"{folder}results.trx")
                 && (inputs.ObservationsPath is null || inputs.ObservationsPath == $"{folder}observations.jsonl"),
-            "its files must be in the folder of the run");
+            "the results must be in the folder of the run");
         Require(
-            approved.BuildFailed
-                ? inputs is { TrxPath: null, ObservationsPath: null, TestExitCode: null } && approved.Criteria.Count == 0
-                : approved.Criteria.Count > 0 && (inputs.TrxPath is not null || inputs.TestExitCode is null),
-            "a build that failed has no results, and one that did not has them");
+            new[] { inputs.CriteriaSha256, inputs.LinksSha256, inputs.TrxSha256, inputs.ObservationsSha256 }.All(
+                hash => hash is null || Sha256().IsMatch(hash)),
+            "the hash of each file must be a SHA-256 in lowercase");
     }
+
+    // Only a suite that ran out of time leaves no report, and then it is as if no test had run.
+    private static bool HasResults(IReadOnlyList<CriterionResult> criteria, EvidenceInputs inputs) =>
+        criteria.Count > 0 && (inputs.TrxPath is not null || (inputs.TestExitCode is null && FoundNoTest(criteria)));
+
+    private static bool FoundNoTest(IReadOnlyList<CriterionResult> criteria) => criteria.All(
+        item => item.UnlistedCases.Count == 0 && item.Tests.All(test => test.Outcome == TestOutcome.Missing));
 
     private static void RequireDifferences(Evidence evidence, ApprovedRun approved)
     {
@@ -61,6 +84,9 @@ internal static partial class ApprovedRunRules
                         new TreeChange(TreeChange.AbsentMode, TreeChange.RegularFileMode, path!), suite),
                     DifferenceKind.Specification =>
                         difference.Path == evidence.Inputs.CriteriaPath || difference.Path == evidence.Inputs.LinksPath,
+                    // The run needs these in the approved revision.
+                    DifferenceKind.New => difference.Path != evidence.Inputs.CriteriaPath && difference.Path != evidence.Inputs.LinksPath
+                        && difference.Path != approved.SuitePath,
                     _ => true,
                 },
                 $"'{difference.Path}' cannot be of that kind");
@@ -71,8 +97,8 @@ internal static partial class ApprovedRunRules
     {
         IEnumerable<IReadOnlyList<string>> alone = approved.BuildFailed
             ? [[Reasons.BuildFailed]]
-            : PossibleDecisions(approved.Criteria, approved.Inputs.TestExitCode).Select(decision => decision.Reasons);
-        return PossibleDecisions(evidence.Criteria, evidence.Inputs.TestExitCode).Any(current => alone.Any(reasons =>
+            : PossibleDecisions(approved.Criteria, approved.Inputs).Select(decision => decision.Reasons);
+        return PossibleDecisions(evidence.Criteria, evidence.Inputs).Any(current => alone.Any(reasons =>
         {
             var expected = DecisionPolicy.WithApprovedChecks(current, approved.Differences, reasons);
             return expected.Status == evidence.Decision.Status && expected.Reasons.SequenceEqual(evidence.Decision.Reasons);
@@ -80,10 +106,11 @@ internal static partial class ApprovedRunRules
     }
 
     // Only the report has the number of tests. It can be none when no linked test was in it.
-    private static IEnumerable<Decision> PossibleDecisions(IReadOnlyList<CriterionResult> criteria, int? exitCode)
+    private static IEnumerable<Decision> PossibleDecisions(IReadOnlyList<CriterionResult> criteria, EvidenceInputs inputs)
     {
-        int[] counts = criteria.All(item => item.Tests.All(test => test.Outcome == TestOutcome.Missing)) ? [0, 1] : [1];
-        return counts.Select(count => DecisionPolicy.Decide(criteria, count, exitCode, EvidenceSource.Generated, timedOut: exitCode is null));
+        int[] counts = inputs.TrxPath is null ? [0] : FoundNoTest(criteria) ? [0, 1] : [1];
+        return counts.Select(count => DecisionPolicy.Decide(
+            criteria, count, inputs.TestExitCode, EvidenceSource.Generated, timedOut: inputs.TestExitCode is null));
     }
 
     private static void Require(bool condition, string problem)

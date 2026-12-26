@@ -41,9 +41,17 @@ public sealed class ApprovedChecks
     /// <summary>The folder with a final slash, or nothing for the root.</summary>
     public static string FolderOf(string path) => path[..(path.LastIndexOf('/') + 1)];
 
-    /// <exception cref="InvalidInputException">An allowed path would open the suite, the criteria or the links.</exception>
+    /// <exception cref="InvalidInputException">
+    /// An allowed path would open the suite, the criteria or the links, or one of those three is not a plain path.
+    /// </exception>
     public static void RequireClosed(IReadOnlyList<string> allowedPaths, string criteriaPath, string linksPath, string suitePath)
     {
+        // Written in another way, the same path would not look like the one that is allowed.
+        if (new[] { criteriaPath, linksPath, suitePath }.FirstOrDefault(path => path.Split('/').Any(AgentScope.IsUnsafeName)) is { } unclear)
+        {
+            throw new InvalidInputException($"'{unclear}' must be a path without '.', '..' or empty names.");
+        }
+
         var suite = FolderOf(suitePath);
         foreach (var allowed in allowedPaths)
         {
