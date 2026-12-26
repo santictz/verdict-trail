@@ -111,7 +111,7 @@ internal sealed class ApprovedVerifier
                     startedAt,
                     current.FinishedAt,
                     current.SdkVersion,
-                    typeof(ApprovedVerifier).Assembly.GetName().Version!.ToString(),
+                    ToolVersion.Current,
                     _files.Specification.Suite,
                     current.SuiteSha256),
                 _files,

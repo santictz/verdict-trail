@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using VerdictTrail.Core;
 using VerdictTrail.Workspace;
 
@@ -39,7 +40,15 @@ internal static class Application
           verdict-trail guard --approval <any path> --bundle <any path> --revision <full SHA>
           verdict-trail replay --recording <path>
           verdict-trail demo
+          verdict-trail --version
+          verdict-trail --help
+
+        verify, check and evaluate work in any Git repository with a commit. The others need files of
+        https://github.com/santictz/verdict-trail
         """;
+
+    private static readonly string[] Commands =
+        ["evaluate", "verify", "check", "guard", "attempt", "review-packet", "review-record", "replay", "demo"];
 
     public static async Task<int> RunAsync(
         string[] args,
@@ -58,8 +67,22 @@ internal static class Application
 
         try
         {
+            // These do not need a repository.
+            switch (args)
+            {
+                case ["--version"]:
+                    await output.WriteLineAsync(ToolVersion.Current);
+                    return 0;
+                case ["--help" or "-h" or "help"]:
+                    await output.WriteLineAsync(Usage);
+                    return 0;
+                case [] or ["--version" or "--help" or "-h" or "help", ..] or [_, "--help", ..]:
+                case [var command, ..] when !Commands.Contains(command):
+                    throw new InvalidInputException(Usage);
+            }
+
             var repository = Repository.Find(workingDirectory);
-            switch (args.FirstOrDefault())
+            switch (args[0])
             {
                 case "evaluate":
                     return await EvaluateCommand.RunAsync(args[1..], repository, output);
@@ -80,7 +103,7 @@ internal static class Application
                 case "demo":
                     return await DemoCommand.RunAsync(args[1..], repository, output, tools ?? AttemptTools.Installed);
                 default:
-                    throw new InvalidInputException(Usage);
+                    throw new UnreachableException();
             }
         }
         catch (InvalidInputException exception)

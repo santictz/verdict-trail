@@ -2,9 +2,29 @@
   <PropertyGroup>
     <OutputType>Exe</OutputType>
     <AssemblyName>verdict-trail</AssemblyName>
-    <Version>0.2.0</Version>
+    <Version>0.3.0-preview.1</Version>
     <RootNamespace>VerdictTrail.Cli</RootNamespace>
+    <RollForward>Major</RollForward>
   </PropertyGroup>
+  <!-- The package. See specs/verify/nuget-tool.md. -->
+  <PropertyGroup>
+    <PackAsTool>true</PackAsTool>
+    <ToolCommandName>verdict-trail</ToolCommandName>
+    <PackageId>verdict-trail</PackageId>
+    <Authors>Santiago Cortez</Authors>
+    <Copyright>Copyright 2026 Santiago Cortez</Copyright>
+    <Description>Checks that each acceptance criterion of a .NET project has tests that ran and passed on the current code, before a person reviews what a coding agent did.</Description>
+    <PackageTags>testing verification acceptance-criteria code-review ai-agents</PackageTags>
+    <PackageLicenseExpression>Apache-2.0</PackageLicenseExpression>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <PackageProjectUrl>https://github.com/santictz/verdict-trail</PackageProjectUrl>
+    <RepositoryUrl>https://github.com/santictz/verdict-trail</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
+  </PropertyGroup>
+  <ItemGroup>
+    <None Include="package-readme.md" Pack="true" PackagePath="README.md" />
+    <None Include="../../LICENSE" Pack="true" PackagePath="/" Visible="false" />
+  </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="../verdict-trail-core/verdict-trail-core.csproj" />
     <ProjectReference Include="../verdict-trail-workspace/verdict-trail-workspace.csproj" />
