@@ -72,7 +72,7 @@ dotnet tool install dotnet-stryker
 1. **The version** is the one in the tool manifest of the root of the repository, `.config/dotnet-tools.json` or `dotnet-tools.json`. It has to be 5.2.0 or later and lower than 6, and not a preview. Without it, with
    another one, with a manifest that cannot be read or with both files, the command stops with 3 before running and says what to install or which file to remove.
 2. **Only the files of the root count.** Stryker runs in the folder of the suite, and there the SDK would take a nearer file than the one that was checked. So a `global.json`, a `dotnet-tools.json` or a
-   `.config/dotnet-tools.json` in that folder, when it is not the root, or in one between them, stops with 3 and is named. The temporary folder and those above it cannot have either of the two manifests.
+   `.config/dotnet-tools.json` in that folder, when it is not the root, or in one between them, stops with 3 and is named. The temporary folder and those above it cannot have either of the two manifests: it gives 2, as the other files there.
 3. **Our settings only.** The command writes its own settings file and gives it to Stryker, so a `stryker-config.json` of the repository is not read:
 
    | Setting | Value |
@@ -87,7 +87,9 @@ dotnet tool install dotnet-stryker
    | `reporters` | `json` |
 
    The environment is the one of the suite in `verify`: without `DOTNET_TEST_RUNNER` and without build servers that stay alive.
-4. **Texts are not measured**, because almost all of those faults are messages. The console and the report say so.
+4. **The initial values of static fields are not measured**, on any platform. Stryker marks those faults, and the code that only runs to make those values, with `static`. On Testing.Platform they make the other results wrong. On VSTest they do not, but the report does
+   not say which tests ran them, so they could not be compared.
+5. **Texts are not measured**, because almost all of those faults are messages. The console and the report say so.
 
 ## Steps
 
@@ -124,47 +126,46 @@ A test that is of no linked method is **left out**: it is removed from `killedBy
 
 It stops with 3 and is not shown as a result when:
 
-- its `schemaVersion` is not the text `2`, or a field that is used is missing or has another type. `coveredBy` can be missing only in a fault with `static`;
+- its `schemaVersion` is not the text `2`, or a field that is used is missing or has another type. For `coveredBy` and `killedBy`, missing, null and empty are the same thing: without tests;
 - a linked method has no test in it. The message names it;
 - two tests have the same `id`, or a fault names a test that is not in the report;
 - a fault has a status that is not in the table below, or a place that is not in the source of its file;
-- a status and its tests disagree: `Killed` without `killedBy`, `Survived` with `killedBy`, `Survived` without `coveredBy` and without `static`, or `NoCoverage` with any of them;
-- on Testing.Platform, a fault with `static` was still tried;
-- after leaving out the tests that do not count, no fault is noticed, unnoticed or out of time.
+- a fault without `static` has a status and tests that disagree: `Killed` without `killedBy`, `Survived` with `killedBy`, `Killed`, `Survived` or `Timeout` without `coveredBy`, or `NoCoverage` with any of them. In the other statuses neither field is read;
+- on Testing.Platform, the report that is used has a fault with `static` that was tried;
+- once each fault has [its place](#what-it-says), none is noticed, unnoticed or out of time.
 
 ## What it says
 
-Only a fault with `Killed`, `Survived` or `Timeout` was **tried**. A test **notices** a fault that was tried when it is in its `killedBy`, and **runs** it when it is in its `coveredBy` or its `killedBy`. A criterion runs or notices what any of its linked tests
-does. Each fault has one place:
+A fault was **tried** when its status is `Killed`, `Survived` or `Timeout`. Once the tests that do not count are left out, a test **notices** a fault when it is in its `killedBy`, and **runs** it when it is in its `coveredBy` or its `killedBy`. A criterion runs or notices what any of its
+linked tests does. Each fault has one place, the first row that applies:
 
-| Status of Stryker | Here |
+| Fault in Stryker's report | Here |
 | --- | --- |
-| `Killed`, or `Timeout` with `killedBy` in Stryker's report | **Noticed** by the criteria that notice it. If only tests that were left out notice it, the same as `Survived` |
-| `Survived` | **Unnoticed** if a criterion runs it, or if `coveredBy` is missing. If not, **not run** |
-| `Timeout` without `killedBy` in Stryker's report | **Out of time** if a criterion runs it, or if `coveredBy` is missing. If not, **not run**. Nobody knows which test it was |
-| `NoCoverage` | **Not run** by any linked test |
+| It was tried and has `static`, or it is `Ignored` with `Removed by mutate filter` in a place that step 4 left out | **Not measured** |
 | `Ignored` with `Removed by mutation type filter`, in a fault of a text | Not counted |
 | `Ignored` with `Removed by block already covered filter`, in a fault that empties a block and has inside it another one that is not `Ignored` | Not counted. All the ones of the trials were like this |
-| `Ignored` with `Removed by mutate filter`, in a place that step 4 left out | **Not measured on this platform** |
 | `Ignored` in any other case | **Excluded by the code**: a comment, with or without its own text, or an attribute. A comment can copy the reasons above, so the reason alone is not enough |
 | `CompileError` | Not counted |
+| `NoCoverage`, or it was tried and no criterion runs it | **Not run** by any linked test |
+| `Timeout`, and `killedBy` had no test before any was left out | **Out of time**. Nobody knows which test it was |
+| A criterion notices it | **Noticed**, by the criteria that notice it |
+| Any other that was tried | **Unnoticed** |
 
-**Two kinds of fault do not take part in the result of a criterion**, because nobody knows which tests ran them: the ones out of time, and the ones without `coveredBy`, which are those with `static` on VSTest. They are listed, the second ones with the criteria that
-notice them, and they are not in the numbers. A criterion that notices one of them is not `WEAK`.
+Only the noticed and the unnoticed ones **take part** in the result of a criterion and in its numbers.
 
-- **Unnoticed faults** are listed one by one: the file, the line, the change and the criteria that run it. For a fault without `coveredBy` it says that they are not known. A person reads each one and decides if a
+- **Unnoticed faults** are listed one by one: the file, the line, the change and the criteria that run it. A person reads each one and decides if a
   test is missing. Some do not matter, such as a longer time limit, and some change nothing.
 - **Not run** is only a number for each file. Code that no criterion runs is normal when the criteria describe a part of the program.
-- **Out of time**, **excluded by the code** and **not measured on this platform** are listed one by one. An agent can write that comment.
+- **Out of time**, **excluded by the code** and **not measured** are listed one by one. An agent can write that comment.
 - **Files not measured.** The `.cs` files that step 2 copied in the folder of the project and that are not in Stryker's report are named. What the build writes there does not count. That is what happens to one that says that it was generated, and an agent can write that too. A file without anything to change is in the report.
 
 **Each criterion** says how many faults its tests run and how many they notice, and has one of these results. The first one that applies decides:
 
 | Result | When |
 | --- | --- |
-| `not measured` | It runs no fault that takes part and notices no other, for example a test about the architecture |
-| `WEAK` | It runs faults that take part, and notices none of any kind. This is a fact |
-| `REVIEW` | Among the faults that take part, it notices at least one, it misses one that it runs and another criterion notices, and each one that it notices is noticed by every other criterion that runs it, which are at least two. The criteria that are `WEAK` are not among the others |
+| `not measured` | It runs no fault that takes part, for example a test about the architecture |
+| `WEAK` | It runs faults that take part, and notices none of them. This is a fact |
+| `REVIEW` | Among the faults that take part, it misses one that it runs and another criterion notices, and each one that it notices is noticed by every other criterion that runs it, which are at least two. The criteria that are `WEAK` are not among the others |
 | `ok` | Anything else |
 
 `REVIEW` is the case of AC-03 in [Why](#why): its test notices only what all the tests notice, such as a program that does not start. It is a reason to read the test and not a proof. A criterion that only asks if the program answers has it, and
@@ -190,7 +191,7 @@ criteria has a false `REVIEW`. With the test of AC-01 of [Why](#why), one group 
     ...
   Out of time: 0
   Excluded by the code: 0
-  Not measured on this platform: 0
+  Not measured: 0
   Not run by any criterion: 3
   Files not measured: 0
   On Testing.Platform, code that keeps values in static fields can give a wrong result
@@ -234,6 +235,7 @@ The rules of [What it says](#what-it-says), and the reader of the report, are in
 - **One project for each run.** With `--project` a person chooses it.
 - **On Testing.Platform a result can be wrong** when the code keeps values in static fields while it runs, because Stryker tries many faults in one process. The faults of the initial values are left out, and nothing marks the others. VSTest
   did not have this problem in the trials.
+- **The initial values of static fields are not measured.** A test that only checks one of them is `not measured` or `WEAK`. The faults are listed.
 - **Some tests cannot be measured**, and the command stops with 3 and names them: with NUnit on Testing.Platform, those of a nested class, and with TUnit, those of a class with arguments. Their names in the two reports do not match.
 - **A method belongs to its criteria as a whole.** Two criteria that link different cases of one method cannot be measured, and the command stops with 3.
 - **With few criteria there is little to compare.** `REVIEW` needs at least three that run the same faults. The numbers of each criterion are always there.
@@ -253,10 +255,10 @@ Tests cite the number, such as `Weak tests 3`. Checks 1 to 4, 12 and 16 use the 
 4. A `stryker-config.json` that excludes every file changes nothing. Faults under `// Stryker disable all`, `// Stryker disable all: any text` and `// Stryker disable once all` are listed as excluded by the code. So are those with a comment that copies each of the three reasons of the table, also over a method whose only fault is the one that empties its block. A file that says that it was generated is named, and the ones that the build writes in `obj` are not.
 5. A criterion with several tests notices what any of them notices. Each row of the table of results has its case, and also: a criterion that notices less than another one but runs no more than it notices is `ok`; with only two criteria there is no `REVIEW`; a criterion that is `WEAK`, or
    that does not run a fault, does not stop the `REVIEW` of another one.
-6. Each status and reason goes to its place in the table. The report is checked before the tests that do not count are left out: with one of those as the only test of a `Killed` or a `Survived`, it is a valid report. A fault that only one of them notices, also with `Timeout`, is unnoticed or not run. A fault out of time, or
-   without `coveredBy`, changes no number and makes no criterion `WEAK` or `REVIEW`, and one without `coveredBy` that survives is unnoticed. `coveredBy` in an `Ignored` or a `CompileError` changes nothing.
+6. Each row of the table of places has its case, also with more than one row that applies. The report is checked before the tests that do not count are left out: with one of those as the only test of a `Killed` or a `Survived`, it is a valid report, and the fault is not run. A fault that a criterion runs and that only
+   one of those tests notices, also with `Timeout`, is unnoticed. A fault out of time, or with `static`, changes no number and no result: a criterion that notices only one with `static`, and misses others, is `WEAK`. `coveredBy` in an `Ignored` or a `CompileError` changes nothing, and it can be missing there and in a `NoCoverage`.
 7. Each report of [the list](#a-report-that-cannot-be-trusted) stops with 3 and shows no result, with one case for each condition. The one where no fault ran has faults with `NoCoverage`, `Ignored` and `CompileError`.
-8. A linked test that fails, is skipped or did not run, a criterion without links, a new case that is not in the links, a method with the same name as a linked one and two criteria with different cases of one method stop with 3 before Stryker runs, and name the criterion. So does a suite out of time with a partial report.
+8. A linked test that fails, is skipped or did not run, a criterion without links, a new case that is not in the links, a method with the same name as a linked one, a linked result without a method and two criteria with different cases of one method stop with 3 before Stryker runs, and name the criterion. So does a suite out of time with a partial report.
 9. Without a manifest, without Stryker in it, with one that is malformed, and with 5.1.0, 5.2.0-beta.1, 6.0.0-preview.1 and 6.0.0, it stops with 3 before running and says what to install. With both manifests in the root it stops with 3, and so it does with a `global.json` or either manifest in the folder of
    the suite or between it and the root. Each cell of the table of [the project](#the-project) has its case, and a suite with two projects is measured with each of them. Two projects with the same file name stop with 3 only when one of them is the chosen one.
 10. The repository does not change, except for `artifacts/weak-tests`. The copy is deleted, also after an error, and a Stryker out of time leaves no process behind. A Stryker that ends with another code than 0 and leaves a report stops with 3.
@@ -266,8 +268,8 @@ Tests cite the number, such as `Weak tests 3`. Checks 1 to 4, 12 and 16 use the 
    `Other.N.First.Cases`, which is not linked, does not change what `N.First.Cases` notices.
 13. The rules and the reader are in Core, which references only the base library.
 14. The files are exactly the ones of [Files](#files), `report.md` has every section of [What it says](#what-it-says) with the faults of its case and the ones that each criterion misses, the console has the text of the example, and `weak-tests.json` has every field, with hashes that match. After each stop of steps 3 to 6, also a change of the code during the run, there is no `weak-tests.json` or `report.md`, and with 2 there is no folder.
-15. A `.gitignore` without `artifacts/weak-tests`, a link in `artifacts` or `artifacts/weak-tests`, a folder that cannot be written and a repository without commits stop with 3 before anything runs. Either tool manifest, or a file of the SDK, above the temporary folder gives 2.
-16. In a suite on Testing.Platform whose code has a static field with an initial value, a change that changes nothing is unnoticed, and the faults of that field are listed as not measured. On VSTest they are measured.
+15. A `.gitignore` without `artifacts/weak-tests`, a link in `artifacts` or `artifacts/weak-tests`, a folder that cannot be written and a repository without commits stop with 3 before anything runs. Either tool manifest, or a file of the SDK, in the temporary folder or above it gives 2.
+16. In a suite on Testing.Platform whose code has a static field with an initial value, a change that changes nothing is unnoticed, and the faults of that field are listed as not measured. On VSTest it is the same, with one run of Stryker.
 
 ## Outside this slice
 
