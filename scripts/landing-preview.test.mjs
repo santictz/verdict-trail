@@ -75,7 +75,8 @@ test("public preview is noindex and serves only the standalone landing", async (
       assert.match(body, /name="robots" content="noindex/);
       assert.doesNotMatch(body, /data-design/);
       const outside = [...body.matchAll(/(?:https?:)?\/\/[^"\s<]+/g)].map((m) => m[0]);
-      assert.deepEqual([...new Set(outside)], ["https://github.com/santictz/verdict-trail"]);
+      const repository = "https://github.com/santictz/verdict-trail";
+      assert.deepEqual([...new Set(outside)], ["", "#readme", "/issues", "/blob/main/LICENSE"].map((part) => repository + part));
     }
   }
 });

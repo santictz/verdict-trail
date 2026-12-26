@@ -13,8 +13,13 @@
   // The nearest track is AC-01. It stops at STOP, and its black block ends at BLOCK.
   const STOP = 0.53;
   const BLOCK = 0.588;
+  // Where in the scroll VerdictTrail starts to run the tests, where it is the turn of the person, and where the last track ends.
+  const RUN = 0.27;
+  const DECIDE = 0.8;
+  const DONE = 0.84;
   const journey = document.querySelector(".journey");
   const canvas = journey.querySelector("canvas");
+  const stop = journey.querySelector(".stop");
   const after = journey.querySelector("img");
   const steps = [...journey.querySelectorAll("li")];
   const context = canvas.getContext("2d");
@@ -33,12 +38,34 @@
     const box = journey.getBoundingClientRect();
     return part(-box.top, 0, Math.max(1, box.height - innerHeight));
   }
-  // How far each track has got. AC-01 leaves first and stops. The others go on to the end.
-  function reach(progress, track) {
-    if (progress <= 0.34) return 0;
-    // The first sixth of every track is outside the view, so the movement is seen as soon as the step begins.
-    const run = 0.16 + part(progress, 0.34, 0.84) - track * 0.035;
-    if (track) return Math.min(1, run);
+  // Where the picture is. The view starts close to the beginning of the tracks and ends with all of them.
+  // A narrow window keeps them low, under the text.
+  function camera(progress, width, height) {
+    const narrow = width < height;
+    const way = ease(part(progress, 0, 0.9));
+    const zoom = between(narrow ? 1.25 : 1.42, 1, way);
+    const fit = narrow ? (height * 0.66) / empty.naturalHeight : Math.max(width / empty.naturalWidth, height / empty.naturalHeight);
+    const w = empty.naturalWidth * fit * zoom;
+    const h = empty.naturalHeight * fit * zoom;
+    const x = (width - w) * between(narrow ? 0.3 : 0.16, narrow ? 0.72 : 0.5, way);
+    const y = height - h + (narrow ? 0 : (h - height) * between(0.06, 0, way));
+    return { x, y, w, h };
+  }
+  // Where each track comes into the window when the tests start. The movement is seen from the first moment.
+  function entries(width, height) {
+    const { x, y, w, h } = camera(RUN, width, height);
+    return TRACKS.map((points) => points.find(([, , , bx, by]) => x + bx * w > 0 && y + by * h < height)[0] - 0.02);
+  }
+  // Where each track leaves the window when they all have finished. A narrow window shows less of them.
+  function exits(width, height) {
+    const { x, w } = camera(DONE, width, height);
+    return TRACKS.map((points) => Math.min(0.95, (points.find(([, , , bx]) => x + bx * w > width) ?? [1])[0] + 0.02));
+  }
+  // How far each track has got. AC-01 stops at its block. The others go on to the end.
+  function reach(progress, track, entry, exit) {
+    if (progress <= RUN) return 0;
+    const run = between(entry, exit, part(progress, RUN + track * 0.012, DONE));
+    if (track) return progress >= DONE ? 1 : run;
     return run < STOP ? run : Math.min(BLOCK, STOP + (run - STOP) * 0.7);
   }
   function outline(points, end) {
@@ -69,42 +96,40 @@
       canvas.width = width;
       canvas.height = height;
     }
-    // The view starts close to the beginning of the tracks and ends with all of them. A narrow window keeps them low.
-    const narrow = width < height;
-    const camera = ease(part(progress, 0, 0.9));
-    const zoom = between(narrow ? 1.25 : 1.42, 1, camera);
-    const fit = narrow ? (height * 0.6) / empty.naturalHeight : Math.max(width / empty.naturalWidth, height / empty.naturalHeight);
-    const w = empty.naturalWidth * fit * zoom;
-    const h = empty.naturalHeight * fit * zoom;
-    const x = (width - w) * between(narrow ? 0.3 : 0.16, narrow ? 0.72 : 0.5, camera);
-    const y = height - h + (narrow ? 0 : (h - height) * between(0.06, 0, camera));
+    const { x, y, w, h } = camera(progress, width, height);
+    const starts = entries(width, height);
+    const ends = exits(width, height);
     context.clearRect(0, 0, width, height);
     context.drawImage(empty, x, y, w, h);
     context.save();
     context.beginPath();
-    const ends = [];
+    const fronts = [];
     TRACKS.forEach((points, track) => {
-      const end = reach(progress, track);
+      const end = reach(progress, track, starts[track], ends[track]);
       const sides = end > 0 && outline(points, end);
       if (!sides) return;
       const [left, right] = sides;
       [...left, ...right.toReversed()].forEach(([px, py], i) =>
         context[i ? "lineTo" : "moveTo"](x + px * w, y + py * h));
       context.closePath();
-      if (end < 1 && !(track === 0 && end >= STOP)) ends.push([left.at(-1), right.at(-1)]);
+      if (end < 1 && !(track === 0 && end >= STOP)) fronts.push([left.at(-1), right.at(-1)]);
     });
     context.clip();
     context.drawImage(after, x, y, w, h);
-    context.restore();
     // A pale cut at the front of each track that is still moving.
     context.strokeStyle = "#f7f9fd";
-    context.lineWidth = w * 0.0032;
-    for (const [[ax, ay], [bx, by]] of ends) {
+    context.lineWidth = w * 0.006;
+    for (const [[ax, ay], [bx, by]] of fronts) {
       context.beginPath();
       context.moveTo(x + ax * w, y + ay * h);
       context.lineTo(x + bx * w, y + by * h);
       context.stroke();
     }
+    context.restore();
+    // The label of the block, under it and inside the window.
+    const ratio = canvas.clientWidth / width;
+    const left = Math.min((x + 0.705 * w) * ratio, canvas.clientWidth - stop.offsetWidth - 16);
+    stop.style.translate = `${left}px ${(y + 0.69 * h) * ratio}px`;
   }
   function frame(now) {
     waiting = false;
@@ -115,8 +140,9 @@
     const near = shown === null || Math.abs(wanted - shown) < 0.0004;
     shown = near ? wanted : shown + (wanted - shown) * (1 - Math.exp(-elapsed / 70));
     draw(shown);
-    const step = shown < 0.17 ? 0 : shown < 0.36 ? 1 : shown < 0.8 ? 2 : 3;
+    const step = shown < RUN / 2 ? 0 : shown < RUN ? 1 : shown < DECIDE ? 2 : 3;
     steps.forEach((item, i) => item.classList.toggle("on", i === step));
+    stop.classList.toggle("on", step === 3);
     if (!near) request();
     else last = 0;
   }

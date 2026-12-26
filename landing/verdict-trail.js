@@ -72,16 +72,19 @@ buttons.forEach((button, index) =>
 restoreRun();
 window.addEventListener("popstate", restoreRun);
 
-const copy = element("copy");
-copy.hidden = false;
-copy.addEventListener("click", async () => {
-  const commands = element("commands");
-  const message = element("message");
-  try {
-    await navigator.clipboard.writeText(commands.textContent);
-    message.textContent = "Commands copied.";
-  } catch {
-    window.getSelection().selectAllChildren(commands);
-    message.textContent = "Commands selected. Use your device’s Copy action.";
-  }
-});
+for (const copy of document.querySelectorAll(".copy")) {
+  copy.hidden = false;
+  copy.addEventListener("click", async () => {
+    const text = element(copy.dataset.copy);
+    const message = element("message");
+    try {
+      await navigator.clipboard.writeText(text.textContent);
+      message.textContent = "Copied.";
+      copy.textContent = "Copied";
+      setTimeout(() => (copy.textContent = "Copy"), 2000);
+    } catch {
+      window.getSelection().selectAllChildren(text);
+      message.textContent = "Text selected. Use your device’s Copy action.";
+    }
+  });
+}

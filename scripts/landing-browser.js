@@ -19,7 +19,7 @@ async (page) => {
     const { tone, ...facts } = expected[index];
     check(await run(index).getAttribute("aria-pressed") === "true" && await page.locator("#runs [aria-pressed=true]").count() === 1,
       when + ": wrong selector");
-    for (const [fact, text] of Object.entries(facts)) check((await shown(fact)).includes(text), when + ": wrong text in " + fact);
+    for (const [fact, text] of Object.entries(facts)) check((await shown(fact)).replace(/\s+/g, " ").includes(text), when + ": wrong text in " + fact);
     check(await page.locator("#status > .shown").evaluate((el, tone) => el.classList.contains(tone), tone), when + ": wrong sign");
     // The track says the same as the words: whole, stopped at a block, or only an outline.
     await page.waitForTimeout(600);
@@ -45,15 +45,15 @@ async (page) => {
   await says(".pitch, .what", ["coding agent", "requirement", "command-line tool", "No AI decides", "One gap blocks", ".NET 10 SDK", "xUnit v3 on Microsoft.Testing.Platform"]);
   await says("#how", ["You agree on what it must do", "Your agent says it is done", "VerdictTrail runs the tests", "You decide"]);
   await says("#example .story", ["10:00 to 11:00", "11:00 to 12:00", "should accept it", "AC-01", "The bug", "409", "201"]);
-  await says("#agents", ["dotnet run --project src/verdict-trail-cli", "Exit code 0", "Exit code 1", "Exit code 2 or 3", "Stop after two attempts",
+  await says("#agents", ["AGENTS.md", "dotnet run --project src/verdict-trail-cli", "Exit code 0", "Exit code 1", "Exit code 2 or 3", "Stop after two attempts",
     "There is no package yet", "only in the VerdictTrail repository", "too weak from the start"]);
   check(await page.locator("header .repo svg, footer .repo svg").count() === 2, "The GitHub mark is not in the header and the footer");
-  check(await page.locator("a[href^=http]").evaluateAll(all => all.every(el => el.href === "https://github.com/santictz/verdict-trail")),
+  check(await page.locator("a[href^=http]").evaluateAll(all => all.every(el => /^https:\/\/github\.com\/santictz\/verdict-trail([#/]|$)/.test(el.href))),
     "A link leaves for another site");
 
   await page.goto(root + "?run=0");
   for (const id of ["how", "example", "agents", "start"]) {
-    await page.locator(`header nav a[href="#${id}"]`).press("Enter");
+    await page.locator(`${id === "start" ? ".pitch" : "header nav"} a[href="#${id}"]`).press("Enter");
     await page.waitForURL("**#" + id);
     const section = page.locator("#" + id);
     check(await section.evaluate(el => getComputedStyle(el).outlineStyle === "none"), id + " has a section-wide outline");
@@ -136,10 +136,14 @@ async (page) => {
     const seen = [];
     for (let i = 0; i <= 50; i++) seen.push(await place(i / 50));
     const at = " at " + width;
-    check(seen.slice(0, 17).every(({ blue, black }) => blue < 0.001 && black < 0.001), "A track fills before VerdictTrail runs the tests" + at);
+    check(seen.slice(0, 14).every(({ blue, black }) => blue < 0.001 && black < 0.001), "A track fills before VerdictTrail runs the tests" + at);
     check(seen[50].blue > 0.08 && seen[50].black > 0.0008, "The tracks do not end full with a black block" + at + ": " + JSON.stringify(seen[50]));
     check(new Set(seen.map(({ step }) => step)).size === 4 && seen.every(({ step }) => step.match(/true/g).length === 1),
       "The four steps are not marked one at a time" + at);
+    check(await page.locator(".journey .stop").evaluate(el => el.checkVisibility({ opacityProperty: true }) &&
+      el.getBoundingClientRect().right <= innerWidth), "The label of the block is not in view" + at);
+    // The movement takes the third step, neither less nor more: a scroll that changes nothing looks broken.
+    check(seen[42].blue - seen[36].blue > 0.001 && seen[16].blue > 0.002, "The tracks start late or end early" + at + ": " + [16, 36, 42].map(i => seen[i].blue.toFixed(4)));
     const jump = Math.max(...seen.slice(1).map(({ blue }, i) => Math.abs(blue - seen[i].blue)));
     check(jump < seen[50].blue / 6, "The drawing jumps " + jump.toFixed(3) + at);
     check((await place(0.2)).blue < 0.001, "Scrolling back keeps the tracks full" + at);
@@ -237,7 +241,7 @@ async (page) => {
     await page.setViewportSize({ width, height: 900 });
     await page.goto(root);
     await page.evaluate(() => Promise.all([...document.images].map(image => { image.loading = "eager"; return image.decode(); })));
-    for (const areas of [".bar, .pitch, .tag", ".what", ".journey", ".catches", ".story, #runs, .app", ".green", ".agents > ol", ".enforce, .limits", ".start .wrap", "footer"]) {
+    for (const areas of [".bar, .pitch, .tag", ".what", ".journey", ".catches", ".story, #runs, .app", ".green", ".agents > ol", ".enforce, .limits", ".start .wrap", "footer .wrap"]) {
       await page.evaluate(areas => document.querySelector(areas).scrollIntoView({ block: "start", behavior: "instant" }), areas);
       for (const [place, ratio] of await behind(areas))
         check(ratio >= 4.5, place + " has contrast " + ratio.toFixed(2) + " at " + width);
@@ -270,7 +274,7 @@ async (page) => {
     for (const [name, border] of await page.locator("button, .btn").evaluateAll(all =>
       all.map(el => [el.textContent.trim(), parseFloat(getComputedStyle(el).borderTopWidth)])))
       check(border > 0, "No border in " + name);
-    const copy = page.locator("#copy");
+    const copy = page.locator(".copy").first();
     const before = await look(copy);
     await page.keyboard.press("Tab");
     await copy.focus();
@@ -283,7 +287,7 @@ async (page) => {
   await plain.goto(root);
   check((await plain.locator("#status").innerText()).includes("Failed") && await plain.locator("#app[data-run=fail]").count(),
     "Without JavaScript the page does not show With the bug");
-  check(!await plain.locator("#runs, #copy").evaluateAll(all => all.some(el => el.checkVisibility())), "Without JavaScript a dead control is visible");
+  check(!await plain.locator("#runs, .copy").evaluateAll(all => all.some(el => el.checkVisibility())), "Without JavaScript a dead control is visible");
   await still(plain, "Without JavaScript");
   await plain.context().close();
   if (errors.length) throw Error(errors.join(", "));

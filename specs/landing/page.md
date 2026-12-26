@@ -15,11 +15,12 @@ The page goes in this order:
   Unverified mean, that one gap blocks the change, that no AI decides, and what it needs today: the .NET 10 SDK and tests in xUnit v3 on
   Microsoft.Testing.Platform.
 - **From request to decision.** Four steps: you agree on what it must do, your agent says it is done, VerdictTrail runs the tests, you decide.
-- **What it catches.** Four cases, each with its result: a broken requirement, a test that was skipped or never linked, code
+- **What it catches.** Four cases, each with what the tool reports, Failed or Unverified for a requirement and Blocked for the whole run: a broken requirement, a test that was skipped or never linked, code
   edited after the last run, and a report that is not tied to this code.
 - **The example.** Before any result, say who booked what, what should happen, why, and what the bug does. Explain AC-01, 201 and 409 where they
   first appear. Then a panel shows the run, with its five criteria and the human decision.
-- **Two changes with the same green result.** Compare changing an assertion with fixing the code, side by side.
+- **Two changes with the same green result.** Compare changing an assertion with fixing the code, side by side. Say that
+  VerdictTrail runs the approved tests only when it gets the approved version.
 - **How an agent uses it.** Three steps: link each requirement to its tests, the instructions for the agent, and what it
   reads back. The instructions have every exit code, the limit of attempts and the same command as the README, which runs as it is in
   a clone of this repository. While there is no installable package, say so, and say what to change in another repository.
@@ -27,16 +28,17 @@ The page goes in this order:
 - **What it does not do.** Say that an agent can ignore its instructions, that `verify` misses a rewritten test
   unless it gets the version that the person approved, and that no command knows if a test was too weak from the start.
 - **Try it.** The prerequisites, how to clone the repository, the local demo command and the expected outcome.
+- **Footer.** The sections of the page, and the repository, its documentation, issues and license.
 
 Rules for all of it:
 
-- Keep texts short, with the key words in bold. A paragraph marks one or two ideas, not whole sentences by habit.
+- Keep texts short, with the key words in bold. A paragraph marks one idea, or two that differ, not whole sentences by habit.
 - **Only what every suite gets.** VerdictTrail always says which requirement and which test failed. It shows the expected and the
   observed value only when the tests record them, as the sample does, so say that next to the output that has them.
 - Name only features that a visitor can use today.
 - Keep third-party scripts, remote fonts and telemetry out of the page. It downloads less than 1.5 MB on its first complete scroll.
 - The owner-approved public preview serves only the static landing assets with
-  noindex and no links to private resources. Its only address outside is the one of the public repository: in the
+  noindex and no links to private resources. Its only addresses outside are those of the public repository: in the
   header and in the footer with the GitHub mark, and in the command that clones it. The M5 launch remains separate.
 
 ## The example panel
@@ -53,7 +55,8 @@ Rules for all of it:
 - Each track is one of the five requirements of the sample. They start empty and stay empty while the agent says that it is done. They advance
   only while VerdictTrail runs the tests. Four get to the end. **AC-01 never advances past its black block.**
 - The scroll stays native. The drawing follows it without jumps: two consecutive positions of the page never differ by a visible step. It goes back
-  when the page scrolls back.
+  when the page scrolls back. In every window the tracks move from the start of their step until its end, and then a label says that the change is
+  blocked.
 - One step of the four is marked at a time, and its text is shown. The others stay readable.
 - With reduced motion, without JavaScript or if a picture does not load, the section shows the last picture and the four steps with their texts, at
   its natural height.
