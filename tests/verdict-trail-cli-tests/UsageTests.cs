@@ -50,15 +50,16 @@ public sealed class UsageTests : IDisposable
     [InlineData("help verify")]
     [InlineData("verify --help")]
     [InlineData("demo --help")]
+    [InlineData("dashboard --help")]
     public async Task AnythingElseIsAnErrorEverywhere(string commandLine)
     {
         foreach (var isInside in new[] { true, false })
         {
             Assert.Equal(2, await Run(isInside, commandLine.Split(' ', StringSplitOptions.RemoveEmptyEntries)));
+            Assert.Empty(_output.ToString());
+            Assert.StartsWith("Usage", _error.ToString());
+            _error.GetStringBuilder().Clear();
         }
-
-        Assert.Empty(_output.ToString());
-        Assert.NotEmpty(_error.ToString());
     }
 
     private Task<int> Run(bool isInside, params string[] arguments) =>

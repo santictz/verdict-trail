@@ -5,10 +5,10 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
   </PropertyGroup>
-  <!-- What is published does not have the paths of the computer that built it. -->
-  <PropertyGroup Condition="'$(Configuration)' == 'Release'">
+  <!-- What is published does not have the paths of the computer that built it. The tests need theirs, to find these sources. -->
+  <PropertyGroup Condition="'$(Configuration)' == 'Release' and $(MSBuildProjectDirectory.StartsWith('$(MSBuildThisFileDirectory)src'))">
     <ContinuousIntegrationBuild>true</ContinuousIntegrationBuild>
     <!-- The SDK only does it for the repository, and the build can be told to write in another folder. -->
-    <PathMap Condition="'$(ArtifactsPath)' != ''">$(ArtifactsPath)=/_/artifacts</PathMap>
+    <PathMap Condition="'$(ArtifactsPath)' != ''">$([MSBuild]::NormalizePath('$(MSBuildProjectDirectory)', '$(ArtifactsPath)'))=/_/artifacts</PathMap>
   </PropertyGroup>
 </Project>

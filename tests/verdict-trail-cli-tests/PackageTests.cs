@@ -44,6 +44,8 @@ public sealed class PackageTests(InstalledTool tool) : IDisposable
         await AssertExit(3, commands[0]);
         Assert.Matches("'tests/(bin|obj)/", _error);
 
+        // Nothing is left of the run before, so this is a first one.
+        foreach (var built in new[] { "tests/bin", "tests/obj", "artifacts" }) Directory.Delete(Path.Combine(_repository.Root, built), recursive: true);
         _repository.Write(".gitignore", InTheReadme("text", 0));
         await _repository.CommitAllAsync();
         await ApproveAsync(approval);
