@@ -380,7 +380,7 @@ other. The text of a case is still the one of each framework, so moving a suite 
 
 [Contract](../specs/verify/test-frameworks.md)
 
-## ADR-015 · Ship the CLI as one .NET tool
+## ADR-015 · Ship the CLI and the dashboard as one .NET tool
 
 **Status** — Proposed, 2026-12-26
 
@@ -388,7 +388,7 @@ other. The text of a case is still the one of each framework, so moving a suite 
 the agent, and nothing says which version made a piece of evidence.
 
 **Decision.** Publish one package, `verdict-trail`, that installs the CLI with `dotnet tool install`. The documents teach the local tool. Its version is the one that the
-evidence records.
+evidence records. The package also has the published dashboard, which `verdict-trail dashboard` starts as another process. Santiago chose to include it on 2026-12-26.
 
 | Alternative | Why not |
 | --- | --- |
@@ -396,9 +396,11 @@ evidence records.
 | An MSBuild task | It would run in the build that the agent controls, and only when someone builds |
 | One package for each command | More versions to keep equal, for commands that share almost all of their code |
 | A single executable for each system | One download for each system, and the .NET SDK is needed anyway to run the suite |
-| The dashboard in the same package | It adds ASP.NET Core and SQLite to a tool that has no dependencies. It can be a second package if people ask for it |
+| Leave the dashboard out | Whoever installs the tool could verify a change, but not record a decision without a clone of this repository |
+| The dashboard in a second package | Two versions that have to match, because both read the same evidence |
+| The dashboard inside the process of the CLI | `verify` would load ASP.NET Core and SQLite, and the code that starts suites would be next to the page |
 
-**Trade-off.** The dashboard still needs a clone. Some commands of the package only work in this repository until their own slice. A published
+**Trade-off.** The package is much larger, and it has third-party libraries that need updates. Some commands of the package only work in this repository until their own slice. A published
 version cannot be replaced.
 
 [Contract](../specs/verify/nuget-tool.md)
