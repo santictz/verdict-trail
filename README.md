@@ -282,7 +282,7 @@ The rest stay listed as unchanged. From the corrected demo run, pick the one mar
 Under **Human decision** you can approve or reject the run, always with a reason. Only a run that is ready for
 review can be approved, and the dashboard checks the evidence again before saving. If the code changes later,
 the approval stays in the history and says why it no longer applies. Decisions go to `artifacts/decisions.db`,
-the only file the dashboard writes. There is no login, so they do not record who decided.
+the only file the dashboard writes in the repository. There is no login, so they do not record who decided.
 
 To explore the example without .NET, open `landing/index.html` locally in a
 browser. It uses illustrative data and never reads the working tree.
@@ -344,8 +344,8 @@ The script restores and builds the solution, runs the tests and verifies the lin
 After a successful build, verification runs even if tests fail. Either failure blocks the demo
 and returns a nonzero status. For a quick test-only run, use `dotnet test`.
 
-The tests also build the CLI as a [.NET tool](specs/verify/nuget-tool.md), install it from a folder in a new repository and use it there. The package is not
-published yet.
+The tests also build the CLI and the dashboard as one [.NET tool](specs/verify/nuget-tool.md), install it from a folder in a new repository and use it there,
+so the port 5188 has to be free. The package is not published yet.
 
 CI also starts the dashboard and runs `bash scripts/check-dashboard.sh`. Locally, start it first
 with `dotnet run --project src/verdict-trail-web`.

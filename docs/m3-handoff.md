@@ -8,7 +8,7 @@
 M3, M4 and M4.1 are complete. [M5](../ROADMAP.md#m5-public-release) is in progress. Its first slice, the
 [approved checks](#approved-checks), was merged with PR #82 (`af398b6`). The second one, the
 [other test frameworks](#other-test-frameworks), was merged with PR #83 (`e6c6efb`) and PR #84 (`2a54ff4`). The contract of the third one, the
-[NuGet tool](#nuget-tool), was merged with PR #86 (`320676e`), and the first of the three parts of its code with PR #87 (`95023c5`).
+[NuGet tool](#nuget-tool), was merged with PR #86 (`320676e`), and two of the three parts of its code with PR #87 (`95023c5`) and PR #88 (`0c1e44a`).
 
 | Milestone | Closed by Santiago | Main | Record |
 | --- | --- | --- | --- |
@@ -24,8 +24,8 @@ Santiago accepted the design of the dashboard on 2026-12-21, and confirmed it on
 
 | Owner | Work |
 | --- | --- |
-| Neon | Review the second part of the code of the [NuGet tool](#nuget-tool): the package |
-| Claude Code | Then the dashboard inside the package |
+| Neon | Review the last part of the code of the [NuGet tool](#nuget-tool): the dashboard inside the package |
+| Santiago | Decide if the package is published on nuget.org, with the exact version and commit |
 | Santiago | Decide whether to update the [preview](https://verdict-trail-demo.sanfctz.workers.dev/), which still shows the landing of `faa6a8b` |
 
 ## NuGet tool
@@ -49,18 +49,28 @@ Neon's first round, at `405502d`, did not pass, with one medium and two low find
 the index that does not exist, which Git reads as an empty one, so it could not fail. A similar error was found in PR #84. Now the helper of those tests refuses such a
 file, and the unusable values are first tried with Git.
 
-The second part, on base `95023c5`, is [the package](../specs/verify/nuget-tool.md#the-package) with the CLI, and its `--version` and `--help`. Nothing is published.
+The second part, merged with PR #88, is [the package](../specs/verify/nuget-tool.md#the-package) with the CLI, and its `--version` and `--help`. Nothing is published.
 
 - `dotnet pack` builds `verdict-trail` `0.3.0-preview.1`. New evidence has that version. `ToolVersion` is the only place that reads it.
 - `PackageTests` packs these sources, installs the package from its folder only, with an empty cache, and uses it in a new repository with an NUnit suite. The files of
   that repository are the examples of the readme of the package.
 - A build in Release has no path of the computer, also when it writes outside the repository. That is in `Directory.Build.props`.
-- The license is `Apache-2.0` until the dashboard brings the others.
 - `scripts/check.sh` passed on Linux: 1,775 tests, 2 skipped, demo 3 of 3. Only this file and the README changed after it. Thirteen deliberate faults each made a test
   fail. One was not detected at first: a PDB saves the path of each source in pieces, so a search for the whole path misses it. Now a test reads those paths.
-- Not checked: Windows, a Mac, a global installation and any SDK other than 10.0.404.
+- Neon's first round passed at `dfb7722` with four low findings, all fixed in the last part: the tests that look for these sources failed in Release, a relative
+  `ArtifactsPath` left a local path in the package, and two tests checked less than they said. The classes with the new tests passed on a Mac there.
 
-For the last part: checks 12 to 15, 20 and 21 of the contract, and the dashboard in checks 4, 11 and 16.
+The last part, on base `0c1e44a`, is [the dashboard](../specs/verify/nuget-tool.md#the-dashboard) inside the package, of about 8 MB.
+
+- `DashboardCommand` starts the published dashboard and `AttachedProcess` waits for it. The CLI keeps the input of the dashboard open, and the dashboard ends when it
+  closes. So it needs no signal, and it also ends when the CLI is killed.
+- The dashboard now takes its settings and files from its own folder, also in a clone, and writes only its address and its errors. `DashboardHost.Build` receives the repository.
+- The CLI has no reference to the dashboard. When it is published, `verdict-trail-cli.csproj` publishes the dashboard into its folder.
+- `third-party-notices.txt` has the licenses of others. A test asks for a line for each library of the dashboard.
+- `DashboardCommandTests` uses the installed package and the real port. Saving an approval needs a browser: `scripts/installed-dashboard.mjs` does it with an NUnit
+  suite in a new repository, and passed in Chromium on Linux.
+- `scripts/check.sh` passed on Linux: 1,794 tests, 2 skipped, demo 3 of 3. Only documents changed after it. Eleven deliberate faults each made a test fail.
+- Not checked: Windows, WebKit, a Mac, a global installation and any SDK other than 10.0.404.
 
 ## Other test frameworks
 
