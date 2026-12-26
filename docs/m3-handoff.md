@@ -22,7 +22,7 @@ Santiago accepted the design of the dashboard on 2026-12-21, and confirmed it on
 | Owner | Work |
 | --- | --- |
 | Santiago | Review the [motion of the landing](m4-motion.md), and decide whether to merge it and update the [preview](https://verdict-trail-demo.sanfctz.workers.dev/) |
-| Neon | Review the contract of the [approved checks](../specs/agent-workflow/approved-checks.md) |
+| Neon | Second round on the contract of the [approved checks](../specs/agent-workflow/approved-checks.md). The first one found 11 problems, and the contract changed for all of them |
 | Santiago | Accept or change that contract. Nothing is implemented before |
 | Claude Code | Then implement it, with the failing tests first |
 

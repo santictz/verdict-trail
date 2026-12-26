@@ -335,7 +335,8 @@ separate clone and a bundle, so whoever only uses `verify` has no protection.
 
 **Decision.** With the approval file of ADR-007, `verify` compares every file outside the code with the approved revision, and then
 runs a copy that has the approved checks and the new code. It is ready only if both runs are. A changed check blocks until a person
-approves a new revision. A new file is listed and does not block, because it is not in the approved copy.
+approves a new revision, and so does any other new file, because the copy would not have the same code. Only a new test in the folder of
+the suite is listed without blocking.
 
 | Alternative | Why not |
 | --- | --- |
@@ -343,6 +344,7 @@ approves a new revision. A new file is listed and does not block, because it is 
 | Only run the approved tests | A test could be weakened without anyone noticing, and it would be in the next approved revision |
 | Copy only the test project from the approved revision | A `Directory.Build.targets` in another folder still changes the run |
 | Block every new file, as `guard` does | Each new test would need an approval. In `guard` it is right, because there is only one run |
+| Let every new file pass, because the copy leaves it out | A new `Directory.Build.targets` can put a defect in the real build, and the copy would never see it |
 | Compare with `main` | The agent can move a local branch. A full SHA in a file of the person names the content |
 | Ask a model if the change is legitimate | The verdict would no longer be deterministic |
 
