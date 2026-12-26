@@ -60,7 +60,9 @@
     return [left, right];
   }
   function draw(progress) {
-    const scale = Math.min(devicePixelRatio || 1, 2);
+    // Three million pixels are enough for soft shapes, and keep a large or dense screen fluid.
+    const area = Math.max(1, canvas.clientWidth * canvas.clientHeight);
+    const scale = Math.min(devicePixelRatio || 1, 2, Math.sqrt(3e6 / area));
     const width = Math.round(canvas.clientWidth * scale);
     const height = Math.round(canvas.clientHeight * scale);
     if (canvas.width !== width || canvas.height !== height) {

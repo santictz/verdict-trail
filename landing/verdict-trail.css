@@ -121,7 +121,7 @@ tbody td:last-child{color:var(--muted)}
 .green strong{color:#fff}
 .green .lede{color:#aebbd1}
 .green h2{max-width:15em}
-.diffs{display:grid;grid-template-columns:1fr 1fr;gap:48px;margin-top:48px}
+.diffs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:48px;margin-top:48px}
 .diffs figcaption{display:grid;gap:2px;color:#aebbd1}
 .diffs figcaption b{color:#fff;font-weight:500;font-size:26px;letter-spacing:-.025em}
 .diffs pre{margin-top:22px;padding:22px 24px;background:#151f33;border-radius:8px;font-size:16px;line-height:1.75;overflow:auto}
@@ -141,15 +141,15 @@ del,ins{text-decoration:none}del{color:#8f9db6}ins{color:#a9c4fc}
 .enforce dl{display:grid;gap:18px}.enforce dl div{display:grid;grid-template-columns:150px 1fr;gap:20px}.enforce dt{font-weight:600;font-size:16px}.enforce dd{color:var(--muted)}
 .limits p{color:var(--muted);max-width:62ch}
 
-.start{position:relative;overflow:hidden;background:linear-gradient(180deg,#f1f5fd,#fff);min-height:760px;padding:96px 0 300px}
-.start>img{position:absolute;bottom:-60px;left:50%;translate:-50% 0;width:max(100%,1300px);height:auto}
+.start{position:relative;overflow:hidden;background:linear-gradient(180deg,#f1f5fd,#fff);min-height:760px;padding:96px 0 max(300px,25vw)}
+.start>img{position:absolute;bottom:min(-60px,-7vw);left:50%;translate:-50% 0;width:max(100%,1300px);height:auto}
 .start .wrap{position:relative}
 .cmd{position:relative;margin-top:34px;max-width:660px}
 .cmd pre{background:var(--ink);color:#fff;padding:24px 110px 24px 26px;border-radius:10px;font-size:15.500px;line-height:1.75;overflow:auto}
 .cmd button{position:absolute;right:14px;top:14px;font:500 15px/1 "Instrument Sans",Arial,sans-serif;height:38px;padding:0 16px;border-radius:19px;border:0;background:#fff;color:var(--ink);cursor:pointer}
 .cmd button:hover{background:var(--pale)}
 .cmd :focus-visible{outline-color:#7fa6ff}
-.note{color:var(--muted);font-size:16px;margin-top:14px}
+.note{color:var(--muted);font-size:16px;margin-top:14px;max-width:29em}
 footer{background:var(--ink);color:#aebbd1;padding:64px 0 56px;font-size:17px}
 footer .wrap{display:grid;grid-template-columns:1fr auto auto;gap:40px 96px;align-items:start}
 footer .brand{color:#fff;font-size:28px;gap:12px}
@@ -164,10 +164,14 @@ footer :focus-visible,.green :focus-visible{outline-color:#7fa6ff}
 @media(max-width:1345px){.art{width:1440px;min-height:0;left:calc(100% - 1345px);translate:none}}
 @media(max-width:1180px){.art{width:1200px;min-height:0;left:calc(100% - 1180px);translate:none}}
 @media(max-width:1000px){
+ .journey:not(.live) .stick{height:auto}.journey:not(.live) .stick>img{position:static;width:max(100%,640px);height:auto;margin-left:min(0px,100vw - 640px)}
+ .journey:not(.live) .stick{display:flex;flex-direction:column-reverse}
+ .start>img{left:calc(50% + 170px)}
  .criteria li{grid-template-columns:62px 1fr 110px}.criteria li>.lane{display:none}
  .appbody{grid-template-columns:1fr}.human{border-left:0;border-top:1px solid var(--line)}
  .story,.agents>ol>li,.enforce,.limits{grid-template-columns:minmax(0,1fr);gap:26px}
 }
+@media(max-width:840px){.bar nav a:not(.btn,.repo){display:none}}
 @media(max-width:700px){
  body{font-size:17px}
  .wrap{width:calc(100% - 40px)}
@@ -189,10 +193,10 @@ footer :focus-visible,.green :focus-visible{outline-color:#7fa6ff}
  .criteria,.human{padding:26px 20px}.apphead{padding:12px 20px}
  .criteria li{grid-template-columns:1fr auto;gap:2px 12px}.criteria li>code{grid-column:1/-1}
  .values{grid-column:1/-1;gap:32px}
- .diffs{grid-template-columns:1fr;gap:40px}.diffs pre{font-size:14px;padding:18px}
+ .diffs{grid-template-columns:minmax(0,1fr);gap:40px}.diffs pre{font-size:14px;padding:18px}
  .agents pre{font-size:13px;padding:18px}.enforce dl div{grid-template-columns:1fr;gap:2px}
  .cmd pre{font-size:13.500px;padding:62px 18px 18px}
- .start{padding:64px 0 390px;min-height:0}.start>img{width:900px;translate:-62% 0;bottom:-30px}
+ .start{padding:64px 0 390px;min-height:0}.start>img{left:50%;width:900px;translate:-62% 0;bottom:-30px}
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
 @media(forced-colors:active){.btn,.switch button,.cmd button{border:1px solid}.switch button[aria-pressed=true]{background:Highlight;color:HighlightText;forced-color-adjust:none}.lane i,.lane b,.st::before{forced-color-adjust:none}}
