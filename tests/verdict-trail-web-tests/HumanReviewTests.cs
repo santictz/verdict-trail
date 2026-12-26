@@ -319,6 +319,42 @@ public sealed class HumanReviewTests : EvidenceFolder
         }
     }
 
+    // NuGet tool 18
+    [Fact]
+    public async Task AFolderThatCannotBeWrittenStillShowsTheRunsAndTheHistory()
+    {
+        Assert.SkipWhen(OperatingSystem.IsWindows() || Environment.IsPrivilegedProcess, "It needs permissions that apply.");
+        await ApproveAsync(ready);
+        var folder = Path.Combine(root, "artifacts");
+        SetMode(folder, UnixFileMode.UserRead | UnixFileMode.UserExecute);
+        try
+        {
+            AssertSafe(Assert.IsType<SubmitState.Failed>(await RejectAsync(ready)).Message);
+            Assert.Equal(HumanOutcome.Approved, Assert.Single((await HistoryAsync(ready)).Decisions).Outcome);
+        }
+        finally
+        {
+            SetMode(folder, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
+        }
+    }
+
+    // NuGet tool 18
+    [Fact]
+    public async Task DecisionsThatCannotBeReadStillShowTheRuns()
+    {
+        Assert.SkipWhen(OperatingSystem.IsWindows() || Environment.IsPrivilegedProcess, "It needs permissions that apply.");
+        await ApproveAsync(ready);
+        SetMode(Database, UnixFileMode.None);
+
+        // LoadAsync finds the run before asking for its history.
+        AssertSafe(Assert.IsType<ViewState<DecisionHistory>.Failed>(await LoadAsync(ready)).Message);
+    }
+
+    private static void SetMode(string path, UnixFileMode mode)
+    {
+        if (!OperatingSystem.IsWindows()) File.SetUnixFileMode(path, mode);
+    }
+
     // Decisions 11
     [Theory]
     [InlineData(true)]
