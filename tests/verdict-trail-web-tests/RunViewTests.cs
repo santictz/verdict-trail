@@ -1,3 +1,4 @@
+using System.Globalization;
 using Bunit;
 using Microsoft.Extensions.DependencyInjection;
 using VerdictTrail.Core;
@@ -88,20 +89,24 @@ public class RunViewTests : BunitContext
         }
     }
 
-    // Visual checks: one stop per criterion, and a flag only when every one passed.
+    // Visual checks: one track per criterion, and only one that passed gets to the end.
     [Theory]
-    [InlineData(2, false)]
-    [InlineData(3, true)]
-    [InlineData(4, false)]
-    public void TheTrailRaisesItsFlagOnlyWhenEveryCriterionPassed(int index, bool raised)
+    [InlineData(2)]
+    [InlineData(3)]
+    [InlineData(4)]
+    public void EachCriterionHasATrackThatEndsWhereItsEvidenceDoes(int index)
     {
         var run = Examples.Details[index];
-        var view = Show(run);
-        var trail = view.Find("#criteria svg.trail");
-        Assert.Equal("true", trail.GetAttribute("aria-hidden"));
+        var tracks = Show(run).Find("#criteria svg.tracks");
+        Assert.Equal("true", tracks.GetAttribute("aria-hidden"));
         Assert.Equal(run.Criteria.Select(item => item.Status.ToString()),
-            trail.QuerySelectorAll("g.stop").Select(stop => stop.ClassList.Single(name => name != "stop")));
-        Assert.Equal(raised, trail.QuerySelector(".flag")!.ClassList.Contains("raised"));
+            tracks.QuerySelectorAll("g.track").Select(track => track.ClassList.Single(name => name != "track")));
+        Assert.All(tracks.QuerySelectorAll("g.track"), track =>
+        {
+            Assert.Equal(track.ClassList.Contains("Passed"), track.QuerySelector(".whole") is not null);
+            Assert.Equal(track.ClassList.Contains("Failed"), track.QuerySelector(".block") is not null);
+            Assert.Equal(track.ClassList.Contains("Unverified"), track.QuerySelector(".open") is not null);
+        });
     }
 
     // Only what needs attention gets a fill.
@@ -117,11 +122,17 @@ public class RunViewTests : BunitContext
     }
 
     [Fact]
-    public void TheTrailOfNoCriteriaKeepsItsFlagDown()
+    public void NoCriteriaDrawNoTracks() =>
+        Assert.Empty(Render<CriteriaTracks>(p => p.Add(v => v.Criteria, [])).FindAll("svg"));
+
+    // A long specification keeps the drawing short.
+    [Fact]
+    public void ManyCriteriaDoNotMakeTheDrawingTaller()
     {
-        var view = Render<CriteriaTrail>(p => p.Add(v => v.Criteria, []));
-        Assert.Empty(view.FindAll("g.stop"));
-        Assert.DoesNotContain("raised", view.Find(".flag").ClassList);
+        static double Height(string box) => double.Parse(box.Split(' ')[3], CultureInfo.InvariantCulture);
+        var view = Render<CriteriaTracks>(p => p.Add(v => v.Criteria, [.. Enumerable.Repeat(CriterionStatus.Passed, 60)]));
+        Assert.Equal(60, view.FindAll("g.track").Count);
+        Assert.InRange(Height(view.Find("svg").GetAttribute("viewBox")!), 1, 170);
     }
 
     // Run review 13. FocusTitle focuses the loading heading, which the result then replaces.
