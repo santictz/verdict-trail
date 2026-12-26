@@ -46,7 +46,8 @@ Rules for all of it:
 
 - A visitor switches between With the bug, Bug fixed and Test not linked with keyboard or touch. The URL keeps the run, Back and Forward
   restore it, and a missing or invalid run parameter selects With the bug.
-- The verdict, its reason, the status and values of AC-01, its track and the human decision always agree. Changing the run does not move the page.
+- The verdict, its reason, the status and values of AC-01, its track and the human decision always agree, also in the first
+  frame after a change. Changing the run does not move the page.
 - The panel follows the run page of the dashboard and says that its data is a sample. A blocked run cannot be approved. Its Approve and Request
   changes are drawings and not controls, so they do not take the focus.
 - Every status has a sign and a word, not only a color.
@@ -59,8 +60,9 @@ Rules for all of it:
   when the page scrolls back. In every window the tracks move from the start of their step until its end, and then a label says that the change is
   blocked.
 - One step of the four is marked at a time, and its text is shown. The others stay readable.
-- With reduced motion, also when it is turned on with the page open, without JavaScript or if a picture does not load, the section shows the last picture and the four steps with their texts, at
-  its natural height.
+- With reduced motion, also when it is turned on with the page open, without JavaScript, if a picture does not load or in a window too low or too wide
+  for the text to stay off the tracks, the section shows the last picture and the four steps with their texts, at
+  its natural height. If that picture is the one that does not load, only the steps stay, without an empty place.
 - The drawing is hidden from assistive technology, because the four steps say the same in words.
 
 ## Pictures
@@ -72,7 +74,7 @@ Rules for all of it:
 
 ## Checks
 
-- Check at 360, 768, 1024, 1440 and 1920 px. Nothing overflows, and no text crosses a track.
+- Check at 360, 768, 1024, 1440 and 1920 px. Nothing overflows, and no text crosses a track, also in low windows such as 844 × 390.
 - Fragment navigation must not outline the entire destination section. Keep
   the next Tab inside the destination and show keyboard focus on controls, at 3:1 or better against its background.
 - Every text has a contrast of 4.5:1 or better.
