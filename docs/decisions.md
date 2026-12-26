@@ -382,7 +382,7 @@ other. The text of a case is still the one of each framework, so moving a suite 
 
 ## ADR-015 · Ship the CLI and the dashboard as one .NET tool
 
-**Status** — Proposed, 2026-12-26
+**Status** — Accepted, 2026-12-26
 
 **Context.** VerdictTrail only runs from a clone of its repository. To use it elsewhere, a person has to write the path to that clone in the instructions of
 the agent. The evidence has a version, but it is the same `0.2.0.0` in clones with different code, and a preview could not be told apart from a final version.
@@ -409,7 +409,7 @@ version cannot be replaced.
 
 ## ADR-016 · Hash every file that Git does not ignore
 
-**Status** — Proposed, 2026-12-26. Changes ADR-003
+**Status** — Accepted, 2026-12-26. Changes ADR-003
 
 **Context.** The hash of ADR-003 leaves out the root `artifacts` folder and any `bin` or `obj`, because a build writes there. It also left out files
 that Git shows in them. Tried on 2026-12-26: a source file followed in `bin/` was edited after a run, and `check` still said ready for review. An approval would still apply. In another repository nobody
