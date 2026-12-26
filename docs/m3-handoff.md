@@ -30,7 +30,9 @@ Santiago accepted the design of the dashboard on 2026-12-21, and confirmed it on
 ## Other test frameworks
 
 Base `af398b6`. Only documents: the [contract](../specs/verify/test-frameworks.md) and ADR-014. The tables come from small throwaway projects that were built
-and run with the SDK 10.0.404 on Linux. The pull request of the code also fixes the low finding that is open in the approved checks.
+and run with the SDK 10.0.404 on Linux. Neon's round 1 on
+`467891c` gave eight findings. All are answered in the contract: generic methods, chosen names in NUnit, solutions, exit codes, the folder of `global.json` and more
+acceptance checks. The pull request of the code also fixes the low finding that is open in the approved checks.
 
 ## Approved checks
 

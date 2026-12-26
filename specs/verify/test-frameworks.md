@@ -27,48 +27,60 @@ that fails, a nested class, an inherited test, cases with arguments, a name chos
   SDK 10 refuses a suite that uses the other platform, also one of MSTest that has both.
 - **An option that the suite does not know** ends it with 5 and no report.
 - **A suite with several target frameworks** writes one report over the other. Only the last one is left.
-- **An empty suite** ends with 8 in one platform and with 0 in VSTest.
+- **A solution as the suite** is accepted by `dotnet test` in VSTest, with the same result: one report over the other.
+- **An empty suite** ends with 8 in one platform and with 0 in VSTest. Both leave a report without tests.
+- **Generic methods** put the type between the name and the arguments: `G<Int32>(1)` in NUnit and `G<int>(1)` in TUnit. MSTest says `G (1)`.
+- **A name chosen by the author**, such as `TestName` in NUnit, replaces `testName`. The definition keeps the real method, except in NUnit on VSTest,
+  where both have the chosen name.
 
 ## Running a suite
 
 These rules are for `verify`, with and without `--approval`, `demo` and `attempt`.
 
-1. **Build first.** `verify` and `demo` run `dotnet build` and then `dotnet test --no-build`, as `attempt` and `--approval` already do. The next steps
-   need the built suite. Code that does not compile stops with 3, and the message names `build.log`.
-2. **The platform** is the one of the `global.json` that the SDK uses: the nearest one from the folder where the command runs and up. A `test.runner` equal to
-   `Microsoft.Testing.Platform`, ignoring case, is that platform. Anything else, or no file, is VSTest. `DOTNET_TEST_RUNNER`, which newer
-   SDKs read before that file, is removed from the environment of the suite.
-3. **The report** is `results.trx` in the folder of the run:
+1. **The suite is one project.** A solution, or anything else that MSBuild cannot ask for the properties of step 3, stops with 3 before running.
+2. **Build first.** `verify` and `demo` run `dotnet build` and then `dotnet test --no-build`, as `attempt` and `--approval` already do. The next steps
+   need the built suite. In `verify` without `--approval` and in `demo`, code that does not compile stops with 3 and the message names `build.log`.
+   `attempt` and `--approval` keep the codes and reasons of [their](../agent-workflow/attempts.md) [contracts](../agent-workflow/approved-checks.md),
+   such as 1 with `build-failed`.
+3. **One target framework.** If the project has `TargetFrameworks` with more than one, it stops with 3 before running, and the message says so. A single report
+   could hide the failure of another framework. With exactly one, MSBuild is asked for the path of the assembly with that framework, because without it
+   the path is empty.
+4. **The platform** is the one of the `global.json` that `dotnet test` uses: the nearest one from its working folder and up. That folder is the root of the
+   repository for `verify` and `demo`, also when they are called from a folder inside it, the root of each copy for `--approval`, and the
+   checkout for `attempt`. Only that file counts: if it does not choose, one above it does not either. A `test.runner` equal to
+   `Microsoft.Testing.Platform`, ignoring case, is that platform. Anything else, or no file, is VSTest. `DOTNET_TEST_RUNNER`, which newer SDKs read before
+   that file, is removed from the environment of the suite.
+5. **The command** is `dotnet test --no-build --results-directory <run>` with:
 
-   | Platform | In the folder of the built suite | Options |
+   | Platform | In the folder of the built assembly | Rest of the command |
    | --- | --- | --- |
-   | Testing.Platform | `xunit.v3.core.dll` | `--report-xunit-trx`, as today |
-   | Testing.Platform | `Microsoft.Testing.Extensions.TrxReport.dll` and not the previous one | `--report-trx` |
+   | Testing.Platform | `xunit.v3.core.dll`, with or without the next one | `--project <suite> --report-xunit-trx --report-xunit-trx-filename results.trx`, as today |
+   | Testing.Platform | `Microsoft.Testing.Extensions.TrxReport.dll` | `--project <suite> --report-trx --report-trx-filename results.trx` |
    | Testing.Platform | Neither | None. It stops with 3 before running, and the message names the package to add |
-   | VSTest | Anything | `--logger "trx;LogFileName=results.trx"` |
+   | VSTest | Anything | `<suite> --logger "trx;LogFileName=results.trx"` |
 
-4. **A suite with several target frameworks** stops with 3 before running, and the message says so. A single report could hide the failure of
-   another framework.
-5. **A suite that ends without a report** stops with 3, as today. The message adds which platform was used and that `global.json` chooses it.
+6. **A suite that ends without a report** stops with 3, as today. The message adds which platform was used and that `global.json` chooses it.
 
-With `--approval`, each copy follows these rules on its own, because the approved suite and the current one can use different frameworks. A
-change in `global.json` is a changed check.
+`attempt` turns the stops of steps 1, 3, 5 and 6 into `attempt-stopped:verify` with its own message, as today: its contract does not repeat what a suite says.
+
+With `--approval`, each copy follows these rules on its own, because the approved suite and the current one can use different frameworks or
+platforms. A change in the `global.json` of the repository is a changed check. One above the repository applies to `verify`, but the folders of
+`--approval` and `attempt` already refuse to have one above them.
 
 Frameworks are not recorded in the evidence. Its versions and fields do not change.
 
 ## Names
 
-The reader of TRX reports gives each result one name, whatever framework wrote it. `<class>` and `<method>` are the ones of its definition:
+The reader of TRX reports gives each result one name, whatever framework wrote it. `<class>` and `<method>` are the two texts in the definition of its test:
 
 | `testName` in the report | Name for a link |
 | --- | --- |
-| Starts with `<class>.<method>` | The same, as today |
-| The name of the method, alone or followed by `(` or ` (` | `<class>.` in front of it |
-| Any other, which the author of the test chose | The same, as today |
-| The test has no definition | The same, as today |
+| Equal to `<method>`, or `<method>` followed by `(`, ` (` or `<` | `<class>.` in front of `testName` |
+| Any other: it already has the class, or the author chose it | `testName`, as today |
+| The test has no definition, or its identifier, its class or its method is missing or empty | `testName`, as today, and it has no method |
 
-The method of a case is `<class>.<method>`. If the definition has the same text as `testName`, as in NUnit on VSTest, the method ends before
-the first `(` or `<`.
+The method of a result is `<class>.<method>`, and links with `cases` use it. NUnit on VSTest writes the arguments there too. So when `<method>` is equal to
+`testName`, it ends before the first `(` or `<`, without the spaces before it. If nothing is left, it is kept whole.
 
 So these links are valid in every framework:
 
@@ -85,25 +97,38 @@ A test with cases lists them as the framework prints them. They are not the same
 | MSTest | `N.First.Cases ("a b",1)` |
 | TUnit | `N.First.Cases(a b, 1)` |
 
-A test whose name was chosen by its author is linked by its method with that name as its case, as in this repository. The rules of
-[`criterion-ambiguous`](../../README.md#reasons), of repeated names and of tests that did not run stay the same.
+A generic method is `N.First.G<Int32>(1)`, with the type as the framework prints it.
+
+A test whose name was chosen by its author is linked by its method with that name as its case, as in this repository. NUnit on VSTest is the exception,
+under [Limits](#limits). The rules of [`criterion-ambiguous`](../../README.md#reasons), of repeated names and of tests that did not run stay the same.
+
+A report with `InnerResults`, where one result contains others, is refused as an unusable report. Those results are not read today, so
+a case inside could be skipped or new without anyone seeing it. None of the suites that were tried writes them.
 
 The values in `observations.jsonl` use the name for a link in `testId`.
 
 ## Compatibility
 
 - **Evidence without a change.** For xUnit suites that use the usual names, the evidence is the same as today, with the same version and reason codes.
-- **One name can change.** An xUnit test whose name is its method without the class, because of the setting `methodDisplay` or of a chosen name, now has the
-  class in front. A link that used the short name has to be updated, and `check` says that old evidence with it does not follow.
+- **Some names change.** An xUnit test whose name is its method without the class, because of the setting `methodDisplay` or of a chosen name, now has the
+  class in front. So does every test of a report of NUnit, MSTest or TUnit that `evaluate` already accepted. Their links have to be updated.
+- **Old evidence with those names** does not follow from its files anymore. `check` and the dashboard say
+  `evidence-tampered-or-corrupt`, although nobody touched it, and it has to be made again. So does imported evidence with `InnerResults`. The evidence
+  and the recordings of this repository are not affected.
 - **`evaluate`** gets the names too, for a report of any of these frameworks. An imported report is still never ready for review.
-- **`guard`, `check` and the dashboard** have no new behavior.
+- **`guard`, `check` and the dashboard** have no new rules of their own.
 
 ## Limits
 
 - **.NET 10 SDK or later**, as today. `dotnet test` does not run suites with a Testing.Platform older than 1.7: xUnit v3 1.1.0 and 2.0.3 ended without a
   report.
-- **NUnit on VSTest does not say which method a chosen name belongs to.** `TestName = "Other"` is reported as the method `Other`. If a real `Other` exists,
-  both have the same name and both have to pass.
+- **NUnit on VSTest hides the method of a chosen name.** `[TestCase(3, TestName = "Extra")]` of `N.First.Cases` is reported as a method
+  `Extra` of `N.First`. It is linked as `N.First.Extra`, without `cases`. This has two consequences:
+  - If `N.First.Cases` is linked with its cases, a new one with a chosen name does **not** give `criterion-ambiguous`. If that case fails, the run is still blocked by
+    the result of the suite. If it passes or is skipped, nothing says that it is not in the links. `--approval` lists the changed file.
+  - If a real method `Extra` exists, both have the same name and both have to pass.
+
+  Nothing in the report tells these cases apart. NUnit on Testing.Platform does not have this limit.
 - **Instances of one class** with different arguments have the same name in TUnit. All of them have to pass. NUnit puts them in the class,
   `N.Fix(1).Plain`, and the link uses that name.
 - **A test can choose the full name of another one**, as today. If the other one exists, both have to pass. If someone deletes it, `--approval`
@@ -115,23 +140,34 @@ The values in `observations.jsonl` use the name for a link in `testId`.
 
 ## Acceptance checks
 
-Tests cite the number, such as `Test frameworks 3`. Checks 1 and 2 use small projects and the real SDK, one for each row of the table: xUnit v3,
+Tests cite the number, such as `Test frameworks 3`. Checks 1 and 2 use small projects and the real SDK, one for each of these: xUnit v3,
 NUnit, MSTest and TUnit on Testing.Platform, and xUnit v2, NUnit and MSTest on VSTest. Their packages come from NuGet, so they need the network, as the build does.
 
 1. In each of the seven, a criterion linked to the test that passes is `PASSED` and one linked to the test with the same name in the other class is
-   `FAILED`. The nested, the inherited and the skipped test are found, and the skipped one is `UNVERIFIED`.
+   `FAILED`. The nested and the skipped test are found, and the skipped one is `UNVERIFIED`. One test inherited by two classes has two names.
 2. In each of the seven, a criterion linked to every case passes, and leaving one out gives `criterion-ambiguous`. `check` accepts the evidence.
-3. Reports saved from the seven, without personal data, give the names of [Names](#names), also those of chosen names, generic methods and classes with
-   arguments. A report without definitions reads as today.
-4. The evidence of this repository's suite has the same criteria, tests and reasons as before the change.
-5. The platform follows `global.json`: in the root, in a folder above, with comments, with another value, without `test`, and none. `DOTNET_TEST_RUNNER` does not change it.
-6. A NUnit suite without the extension stops with 3, names the package and does not run.
-7. A suite with several target frameworks stops with 3 and does not run.
-8. Code that does not compile stops with 3, names `build.log` and leaves no `evidence.json`. So does a suite without a report, and its message names the platform.
-9. With `--approval`, a suite that moves from xUnit v3 to NUnit runs each copy with its own options, and the changed files are reported.
-10. `attempt` and `demo` work as before with this repository's suite, and `attempt` with one of NUnit.
-11. An empty suite gives `no-tests-discovered` in both platforms.
-12. The rules of names are in Core, without files or processes.
+3. Reports saved from the seven, without personal data, and one of xUnit v3 with `methodDisplay` give the names of [Names](#names), also those of chosen names,
+   and of classes with arguments. Two classes with the same generic method have two names, and a link to the one that was deleted is `UNVERIFIED`.
+4. For NUnit on VSTest, the chosen names `Extra`, `Cases (extra)` and `(edge)` give the names and methods of the contract. `Cases (extra)` counts as an unlisted
+   case. A test shows the limit of `Extra`.
+5. A definition without class, method or identifier, or with an empty one, reads as no definition. A report with `InnerResults` is refused.
+6. The evidence of this repository's suite has the same criteria, tests and reasons as before the change, and the committed recordings still pass `check`.
+   Evidence with an old short name gives `evidence-tampered-or-corrupt`.
+7. The platform follows `global.json`: in the root, in a folder above, with comments, in other letter case, with another value, without `test`, and none. A nearest file that
+   does not choose hides one above that does. Calling `verify` from a folder with its own `global.json` uses the one of the root. `DOTNET_TEST_RUNNER` does not
+   change it.
+8. The command is the one of the table for each row, also with both libraries present, and for xUnit v3 on VSTest.
+9. A NUnit suite without the extension stops with 3, names the package and does not run. So do a solution and a suite with several target frameworks, with
+   their own messages. A suite with one framework in `TargetFrameworks` runs.
+10. In `verify` and `demo`, code that does not compile stops with 3, names `build.log` and leaves no `evidence.json`. So does a suite without a report, and its
+    message names the platform. The codes and reasons of `attempt` and `--approval` for the same cases do not change.
+11. With `--approval`, a suite that moves from xUnit v3 on Testing.Platform to NUnit on VSTest runs each copy with its own command, and `global.json` is among the
+    changed checks.
+12. `attempt` and `demo` work as before with this repository's suite, and `attempt` with one of NUnit.
+13. An observation with the name for a link in `testId` is shown with a result of NUnit. One with the bare name is not.
+14. `evaluate` on a report of NUnit gives the names of the contract and `evidence-not-bound-to-code`.
+15. An empty suite gives `no-tests-discovered` in both platforms.
+16. The rules of names are in Core, without files or processes.
 
 ## Outside this slice
 

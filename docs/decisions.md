@@ -374,7 +374,8 @@ extension that writes the report. Core puts the class in front of a name that do
 | An adapter for each framework | All of them already write TRX. There is nothing else to adapt |
 | Link by class and method in separate fields | Every links file would need a new version for the same information |
 
-**Trade-off.** NUnit on Testing.Platform needs one more package. A suite with several target frameworks stops, because one report would replace the
+**Trade-off.** NUnit on VSTest does not say which method a chosen name belongs to, so a new case with one can go unnoticed. NUnit on Testing.Platform
+needs one more package. A suite with several target frameworks stops, because one report would replace the
 other. The text of a case is still the one of each framework, so moving a suite to another one means changing those links.
 
 [Contract](../specs/verify/test-frameworks.md)
