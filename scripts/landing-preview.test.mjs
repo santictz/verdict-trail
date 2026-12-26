@@ -38,7 +38,7 @@ test("public preview is noindex and serves only the standalone landing", async (
     "/verdict-trail-tracks.js",
     "/verdict-trail-mark.svg",
     "/verdict-trail-mark-dark.svg",
-    "/verdict-trail-favicon.ico",
+    "/verdict-trail-favicon-40719cc1.ico",
     "/verdict-trail-sans.woff2",
     "/verdict-trail-mono.woff2",
     "/verdict-trail-blocked.webp",
@@ -107,7 +107,7 @@ test("the landing asks for nothing outside its own folder, and every file that i
   const get = await preview();
   assert.ok(named.length > 0);
   for (const name of named) {
-    assert.match(name, /^verdict-trail[a-z.-]*[a-z0-9]+$/, name);
+    assert.match(name, /^verdict-trail[a-z0-9.-]*[a-z0-9]$/, name);
     assert.equal((await get("/" + name)).status, 200, name + " is not served");
   }
   assert.doesNotMatch(styles, /@import/);
@@ -143,18 +143,24 @@ test("the commands of the landing are those of the README and run in a clone", (
   }
 });
 
-test("the icon of the tab is the current mark, on the landing and on the dashboard", () => {
+test("the icon of the tab is the current mark, at an address that changes with the drawing", () => {
   const read = (path) => readFileSync(new URL("../" + path, import.meta.url));
   const hash = (path) => createHash("sha256").update(read(path)).digest("hex");
-  const icons = [...read("landing/index.html").toString().matchAll(/<link rel="icon" href="([^"]+)">/g)].map((m) => m[1]);
-  assert.deepEqual(icons, ["verdict-trail-favicon.ico"]);
-  // The address of the asset changes with its content, so a browser does not keep the icon of an older mark.
-  assert.match(read("src/verdict-trail-web/Components/App.razor").toString(), /<link rel="icon" href="@Assets\["verdict-trail-mark\.svg"\]" \/>/);
+  const icons = (path) => [...read(path).toString().matchAll(/<link\b[^>]*\brel="[^"]*\bicon\b[^>]*>/g)].map(([tag]) => /\bhref="(@Assets\["[^"]+"\]|[^"]+)"/.exec(tag)[1]);
   // An .ico file cannot be compared with an SVG one. When the mark changes, draw the icon again and write both hashes here.
   const drawn = {
     mark: "6e31903f14baf992a773b42470e63bc6d9acb4a530008784d22a5722fdce9cbc",
     icon: "40719cc14a75a3a9dd492cdd2200664221099515dbb80301d935c4a76065dd12",
   };
+  // Browsers keep an icon by its address. The name on the landing has the start of the hash, and @Assets adds one in the dashboard.
+  const name = "verdict-trail-favicon-" + drawn.icon.slice(0, 8) + ".ico";
+  assert.deepEqual(icons("landing/index.html"), [name]);
+  assert.deepEqual(icons("src/verdict-trail-web/Components/App.razor"), ['@Assets["favicon.ico"]', '@Assets["verdict-trail-mark.svg"]']);
   for (const mark of ["docs/design", "landing", "src/verdict-trail-web/wwwroot"]) assert.equal(hash(mark + "/verdict-trail-mark.svg"), drawn.mark, mark);
-  for (const icon of ["landing/verdict-trail-favicon.ico", "src/verdict-trail-web/wwwroot/favicon.ico"]) assert.equal(hash(icon), drawn.icon, icon);
+  for (const icon of ["landing/" + name, "src/verdict-trail-web/wwwroot/favicon.ico"]) {
+    assert.equal(hash(icon), drawn.icon, icon);
+    const bytes = read(icon);
+    const sizes = Array.from({ length: bytes.readUInt16LE(4) }, (_, i) => bytes[6 + 16 * i]);
+    assert.deepEqual(sizes, [16, 32, 48], icon);
+  }
 });

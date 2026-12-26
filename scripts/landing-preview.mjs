@@ -8,7 +8,7 @@ for (const [name, type] of Object.entries({
   "verdict-trail-tracks.js": "text/javascript",
   "verdict-trail-mark.svg": "image/svg+xml",
   "verdict-trail-mark-dark.svg": "image/svg+xml",
-  "verdict-trail-favicon.ico": "image/x-icon",
+  "verdict-trail-favicon-40719cc1.ico": "image/x-icon",
   "verdict-trail-sans.woff2": "font/woff2",
   "verdict-trail-mono.woff2": "font/woff2",
   "verdict-trail-blocked.webp": "image/webp",
