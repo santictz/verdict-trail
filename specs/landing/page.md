@@ -64,7 +64,9 @@ Rules for all of it:
   for the text to stay off the tracks, the section shows the last picture and the four steps with their texts, at
   its natural height. If that picture is the one that does not load, only the steps stay, without an empty place.
   Without JavaScript nothing can know that the picture is missing, and its place stays.
-- Turning the phone, resizing the window or changing the preference leaves the reader in the same step, also when the tracks stop or start moving.
+- Turning the phone, resizing the window or changing the preference leaves the reader in the same step, also when the tracks stop or start moving
+  and also at the edges of the section, where the link of the header leads. Going back to the page restores its place. If the window changed while
+  another page was open, the place is the one that the browser restores.
 - The drawing is hidden from assistive technology, because the four steps say the same in words.
 
 ## Pictures
