@@ -268,14 +268,14 @@ async (page) => {
     for (const control of await page.locator("a, button, [tabindex='0']").all()) {
       if (!await control.isVisible()) continue;
       await control.focus();
-      const [name, color, x, y, width, height] = await control.evaluate(el => {
+      const [name, color, x, y, width, height, offset] = await control.evaluate(el => {
         const box = el.getBoundingClientRect();
         const style = getComputedStyle(el);
-        return [el.textContent.trim().slice(0, 30), style.outlineStyle === "none" ? "" : style.outlineColor, box.x, box.y, box.width, box.height];
+        return [el.textContent.trim().slice(0, 30), style.outlineStyle === "none" ? "" : style.outlineColor, box.x, box.y, box.width, box.height, parseFloat(style.outlineOffset)];
       });
-      const clip = { x: Math.max(0, x - 8), y: Math.max(0, y - 8), width: width + 16, height: Math.min(height + 16, 600) };
+      const clip = { x: Math.max(0, Math.floor(x) - 8), y: Math.max(0, Math.floor(y) - 8), width: width + 16, height: Math.min(height + 16, 600) };
       const source = (await page.screenshot({ clip, animations: "disabled" })).toString("base64");
-      const ratio = color && await page.evaluate(async ([source, color, left, top]) => {
+      const ratio = color && await page.evaluate(async ([source, color, left, top, away]) => {
         const image = new Image();
         image.src = "data:image/png;base64," + source;
         await image.decode();
@@ -288,16 +288,16 @@ async (page) => {
           .map(value => value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4)
           .reduce((sum, value, i) => sum + value * [0.2126, 0.7152, 0.0722][i], 0);
         const ink = light(color.match(/[\d.]+/g).slice(0, 3).map(Number));
-        // A row and a column in the gap of 3 px between the control and its outline.
-        const row = context.getImageData(left + 8, top - 2, Math.max(1, image.width - left - 24), 1).data;
-        const column = context.getImageData(left - 2, top + 8, 1, Math.max(1, image.height - top - 24)).data;
+        // A row and a column in the gap between the edge of the control and its outline, which can be inside.
+        const row = context.getImageData(left + 8, top + away, Math.max(1, image.width - left - 24), 1).data;
+        const column = context.getImageData(left + away, top + 8, 1, Math.max(1, image.height - top - 24)).data;
         const ratios = [];
         for (const data of [row, column]) for (let i = 0; i < data.length; i += 4) {
           const [dark, pale] = [light([data[i], data[i + 1], data[i + 2]]), ink].sort((a, b) => a - b);
           ratios.push((pale + 0.05) / (dark + 0.05));
         }
         return ratios.sort((a, b) => a - b)[Math.floor(ratios.length * 0.05)];
-      }, [source, color, Math.round(x - clip.x), Math.round(y - clip.y)]);
+      }, [source, color, Math.round(x - clip.x), Math.round(y - clip.y), offset < 0 ? 2 : -2]);
       check(ratio >= 3, "The focus of " + name + " has contrast " + (ratio || 0).toFixed(2) + when);
     }
   };

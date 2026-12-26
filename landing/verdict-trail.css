@@ -28,7 +28,7 @@ section:focus{outline:none}
 .bar{display:flex;justify-content:space-between;align-items:center;height:84px;position:relative;z-index:2}
 nav{display:flex;align-items:center;gap:30px;font-size:16px}
 .repo{display:inline-flex;align-items:center;gap:9px}
-.bar .repo{min-height:42px;padding:0 16px;border:1px solid #c3cede;border-radius:8px;background:#fff;font-weight:500}
+.bar .repo{min-height:44px;padding:0 16px;border:1px solid #c3cede;border-radius:8px;background:#fff;font-weight:500}
 .bar nav a.repo{color:var(--ink)}.bar .repo:hover{border-color:var(--ink)}
 nav a:not(.btn){text-decoration:none;color:var(--muted)}nav a:not(.btn):hover{color:var(--ink)}
 .pitch{position:relative;z-index:2;padding-top:clamp(28px,5vh,60px)}
@@ -69,7 +69,7 @@ strong{font-weight:600;color:var(--ink)}
 .journey li.on{color:var(--ink)}.journey li.on h3{font-weight:600}
 .journey li.on p{height:auto;opacity:1}
 .stop{position:absolute;left:0;top:0;padding:8px 14px 8px 10px;border-radius:8px;background:#fff;box-shadow:0 1px 2px #17306226,0 8px 24px -10px #17306259;opacity:0;transition:opacity .25s}.stop.on{opacity:1}
-.journey:not(.live) .stop{display:none}
+.journey:not(.live) :is(.stop,canvas){display:none}
 .journey:not(.live){height:auto}.journey:not(.live) .stick{position:relative;height:860px}
 .journey:not(.live) li{color:var(--ink)}.journey:not(.live) li p{height:auto;opacity:1}
 
@@ -153,7 +153,7 @@ del,ins{text-decoration:none}del{color:#8f9db6}ins{color:#a9c4fc}
 .start .wrap{position:relative}
 .cmd{position:relative;margin-top:34px;max-width:660px}
 .cmd pre{background:var(--ink);color:#fff;padding:24px 110px 24px 26px;border-radius:10px;font-size:15.5px;line-height:1.75;overflow:auto}
-.cmd :focus-visible{outline-color:#7fa6ff}
+.cmd :focus-visible{outline-color:#7fa6ff}.cmd pre:focus-visible{outline-offset:-7px}
 .note{color:var(--muted);font-size:16px;margin-top:14px;max-width:29em}
 footer{background:var(--ink);color:#aebbd1;padding:64px 0 32px;font-size:17px}
 footer .wrap{display:grid;grid-template-columns:1fr auto auto;gap:40px 96px;align-items:start}
@@ -184,7 +184,7 @@ footer :focus-visible,.green :focus-visible{outline-color:#7fa6ff}
 @media(max-width:700px){
  body{font-size:17px}
  .wrap{width:calc(100% - 40px)}
- .bar nav{gap:18px}.bar{height:68px}.bar .repo{padding:0 12px}
+ .bar nav{gap:18px}.bar{height:68px}.bar .repo{padding:0 12px}.bar a{display:inline-flex;align-items:center;min-height:44px}.copy{height:44px}
  .hero{min-height:0;padding-bottom:0}
  .pitch{padding-top:26px}
  .go{gap:10px}.btn{padding:0 20px;font-size:16px}
@@ -203,10 +203,13 @@ footer :focus-visible,.green :focus-visible{outline-color:#7fa6ff}
  .criteria li{grid-template-columns:1fr auto;gap:2px 12px}.criteria li>code{grid-column:1/-1}
  .values{grid-column:1/-1;gap:40px}.values small{display:block}.criteria li>.lane{grid-column:1/-1;grid-row:auto;margin:8px 0 6px}
  .diffs{grid-template-columns:minmax(0,1fr);gap:40px}.diffs pre{font-size:14px;padding:18px}
- .agents pre{font-size:12px;padding:16px 12px;white-space:pre-wrap;overflow-wrap:anywhere}.agents .paste pre{padding-top:56px}.enforce dl div{grid-template-columns:1fr;gap:6px}
+ .agents pre{font-size:12px;padding:16px 12px;white-space:pre-wrap;overflow-wrap:anywhere}.agents .paste pre{padding-top:66px}.enforce dl div{grid-template-columns:1fr;gap:6px}
  .cmd{background:#1c2740;border-radius:10px;padding-top:50px}.cmd pre{font-size:13.5px;padding:18px;white-space:pre-wrap;overflow-wrap:anywhere;border-radius:0 0 10px 10px}.cmd .copy{top:6px;right:6px}
  .start{padding:56px 0 280px}.start>img{left:50%;width:760px;translate:-64% 0;bottom:-90px}
 }
+@media(max-width:400px){.bar .brand{gap:8px;font-size:18px}.bar nav{gap:12px;font-size:15px}.bar .repo{padding:0 10px;gap:7px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
-@media(forced-colors:active){.btn,.switch button,.copy,.repo{border:1px solid}.switch button[aria-pressed=true]{background:Highlight;color:HighlightText;forced-color-adjust:none}.lane i,.lane b,.st::before{forced-color-adjust:none}}
+@media(forced-colors:active){.btn,.switch button,.copy,.repo{border:1px solid}.switch button[aria-pressed=true]{background:ButtonText;color:ButtonFace;forced-color-adjust:none}:focus-visible{outline-color:Highlight!important}
+ .st::before,.lane i,.lane b{forced-color-adjust:none}.st::before,.st.fail::before{background:CanvasText;color:Canvas}.st.none::before{background:none;border-color:CanvasText;color:CanvasText}
+ .lane{border:1px solid}.lane i{background:Highlight}.lane b{background:CanvasText;outline-color:Canvas}}
 .reserved{display:grid}.reserved>*{grid-area:1/1;visibility:hidden}.reserved>.shown{visibility:visible}
