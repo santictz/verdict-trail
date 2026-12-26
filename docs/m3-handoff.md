@@ -134,6 +134,10 @@ so it ran as a normal user.
 Not checked by us: Firefox, WebKit, a real phone, a screen reader and Windows. Astra used Firefox and WebKit in its three rounds.
 The fixes after `36ce661` are not reviewed. Santiago accepted that risk on 2026-12-26 and asked to merge.
 
+**Colors of the statuses.** On 2026-12-26, after he saw the page in Safari, Santiago asked for a color for Failed, Unverified and Blocked, and for green
+and red in the compared code. Failed is red, Unverified is amber and Blocked keeps the black of the block, for every cause. Passed stays blue, so
+green only means added code. The drawings and the pictures did not change. The dashboard has the same colors in both themes. Base `3978c9b`. Not reviewed.
+
 ## Other test frameworks
 
 Base `e6c6efb`. `verify`, `demo` and `attempt` run suites of xUnit v2 and v3, NUnit, MSTest and TUnit
