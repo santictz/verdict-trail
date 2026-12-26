@@ -29,6 +29,7 @@
   let last = 0;
   let waiting = false;
   let ready = false;
+  let broken = false;
 
   const part = (value, from, to) => Math.min(1, Math.max(0, (value - from) / (to - from)));
   const ease = (value) => value * value * (3 - 2 * value);
@@ -133,6 +134,8 @@
   }
   function frame(now) {
     waiting = false;
+    // The movement can stop between two frames.
+    if (!journey.classList.contains("live")) return;
     const wanted = target();
     // Wheels move in jumps. The drawing follows them in about a sixth of a second.
     const elapsed = Math.min(64, now - last || 16);
@@ -151,15 +154,29 @@
     waiting = true;
     requestAnimationFrame(frame);
   }
+  // The text needs a window that is not too low or too wide to stay off the tracks. The small height of a phone, with its
+  // bars, does not change with the scroll.
+  const probe = document.createElement("div");
+  probe.style.cssText = "position:fixed;visibility:hidden;width:0;height:100svh";
+  journey.append(probe);
+  const fits = () => probe.offsetHeight >= 600 && innerWidth <= probe.offsetHeight * 2.5;
   // Without the class "live" the section is the last picture with its four steps, as without JavaScript.
   async function start() {
-    if (still.matches) return;
+    if (still.matches || broken || !fits()) {
+      journey.classList.remove("live");
+      return;
+    }
+    if (journey.classList.contains("live")) {
+      request();
+      return;
+    }
     journey.classList.add("live");
     after.loading = "eager";
     if (!empty.src) empty.src = "verdict-trail-empty.webp";
     try {
       await Promise.all([empty.decode(), after.decode()]);
     } catch {
+      broken = true;
       journey.classList.remove("live");
       return;
     }
@@ -167,11 +184,10 @@
     shown = null;
     request();
   }
-  still.addEventListener("change", () => {
-    if (still.matches) journey.classList.remove("live");
-    else start();
-  });
+  // Without its last picture, the section keeps only the steps.
+  after.addEventListener("error", () => journey.classList.add("bare"));
+  still.addEventListener("change", start);
   addEventListener("scroll", request, { passive: true });
-  addEventListener("resize", request);
+  addEventListener("resize", start);
   start();
 })();

@@ -423,7 +423,7 @@ async (page) => {
           .map(value => value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4)
           .reduce((sum, value, i) => sum + value * [0.2126, 0.7152, 0.0722][i], 0);
         const ratio = (a, b) => (Math.max(light(a), light(b)) + 0.05) / (Math.min(light(a), light(b)) + 0.05);
-        const clear = color => /, 0\)$/.test(color);
+        const clear = color => /^rgba.*, 0\)$/.test(color);
         const canvas = system("Canvas");
         const found = [];
         for (const el of document.querySelectorAll(".st")) {
