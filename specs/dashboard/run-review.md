@@ -94,7 +94,8 @@ behaves as none.
 | Unreadable | Evidence with schema version 1 | Path and problem, without hiding the other runs |
 | Unavailable text | The criteria changed after the run | The criterion ID and why its text is missing |
 
-Every status has text and an icon. Color only reinforces it.
+Every status has text and an icon. Color only reinforces it: Passed is blue, Failed is red, Unverified is amber and Blocked is black, or white in the
+dark theme. The color of Blocked does not change with its causes.
 
 ## Functional rules
 
@@ -464,8 +465,8 @@ reach a criterion link without returning to the list.
 - Keep short expected and observed values together where space allows. Stack
   long values, wrap long excerpts and keep every character selectable. Preserve
   the supplied strings and the reason codes in both themes.
-- Hovering a selected criterion preserves its status color. The current
-  decision badge and the explanatory panel use the same tone, including
+- Hovering a selected criterion preserves its status color. The icon of the current
+  decision badge and the explanatory panel follow the same tone, including
   when a failed run also has stale evidence. Keep every supplied reason.
 - The selected criterion is marked before any hover, and its status stays legible
   during it. Check the two separately, in both themes.

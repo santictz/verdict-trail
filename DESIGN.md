@@ -6,7 +6,8 @@ It replaces the painted trail. It changes no route, text, state or order of the 
 Three ideas hold it together:
 
 1. **The drawing is the result.** Five parallel tracks, one per requirement. A track is blue as far as its evidence goes.
-2. **Few colors.** Blue, white, grey and black. Blue means proven, or something that a person can act on.
+2. **Few colors.** Blue, white, grey and black. Blue means proven, or something that a person can act on. Red, amber and green are small
+   and have one meaning each: failed, unverified and added code.
 3. **Understood in seconds.** Short sentences, the key words in bold, and one large picture instead of many small ones.
 
 ## The language of the tracks
@@ -14,11 +15,14 @@ Three ideas hold it together:
 | Result | Track | Status label |
 | --- | --- | --- |
 | Passed | Blue from end to end | Blue text with a check |
-| Failed | Blue, then a solid block, then grey | Solid block with a cross |
-| Unverified, out of date or not tied to this code | Only a dashed outline | Dashed outline with an exclamation mark |
+| Failed | Blue, then a solid block, then grey | Red block with a cross |
+| Unverified | Only a dashed outline | Amber dashed outline with an exclamation mark |
+| Blocked, the result of the whole run | None | Black block, white in dark. A cross if something failed, or an exclamation mark if nothing did |
 
 - A track never goes past its block. No track is blue before its tests run.
-- Never use red, amber or green for a result, and never the color alone: a word and a sign always say the same.
+- The drawings stay in blue, black and grey, as in the pictures. Red and amber go only in the words, signs and notices of a status.
+- Never use the color alone: a word and a sign always say the same. Green is never a result, because a passed one is blue.
+- In a comparison of code, the removed line is red with its minus and the added one is green with its plus.
 - Every status, notice and drawing uses these three forms, so what a person learns on the landing also reads in the dashboard.
 
 ## Mark
@@ -50,9 +54,12 @@ Use roles. The dashboard has light and dark. The landing is light, with one dark
 | Track that passed | `#1D4FE0` | `#5B8CFF` |
 | Link and passed text | `#1540BD` | `#A9C4FC` |
 | Selected filter, fill and text | `#1D4FE0` / `#FFFFFF` | `#A9C4FC` / `#0B1220` |
-| Failed, block and its text | `#0B1220` / `#FFFFFF` | `#FFFFFF` / `#0B1220` |
-| Failed, notice | `#DFE5EF` | `#34425C` |
-| Unverified and caution, text | `#4F5D75` | `#C3CEDE` |
+| Blocked, block and its text | `#0B1220` / `#FFFFFF` | `#FFFFFF` / `#0B1220` |
+| Failed, text and block | `#B3261E` | `#FF9D92` |
+| Failed, notice | `#FCEBE9` | `#452022` |
+| Unverified and caution, text | `#8A5200` | `#F0C36A` |
+| Unverified and caution, notice | `#FDF4E3` | `#33290F` |
+| Removed and added code, only on the dark section of the landing | | `#FF9D92` / `#7EDBA4` |
 
 The main button of the landing is ink and turns blue on hover. Controls have corners of 7–8 px, like the block, and never the shape of a pill. The dashboard header is `#0B1220` in light and `#060B15` in dark, with white text
 and `#AEBBD1` for context. Its buttons are `#1C2740`, and `#2B3A5A` on hover.
