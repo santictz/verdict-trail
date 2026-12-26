@@ -17,15 +17,43 @@ M3, M4 and M4.1 are complete. [M5](../ROADMAP.md#m5-public-release) is in progre
 
 Santiago accepted the design of the dashboard on 2026-12-21, and confirmed it on 2026-12-25. The change to the
 [comparison choice](m3-history.md#after-closing-m3) was accepted on 2026-12-23. On 2026-12-25 Santiago chose the
-[painted trail](../DESIGN.md#trail-mark) among the alternatives for the landing. The landing and the dashboard have it, and he accepted how both look.
+painted trail among the alternatives for the landing. The landing and the dashboard have it, and he accepted how both look.
+On 2026-12-26 he replaced it with the [five tracks](#five-tracks).
 
 ## Next
 
 | Owner | Work |
 | --- | --- |
+| Santiago | Accept how the [five tracks](#five-tracks) look, and merge |
 | Neon | Review the contract of the [other test frameworks](#other-test-frameworks) |
 | Santiago | Accept or change that contract. He already allowed the pull request of its code, which waits for this |
 | Santiago | Decide whether to update the [preview](https://verdict-trail-demo.sanfctz.workers.dev/), which still shows the landing of `faa6a8b` |
+
+## Five tracks
+
+Base `e6c6efb`. Santiago found that the painted trail had little to do with code or with the product, rejected ten first concepts and approved
+this one on 2026-12-26: five blue tracks, one per requirement, that go as far as their evidence. [DESIGN.md](../DESIGN.md) is new, and the
+contracts of the [landing](../specs/landing/page.md) and the [run page](../specs/dashboard/run-review.md) changed first.
+
+- **Landing:** new markup, styles, pictures and animation, with the same facts. He asked for a smoother animation, marked key words, no gaps
+  between sections, a better footer and the GitHub mark.
+- **Dashboard:** colors, type, mark, badges and the drawing of the criteria, which has one track per criterion. No text, route, state or order changed.
+- **Images:** README, shared links and the five captures. The pictures are renders of [our own scene](design/tracks/scene.py).
+- The CLI, Core, the evidence and the saved decisions did not change.
+
+- **Gemini, through `agy`, criticized the first version** of the landing from its code and 34 captures. Used: tracks that move for the whole step, a label on
+  the block, code that wraps on a phone, a footer with the project links, the tracks of the example on a phone and fewer bold words. Not used:
+  labels in capitals, numbers such as 01, a pulse in the second step and a sentence that promised to detect every rewritten test. It was an opinion, not the review of the code.
+
+Checked in Chromium on Linux: `scripts/landing-browser.js`, rewritten for this page, `scripts/verdict-trail-visual.js`, `scripts/verdict-trail-navigation.js` on its
+69 synthetic runs, and `scripts/check-dashboard.sh`. The landing checks fail, as they should, with tracks that fill before the tests run, with
+no block, with an empty gap between sections and with pale text. They found the text of the last section over the tracks and code that made the page too
+wide at 701 px. While a wheel scrolls through the tracks, half of the frames take 16.7 ms, also at twice the pixels, without a graphics card.
+`scripts/check.sh` passed at `e0e67ef` on a clean clone: 1,558 tests, 2 skipped, demo 3 of 3. As root, one test of a read-only database cannot pass,
+so it ran as a normal user.
+
+Not checked: a real phone, Safari, Firefox and a screen reader.
+Next: Neon reviews the pull request, and Santiago accepts how it looks and merges.
 
 ## Other test frameworks
 
@@ -88,7 +116,7 @@ rewritten tests changed with the [approved checks](#approved-checks).
 ## Motion of the landing
 
 Base `8fc8c39`. A person with a lantern walks the trail of the opening, and the scroll paints the three pictures of the workflow. The
-[contract](../specs/landing/page.md#the-walk-through-the-mist) says what each run may show. Only the landing, its preview and its
+[contract](../specs/landing/page.md) says what each run may show. Only the landing, its preview and its
 checks changed. The dashboard, the CLI and the evidence did not.
 
 Neon's first round found a bubble over the AC-01 mark with reduced motion or after a resize, a bubble cut between 1101 and 1180 px, and
