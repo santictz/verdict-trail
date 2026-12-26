@@ -135,6 +135,19 @@ public class RunViewTests : BunitContext
         Assert.InRange(Height(view.Find("svg").GetAttribute("viewBox")!), 1, 170);
     }
 
+    // However thin, a track without evidence stays an outline.
+    [Theory]
+    [InlineData(5)]
+    [InlineData(29)]
+    [InlineData(60)]
+    public void AnUnverifiedTrackIsAnOutlineWithManyCriteria(int count)
+    {
+        static double Width(AngleSharp.Dom.IElement line) => double.Parse(line.GetAttribute("stroke-width")!, CultureInfo.InvariantCulture);
+        var view = Render<CriteriaTracks>(p => p.Add(v => v.Criteria, [.. Enumerable.Repeat(CriterionStatus.Unverified, count)]));
+        var whole = Width(view.Find("svg"));
+        Assert.All(view.FindAll(".inside"), inside => Assert.InRange(Width(inside), whole * 0.3, whole * 0.9));
+    }
+
     // Run review 13. FocusTitle focuses the loading heading, which the result then replaces.
     [Fact]
     public void MovesFocusToTheFinalHeadingOnceForEachRun()
