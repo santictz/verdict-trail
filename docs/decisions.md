@@ -357,9 +357,9 @@ agent that edits the approval or the tool. For that, `guard` and `attempt` are s
 
 ## ADR-014 · Ask each suite for a TRX report in its own platform
 
-**Status** — Proposed, 2026-12-26
+**Status** — Accepted, 2026-12-26
 
-**Context.** `verify` passes an option that only xUnit v3 on Microsoft.Testing.Platform has. The reader of TRX reports already understands
+**Context.** `verify` passed an option that only xUnit v3 on Microsoft.Testing.Platform has. The reader of TRX reports already understands
 those of NUnit, MSTest, xUnit v2 and TUnit, but only xUnit writes the class in the name of a test, so two tests can have the same name.
 
 **Decision.** `verify` builds the suite, reads in `global.json` which platform `dotnet test` uses, and looks in the built folder for the

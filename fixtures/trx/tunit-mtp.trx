@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<TestRun xmlns="http://microsoft.com/schemas/VisualStudio/TeamTest/2010">
+  <Results>
+    <UnitTestResult testId="test-1" testName="Inherited" outcome="Passed" />
+    <UnitTestResult testId="test-2" testName="Cases(a b, 1)" outcome="Passed" />
+    <UnitTestResult testId="test-3" testName="Cases(null, 2)" outcome="Passed" />
+    <UnitTestResult testId="test-4" testName="Generic&lt;int&gt;(1)" outcome="Passed" />
+    <UnitTestResult testId="test-5" testName="My name" outcome="Passed" />
+    <UnitTestResult testId="test-6" testName="Same" outcome="Passed" />
+    <UnitTestResult testId="test-7" testName="Skipped" outcome="NotExecuted" />
+    <UnitTestResult testId="test-8" testName="Plain" outcome="Passed" />
+    <UnitTestResult testId="test-9" testName="Plain" outcome="Passed" />
+    <UnitTestResult testId="test-10" testName="Inherited" outcome="Passed" />
+    <UnitTestResult testId="test-11" testName="Same" outcome="Passed" />
+    <UnitTestResult testId="test-12" testName="Generic&lt;int&gt;(1)" outcome="Passed" />
+    <UnitTestResult testId="test-13" testName="Same" outcome="Failed"><Output><ErrorInfo><Message>boom</Message></ErrorInfo></Output></UnitTestResult>
+  </Results>
+  <TestDefinitions>
+    <UnitTest id="test-1"><TestMethod className="N.Child" name="Inherited" /></UnitTest>
+    <UnitTest id="test-2"><TestMethod className="N.First" name="Cases" /></UnitTest>
+    <UnitTest id="test-3"><TestMethod className="N.First" name="Cases" /></UnitTest>
+    <UnitTest id="test-4"><TestMethod className="N.First" name="Generic" /></UnitTest>
+    <UnitTest id="test-5"><TestMethod className="N.First" name="Named" /></UnitTest>
+    <UnitTest id="test-6"><TestMethod className="N.First" name="Same" /></UnitTest>
+    <UnitTest id="test-7"><TestMethod className="N.First" name="Skipped" /></UnitTest>
+    <UnitTest id="test-8"><TestMethod className="N.Instances" name="Plain" /></UnitTest>
+    <UnitTest id="test-9"><TestMethod className="N.Instances" name="Plain" /></UnitTest>
+    <UnitTest id="test-10"><TestMethod className="N.OtherChild" name="Inherited" /></UnitTest>
+    <UnitTest id="test-11"><TestMethod className="N.Outer+Inner" name="Same" /></UnitTest>
+    <UnitTest id="test-12"><TestMethod className="N.Second" name="Generic" /></UnitTest>
+    <UnitTest id="test-13"><TestMethod className="N.Second" name="Same" /></UnitTest>
+  </TestDefinitions>
+</TestRun>

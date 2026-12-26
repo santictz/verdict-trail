@@ -85,8 +85,25 @@ When a run is blocked, the agent sees which criterion failed and why:
 `evidence.json` holds the same verdicts and [reason codes](#reasons) in a versioned format, together with
 the commit and a [hash of the working tree](#how-a-run-is-tied-to-the-code).
 
-This repository links only its sample API. `verify` runs `dotnet test` with xUnit's TRX report option, so a
-suite of your own needs xUnit v3 on Microsoft.Testing.Platform.
+This repository links only its sample API. A suite of your own can use another framework.
+
+### Test frameworks
+
+`verify` finds out how to run your suite. There is nothing to configure, and a link is `Namespace.Class.Method` in all of them.
+
+| Framework | On Microsoft.Testing.Platform | On VSTest |
+| --- | --- | --- |
+| xUnit | v3 | v2, and v3 with the package `xunit.v3.mtp-off` |
+| NUnit | With the package `Microsoft.Testing.Extensions.TrxReport` | Yes, with [a limit](specs/verify/test-frameworks.md#limits) on cases with a chosen name |
+| MSTest | Yes | Yes |
+| TUnit | Yes | It does not exist |
+
+- **`global.json` chooses the platform**, as in any `dotnet test`: VSTest, unless `test.runner` is `Microsoft.Testing.Platform`.
+- **The suite is one project with one target framework.** With more, one report would replace the other, so `verify` stops.
+- **Each case has the text that its framework prints**, such as `N.First.Cases("a b",1)` in NUnit. Copy it from the output of a run.
+- **It needs the .NET 10 SDK.**
+
+The [contract](specs/verify/test-frameworks.md) has the versions that were tried, the names and the limits.
 
 ### Compare with the checks that you approved
 

@@ -12,7 +12,7 @@ internal static class VerifyCommand
         var files = SpecificationFiles.Read(repository, options.Required("--criteria"), options.Required("--links"));
 
         var (directory, evidence, timedOut) = options.Optional("--approval") is null
-            ? await RunAloneAsync(repository, files)
+            ? await RunAloneAsync(repository, files, tools.Dotnet)
             : await ApprovedVerifier.RunAsync(repository, files, options, tools);
 
         SummaryPrinter.Print(evidence, files.Specification, output);
@@ -27,9 +27,9 @@ internal static class VerifyCommand
     }
 
     private static async Task<(RunDirectory Directory, Core.Evidence Evidence, bool TimedOut)> RunAloneAsync(
-        Repository repository, SpecificationFiles files)
+        Repository repository, SpecificationFiles files, string dotnet)
     {
-        var run = await Verifier.RunAsync(repository, files);
+        var run = await Verifier.RunAsync(repository, files, dotnet);
         await File.AppendAllTextAsync(run.Directory.File("report.md"), $"- {NotCompared}\n");
         return (run.Directory, run.Evidence, run.Report.TimedOut);
     }

@@ -67,7 +67,7 @@ internal sealed class AttemptScenario : IDisposable
             if [ -f "$here/on-$1.sh" ]; then . "$here/on-$1.sh"; fi
             case $1 in
               --version) echo 10.0.404;;
-              msbuild) echo /nowhere.dll;;
+              msbuild) echo '{"Properties":{"TargetPath":"/nowhere.dll","TargetFrameworks":""} }';;
               test)
                 while [ "$1" != --results-directory ]; do shift; done
                 cp "$here/report.trx" "$2/results.trx"

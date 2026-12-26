@@ -1,10 +1,9 @@
 # Test frameworks · Technical contract
 
-**Status.** Proposed on 2026-12-26. Not implemented. Second slice of [M5](../../ROADMAP.md#m5-public-release), under
+**Status.** Accepted by Santiago on 2026-12-26 and implemented. Second slice of [M5](../../ROADMAP.md#m5-public-release), under
 [ADR-014](../../docs/decisions.md#adr-014--ask-each-suite-for-a-trx-report-in-its-own-platform).
 
-`verify` only starts suites of xUnit v3 on Microsoft.Testing.Platform. With this slice it also starts NUnit, MSTest, xUnit v2 and
-TUnit, and a link is written in the same way for all of them. Nothing has to be configured.
+`verify` only started suites of xUnit v3 on Microsoft.Testing.Platform. It also starts NUnit, MSTest, xUnit v2 and TUnit, and a link is written in the same way for all of them. Nothing has to be configured.
 
 ## Why
 
@@ -21,8 +20,8 @@ that fails, a nested class, an inherited test, cases with arguments, a name chos
 | NUnit 5.0.0 and MSTest 4.5.3 | VSTest | `--logger trx` | `Same` |
 
 - **Two tests with one name.** Only xUnit puts the class in `testName`. The class is always in the definition of the test, `N.First` and
-  `N.Outer+Inner` for a nested one. Today a link to `N.First.Same` in NUnit, MSTest or TUnit finds nothing.
-- **NUnit on VSTest puts the arguments in the name of the method**, `Cases("a b",1)`. The others say `Cases`. Today a link with cases finds none.
+  `N.Outer+Inner` for a nested one. Before this, a link to `N.First.Same` in NUnit, MSTest or TUnit found nothing.
+- **NUnit on VSTest puts the arguments in the name of the method**, `Cases("a b",1)`. The others say `Cases`. Before this, a link with cases found none.
 - **`global.json` chooses the platform.** With `"test": { "runner": "Microsoft.Testing.Platform" }`, `dotnet test` refuses a VSTest suite. Without it, the
   SDK 10 refuses a suite that uses the other platform, also one of MSTest that has both.
 - **An option that the suite does not know** ends it with 5 and no report.
@@ -102,7 +101,7 @@ A generic method is `N.First.G<Int32>(1)`, with the type as the framework prints
 A test whose name was chosen by its author is linked by its method with that name as its case, as in this repository. NUnit on VSTest is the exception,
 under [Limits](#limits). The rules of [`criterion-ambiguous`](../../README.md#reasons), of repeated names and of tests that did not run stay the same.
 
-A report with `InnerResults`, where one result contains others, is refused as an unusable report. Those results are not read today, so
+A report with `InnerResults`, where one result contains others, is refused as an unusable report. Only the outer result was read before, so
 a case inside could be skipped or new without anyone seeing it. None of the suites that were tried writes them.
 
 The values in `observations.jsonl` use the name for a link in `testId`.
@@ -113,8 +112,9 @@ The values in `observations.jsonl` use the name for a link in `testId`.
 - **Some names change.** An xUnit test whose name is its method without the class, because of the setting `methodDisplay` or of a chosen name, now has the
   class in front. So does every test of a report of NUnit, MSTest or TUnit that `evaluate` already accepted. Their links have to be updated.
 - **Old evidence with those names** does not follow from its files anymore. `check` and the dashboard say
-  `evidence-tampered-or-corrupt`, although nobody touched it, and it has to be made again. So does imported evidence with `InnerResults`. The evidence
-  and the recordings of this repository are not affected.
+  `evidence-tampered-or-corrupt`, although nobody touched it, and it has to be made again. The evidence and the recordings of this repository are
+  not affected.
+- **Old imported evidence with `InnerResults`** cannot be read: `check` exits with 2 and the dashboard lists it as unreadable.
 - **`evaluate`** gets the names too, for a report of any of these frameworks. An imported report is still never ready for review.
 - **`guard`, `check` and the dashboard** have no new rules of their own.
 
@@ -171,5 +171,4 @@ NUnit, MSTest and TUnit on Testing.Platform, and xUnit v2, NUnit and MSTest on V
 
 ## Outside this slice
 
-The NuGet tool, weak tests, and `guard` and `attempt` for other repositories are the next slices of [M5](../../ROADMAP.md#m5-public-release). The README and the landing say which frameworks work
-when this is implemented.
+The NuGet tool, weak tests, and `guard` and `attempt` for other repositories are the next slices of [M5](../../ROADMAP.md#m5-public-release). The README and the landing say which frameworks work.

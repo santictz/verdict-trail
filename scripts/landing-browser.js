@@ -41,7 +41,7 @@ async (page) => {
   }), "The page is not in the order of the contract");
   if (errors.length) throw Error(errors.join(", "));
   const about = await page.locator(".hero .words, #what").allInnerTexts().then(all => all.join(" "));
-  for (const words of ["coding agent", "requirements", "command-line tool", "No AI decides", ".NET 10 SDK", "xUnit v3 on Microsoft.Testing.Platform"])
+  for (const words of ["coding agent", "requirements", "command-line tool", "No AI decides", ".NET 10 SDK", "xUnit, NUnit, MSTest or TUnit"])
     check(about.includes(words), "The start of the page does not say " + words);
   const background = await page.locator(".case").innerText();
   for (const words of ["10:00 to 11:00", "11:00 to 12:00", "should accept it", "AC-01", "The bug", "409", "201"])

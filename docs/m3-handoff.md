@@ -7,7 +7,7 @@
 
 M3, M4 and M4.1 are complete. [M5](../ROADMAP.md#m5-public-release) is in progress. Its first slice, the
 [approved checks](#approved-checks), was merged with PR #82 (`af398b6`). The contract of the second one, the
-[other test frameworks](#other-test-frameworks), is proposed.
+[other test frameworks](#other-test-frameworks), was merged with PR #83 (`e6c6efb`), and its code waits for a review.
 
 | Milestone | Closed by Santiago | Main | Record |
 | --- | --- | --- | --- |
@@ -23,16 +23,30 @@ Santiago accepted the design of the dashboard on 2026-12-21, and confirmed it on
 
 | Owner | Work |
 | --- | --- |
-| Neon | Review the contract of the [other test frameworks](#other-test-frameworks) |
-| Santiago | Accept or change that contract. He already allowed the pull request of its code, which waits for this |
+| Neon | Review the code of the [other test frameworks](#other-test-frameworks) |
+| Santiago | Decide whether to merge it, and whether to allow the pull request of the next slice, the [NuGet tool](../ROADMAP.md#m5-public-release) |
 | Santiago | Decide whether to update the [preview](https://verdict-trail-demo.sanfctz.workers.dev/), which still shows the landing of `faa6a8b` |
 
 ## Other test frameworks
 
-Base `af398b6`. Only documents: the [contract](../specs/verify/test-frameworks.md) and ADR-014. The tables come from small throwaway projects that were built
-and run with the SDK 10.0.404 on Linux. Neon's round 1 on
-`467891c` gave eight findings. All are answered in the contract: generic methods, chosen names in NUnit, solutions, exit codes, the folder of `global.json` and more
-acceptance checks. The pull request of the code also fixes the low finding that is open in the approved checks.
+Base `e6c6efb`. `verify`, `demo` and `attempt` run suites of xUnit v2 and v3, NUnit, MSTest and TUnit
+([contract](../specs/verify/test-frameworks.md), ADR-014). The format of the evidence is the same.
+
+- `TestSuite` in the CLI finds the platform, the assembly and the options. `TrxReader` in Core gives each test its name.
+- `verify` and `demo` now build in a step of their own, and keep `build.log` in the folder of the run.
+- The suites of [`fixtures/frameworks`](../fixtures/frameworks) ran with the SDK 10.0.404 on Linux, and the reports in
+  [`fixtures/trx`](../fixtures/trx/README.md) come from them. `TestFrameworksTests` runs all of them again with the real SDK, so the tests need NuGet.
+- Twelve deliberate faults in the new code each made a test of its rule fail.
+- The low finding that was open in the approved checks is fixed: `ApprovedRunRules` compares paths as they are printed, and refuses a specification in a
+  path that is not ordinary.
+- Neon reviewed the contract twice and the second round passed at `b8459fa`. Its low finding, on old evidence with `InnerResults`, is corrected in the contract.
+
+- Neon's first round on the code, at `a7eb972`, did not pass, with two medium and two low findings. All are answered: a `global.json` that starts with a byte order
+  mark was read as VSTest, an invalid suite that is also a solution gave 3 and not 2, and two tests could not see the error that they name. One part is not accepted:
+  the SDK 10.0.404 refuses a trailing comma in every command, so no suite runs with it. The comma is accepted anyway, in case another SDK does.
+- `TestSuiteTests` and the seven classes of `TestFrameworksTests` passed on a Mac at `a7eb972`.
+
+Not checked: Windows, the rest of the suite on a Mac and any SDK other than 10.0.404. xUnit v3 with `xunit.v3.mtp-off` was tried by hand, and the tests only check its command.
 
 ## Approved checks
 
@@ -55,9 +69,9 @@ evidence is the same as before.
 - `scripts/check.sh` passed on Linux: 1,555 tests, 2 skipped, demo 3 of 3. The detail of a blocked run was looked at in Chromium at 1280 and 360 px,
   and `scripts/landing-browser.js` passed there with the changed sentence.
 
-- The second round passed at `ed1e5f5`, with one low finding that stays open: `ApprovedRunRules` compares the printed path of a difference with the
-  path of the criteria, the links or the suite as it is. With special characters it accepts evidence that `verify` cannot write. `check` and the
-  dashboard are not affected. Fix it with the next slice.
+- The second round passed at `ed1e5f5`, with one low finding: `ApprovedRunRules` compared the printed path of a difference with the
+  path of the criteria, the links or the suite as it is. With special characters it accepted evidence that `verify` cannot write. `check` and the
+  dashboard are not affected. The next slice fixed it.
 - The 98 tests of `ApprovedChecksTests` passed on a Mac, where the case of a name that is not valid UTF-8 cannot run.
 
 Not checked: Windows, and the rest of the suite on a Mac.
@@ -82,7 +96,7 @@ first. Only the landing and its checks changed.
 with the landing of `main`, with the old painting script, with an example that starts before it is in view, with pictures that stay in
 pencil and with a bubble cut by the edge of the painting. Not checked: Safari itself, Firefox, a real phone and a screen reader.
 
-The limits that the page names (xUnit v3, no installable package, rewritten tests) are those of today. Change them when the tool does. The one of
+The limits that the page names (.NET, no installable package, rewritten tests) are those of today. Change them when the tool does. The one of
 rewritten tests changed with the [approved checks](#approved-checks).
 
 ## Motion of the landing
