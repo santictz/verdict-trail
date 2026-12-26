@@ -8,7 +8,8 @@
 M3, M4 and M4.1 are complete. [M5](../ROADMAP.md#m5-public-release) is in progress. Its first slice, the
 [approved checks](#approved-checks), was merged with PR #82 (`af398b6`). The second one, the
 [other test frameworks](#other-test-frameworks), was merged with PR #83 (`e6c6efb`) and PR #84 (`2a54ff4`). The contract of the third one, the
-[NuGet tool](#nuget-tool), was merged with PR #86 (`320676e`), and two of the three parts of its code with PR #87 (`95023c5`) and PR #88 (`0c1e44a`).
+[NuGet tool](#nuget-tool), was merged with PR #86 (`320676e`), and its code with PR #87 (`95023c5`), PR #88 (`0c1e44a`) and PR #89 (`3978c9b`).
+The contract of the fourth one, the [weak tests](#weak-tests), is proposed.
 
 | Milestone | Closed by Santiago | Main | Record |
 | --- | --- | --- | --- |
@@ -25,9 +26,20 @@ On 2026-12-26 he replaced it with the [five tracks](#five-tracks).
 
 | Owner | Work |
 | --- | --- |
-| Neon | Review the last part of the code of the [NuGet tool](#nuget-tool): the dashboard inside the package |
+| Neon | Review the proposed contract of the [weak tests](#weak-tests) |
+| Santiago | Accept that contract and ADR-017, or ask for changes. There is no code until then |
 | Santiago | Decide if the package is published on nuget.org, with the exact version and commit |
 | Santiago | Decide whether to update the [preview](https://verdict-trail-demo.sanfctz.workers.dev/), which still shows the landing of `faa6a8b` |
+
+## Weak tests
+
+Base `3978c9b`. The [contract](../specs/verify/weak-tests.md) and ADR-017 are proposed, without code. A command apart, `weak-tests`, runs Stryker.NET with the linked tests
+and says which faults no criterion notices and which criteria are weak. It does not change the decision of `verify`.
+
+- Stryker.NET 5.2.0 was tried on the sample, on two changed copies of it and on small projects of the seven suites, on Linux with the SDK 10.0.404. The results are in the contract.
+- The rule for a weak criterion was applied to the reports of those runs of the sample: no criterion of the sample is weak, and only AC-03 is when its checks are removed.
+- **A finding about our sample:** no criterion has a booking that ends when another one starts. The unit tests cover it. Santiago decides if a criterion should.
+- The implementation also fixes the three open findings of [the last part of the NuGet tool](#nuget-tool).
 
 ## NuGet tool
 

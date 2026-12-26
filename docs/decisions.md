@@ -430,3 +430,28 @@ lines to add for the build. The format of each line of the hash does not change.
 made again. It never becomes ready by this change. This repository ignores them and follows none, so its evidence and its recordings keep their hash. A pattern that ignores too much still hides code, as before.
 
 [Contract](../specs/verify/nuget-tool.md#files-and-the-first-run)
+
+## ADR-017 · Measure weak tests with Stryker.NET, and do not block with them
+
+**Status** — Proposed, 2026-12-26
+
+**Context.** `--approval` keeps the approved tests, also the ones that would not notice a defect. Tried on 2026-12-26: with the test of AC-01 five minutes away from the
+boundary, everything passes with the defect of our demo. The way to know it is to put faults in the code and see which tests fail.
+
+**Decision.** A command apart, `weak-tests`, runs Stryker.NET on a copy, only with the linked tests, and turns its report into criteria: which faults nobody notices, and which
+criteria notice nothing of their own. It does not change the decision of `verify` or its evidence. Stryker is a local tool of the repository and not part of our package.
+
+| Alternative | Why not |
+| --- | --- |
+| An engine of our own | Changing C# so that it still compiles, and running only the tests that reach each change, is most of the work of Stryker, which is maintained and has the Apache 2.0 license |
+| Stryker inside our package | A larger package with its own updates. The person could not choose its version |
+| Only explain how to use Stryker | Its score is for the whole suite. It does not know the criteria, and unit tests that no criterion links hide what the criteria miss |
+| Block in `verify` when a fault goes unnoticed | The sample of this repository has some that do not matter, one changed between two equal runs, and the decision has to be the same every time |
+| Block below a score | A number to negotiate that does not say what is missing |
+| Measure the coverage of lines | A test without any check covers the same lines |
+| Ask a model if a test is weak | It can help a person, but nothing runs to support its answer |
+
+**Trade-off.** One more tool to install, whose runner for Microsoft.Testing.Platform is in preview, and a run that is much longer than `verify`. A person has to read the faults,
+and some do not matter. Nothing forces anyone to run it.
+
+[Contract](../specs/verify/weak-tests.md)
