@@ -58,4 +58,11 @@ public class ArchitectureTests
             typeof(Repository).Assembly.GetExportedTypes().Select(type => type.Name).Order(StringComparer.Ordinal));
         Assert.DoesNotContain(typeof(Application).Assembly.GetExportedTypes(), type => type.Namespace == typeof(Application).Namespace);
     }
+
+    // NuGet tool 15: the CLI starts the dashboard and does not load it.
+    [Fact]
+    public void TheCliDoesNotReferenceTheDashboardOrWhatItNeeds() =>
+        Assert.All(typeof(Application).Assembly.GetReferencedAssemblies(), reference => Assert.True(
+            reference.Name is "verdict-trail-core" or "verdict-trail-workspace" || reference.Name!.StartsWith("System.", StringComparison.Ordinal),
+            reference.Name));
 }

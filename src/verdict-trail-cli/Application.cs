@@ -33,6 +33,7 @@ internal static class Application
           verdict-trail evaluate --criteria <path> --links <path> --trx <path> [--observations <path>] [--exit-code <n>] [--summary-file <any path>]
           verdict-trail verify --criteria <path> --links <path> [--approval <any path>] [--summary-file <any path>]
           verdict-trail check --evidence <path>
+          verdict-trail dashboard
           verdict-trail attempt --criteria <path> --links <path> --approval <any path> --bundle <any path> --revision <full SHA> --attempts <any folder>
           verdict-trail stop-hook --criteria <path> --links <path> --approval <any path> --bundle <any path> --attempts <any folder>
           verdict-trail review-packet --approval <any path> --attempts <any folder> --attempt <attempt id>
@@ -43,12 +44,12 @@ internal static class Application
           verdict-trail --version
           verdict-trail --help
 
-        verify, check and evaluate work in any Git repository with a commit. The others need files of
+        verify, check, evaluate and dashboard work in any Git repository with a commit. The others need files of
         https://github.com/santictz/verdict-trail
         """;
 
     private static readonly string[] Commands =
-        ["evaluate", "verify", "check", "guard", "attempt", "review-packet", "review-record", "replay", "demo"];
+        ["evaluate", "verify", "check", "dashboard", "guard", "attempt", "review-packet", "review-record", "replay", "demo"];
 
     public static async Task<int> RunAsync(
         string[] args,
@@ -90,6 +91,8 @@ internal static class Application
                     return await VerifyCommand.RunAsync(args[1..], repository, output, tools ?? AttemptTools.Installed);
                 case "check":
                     return await CheckCommand.RunAsync(args[1..], repository, output);
+                case "dashboard":
+                    return await DashboardCommand.RunAsync(args[1..], repository, output);
                 case "guard":
                     return await GuardCommand.RunAsync(args[1..], repository, output);
                 case "attempt":

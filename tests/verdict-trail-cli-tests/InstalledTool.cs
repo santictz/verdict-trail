@@ -8,7 +8,8 @@ namespace VerdictTrail.Cli.Tests;
 /// The package built from these sources and installed from its folder only, as a local tool, with a cache of packages and a
 /// home of the SDK that are empty at the start. Nothing else can answer in its place.
 /// </summary>
-public sealed class InstalledTool : IAsyncLifetime
+[CollectionDefinition(nameof(InstalledTool))]
+public sealed class InstalledTool : IAsyncLifetime, ICollectionFixture<InstalledTool>
 {
     private static readonly TimeSpan Timeout = TimeSpan.FromMinutes(5);
 
@@ -23,7 +24,10 @@ public sealed class InstalledTool : IAsyncLifetime
 
     private string Manifest => Path.Combine(Outside, "dotnet-tools.json");
 
-    private Dictionary<string, string?> Environment => new(Verifier.WithoutBuildServers)
+    public string InstalledFolder => Path.Combine(
+        PathOf("cache/verdict-trail"), Path.GetFileNameWithoutExtension(Package)["verdict-trail.".Length..], "tools/net10.0/any");
+
+    public Dictionary<string, string?> Environment => new(Verifier.WithoutBuildServers)
     {
         ["NUGET_PACKAGES"] = PathOf("cache"),
         ["DOTNET_CLI_HOME"] = PathOf("home"),

@@ -8,7 +8,8 @@ using System.Xml.Linq;
 namespace VerdictTrail.Cli.Tests;
 
 /// <summary>The checks of specs/verify/nuget-tool.md that need the real package. The suite comes from nuget.org.</summary>
-public sealed class PackageTests(InstalledTool tool) : IClassFixture<InstalledTool>, IDisposable
+[Collection(nameof(InstalledTool))]
+public sealed class PackageTests(InstalledTool tool) : IDisposable
 {
     private const string Report = "reports/results.trx";
     private static readonly string[] Files = ["--criteria", "specs/criteria.json", "--links", "specs/links.json"];
@@ -43,6 +44,8 @@ public sealed class PackageTests(InstalledTool tool) : IClassFixture<InstalledTo
         await AssertExit(3, commands[0]);
         Assert.Matches("'tests/(bin|obj)/", _error);
 
+        // Nothing is left of the run before, so this is a first one.
+        foreach (var built in new[] { "tests/bin", "tests/obj", "artifacts" }) Directory.Delete(Path.Combine(_repository.Root, built), recursive: true);
         _repository.Write(".gitignore", InTheReadme("text", 0));
         await _repository.CommitAllAsync();
         await ApproveAsync(approval);
@@ -87,12 +90,28 @@ public sealed class PackageTests(InstalledTool tool) : IClassFixture<InstalledTo
     {
         using var package = ZipFile.OpenRead(tool.Package);
         string[] names = [.. package.Entries.Select(entry => entry.FullName)
-            .Where(name => !name.StartsWith("package/", StringComparison.Ordinal) && !name.StartsWith("_rels/", StringComparison.Ordinal))];
+            .Where(name => !name.StartsWith("package/", StringComparison.Ordinal) && !name.StartsWith("_rels/", StringComparison.Ordinal))
+            // The dashboard also has its static files compressed.
+            .Where(name => !name.EndsWith(".br", StringComparison.Ordinal) && !name.EndsWith(".gz", StringComparison.Ordinal))];
 
-        const string folder = "tools/net10.0/any/";
+        const string folder = "tools/net10.0/any/", dashboard = $"{folder}dashboard/", native = $"{dashboard}runtimes/", page = $"{dashboard}wwwroot/";
         Assert.Equal(
             [
-                "LICENSE", "README.md", "[Content_Types].xml", $"{folder}DotnetToolSettings.xml",
+                "LICENSE", "README.md", "[Content_Types].xml", "third-party-notices.txt", $"{folder}DotnetToolSettings.xml",
+                $"{dashboard}Dapper.dll", $"{dashboard}Microsoft.Data.Sqlite.dll", $"{dashboard}SQLitePCLRaw.batteries_v2.dll",
+                $"{dashboard}SQLitePCLRaw.core.dll", $"{dashboard}SQLitePCLRaw.provider.e_sqlite3.dll",
+                $"{native}linux-arm64/native/libe_sqlite3.so", $"{native}linux-musl-arm64/native/libe_sqlite3.so",
+                $"{native}linux-musl-x64/native/libe_sqlite3.so", $"{native}linux-x64/native/libe_sqlite3.so",
+                $"{native}osx-arm64/native/libe_sqlite3.dylib", $"{native}osx-x64/native/libe_sqlite3.dylib",
+                $"{native}win-arm64/native/e_sqlite3.dll", $"{native}win-x64/native/e_sqlite3.dll",
+                $"{dashboard}verdict-trail-core.dll", $"{dashboard}verdict-trail-core.pdb",
+                $"{dashboard}verdict-trail-web.deps.json", $"{dashboard}verdict-trail-web.dll", $"{dashboard}verdict-trail-web.pdb",
+                $"{dashboard}verdict-trail-web.runtimeconfig.json", $"{dashboard}verdict-trail-web.staticwebassets.endpoints.json",
+                $"{dashboard}verdict-trail-workspace.dll", $"{dashboard}verdict-trail-workspace.pdb",
+                $"{page}_framework/blazor.server.js", $"{page}_framework/blazor.web.js", $"{page}favicon.ico",
+                $"{page}verdict-trail-fonts-license.txt", $"{page}verdict-trail-mark-dark.svg", $"{page}verdict-trail-mark.svg",
+                $"{page}verdict-trail-mono.woff2", $"{page}verdict-trail-sans.woff2", $"{page}verdict-trail-web.styles.css",
+                $"{page}verdict-trail.css", $"{page}verdict-trail.js",
                 $"{folder}verdict-trail-core.dll", $"{folder}verdict-trail-core.pdb",
                 $"{folder}verdict-trail-workspace.dll", $"{folder}verdict-trail-workspace.pdb",
                 $"{folder}verdict-trail.deps.json", $"{folder}verdict-trail.dll", $"{folder}verdict-trail.pdb",
@@ -100,6 +119,14 @@ public sealed class PackageTests(InstalledTool tool) : IClassFixture<InstalledTo
             ],
             names.Order(StringComparer.Ordinal));
         Assert.Equal(File.ReadAllText(Path.Combine(InstalledTool.Sources, "LICENSE")), Text(package, "LICENSE"));
+
+        var notices = Text(package, "third-party-notices.txt");
+        Assert.Contains(File.ReadAllText(Path.Combine(InstalledTool.Sources, "src/verdict-trail-web/wwwroot/verdict-trail-fonts-license.txt")), notices);
+        // One line for each library that is not of this repository, so a new one does not go in without its license.
+        var libraries = JsonNode.Parse(Text(package, $"{dashboard}verdict-trail-web.deps.json"))!["libraries"]!.AsObject()
+            .Select(library => library.Key.Split('/')[0]).Where(name => !name.StartsWith("verdict-trail", StringComparison.Ordinal));
+        Assert.All(libraries, name => Assert.Contains(name.StartsWith("SQLitePCLRaw", StringComparison.Ordinal) ? "- SQLitePCLRaw."
+            : name.StartsWith("Microsoft.Data.Sqlite", StringComparison.Ordinal) ? "- Microsoft.Data.Sqlite." : $"- {name}.", notices));
     }
 
     // NuGet tool 4
@@ -110,7 +137,7 @@ public sealed class PackageTests(InstalledTool tool) : IClassFixture<InstalledTo
         var metadata = XDocument.Load(new MemoryStream(Bytes(package.GetEntry("verdict-trail.nuspec")!))).Root!.Elements().Single();
 
         Assert.Equal("verdict-trail", Value("id"));
-        Assert.Equal("Apache-2.0", Value("license"));
+        Assert.Equal("Apache-2.0 AND MIT AND OFL-1.1", Value("license"));
         Assert.Equal("README.md", Value("readme"));
         Assert.DoesNotContain("Package Description", Value("description"));
         Assert.Equal("https://github.com/santictz/verdict-trail", Element("repository").Attribute("url")!.Value);
@@ -128,6 +155,8 @@ public sealed class PackageTests(InstalledTool tool) : IClassFixture<InstalledTo
         string[] places = [InstalledTool.Sources, Path.GetDirectoryName(tool.PathOf("x"))!, Environment.GetFolderPath(Environment.SpecialFolder.UserProfile)];
         foreach (var entry in package.Entries)
         {
+            // As its author published it.
+            if (entry.Name.Contains("e_sqlite3.", StringComparison.Ordinal)) continue;
             var bytes = Bytes(entry);
             foreach (var place in places)
             {
@@ -170,10 +199,18 @@ public sealed class PackageTests(InstalledTool tool) : IClassFixture<InstalledTo
     public void ALaterMajorVersionOfDotnetIsAllowed()
     {
         using var package = ZipFile.OpenRead(tool.Package);
-        var options = JsonNode.Parse(Text(package, "tools/net10.0/any/verdict-trail.runtimeconfig.json"))!["runtimeOptions"]!;
+        foreach (var (program, framework) in new[]
+                 {
+                     ("verdict-trail", "Microsoft.NETCore.App"), ("dashboard/verdict-trail-web", "Microsoft.AspNetCore.App"),
+                 })
+        {
+            var options = JsonNode.Parse(Text(package, $"tools/net10.0/any/{program}.runtimeconfig.json"))!["runtimeOptions"]!;
 
-        Assert.Equal("Major", (string?)options["rollForward"]);
-        Assert.Equal("Microsoft.NETCore.App", (string?)options["framework"]!["name"]);
+            Assert.Equal("Major", (string?)options["rollForward"]);
+            string?[] names = [(string?)options["framework"]?["name"], .. options["frameworks"]?.AsArray().Select(item => (string?)item!["name"]) ?? []];
+            Assert.Contains(framework, names);
+            if (program == "verdict-trail") Assert.DoesNotContain("Microsoft.AspNetCore.App", names);
+        }
     }
 
     [Fact]

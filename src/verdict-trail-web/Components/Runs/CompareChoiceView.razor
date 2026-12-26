@@ -25,8 +25,8 @@
     </section>
     @if (choices.All == 0)
     {
-      <p>There is no other run to compare. Create the demo runs from the repository root.</p>
-      <code class="command">dotnet run --project src/verdict-trail-cli -- demo</code>
+      <p>There is no other run to compare. Verify again from the repository root.</p>
+      <code class="command">dotnet verdict-trail verify --criteria &lt;path&gt; --links &lt;path&gt;</code>
     }
     else
     {
