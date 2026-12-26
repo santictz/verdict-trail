@@ -138,6 +138,13 @@ The fixes after `36ce661` are not reviewed. Santiago accepted that risk on 2026-
 and red in the compared code. Failed is red, Unverified is amber and Blocked keeps the black of the block, for every cause. Passed stays blue, so
 green only means added code. The drawings and the pictures did not change. The dashboard has the same colors in both themes. Base `3978c9b`. Not reviewed.
 
+### Icon of the tab
+
+Base `ab1c6ab`. Santiago still saw the old icon. The landing had the new mark at the address of the old one, so a browser could keep the old
+drawing, and `favicon.ico` of the dashboard was still the mark before the tracks. The landing now has `verdict-trail-favicon.ico`, the dashboard
+has the same drawing, and the address of its SVG icon changes with its content. `scripts/landing-preview.test.mjs` fails if the mark changes and
+the icon does not. Next owner: Santiago, to merge and to approve the update of the public preview.
+
 ## Other test frameworks
 
 Base `e6c6efb`. `verify`, `demo` and `attempt` run suites of xUnit v2 and v3, NUnit, MSTest and TUnit
