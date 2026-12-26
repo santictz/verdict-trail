@@ -141,9 +141,14 @@ green only means added code. The drawings and the pictures did not change. The d
 ### Icon of the tab
 
 Base `ab1c6ab`. Santiago still saw the old icon. The landing had the new mark at the address of the old one, so a browser could keep the old
-drawing, and `favicon.ico` of the dashboard was still the mark before the tracks. The landing now has `verdict-trail-favicon.ico`, the dashboard
-has the same drawing, and the address of its SVG icon changes with its content. `scripts/landing-preview.test.mjs` fails if the mark changes and
-the icon does not. Next owner: Santiago, to merge and to approve the update of the public preview.
+drawing, and `favicon.ico` of the dashboard was still the mark before the tracks. Now both have the same `.ico`, and the address of every icon
+changes with its content. `scripts/landing-preview.test.mjs` fails if the mark changes and the icon or its address does not, and
+`scripts/check-dashboard.sh` asks the running dashboard for both of its icons.
+
+Neon's first round, at `90bc37b`, did not pass, with one medium and three low findings, all accepted and fixed: the `.ico` of the dashboard kept
+its address, the one of the landing would have kept it at the next change, DESIGN.md said that the landing also has the SVG icon, and the tests
+did not look at the served page or at the sizes. Not checked: the tab of Safari. Next owner: Neon, for the second round, and then Santiago, to
+merge and to approve the update of the public preview.
 
 ## Other test frameworks
 
