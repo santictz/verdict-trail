@@ -8,8 +8,8 @@ it catches, then how an agent uses it, and only then the example.
 
 - **What it is.** The opening names the coding agent and the requirements, and says that a person approves. The next section
   says that it is a command-line tool, why a passing suite can leave a requirement untested, what Passed, Failed and
-  Unverified mean, that no AI decides, and what it needs today: the .NET 10 SDK and tests in xUnit v3 on
-  Microsoft.Testing.Platform.
+  Unverified mean, that no AI decides, and what it needs today: the .NET 10 SDK and one test project in
+  xUnit, NUnit, MSTest or TUnit.
 - **What it catches.** Four cases, each with its result: a broken requirement, a test that was skipped or never linked, code
   edited after the last run, and a report that is not tied to this code.
 - **How an agent uses it.** Three steps: link each requirement to its tests, the instructions for the agent, and what it
