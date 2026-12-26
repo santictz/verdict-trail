@@ -6,14 +6,16 @@ namespace VerdictTrail.Core;
 
 /// <summary>One path that differs between two trees, as Git reports it. A mode of 000000 means that it does not exist.</summary>
 /// <param name="Path">The bytes that Git gave, because decoding them could make two paths equal.</param>
-public sealed record TreeChange(string OldMode, string NewMode, byte[] Path);
+public sealed record TreeChange(string OldMode, string NewMode, byte[] Path)
+{
+    public const string AbsentMode = "000000";
+    public const string RegularFileMode = "100644";
+}
 
 /// <summary>What a person approved: a revision, and the only folders where an agent may change code.</summary>
 public sealed partial class AgentScope
 {
     private const int SupportedSchemaVersion = 1;
-    private const string AbsentMode = "000000";
-    private const string RegularFileMode = "100644";
 
     internal static readonly UTF8Encoding StrictUtf8 = new(encoderShouldEmitUTF8Identifier: false, throwOnInvalidBytes: true);
 
@@ -32,6 +34,10 @@ public sealed partial class AgentScope
     /// </summary>
     /// <exception cref="InvalidInputException">The approval is malformed.</exception>
     public static string ReadApprovedRevision(string approvalJson) => ReadApproval(approvalJson).ApprovedRevision;
+
+    /// <summary>For a repository without a list of protected paths. <see cref="ApprovedChecks"/> closes the suite.</summary>
+    /// <exception cref="InvalidInputException">The approval is malformed.</exception>
+    public static AgentScope Parse(string approvalJson) => new(ReadApproval(approvalJson));
 
     /// <exception cref="InvalidInputException">A file is malformed, or the approval opens a protected path.</exception>
     public static AgentScope Parse(string approvalJson, string protectedPathsJson)
@@ -64,8 +70,8 @@ public sealed partial class AgentScope
     [
         .. changes
             .Where(change => !IsAllowed(change))
-            .OrderBy(change => change.Path, Comparer<byte[]>.Create((left, right) => left.AsSpan().SequenceCompareTo(right)))
-            .Select(change => $"{Reasons.ChecksChanged}:{ToPrintable(change.Path)}"),
+            .OrderBy(change => change.Path, PrintedPath.ByBytes)
+            .Select(change => $"{Reasons.ChecksChanged}:{PrintedPath.Of(change.Path)}"),
     ];
 
     /// <summary>Whether the agent may change what is at this path. Ignoring case, as some systems do.</summary>
@@ -86,7 +92,16 @@ public sealed partial class AgentScope
         return approval;
     }
 
-    private bool IsAllowed(TreeChange change)
+    /// <summary>Whether a person already approved that the agent makes this change.</summary>
+    internal bool IsAllowed(TreeChange change) =>
+        ReadOrdinaryPath(change) is { } path
+        && AllowedPaths.Any(allowed => path.StartsWith(allowed, StringComparison.Ordinal))
+        && (path.EndsWith(".cs", StringComparison.Ordinal) || path.EndsWith(".sql", StringComparison.Ordinal));
+
+    /// <summary>
+    /// The path of an ordinary file, before and after, that no system and no build reads in another way. Null for any other.
+    /// </summary>
+    internal static string? ReadOrdinaryPath(TreeChange change)
     {
         string path;
         try
@@ -95,56 +110,24 @@ public sealed partial class AgentScope
         }
         catch (DecoderFallbackException)
         {
-            return false;
+            return null;
         }
 
-        return change.OldMode is AbsentMode or RegularFileMode
-            && change.NewMode is AbsentMode or RegularFileMode
-            && AllowedPaths.Any(allowed => path.StartsWith(allowed, StringComparison.Ordinal))
-            && (path.EndsWith(".cs", StringComparison.Ordinal) || path.EndsWith(".sql", StringComparison.Ordinal))
+        return change.OldMode is TreeChange.AbsentMode or TreeChange.RegularFileMode
+            && change.NewMode is TreeChange.AbsentMode or TreeChange.RegularFileMode
             && !path.Split('/').Any(IsUnsafeName)
             && !path.Split('/')[..^1].Any(IsBuildFolder)
-            && !path.EnumerateRunes().Any(NeedsEscape);
+            && !path.EnumerateRunes().Any(PrintedPath.NeedsEscape)
+                ? path
+                : null;
     }
 
     // Git refuses these names too, but its own settings can turn that off.
-    private static bool IsUnsafeName(string name) =>
+    internal static bool IsUnsafeName(string name) =>
         name is "" or "." or ".." || name.Equals(".git", StringComparison.OrdinalIgnoreCase);
 
     private static bool IsBuildFolder(string name) =>
         name.Equals("bin", StringComparison.OrdinalIgnoreCase) || name.Equals("obj", StringComparison.OrdinalIgnoreCase);
-
-    // Paths come from the agent. Escaped, they stay on one line and two of them never print the same text.
-    private static string ToPrintable(ReadOnlySpan<byte> path)
-    {
-        var text = new StringBuilder();
-        while (!path.IsEmpty)
-        {
-            var isValid = Rune.DecodeFromUtf8(path, out var rune, out var length) == System.Buffers.OperationStatus.Done;
-            if (!isValid)
-            {
-                foreach (var value in path[..length]) text.Append(CultureInfo.InvariantCulture, $"\\x{value:x2}");
-            }
-            else if (rune.Value == '\\')
-            {
-                text.Append(@"\\");
-            }
-            else if (NeedsEscape(rune))
-            {
-                foreach (var unit in rune.ToString()) text.Append(CultureInfo.InvariantCulture, $"\\u{(int)unit:x4}");
-            }
-            else
-            {
-                text.Append(rune);
-            }
-
-            path = path[length..];
-        }
-
-        return text.ToString();
-    }
-
-    private static bool NeedsEscape(Rune rune) => rune.Value == '\\' || IsHidden(rune);
 
     /// <summary>Whether it can break a line, or change how a text looks without being seen.</summary>
     internal static bool IsHidden(Rune rune) => Rune.GetUnicodeCategory(rune)

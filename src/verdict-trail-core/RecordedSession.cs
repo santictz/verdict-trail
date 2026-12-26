@@ -124,7 +124,7 @@ public sealed class RecordedSession
 
     private RecordedEvidence ReadEvidence(string path)
     {
-        var evidence = Parse(path, Evidence.Parse);
+        var evidence = Parse(path, Evidence.ParseWithoutApproval);
         var start = path.LastIndexOf(RunsFolder, StringComparison.Ordinal);
         Require(path == $"{path[..start]}{RunsFolder}{evidence.RunId}/evidence.json", path, "its folder belongs to another run");
         Require(

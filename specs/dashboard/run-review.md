@@ -29,6 +29,7 @@ a path. Selection uses plain links, which keeps the Back button and the keyboard
 | Commit, uncommitted changes, variant | `subject`. Null for imported evidence |
 | Specification version, mapping path | `inputs.specVersion`, `inputs.linksPath` |
 | Test count | Results in the TRX report, only if its hash matches `inputs.trxSha256`. Otherwise null, shown as unknown |
+| Approved revision | `approved.revision`. The detail says "Compared with approved revision" and its SHA. Without it, a generated run says "Approved checks: not compared" and an imported one says nothing |
 | Recorded decision | `decision` in the evidence |
 | Current decision | `EvidenceChecker`. It keeps the recorded reasons and adds what it finds now |
 | Criterion title, given, when, then | The criteria file, only if its hash matches `inputs.criteriaSha256`. Otherwise null, shown as unavailable |
@@ -54,7 +55,7 @@ public sealed record RunSummary(
     string Key, string RunId, DateTimeOffset CreatedAtUtc, EvidenceSource Source,
     string? Commit, bool WorkingTreeDirty, string? Variant,
     string SpecVersion, string LinksPath, int? TestCount,
-    int PassedCriteria, int TotalCriteria, Decision Recorded, Decision Current);
+    int PassedCriteria, int TotalCriteria, Decision Recorded, Decision Current, string? ApprovedRevision = null);
 
 public sealed record UnreadableRun(string Path, string Problem);
 
@@ -318,17 +319,23 @@ cause, equal ranks keep the supplied order, and the detail lists all of them in 
 | --- | --- | --- |
 | 1 | `evidence-tampered-or-corrupt` | Evidence does not match its inputs |
 | 2 | `criterion-failed:<id>` | `<id>` failed |
-| 3 | `tool-timeout` | The run timed out |
-| 4 | `no-tests-discovered` | No tests were discovered |
-| 5 | `criterion-unverified:<id>` | `<id>` unverified |
-| 6 | `criterion-ambiguous:<id>` | `<id>` has unlisted test cases |
-| 7 | `test-exit-code-unknown` | The test process exit code is unknown |
-| 8 | `test-process-exit-code:<n>` | The test process exited with code `<n>` |
-| 9 | `evidence-not-bound-to-code` | The report is not bound to this code |
-| 10 | `evidence-stale` | Code or specification inputs changed after the run |
-| 11 | Any other | The code itself, verbatim |
+| 3 | `approved-checks:criterion-failed:<id>` | `<id>` failed with the approved tests |
+| 4 | `approved-checks:build-failed` | The code does not compile with the approved tests |
+| 5 | `checks-changed:<path>` | `<path>` is not as approved |
+| 6 | `tool-timeout` | The run timed out |
+| 7 | `no-tests-discovered` | No tests were discovered |
+| 8 | `criterion-unverified:<id>` | `<id>` unverified |
+| 9 | `criterion-ambiguous:<id>` | `<id>` has unlisted test cases |
+| 10 | `test-exit-code-unknown` | The test process exit code is unknown |
+| 11 | `test-process-exit-code:<n>` | The test process exited with code `<n>` |
+| 12 | `evidence-not-bound-to-code` | The report is not bound to this code |
+| 13 | `evidence-stale` | Code or specification inputs changed after the run |
+| 14 | Any other | The code itself, verbatim |
 
-The study puts ranks 3 and 4 after 6. A timeout or an empty report leaves the criteria unverified, so here the
+Any other `approved-checks:<reason>` has the rank of its reason, and its text followed by "with the approved tests". An unknown reason is shown
+verbatim. The three rows of the [approved checks](../agent-workflow/approved-checks.md#dashboard) have the tone of a failure.
+
+The study puts ranks 6 and 7 after 9. A timeout or an empty report leaves the criteria unverified, so here the
 cause goes before its effect. A code matches only if it is exact, or has text after the first colon where the table
 shows one. "+N more" is the number of `Current` reasons minus one. A blocked run without reasons says "No reason
 supplied". Tones still come from `RunStatus.DecisionTone`, not from the primary cause.

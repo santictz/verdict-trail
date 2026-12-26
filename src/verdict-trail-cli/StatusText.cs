@@ -14,6 +14,13 @@ internal static class StatusText
         _ => outcome.ToString().ToLowerInvariant(),
     };
 
+    public static string Of(DifferenceKind kind) => kind switch
+    {
+        DifferenceKind.Specification => "The specification grew",
+        DifferenceKind.NewTest => "Not in the approved run",
+        _ => kind.ToString().ToLowerInvariant(),
+    };
+
     public static string Of(DecisionStatus status) =>
         status == DecisionStatus.ReadyForReview ? "READY FOR REVIEW" : "BLOCKED";
 }

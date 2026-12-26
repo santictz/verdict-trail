@@ -26,6 +26,34 @@ public class RunViewTests : BunitContext
         Assert.Contains("bad", view.Find(".causes").ClassList);
     }
 
+    // Approved checks 19
+    [Theory]
+    [InlineData("approved-checks:criterion-failed:AC-01")]
+    [InlineData("approved-checks:build-failed")]
+    [InlineData("checks-changed:tests/A.cs")]
+    public void WhatTheApprovedChecksFindTakesPrecedenceOverStaleEvidence(string reason)
+    {
+        var view = Show(Examples.Make('e', "Approved checks", 24, new Decision(DecisionStatus.Blocked, [Reasons.Stale, reason])));
+
+        Assert.Contains("bad", view.Find(".summary .badge").ClassList);
+        Assert.Contains("bad", view.Find(".causes").ClassList);
+        Assert.Contains(reason, view.Find(".cause").TextContent);
+    }
+
+    // Approved checks 19
+    [Fact]
+    public void TheDetailSaysWhetherTheChecksWereCompared()
+    {
+        const string notCompared = "Approved checks: not compared";
+        var revision = new string('a', 40);
+        var generated = Examples.Details[3];
+        var compared = Show(generated with { Summary = generated.Summary with { ApprovedRevision = revision } }).Find(".meta").TextContent;
+        Assert.Contains($"Compared with approved revision {revision}", compared);
+        Assert.DoesNotContain(notCompared, compared);
+        Assert.Contains(notCompared, Show(generated).Find(".meta").TextContent);
+        Assert.DoesNotContain("pproved", Show(Examples.Details[1]).Find(".meta").TextContent);
+    }
+
     /// <summary>The page supplies the label and the causes. The view only shows them.</summary>
     private IRenderedComponent<RunDetailView> Show(RunDetail run, string? criterion = null)
     {

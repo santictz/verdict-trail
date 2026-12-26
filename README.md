@@ -32,7 +32,8 @@ that can run a shell command can use it, and the final approval is always yours.
 | Skips the test, or leaves the requirement without one | `criterion-unverified:AC-01` | Blocked |
 | Edits the code after the last run | `evidence-stale`, when you run `check` | Blocked |
 | Hands over a test report from somewhere else | `evidence-not-bound-to-code` | Blocked |
-| Rewrites the tests to accept the defect | **Nothing, if every test that covers it changes** | Can be ready for review |
+| Rewrites the tests to accept the defect | `approved-checks:criterion-failed:AC-01`, when you run `verify` [with an approval](#compare-with-the-checks-that-you-approved) | Blocked |
+| The same, without an approval | **Nothing, if every test that covers it changes** | Can be ready for review |
 
 The last row is why a person still reviews the diff, the tests and the links.
 [`guard`](#keep-the-agreed-checks-out-of-the-agents-reach) finds changes to the agreed checks, and [`attempt`](#verify-exactly-what-the-agent-handed-over)
@@ -86,6 +87,31 @@ the commit and a [hash of the working tree](#how-a-run-is-tied-to-the-code).
 
 This repository links only its sample API. `verify` runs `dotnet test` with xUnit's TRX report option, so a
 suite of your own needs xUnit v3 on Microsoft.Testing.Platform.
+
+### Compare with the checks that you approved
+
+An agent can get a pass by changing the test instead of the code. Give `verify` the revision that you approved, in the folder
+where the work is:
+
+```bash
+dotnet run --project src/verdict-trail-cli -- verify --criteria specs/reservations/criteria.json --links specs/reservations/links.json --approval <file>
+```
+
+The [approval file](#keep-the-agreed-checks-out-of-the-agents-reach) is the one that `guard` uses. Keep it out of the repository, where the agent
+cannot change it. `verify` then lists each file that is not code and is not as you approved it, and runs the suite twice: with the current
+tests and with the approved ones, both on the new code. This is what it says when the code and its test change together to accept the defect:
+
+```text
+  AC-01  PASSED      Adjacent booking is accepted
+  ...
+  AC-01  FAILED      with the approved tests: expected 201, observed 409
+  Decision:  BLOCKED
+    - checks-changed:samples/Reservations.Api.Tests/ReservationAcceptanceTests.cs
+    - approved-checks:criterion-failed:AC-01
+```
+
+A new test and a new criterion do not need another approval. Any other new file does. Both runs use clean copies without ignored files, so
+they take longer. The [contract](specs/agent-workflow/approved-checks.md) has the rules and the limits.
 
 ### Keep the agreed checks out of the agent's reach
 
@@ -385,7 +411,8 @@ absent from the mapping also blocks review with `criterion-ambiguous:<id>`.
 | `build-failed` | The candidate of an `attempt` does not compile |
 | `shared-checks-failed` | The criteria of an `attempt` passed, but `scripts/check.sh` failed |
 | `attempt-stopped:<step>` | An `attempt` could not complete that step |
-| `checks-changed:<path>` | `guard` or `attempt` found a change outside the scope that a person approved |
+| `checks-changed:<path>` | `guard`, `attempt` or `verify --approval` found a change outside the scope that a person approved |
+| `approved-checks:<reason>` | The approved tests, run on the current code, gave that reason. `build-failed` means that the code does not compile with them |
 | `evidence-tampered-or-corrupt` | The report changed after the run, or the evidence does not follow from it. Also checked when the evidence is stale or imported |
 
 ## How a run is tied to the code
@@ -409,7 +436,7 @@ The commit is informative: committing the same content does not make the evidenc
 
 VerdictTrail proves that the linked tests ran and passed. It does not prove that a test is a good
 check of its criterion: that judgment stays with the reviewer. If an agent weakens every test that
-covers a defect, the run can be ready for review with the defect in place. Evidence files are not signed, so
+covers a defect, a run without `--approval` can be ready for review with the defect in place. Evidence files are not signed, so
 `check` detects stale, damaged or inconsistent evidence, not a careful forgery. Ignored files, the
 operating system and installed tools can affect a run and are not part of the tree hash.
 

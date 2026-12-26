@@ -1,0 +1,181 @@
+using System.Security.Cryptography;
+using System.Text;
+using VerdictTrail.Core;
+using VerdictTrail.Workspace;
+
+namespace VerdictTrail.Cli;
+
+/// <summary>One file of the approved revision or of the disk.</summary>
+/// <param name="Path">The bytes that Git gave.</param>
+/// <param name="Name">The same path as text, or null when it is not valid UTF-8 and this program cannot open it.</param>
+/// <param name="Id">The one that Git gives to the content. Empty when it could not be read, so it equals no other.</param>
+internal sealed record ComparedFile(byte[] Path, string? Name, string Mode, string Id)
+{
+    public const string LinkMode = "120000";
+    public const string ExecutableMode = "100755";
+
+    /// <summary>Different paths never give the same key, which decoding them as UTF-8 could do.</summary>
+    public string Key => KeyOf(Path);
+
+    public bool IsLink => Mode == LinkMode;
+
+    public static string KeyOf(byte[] path) => Encoding.Latin1.GetString(path);
+
+    public static string? NameOf(byte[] path)
+    {
+        try
+        {
+            return new UTF8Encoding(encoderShouldEmitUTF8Identifier: false, throwOnInvalidBytes: true).GetString(path);
+        }
+        catch (DecoderFallbackException)
+        {
+            return null;
+        }
+    }
+
+    /// <exception cref="ToolException">In a copy, the path would be out of it or would be read by Git.</exception>
+    public static void RequireSafe(byte[] path)
+    {
+        if (KeyOf(path).Split('/').Any(name => name is "" or "." or ".." || name.Equals(".git", StringComparison.OrdinalIgnoreCase)))
+        {
+            throw new ToolException($"The path '{PrintedPath.Of(path)}' cannot be compared.");
+        }
+    }
+
+    public bool IsSameAs(ComparedFile other) => Mode == other.Mode && Id == other.Id && Id.Length > 0;
+}
+
+/// <summary>The files that Git shows on disk: tracked wherever they are, and new ones that are not ignored.</summary>
+internal sealed class FilesOnDisk
+{
+    private readonly string _root;
+
+    private FilesOnDisk(string root, IReadOnlyDictionary<string, ComparedFile> files)
+    {
+        _root = root;
+        Files = files;
+    }
+
+    /// <summary>By <see cref="ComparedFile.Key"/>.</summary>
+    public IReadOnlyDictionary<string, ComparedFile> Files { get; }
+
+    /// <exception cref="ToolException">Git failed, or a path cannot be compared.</exception>
+    public static async Task<FilesOnDisk> ReadAsync(Repository repository, GitRunner git)
+    {
+        var files = new Dictionary<string, ComparedFile>();
+        var links = new Dictionary<string, bool>();
+        var output = await git.ApprovedBytesAsync(repository, "ls-files", "--cached", "--others", "--exclude-standard", "-z");
+        foreach (var path in SplitPaths(output))
+        {
+            if (path[^1] == (byte)'/')
+            {
+                throw new ToolException($"'{PrintedPath.Of(path)}' is a Git repository inside this one, which is not supported.");
+            }
+
+            ComparedFile.RequireSafe(path);
+            if (Read(repository.Root, path, links) is { } file)
+            {
+                files[file.Key] = file;
+            }
+        }
+
+        return new FilesOnDisk(repository.Root, files);
+    }
+
+    public bool IsSameAs(FilesOnDisk other) => Files.Count == other.Files.Count
+        && Files.All(item => other.Files.TryGetValue(item.Key, out var file)
+            && (file.IsSameAs(item.Value) || (file.Id.Length == 0 && item.Value.Id.Length == 0)));
+
+    /// <summary>Copies one file to the same path in another folder, with what was compared and nothing else.</summary>
+    /// <exception cref="ToolException">The file is not the one that was compared.</exception>
+    public void CopyTo(string folder, ComparedFile file)
+    {
+        var source = Path.Combine(_root, file.Name!);
+        var target = Path.Combine(folder, file.Name!);
+        Directory.CreateDirectory(Path.GetDirectoryName(target)!);
+        if (file.IsLink)
+        {
+            File.CreateSymbolicLink(target, new FileInfo(source).LinkTarget ?? "");
+        }
+        else
+        {
+            File.Copy(source, target);
+            SetMode(target, file.Mode);
+        }
+
+        if (Read(folder, file.Path, []) is not { } copied || !copied.IsSameAs(file))
+        {
+            throw new ToolException("The code changed during the run, so the results cannot be tied to it.");
+        }
+    }
+
+    public static void SetMode(string path, string mode)
+    {
+        if (!OperatingSystem.IsWindows())
+        {
+            const UnixFileMode ordinary = UnixFileMode.UserRead | UnixFileMode.UserWrite;
+            File.SetUnixFileMode(path, mode == ComparedFile.ExecutableMode ? ordinary | UnixFileMode.UserExecute : ordinary);
+        }
+    }
+
+    private static IEnumerable<byte[]> SplitPaths(byte[] output)
+    {
+        var start = 0;
+        for (var end = 0; end < output.Length; end++)
+        {
+            if (output[end] != 0) continue;
+            if (end > start) yield return output[start..end];
+            start = end + 1;
+        }
+    }
+
+    /// <param name="links">Folders already looked at, and whether they are links.</param>
+    /// <returns>Null when the file is not there. For Git, neither is one behind a folder that is now a link.</returns>
+    private static ComparedFile? Read(string root, byte[] path, Dictionary<string, bool> links)
+    {
+        // It cannot be opened, so nobody knows if it is the approved one. It always counts as a change.
+        if (ComparedFile.NameOf(path) is not { } name)
+        {
+            return new ComparedFile(path, Name: null, TreeChange.RegularFileMode, Id: "");
+        }
+
+        for (var slash = name.IndexOf('/'); slash >= 0; slash = name.IndexOf('/', slash + 1))
+        {
+            var parent = name[..slash];
+            if (!links.TryGetValue(parent, out var isLink))
+            {
+                links[parent] = isLink = new FileInfo(Path.Combine(root, parent)).LinkTarget is not null;
+            }
+
+            if (isLink) return null;
+        }
+
+        var file = new FileInfo(Path.Combine(root, name));
+        if (file.LinkTarget is { } target)
+        {
+            return new ComparedFile(path, name, ComparedFile.LinkMode, IdOf(new MemoryStream(Encoding.UTF8.GetBytes(target))));
+        }
+
+        if (!file.Exists)
+        {
+            return Directory.Exists(file.FullName)
+                ? throw new ToolException($"'{PrintedPath.Of(path)}' is a submodule or a folder in the place of a file, which is not supported.")
+                : null;
+        }
+
+        using var content = file.OpenRead();
+        var isExecutable = !OperatingSystem.IsWindows() && file.UnixFileMode.HasFlag(UnixFileMode.UserExecute);
+        return new ComparedFile(
+            path, name, isExecutable ? ComparedFile.ExecutableMode : TreeChange.RegularFileMode, IdOf(content));
+    }
+
+    // As "git hash-object --no-filters". Git chose SHA-1, and only full SHA-1 revisions can be approved.
+    private static string IdOf(Stream content)
+    {
+        using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA1);
+        hash.AppendData(Encoding.ASCII.GetBytes($"blob {content.Length}\0"));
+        var buffer = new byte[81920];
+        while (content.Read(buffer) is var count and > 0) hash.AppendData(buffer, 0, count);
+        return Convert.ToHexStringLower(hash.GetHashAndReset());
+    }
+}

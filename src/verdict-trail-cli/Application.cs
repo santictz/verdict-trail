@@ -30,7 +30,7 @@ internal static class Application
     private const string Usage = """
         Usage (paths are relative to the repository root):
           verdict-trail evaluate --criteria <path> --links <path> --trx <path> [--observations <path>] [--exit-code <n>] [--summary-file <any path>]
-          verdict-trail verify --criteria <path> --links <path> [--summary-file <any path>]
+          verdict-trail verify --criteria <path> --links <path> [--approval <any path>] [--summary-file <any path>]
           verdict-trail check --evidence <path>
           verdict-trail attempt --criteria <path> --links <path> --approval <any path> --bundle <any path> --revision <full SHA> --attempts <any folder>
           verdict-trail stop-hook --criteria <path> --links <path> --approval <any path> --bundle <any path> --attempts <any folder>
@@ -64,7 +64,7 @@ internal static class Application
                 case "evaluate":
                     return await EvaluateCommand.RunAsync(args[1..], repository, output);
                 case "verify":
-                    return await VerifyCommand.RunAsync(args[1..], repository, output);
+                    return await VerifyCommand.RunAsync(args[1..], repository, output, tools ?? AttemptTools.Installed);
                 case "check":
                     return await CheckCommand.RunAsync(args[1..], repository, output);
                 case "guard":

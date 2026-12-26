@@ -17,8 +17,8 @@ it catches, then how an agent uses it, and only then the example.
   a clone of this repository. While there is no installable package, say so, and say what to change in another repository.
 - **Only what every suite gets.** VerdictTrail always says which requirement and which test failed. It shows the expected and the
   observed value only when the tests record them, as the sample does, so say that next to the example that has them.
-- **What it does not do.** Say that an agent can ignore its instructions, that `verify` alone misses a rewritten test, and that no
-  command knows if a test was too weak from the start.
+- **What it does not do.** Say that an agent can ignore its instructions, that `verify` misses a rewritten test
+  unless it gets the version that the person approved, and that no command knows if a test was too weak from the start.
 - **The example has its background.** Before any result, say who booked what, what should happen, why, and what the bug does. Explain
   AC-01, 201 and 409 where they first appear. Use the three booking examples from the README and distinguish readiness
   from human approval.

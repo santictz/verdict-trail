@@ -29,6 +29,26 @@ public class ArchitectureTests
         Assert.Equal(["verdict-trail", "verdict-trail-cli-tests"], friends.Order(StringComparer.Ordinal));
     }
 
+    // Approved checks 11: a setting of the repository can hide new files from "git status". It was missed twice, so only one
+    // place writes that command.
+    [Fact]
+    public void OnlyOnePlaceAsksGitForTheStatus()
+    {
+        var sources = Path.Combine(Path.GetDirectoryName(ThisFile())!, "../../src");
+        var found =
+            from file in Directory.GetFiles(sources, "*.cs", SearchOption.AllDirectories)
+            where !Path.GetRelativePath(sources, file).Split(Path.DirectorySeparatorChar).Contains("obj")
+            where File.ReadAllText(file).Contains("\"--porcelain")
+            select Path.GetFileName(file);
+
+        Assert.Equal("CodeState.cs", Assert.Single(found));
+        Assert.Contains(
+            "\"status\", \"--porcelain\", \"--untracked-files=all\", \"--ignore-submodules=none\"",
+            File.ReadAllText(Path.Combine(sources, "verdict-trail-workspace/CodeState.cs")));
+
+        static string ThisFile([CallerFilePath] string path = "") => path;
+    }
+
     // Frozen checks 14: a new public type could give the dashboard what only the CLI may do.
     [Fact]
     public void WorkspaceOffersOnlyWhatTheDashboardMayUse()

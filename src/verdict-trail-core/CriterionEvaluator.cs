@@ -55,7 +55,7 @@ public static class CriterionEvaluator
         }
     }
 
-    private static CriterionStatus ToStatus(LinkedTest[] tests, string[] unlistedCases)
+    internal static CriterionStatus ToStatus(IReadOnlyList<LinkedTest> tests, IReadOnlyList<string> unlistedCases)
     {
         if (tests.Any(test => test.Outcome == TestOutcome.Failed))
         {
@@ -63,7 +63,7 @@ public static class CriterionEvaluator
         }
 
         // All() is true for an empty list: a criterion nobody tested must not pass.
-        return tests.Length > 0 && unlistedCases.Length == 0 && tests.All(test => test.Outcome == TestOutcome.Passed)
+        return tests.Count > 0 && unlistedCases.Count == 0 && tests.All(test => test.Outcome == TestOutcome.Passed)
             ? CriterionStatus.Passed
             : CriterionStatus.Unverified;
     }

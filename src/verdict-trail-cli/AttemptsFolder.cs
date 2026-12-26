@@ -34,6 +34,20 @@ internal static class AttemptsFolder
         return folder;
     }
 
+    /// <summary>Whether a build in the temporary folder of the system reads only what this tool puts there.</summary>
+    /// <exception cref="InvalidInputException">It is in a repository, or something in it or above it changes a build.</exception>
+    public static void RequirePlainTemporaryFolder()
+    {
+        const string name = "The temporary folder";
+        var folder = Path.TrimEndingDirectorySeparator(RealPath.Of(Path.GetTempPath()));
+        if (IsInRepository(folder))
+        {
+            throw new InvalidInputException($"{name}: '{folder}' must be outside any Git repository. TMPDIR can choose another one.");
+        }
+
+        RequireNothingForTheSdk(WithParents(folder), name);
+    }
+
     /// <param name="folder">With links resolved.</param>
     public static bool IsInRepository(string folder) =>
         WithParents(folder).Any(parent => Path.Exists(Path.Combine(parent.FullName, ".git")));

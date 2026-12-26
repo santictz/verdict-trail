@@ -7,6 +7,8 @@ public static class Reasons
     public const string Stale = "evidence-stale";
     /// <summary>Followed by a colon and the path.</summary>
     public const string ChecksChanged = "checks-changed";
+    /// <summary>Followed by a colon and a reason of the run with the approved tests.</summary>
+    public const string ApprovedChecks = "approved-checks";
     public const string BuildFailed = "build-failed";
     public const string SharedChecksFailed = "shared-checks-failed";
     /// <summary>Followed by a colon and the step.</summary>

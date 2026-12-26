@@ -4,16 +4,33 @@ namespace VerdictTrail.Cli;
 
 internal static class VerifyCommand
 {
-    public static async Task<int> RunAsync(string[] args, Repository repository, TextWriter output)
+    private const string NotCompared = "Approved checks: not compared";
+
+    public static async Task<int> RunAsync(string[] args, Repository repository, TextWriter output, AttemptTools tools)
     {
-        var options = new Options(args, "--criteria", "--links", "--summary-file");
+        var options = new Options(args, "--criteria", "--links", "--approval", "--summary-file");
         var files = SpecificationFiles.Read(repository, options.Required("--criteria"), options.Required("--links"));
 
-        var run = await Verifier.RunAsync(repository, files);
+        var (directory, evidence, timedOut) = options.Optional("--approval") is null
+            ? await RunAloneAsync(repository, files)
+            : await ApprovedVerifier.RunAsync(repository, files, options, tools);
 
-        SummaryPrinter.Print(run.Evidence, files.Specification, output);
-        await output.WriteLineAsync($"  Saved to:  {repository.ToRelative(run.Directory.File("evidence.json"))}");
-        await run.Directory.AppendReportAsync(options.Optional("--summary-file"));
-        return run.Report.TimedOut ? ExitCodes.ToolError : ExitCodes.For(run.Evidence.Decision);
+        SummaryPrinter.Print(evidence, files.Specification, output);
+        if (evidence.Approved is null)
+        {
+            await output.WriteLineAsync($"  {NotCompared}");
+        }
+
+        await output.WriteLineAsync($"  Saved to:  {repository.ToRelative(directory.File("evidence.json"))}");
+        await directory.AppendReportAsync(options.Optional("--summary-file"));
+        return timedOut ? ExitCodes.ToolError : ExitCodes.For(evidence.Decision);
+    }
+
+    private static async Task<(RunDirectory Directory, Core.Evidence Evidence, bool TimedOut)> RunAloneAsync(
+        Repository repository, SpecificationFiles files)
+    {
+        var run = await Verifier.RunAsync(repository, files);
+        await File.AppendAllTextAsync(run.Directory.File("report.md"), $"- {NotCompared}\n");
+        return (run.Directory, run.Evidence, run.Report.TimedOut);
     }
 }

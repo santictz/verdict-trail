@@ -69,6 +69,19 @@ public static class DecisionPolicy
             reasons.Add(Reasons.ToolTimeout);
         }
 
-        return new Decision(reasons.Count == 0 ? DecisionStatus.ReadyForReview : DecisionStatus.Blocked, reasons);
+        return From(reasons);
     }
+
+    /// <summary>Adds what the approved checks say to the decision of the current run. Nothing they accept removes a reason.</summary>
+    /// <param name="approvedReasons">Those of the run with the approved tests alone.</param>
+    public static Decision WithApprovedChecks(
+        Decision current, IEnumerable<CheckDifference> differences, IEnumerable<string> approvedReasons) => From(
+        [
+            .. current.Reasons,
+            .. differences.Where(difference => difference.Blocks).Select(difference => $"{Reasons.ChecksChanged}:{difference.Path}"),
+            .. approvedReasons.Select(reason => $"{Reasons.ApprovedChecks}:{reason}"),
+        ]);
+
+    private static Decision From(IReadOnlyList<string> reasons) =>
+        new(reasons.Count == 0 ? DecisionStatus.ReadyForReview : DecisionStatus.Blocked, reasons);
 }

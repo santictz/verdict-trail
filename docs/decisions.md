@@ -327,7 +327,7 @@ repository and must keep a format that later versions can read. Recording again 
 
 ## ADR-013 · Run the approved tests again on the new code
 
-**Status** — Proposed, 2026-12-25
+**Status** — Accepted, 2026-12-25
 
 **Context.** `verify` uses the tests that it finds. With a defect in the API and its tests edited to expect it, it says `READY FOR
 REVIEW`. One new file in the test project gets the same result without touching any approved test. `guard` stops both, but it needs a

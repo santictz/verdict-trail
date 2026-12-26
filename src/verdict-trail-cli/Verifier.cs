@@ -30,6 +30,25 @@ internal static class Verifier
         ["UseSharedCompilation"] = "false",
     };
 
+    /// <param name="results">The folder where the suite leaves its report.</param>
+    public static string[] TestArguments(string suite, string results, bool isBuilt) =>
+    [
+        "test",
+        .. isBuilt ? ["--no-build"] : Array.Empty<string>(),
+        "--project", suite,
+        "--results-directory", results,
+        "--report-xunit-trx",
+        "--report-xunit-trx-filename", "results.trx",
+    ];
+
+    public static Dictionary<string, string?> SuiteEnvironment(
+        IReadOnlyDictionary<string, string?> environment, string results, string? demoFault) =>
+        new([.. environment, .. WithoutBuildServers.ExceptBy(environment.Keys, pair => pair.Key)])
+        {
+            ["VERDICT_TRAIL_OBSERVATIONS_DIR"] = results,
+            ["VERDICT_TRAIL_DEMO_FAULT"] = demoFault,
+        };
+
     /// <param name="demoFault">Fault to activate in the test process only, or null to run the real code.</param>
     /// <param name="prepared">Set when the suite is already built. Null to build it and inherit the environment.</param>
     public static async Task<VerifiedRun> RunAsync(
@@ -51,21 +70,10 @@ internal static class Verifier
         var startedAt = DateTimeOffset.UtcNow;
         var process = await ChildProcess.RunAsync(
             dotnet,
-            [
-                "test",
-                .. prepared is null ? Array.Empty<string>() : ["--no-build"],
-                "--project", suite,
-                "--results-directory", run.FullPath,
-                "--report-xunit-trx",
-                "--report-xunit-trx-filename", "results.trx",
-            ],
+            TestArguments(suite, run.FullPath, isBuilt: prepared is not null),
             repository.Root,
             prepared?.Timeout ?? SuiteTimeout,
-            new Dictionary<string, string?>([.. environment, .. WithoutBuildServers.ExceptBy(environment.Keys, pair => pair.Key)])
-            {
-                ["VERDICT_TRAIL_OBSERVATIONS_DIR"] = run.FullPath,
-                ["VERDICT_TRAIL_DEMO_FAULT"] = demoFault,
-            });
+            SuiteEnvironment(environment, run.FullPath, demoFault));
         var finishedAt = DateTimeOffset.UtcNow;
         await File.WriteAllBytesAsync(run.File("test-output.log"), [.. process.Output, .. process.Error]);
         if (prepared is not null)

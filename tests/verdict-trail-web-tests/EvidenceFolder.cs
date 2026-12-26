@@ -41,6 +41,29 @@ public abstract class EvidenceFolder : IDisposable
             "commit", "--allow-empty", "--quiet", "-m", "empty");
     }
 
+    /// <summary>Evidence of a run whose own tests passed, compared with an approved revision.</summary>
+    /// <param name="approvedReport">The report that the approved tests gave.</param>
+    protected Evidence MakeApproved(string approvedReport, int approvedExitCode, params CheckDifference[] differences)
+    {
+        const string criteria = "specs/reservations/criteria.json", links = "specs/reservations/links.json";
+        var current = Make(Copy(criteria), Copy(links), Write(Report, Shared("fixtures/trx/correct.trx")));
+        var approved = Make(
+            Write($"{Folder}/approved/criteria.json", Shared(criteria)), Write($"{Folder}/approved/links.json", Shared(links)),
+            Write($"{Folder}/approved/results.trx", Shared($"fixtures/trx/{approvedReport}")), exitCode: approvedExitCode);
+        var suite = Specification.Parse(Shared(criteria), Shared(links)).Suite;
+        return current with
+        {
+            RunId = "test",
+            Subject = current.Subject! with { Commit = new string('c', 40), Variant = EvidenceSubject.RealCode },
+            Execution = current.Execution! with { SuitePath = suite },
+            Approved = new ApprovedRun(new string('a', 40), new string('b', 64), ["samples/Reservations.Api/"], differences,
+                suite, approved.Inputs, BuildFailed: false, approved.Criteria),
+            Decision = DecisionPolicy.WithApprovedChecks(current.Decision, differences, approved.Decision.Reasons),
+        };
+
+        static string Shared(string path) => File.ReadAllText(Path.Combine(AppContext.BaseDirectory, path));
+    }
+
     protected static Evidence Make(SourceFile criteria, SourceFile links, SourceFile report,
         SourceFile? observations = null, string variant = "Corrected", int exitCode = 0)
     {

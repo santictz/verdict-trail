@@ -11,7 +11,7 @@ public sealed record RunSummary(
     string Key, string RunId, DateTimeOffset CreatedAtUtc, EvidenceSource Source,
     string? Commit, bool WorkingTreeDirty, string? Variant,
     string SpecVersion, string LinksPath, int? TestCount,
-    int PassedCriteria, int TotalCriteria, Decision Recorded, Decision Current);
+    int PassedCriteria, int TotalCriteria, Decision Recorded, Decision Current, string? ApprovedRevision = null);
 
 public sealed record UnreadableRun(string Path, string Problem);
 

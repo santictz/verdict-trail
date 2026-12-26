@@ -30,6 +30,11 @@ internal static partial class MarkdownReport
             }
         }
 
+        if (evidence.Approved is { } approved)
+        {
+            AppendApproved(report, evidence, approved);
+        }
+
         report.Append($"\nRun {Code(evidence.RunId)}, {evidence.Source.ToString().ToLowerInvariant()} evidence");
         if (evidence is { Subject: { } subject, Execution: { } execution })
         {
@@ -52,6 +57,34 @@ internal static partial class MarkdownReport
         }
 
         return report.ToString();
+    }
+
+    private static void AppendApproved(StringBuilder report, Evidence evidence, ApprovedRun approved)
+    {
+        report.Append($"\n### Approved checks\n\nCompared with {Code(approved.Revision)}.\n");
+        if (approved.BuildFailed)
+        {
+            report.Append("\nThe code does not compile with the approved tests.\n");
+        }
+        else
+        {
+            var current = evidence.Criteria.ToDictionary(result => result.CriterionId, result => StatusText.Of(result.Status));
+            report.Append("\n| Approved criterion | Current tests | Approved tests |\n|---|---|---|\n");
+            foreach (var result in approved.Criteria)
+            {
+                report.Append(
+                    $"| {Escape(result.CriterionId)} | {current.GetValueOrDefault(result.CriterionId, "not there")} | {StatusText.Of(result.Status)} |\n");
+            }
+        }
+
+        if (approved.Differences.Count > 0)
+        {
+            report.Append("\nNot as approved:\n\n");
+            foreach (var difference in approved.Differences)
+            {
+                report.Append($"- {Code(difference.Path)}: {StatusText.Of(difference.Kind)}\n");
+            }
+        }
     }
 
     private static string Escape(string text) =>

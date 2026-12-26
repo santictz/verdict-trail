@@ -12,6 +12,10 @@ namespace VerdictTrail.Workspace;
 /// </param>
 internal sealed record CodeState(string Commit, bool WorkingTreeDirty, string TreeSha256)
 {
+    /// <summary>Lists every change, whatever the settings of the repository say. The only place that writes this command.</summary>
+    public static readonly string[] StatusArguments =
+        ["status", "--porcelain", "--untracked-files=all", "--ignore-submodules=none"];
+
     private static readonly TimeSpan DefaultGitTimeout = TimeSpan.FromSeconds(30);
 
     /// <param name="git">The Git executable. Tests stand in for it to make Git fail.</param>
@@ -25,7 +29,7 @@ internal sealed record CodeState(string Commit, bool WorkingTreeDirty, string Tr
     {
         var limit = timeout ?? DefaultGitTimeout;
         var commit = (await QueryAsync("rev-parse", "HEAD")).Trim();
-        var status = await QueryAsync("--no-optional-locks", "status", "--porcelain");
+        var status = await QueryAsync(["--no-optional-locks", .. StatusArguments]);
         var files = await QueryAsync("ls-files", "--cached", "--others", "--exclude-standard", "-z");
         return new CodeState(commit, status.Length > 0, HashTree(repository, files.Split('\0')));
 
@@ -89,7 +93,10 @@ internal sealed record CodeState(string Commit, bool WorkingTreeDirty, string Tr
         ProcessResult result;
         try
         {
-            result = await ChildProcess.RunAsync(git, arguments, repository.Root, timeout, environment);
+            // The settings of the repository can name another folder, a monitor or a cache, where a new file would not be
+            // seen. Apart from the arguments, because errors show those and not where the repository is.
+            string[] settings = ["-c", "core.fsmonitor=false", "-c", "core.untrackedCache=false", $"--work-tree={repository.Root}"];
+            result = await ChildProcess.RunAsync(git, [.. settings, .. arguments], repository.Root, timeout, environment);
         }
         catch (ToolException error) when (error.InnerException is Win32Exception)
         {
