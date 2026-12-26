@@ -35,14 +35,17 @@
   const ease = (value) => value * value * (3 - 2 * value);
   const between = (from, to, value) => from + (to - from) * value;
 
+  const live = () => journey.classList.contains("live");
+  const stepAt = (progress) => (progress < RUN / 2 ? 0 : progress < RUN ? 1 : progress < DECIDE ? 2 : 3);
+
   function target() {
     const box = journey.getBoundingClientRect();
     return part(-box.top, 0, Math.max(1, box.height - innerHeight));
   }
   // Where the picture is. The view starts close to the beginning of the tracks and ends with all of them.
-  // A narrow window keeps them low, under the text.
+  // A narrow or almost square window keeps them low, under the text.
   function camera(progress, width, height) {
-    const narrow = width < height;
+    const narrow = width < height * 1.15;
     const way = ease(part(progress, 0, 0.9));
     const zoom = between(narrow ? 1.25 : 1.42, 1, way);
     const fit = narrow ? (height * 0.66) / empty.naturalHeight : Math.max(width / empty.naturalWidth, height / empty.naturalHeight);
@@ -135,7 +138,7 @@
   function frame(now) {
     waiting = false;
     // The movement can stop between two frames.
-    if (!journey.classList.contains("live")) return;
+    if (!live()) return;
     const wanted = target();
     // Wheels move in jumps. The drawing follows them in about a sixth of a second.
     const elapsed = Math.min(64, now - last || 16);
@@ -143,51 +146,92 @@
     const near = shown === null || Math.abs(wanted - shown) < 0.0004;
     shown = near ? wanted : shown + (wanted - shown) * (1 - Math.exp(-elapsed / 70));
     draw(shown);
-    const step = shown < RUN / 2 ? 0 : shown < RUN ? 1 : shown < DECIDE ? 2 : 3;
+    const step = stepAt(shown);
     steps.forEach((item, i) => item.classList.toggle("on", i === step));
     stop.classList.toggle("on", step === 3);
     if (!near) request();
     else last = 0;
   }
   function request() {
-    if (waiting || !ready || !journey.classList.contains("live")) return;
+    if (waiting || !ready || !live()) return;
     waiting = true;
     requestAnimationFrame(frame);
   }
-  // The text needs a window that is not too low or too wide to stay off the tracks. The small height of a phone, with its
-  // bars, does not change with the scroll.
+  // The small height of a phone, with its bars, does not change with the scroll.
   const probe = document.createElement("div");
   probe.style.cssText = "position:fixed;visibility:hidden;width:0;height:100svh";
   journey.append(probe);
-  const fits = () => probe.offsetHeight >= 600 && innerWidth <= probe.offsetHeight * 2.5;
-  // Without the class "live" the section is the last picture with its four steps, as without JavaScript.
-  async function start() {
-    if (still.matches || broken || !fits()) {
-      journey.classList.remove("live");
+  // The text needs a window that is not too low or too wide to stay off the tracks.
+  const fits = () => probe.offsetHeight >= 640 && innerWidth <= probe.offsetHeight * 2.5;
+  const size = () => innerWidth + "x" + probe.offsetHeight;
+  let known = size();
+  // How far the reader is in the section, or null outside it. Where nothing moves, the step in the middle of the window says it.
+  let place = null;
+  function remember() {
+    // A new size moves everything. The place is the one from before it.
+    if (size() !== known) return;
+    const box = journey.getBoundingClientRect();
+    if (live()) {
+      place = box.top <= 0 && box.bottom >= innerHeight ? target() : null;
       return;
     }
-    if (journey.classList.contains("live")) {
+    const middle = innerHeight / 2;
+    if (box.top > middle || box.bottom < middle) {
+      place = null;
+      return;
+    }
+    const far = steps.map((item) => Math.abs(center(item) - middle));
+    const step = far.indexOf(Math.min(...far));
+    if (place === null || stepAt(place) !== step) place = [RUN / 4, RUN * 0.75, (RUN + DECIDE) / 2, (DECIDE + 1) / 2][step];
+  }
+  const center = (item) => {
+    const { top, height } = item.getBoundingClientRect();
+    return top + height / 2;
+  };
+  // The section is much taller while it moves. A change of its height leaves the reader in the same step, or in the same
+  // place below it.
+  function keep(change) {
+    const before = journey.getBoundingClientRect();
+    change();
+    const now = journey.getBoundingClientRect();
+    let by = 0;
+    if (place !== null) by = live() ? now.top + place * (now.height - innerHeight) : center(steps[stepAt(place)]) - innerHeight / 2;
+    else if (before.top < 0) by = now.bottom - before.bottom;
+    if (by) scrollBy({ top: by, behavior: "instant" });
+  }
+  const move = (on) => keep(() => journey.classList.toggle("live", on));
+  // Without the class "live" the section is the last picture with its four steps, as without JavaScript.
+  async function start() {
+    const on = !still.matches && !broken && fits();
+    const same = known === size();
+    known = size();
+    if (on === live()) {
+      if (!same) keep(() => {});
       request();
       return;
     }
-    journey.classList.add("live");
+    shown = null;
+    move(on);
+    if (!on) return;
     after.loading = "eager";
     if (!empty.src) empty.src = "verdict-trail-empty.webp";
     try {
       await Promise.all([empty.decode(), after.decode()]);
     } catch {
       broken = true;
-      journey.classList.remove("live");
+      move(false);
       return;
     }
     ready = true;
-    shown = null;
     request();
   }
   // Without its last picture, the section keeps only the steps.
-  after.addEventListener("error", () => journey.classList.add("bare"));
+  after.addEventListener("error", () => keep(() => journey.classList.add("bare")));
   still.addEventListener("change", start);
-  addEventListener("scroll", request, { passive: true });
+  addEventListener("scroll", () => {
+    remember();
+    request();
+  }, { passive: true });
   addEventListener("resize", start);
   start();
 })();

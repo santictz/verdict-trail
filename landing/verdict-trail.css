@@ -2,7 +2,7 @@
 @font-face{font-family:"Geist Mono";src:url("verdict-trail-mono.woff2") format("woff2");font-weight:100 900;font-display:swap}
 :root{--page:#fafbfd;--ink:#0b1220;--muted:#4f5d75;--line:#d9e1ed;--soft:#edf2fb;--blue:#1d4fe0;--deep:#1540bd;--pale:#a9c4fc;--ghost:#d3dceb;color-scheme:light}
 *{box-sizing:border-box}
-html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+html{scroll-behavior:smooth;overflow-anchor:none;-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--page);color:var(--ink);font:400 18px/1.55 "Instrument Sans",Arial,sans-serif;-webkit-font-smoothing:antialiased}
 h1,h2,h3,p,dl,dd,ol,ul,pre,figure{margin:0;padding:0}
 ol,ul{list-style:none}
@@ -65,7 +65,7 @@ strong{font-weight:600;color:var(--ink)}
 .journey ol{margin-top:clamp(22px,4vh,40px);display:grid;gap:clamp(10px,1.8vh,18px);max-width:460px}
 .journey li{color:#5f6d85;transition:color .25s}
 .journey li h3{font-size:22px;font-weight:500}
-.journey li p{font-size:17px;color:var(--muted);height:0;overflow:hidden;opacity:0;interpolate-size:allow-keywords;transition:height .3s,opacity .3s}
+.journey li p{font-size:17px;color:var(--muted);height:0;overflow:hidden;opacity:0;interpolate-size:allow-keywords}.journey.live li p{transition:height .3s,opacity .3s}
 .journey li.on{color:var(--ink)}.journey li.on h3{font-weight:600}
 .journey li.on p{height:auto;opacity:1}
 .stop{position:absolute;left:0;top:0;padding:8px 14px 8px 10px;border-radius:8px;background:#fff;box-shadow:0 1px 2px #17306226,0 8px 24px -10px #17306259;opacity:0;transition:opacity .25s}.stop.on{opacity:1}
