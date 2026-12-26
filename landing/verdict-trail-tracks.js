@@ -165,19 +165,20 @@
   const fits = () => probe.offsetHeight >= 640 && innerWidth <= probe.offsetHeight * 2.5;
   const size = () => innerWidth + "x" + probe.offsetHeight;
   let known = size();
-  // How far the reader is in the section, or null outside it. Where nothing moves, the step in the middle of the window says it.
+  // How far the reader is in the section, or null if the middle of the window is outside it. A little before the start it is less than 0,
+  // and a little after the end more than 1. Where nothing moves, the step in the middle of the window says it.
   let place = null;
   function remember() {
     // A new size moves everything. The place is the one from before it.
     if (size() !== known) return;
     const box = journey.getBoundingClientRect();
-    if (live()) {
-      place = box.top <= 0 && box.bottom >= innerHeight ? target() : null;
-      return;
-    }
     const middle = innerHeight / 2;
     if (box.top > middle || box.bottom < middle) {
       place = null;
+      return;
+    }
+    if (live()) {
+      place = -box.top / (box.height - innerHeight);
       return;
     }
     const far = steps.map((item) => Math.abs(center(item) - middle));
@@ -201,6 +202,7 @@
   }
   const move = (on) => keep(() => journey.classList.toggle("live", on));
   // Without the class "live" the section is the last picture with its four steps, as without JavaScript.
+  let first = true;
   async function start() {
     const on = !still.matches && !broken && fits();
     const same = known === size();
@@ -211,7 +213,13 @@
       return;
     }
     shown = null;
-    move(on);
+    // On the way back the browser restores a place that already counts the full height of the section, sometimes before this script runs.
+    const [visit] = performance.getEntriesByType("navigation");
+    if (first && on && visit && visit.type !== "navigate") {
+      journey.classList.add("live");
+      remember();
+    } else move(on);
+    first = false;
     if (!on) return;
     after.loading = "eager";
     if (!empty.src) empty.src = "verdict-trail-empty.webp";
