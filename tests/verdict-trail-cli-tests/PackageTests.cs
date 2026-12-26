@@ -1,4 +1,5 @@
 using System.IO.Compression;
+using System.Reflection.Metadata;
 using System.Text;
 using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
@@ -134,6 +135,22 @@ public sealed class PackageTests(InstalledTool tool) : IClassFixture<InstalledTo
                     bytes.AsSpan().IndexOf(Encoding.UTF8.GetBytes(place)) < 0 && bytes.AsSpan().IndexOf(Encoding.Unicode.GetBytes(place)) < 0,
                     $"{entry.FullName} has '{place}'.");
             }
+        }
+    }
+
+    // NuGet tool 4: a PDB saves the path of each source in pieces, so the search above does not find it.
+    [Fact]
+    public void ItsSourcesHaveNoPathOfTheComputerThatBuiltIt()
+    {
+        using var package = ZipFile.OpenRead(tool.Package);
+        foreach (var entry in package.Entries.Where(entry => entry.Name.EndsWith(".pdb", StringComparison.Ordinal)))
+        {
+            using var symbols = MetadataReaderProvider.FromPortablePdbStream(new MemoryStream(Bytes(entry)));
+            var reader = symbols.GetMetadataReader();
+            string[] sources = [.. reader.Documents.Select(handle => reader.GetString(reader.GetDocument(handle).Name))];
+
+            Assert.NotEmpty(sources);
+            Assert.All(sources, source => Assert.StartsWith("/_/", source));
         }
     }
 
