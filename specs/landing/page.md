@@ -8,12 +8,15 @@ it catches, then how an agent uses it, and only then the example.
 
 - **What it is.** The opening names the coding agent and the requirements, and says that a person approves. The next section
   says that it is a command-line tool, why a passing suite can leave a requirement untested, what Passed, Failed and
-  Unverified mean, that no AI decides, and what it needs today: the .NET 10 SDK and tests in xUnit v3.
+  Unverified mean, that no AI decides, and what it needs today: the .NET 10 SDK and tests in xUnit v3 on
+  Microsoft.Testing.Platform.
 - **What it catches.** Four cases, each with its result: a broken requirement, a test that was skipped or never linked, code
   edited after the last run, and a report that is not tied to this code.
 - **How an agent uses it.** Three steps: link each requirement to its tests, the instructions for the agent, and what it
-  reads back. The instructions have the real command, every exit code and the limit of attempts. While there is no
-  installable package, say so.
+  reads back. The instructions have every exit code, the limit of attempts and the same command as the README, which runs as it is in
+  a clone of this repository. While there is no installable package, say so, and say what to change in another repository.
+- **Only what every suite gets.** VerdictTrail always says which requirement and which test failed. It shows the expected and the
+  observed value only when the tests record them, as the sample does, so say that next to the example that has them.
 - **What it does not do.** Say that an agent can ignore its instructions, that `verify` alone misses a rewritten test, and that no
   command knows if a test was too weak from the start.
 - **The example has its background.** Before any result, say who booked what, what should happen, why, and what the bug does. Explain
@@ -37,7 +40,7 @@ it catches, then how an agent uses it, and only then the example.
 - Compare two illustrative agent changes. Distinguish changing an assertion
   from fixing the code.
 - Describe the agent workflow with the commands that do each step: `guard`,
-  `attempt` and `review-packet`.
+  `attempt` and `review-packet`. Say that today they run only in this repository, because they need its files.
 - The owner-approved public preview serves only the static landing assets with
   noindex and no links to private resources. Its only address outside is the one of the public repository, in the
   header, with the GitHub mark and its name, in the footer and in the command that clones it. The mark comes inside the page. The M5 launch remains separate.
@@ -48,8 +51,8 @@ Santiago chose it on 2026-12-25 among five prototypes. It says with the painting
 in the opening it tells how a change gets to a person, and in the example it shows the result of the chosen run.
 
 - A person with a lantern climbs the trail, and the light clears the mist around the part already walked. It plays once when
-  almost half of the painting is in view, and in the example once for each change of run. It ends in about 5 seconds or
-  less, and then rests.
+  almost half of the painting is in view, and in the example once for each change of run. A run chosen before that waits, and
+  its walk also plays only once. It ends in about 5 seconds or less, and then rests.
 - In the opening, four numbered stops say "You agree on what it must do", "Your agent changes the code", "VerdictTrail runs the
   tests" and "Each requirement gets a result". At the refuge, "You decide". It has no key and no marks of a result. The rest of
   this list is about the example.
@@ -98,7 +101,7 @@ in the opening it tells how a change gets to a person, and in the example it sho
   The outline is `#12352B` on pale surfaces and `#F3F7F2` on forest, at 3:1 or better against each one.
 - Back and Forward restore the URL's sample in the selector, the illustration and the
   facts. A missing or invalid run parameter selects With the bug.
-- With forced colors, every button has a border, the pressed one is distinct from the rest, and the focus is distinct from both.
+- With forced colors, every button, and every link that looks like one, has a border, the pressed one is distinct from the rest, and the focus is distinct from both.
 - The text over the painting has a contrast of 4.5:1 or better.
 - With reduced motion, the illustration changes without a transition.
 - Without JavaScript, the page shows With the bug, hides the selectors and keeps every text and the command.
