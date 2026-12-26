@@ -89,7 +89,10 @@ internal sealed record CodeState(string Commit, bool WorkingTreeDirty, string Tr
         ProcessResult result;
         try
         {
-            result = await ChildProcess.RunAsync(git, arguments, repository.Root, timeout, environment);
+            // The settings of the repository can name another folder, where a new file would not be seen. Apart from the
+            // arguments, because errors show those and not where the repository is.
+            result = await ChildProcess.RunAsync(
+                git, [$"--work-tree={repository.Root}", .. arguments], repository.Root, timeout, environment);
         }
         catch (ToolException error) when (error.InnerException is Win32Exception)
         {

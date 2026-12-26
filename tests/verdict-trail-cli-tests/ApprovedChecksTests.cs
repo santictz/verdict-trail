@@ -88,7 +88,7 @@ public sealed class ApprovedChecksTests : IAsyncLifetime
         switch (change)
         {
             case "edit": _scenario.Write(path, "strict, with a comment"); break;
-            case "execute": _scenario.MakeExecutable(path); break;
+            case "execute": await _scenario.MakeExecutable(path); break;
             case "link": _scenario.MakeLink(path); break;
             case "delete": _scenario.Delete(path); break;
         }
@@ -123,7 +123,8 @@ public sealed class ApprovedChecksTests : IAsyncLifetime
         var first = cases[0]!.DeepClone();
         cases.RemoveAt(0);
         cases.Add(first);
-        criteria["specVersion"] = links["specVersion"] = "2.0";
+        criteria["specVersion"] = "2.0";
+        links["specVersion"] = "2.0";
         _scenario.Write(Criteria, criteria.ToJsonString());
         _scenario.Write(Links, links.ToJsonString());
 
@@ -171,7 +172,7 @@ public sealed class ApprovedChecksTests : IAsyncLifetime
         // Only the format, unless the case changed something. So one of the two files always reads as the approved one.
         _scenario.Write(Criteria, criteria.ToJsonString());
         _scenario.Write(Links, links.ToJsonString());
-        if (change == "executable") _scenario.MakeExecutable(Criteria);
+        if (change == "executable") await _scenario.MakeExecutable(Criteria);
         if (change == "link")
         {
             File.Move(_scenario.InRepository(Criteria), _scenario.InRepository("specs/moved.json"));
@@ -219,7 +220,7 @@ public sealed class ApprovedChecksTests : IAsyncLifetime
     {
         const string path = Api + "New.cs";
         _scenario.Write(path, "new");
-        if (change == "execute") _scenario.MakeExecutable(path); else _scenario.MakeLink(path);
+        if (change == "execute") await _scenario.MakeExecutable(path); else _scenario.MakeLink(path);
 
         await ExpectAsync(1, $"checks-changed:{path}");
         Assert.False(Path.Exists(_scenario.Seen(2, path)));
@@ -435,10 +436,10 @@ public sealed class ApprovedChecksTests : IAsyncLifetime
             case "folder": approval = _scenario.Root + "/.."; break;
             case "inside":
                 approval = _scenario.InRepository("approval.json");
-                File.Copy(_scenario.Approval, approval);
+                TestFiles.Copy(_scenario.Approval, approval);
                 break;
             case "link to the inside":
-                File.Copy(_scenario.Approval, _scenario.InRepository("approval.json"));
+                TestFiles.Copy(_scenario.Approval, _scenario.InRepository("approval.json"));
                 approval = _scenario.PathOf("link.json");
                 File.CreateSymbolicLink(approval, _scenario.InRepository("approval.json"));
                 break;
@@ -584,12 +585,20 @@ public sealed class ApprovedChecksTests : IAsyncLifetime
     {
         await _scenario.Shell("printf new > \"$(printf 'a\\nb')\"; printf new > 'a\\u000ab'; printf new > \"$(printf 'a\\342\\200\\256b')\"; printf new > \"$(printf 'a\\377b')\"");
 
-        string[] printed = [@"a\u000ab", @"a\\u000ab", @"a\u202eb", @"a\xffb"];
-        await ExpectAsync(1, [.. printed.Select(path => $"checks-changed:{path}")]);
+        try
+        {
+            string[] printed = [@"a\u000ab", @"a\\u000ab", @"a\u202eb", @"a\xffb"];
+            await ExpectAsync(1, [.. printed.Select(path => $"checks-changed:{path}")]);
 
-        Assert.Equal(printed.Select(path => $"new {path}"), _scenario.Differences);
-        var report = await File.ReadAllTextAsync(Path.Combine(_scenario.Run, "report.md"), TestContext.Current.CancellationToken);
-        Assert.All(printed, path => Assert.Contains($"- `{path}`: new", report));
+            Assert.Equal(printed.Select(path => $"new {path}"), _scenario.Differences);
+            var report = await File.ReadAllTextAsync(Path.Combine(_scenario.Run, "report.md"), TestContext.Current.CancellationToken);
+            Assert.All(printed, path => Assert.Contains($"- `{path}`: new", report));
+        }
+        finally
+        {
+            // .NET cannot open or delete a name that is not valid UTF-8.
+            await _scenario.Shell("rm -f a*b");
+        }
     }
 
     private void Tighten() => _scenario.Tools = _scenario.Tools with { CommandTimeout = TimeSpan.FromSeconds(3) };

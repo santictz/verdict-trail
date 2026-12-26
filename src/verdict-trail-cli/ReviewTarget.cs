@@ -130,7 +130,7 @@ internal sealed class ReviewTarget
 
         var file = checkout.Read(record.Evidence!.Path[$"{Attempt.CheckoutName}/".Length..]);
         Require(file.Sha256 == record.Evidence.Sha256, "The evidence is not the one of the attempt.");
-        var evidence = Evidence.Parse(file.Text);
+        var evidence = Evidence.ParseWithoutApproval(file.Text);
         await Attempt.RequireCurrentAsync(checkout, evidence, Attempt.CommandEnvironment());
         Require(
             evidence is

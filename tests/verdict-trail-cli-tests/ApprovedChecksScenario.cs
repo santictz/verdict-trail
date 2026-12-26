@@ -130,13 +130,7 @@ internal sealed class ApprovedChecksScenario : IDisposable
 
     public void Delete(string path) => File.Delete(InRepository(path));
 
-    public void MakeExecutable(string path)
-    {
-        if (!OperatingSystem.IsWindows())
-        {
-            File.SetUnixFileMode(InRepository(path), UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
-        }
-    }
+    public Task MakeExecutable(string path) => Shell($"chmod 700 '{path}'");
 
     /// <summary>Leaves the content somewhere else and a link in its place.</summary>
     public void MakeLink(string path)

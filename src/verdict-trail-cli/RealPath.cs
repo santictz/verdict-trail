@@ -26,18 +26,19 @@ internal static class RealPath
     }
 
     /// <summary>A file that exists and is not in the judge checkout.</summary>
-    public static string OfFileOutside(Repository judge, Options options, string name)
+    /// <param name="place">What to call that repository in the error.</param>
+    public static string OfFileOutside(Repository judge, Options options, string name, string place = "judge checkout")
     {
-        var path = OfPathOutside(judge, options, name);
+        var path = OfPathOutside(judge, options, name, place);
         return File.Exists(path) ? path : throw new InvalidInputException($"{name}: the file does not exist.");
     }
 
     /// <summary>A path that is not in the judge checkout, with or without something there.</summary>
-    public static string OfPathOutside(Repository judge, Options options, string name)
+    public static string OfPathOutside(Repository judge, Options options, string name, string place = "judge checkout")
     {
         var path = OfOption(options, name);
         return IsInside(Of(judge.Root), path)
-            ? throw new InvalidInputException($"{name}: the file must be outside the judge checkout.")
+            ? throw new InvalidInputException($"{name}: the file must be outside the {place}.")
             : path;
     }
 

@@ -17,7 +17,7 @@ internal static class StrictJson
     };
 
     /// <summary>Checks the version before the shape, so a newer file is reported as such.</summary>
-    public static T DeserializeVersioned<T>(string json, string source, int supportedVersion)
+    public static T DeserializeVersioned<T>(string json, string source, params int[] supportedVersions)
     {
         try
         {
@@ -30,10 +30,10 @@ internal static class StrictJson
                 throw new InvalidInputException($"{source}: a numeric schemaVersion is required.");
             }
 
-            if (number != supportedVersion)
+            if (!supportedVersions.Contains(number))
             {
                 throw new InvalidInputException(
-                    $"{source}: unsupported schemaVersion {number}; this version reads {supportedVersion}.");
+                    $"{source}: unsupported schemaVersion {number}; this version reads {string.Join(" and ", supportedVersions)}.");
             }
         }
         catch (JsonException exception)

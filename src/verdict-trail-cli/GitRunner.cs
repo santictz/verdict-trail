@@ -31,6 +31,37 @@ internal sealed class GitRunner(string git = "git")
             ["GIT_CONFIG_GLOBAL"] = "/dev/null",
         };
 
+    /// <summary>
+    /// For a repository that the agent can configure. The settings of the user stay, because they say what to ignore. What
+    /// could show other objects, other parents or fewer files does not.
+    /// </summary>
+    public static IReadOnlyDictionary<string, string?> ForApprovedChecks =>
+        new Dictionary<string, string?>(WithoutUserVariables)
+        {
+            ["GIT_NO_REPLACE_OBJECTS"] = "1",
+            ["GIT_GRAFT_FILE"] = "/dev/null",
+            ["GIT_NO_LAZY_FETCH"] = "1",
+            ["GIT_OPTIONAL_LOCKS"] = "0",
+            ["GIT_CONFIG_COUNT"] = "3",
+            ["GIT_CONFIG_KEY_0"] = "core.fsmonitor",
+            ["GIT_CONFIG_VALUE_0"] = "false",
+            ["GIT_CONFIG_KEY_1"] = "core.untrackedCache",
+            ["GIT_CONFIG_VALUE_1"] = "false",
+            ["GIT_CONFIG_KEY_2"] = "core.commitGraph",
+            ["GIT_CONFIG_VALUE_2"] = "false",
+        };
+
+    /// <summary>Runs Git as <see cref="ForApprovedChecks"/> says, on the files of this repository and no others.</summary>
+    public Task<ProcessResult> ApprovedRunAsync(Repository repository, params string[] arguments) => ChildProcess.RunAsync(
+        git, [$"--work-tree={repository.Root}", .. arguments], repository.Root, Timeout, ForApprovedChecks);
+
+    public async Task<byte[]> ApprovedBytesAsync(Repository repository, params string[] arguments)
+    {
+        var result = await ApprovedRunAsync(repository, arguments);
+        RequireSuccess(result, arguments[0]);
+        return result.Output;
+    }
+
     public Task<string> VersionAsync(string folder) => TextAsync(folder, "--version");
 
     /// <exception cref="ToolException">The judge has another revision, or changes of its own.</exception>

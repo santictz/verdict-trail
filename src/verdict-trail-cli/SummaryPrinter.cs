@@ -30,7 +30,33 @@ internal static class SummaryPrinter
         }
 
         output.WriteLine($"  Evidence:  {evidence.Source.ToString().ToUpperInvariant()}");
+        if (evidence.Approved is { } approved)
+        {
+            PrintApproved(evidence, approved, output);
+        }
+
         PrintDecision(evidence.Decision, output);
+    }
+
+    private static void PrintApproved(Evidence evidence, ApprovedRun approved, TextWriter output)
+    {
+        output.WriteLine($"  Approved checks:  compared with {approved.Revision}");
+        foreach (var difference in approved.Differences.Where(difference => !difference.Blocks))
+        {
+            output.WriteLine($"    {Clean(difference.Path)}: {StatusText.Of(difference.Kind)}");
+        }
+
+        var current = evidence.Criteria.ToDictionary(result => result.CriterionId, result => result.Status);
+        foreach (var result in approved.Criteria.Where(result =>
+            !current.TryGetValue(result.CriterionId, out var status) || status != result.Status))
+        {
+            var values = result.Tests
+                .Where(test => test.Outcome != TestOutcome.Passed && test.Expected is not null && test.Observed is not null)
+                .Select(test => $"expected {Clean(test.Expected!)}, observed {Clean(test.Observed!)}")
+                .ToArray();
+            output.WriteLine($"  {Clean(result.CriterionId)}  {StatusText.Of(result.Status),-10}  with the approved tests"
+                + (values.Length == 0 ? "" : $": {string.Join("; ", values)}"));
+        }
     }
 
     public static void PrintDecision(Decision decision, TextWriter output)
