@@ -5,4 +5,10 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
   </PropertyGroup>
+  <!-- What is published does not have the paths of the computer that built it. -->
+  <PropertyGroup Condition="'$(Configuration)' == 'Release'">
+    <ContinuousIntegrationBuild>true</ContinuousIntegrationBuild>
+    <!-- The SDK only does it for the repository, and the build can be told to write in another folder. -->
+    <PathMap Condition="'$(ArtifactsPath)' != ''">$(ArtifactsPath)=/_/artifacts</PathMap>
+  </PropertyGroup>
 </Project>

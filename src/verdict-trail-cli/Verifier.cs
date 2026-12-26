@@ -108,7 +108,7 @@ internal static class Verifier
             startedAt,
             finishedAt,
             sdkVersion,
-            typeof(Verifier).Assembly.GetName().Version!.ToString(),
+            ToolVersion.Current,
             files.Specification.Suite,
             File.Exists(assembly) ? Convert.ToHexStringLower(SHA256.HashData(File.ReadAllBytes(assembly))) : null);
         var evidence = EvidenceComposer.Compose(run.RunId, run.CreatedAtUtc, subject, execution, files, report);

@@ -344,12 +344,17 @@ The script restores and builds the solution, runs the tests and verifies the lin
 After a successful build, verification runs even if tests fail. Either failure blocks the demo
 and returns a nonzero status. For a quick test-only run, use `dotnet test`.
 
+The tests also build the CLI as a [.NET tool](specs/verify/nuget-tool.md), install it from a folder in a new repository and use it there. The package is not
+published yet.
+
 CI also starts the dashboard and runs `bash scripts/check-dashboard.sh`. Locally, start it first
 with `dotnet run --project src/verdict-trail-web`.
 
 ## Commands
 
 Paths are relative to the repository root.
+
+`--help` lists every command and `--version` prints the version that new evidence records. Both also work outside a repository.
 
 Run the linked suite against the current code and produce new evidence:
 
