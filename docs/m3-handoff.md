@@ -58,6 +58,8 @@ so it ran as a normal user.
   failed before: the frozen drawing over the last picture when reduced motion is turned on with the page open, the focus of the command
   block, the signs and tracks in a dark system theme, outlines that became solid with 29 or more criteria, the sign of a stale or imported
   report, and links of less than 44 px on a phone. The checks now measure the text over the moving tracks and the focus of every control.
+  After the fixes and with `main` at `2a54ff4`, `scripts/check.sh` passed at `a871220` on a clean clone: 1,646 tests, 2 skipped, demo 3 of 3. So did
+  `landing-browser.js`, `verdict-trail-visual.js` and `check-dashboard.sh`. The navigation check did not run again: only the drawing of the unverified track changed in the dashboard.
 
 Not checked: a real phone, Safari, Firefox, a screen reader and the forced colors of Windows itself.
 Next: Santiago asked Astra to review the whole pull request, in place of Neon's second round. Then he merges.
