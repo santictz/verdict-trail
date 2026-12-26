@@ -56,8 +56,8 @@ async (page) => {
   check(await page.locator("a[href^=http]").evaluateAll(all => all.every(el => /^https:\/\/github\.com\/santictz\/verdict-trail([#/]|$)/.test(el.href) || el.href === "https://santiagocortez.com.ar/" && el.closest(".by"))),
     "A link leaves for another site");
 
-  // The sign of the dashboard: only what failed has the block. Evidence that does not count has the dashed one.
-  check(await page.locator(".catches .st").evaluateAll(all => all.map(el => el.className.replace("st ", "")).join()) === "fail,none,none,none",
+  // The sign of the dashboard. A run is blocked with an exclamation mark, and not a cross, when nothing failed.
+  check(await page.locator(".catches .st").evaluateAll(all => all.map(el => el.className.replace("st ", "")).join()) === "fail,none,none block,none block",
     "A case has a sign that the dashboard does not give it");
 
   await page.goto(root + "?run=0");

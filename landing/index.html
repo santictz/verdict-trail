@@ -48,7 +48,7 @@
   <div class="stick">
     <img src="verdict-trail-run.webp" width="2880" height="1620" alt="" loading="lazy">
     <canvas aria-hidden="true"></canvas>
-    <b class="stop st fail" aria-hidden="true">Change blocked</b>
+    <b class="stop st fail block" aria-hidden="true">Change blocked</b>
     <div class="wrap">
       <h2 id="how-title">From request to decision</h2>
       <ol>
@@ -68,8 +68,8 @@
     <tbody>
       <tr><th scope="row">Broke a requirement</th><td><span class="st fail">Failed</span></td><td>You see <strong>which one</strong>, and the test that caught it.</td></tr>
       <tr><th scope="row">Skipped a test, or never linked one</th><td><span class="st none">Unverified</span></td><td>You see the gap, <strong>even when every test passes</strong>.</td></tr>
-      <tr><th scope="row">Kept editing after the last run</th><td><span class="st none">Blocked</span></td><td>The result belongs to <strong>older code</strong>.</td></tr>
-      <tr><th scope="row">Handed you a report from somewhere else</th><td><span class="st none">Blocked</span></td><td><strong>Nothing ties it</strong> to this code.</td></tr>
+      <tr><th scope="row">Kept editing after the last run</th><td><span class="st none block">Blocked</span></td><td>The result belongs to <strong>older code</strong>.</td></tr>
+      <tr><th scope="row">Handed you a report from somewhere else</th><td><span class="st none block">Blocked</span></td><td><strong>Nothing ties it</strong> to this code.</td></tr>
     </tbody>
   </table>
 </section>
