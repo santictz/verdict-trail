@@ -83,6 +83,8 @@ public sealed class AttemptEnvironmentTests : IAsyncLifetime
 
     internal static async Task With(Dictionary<string, string?> variables, Func<Task> action)
     {
+        // Git reads a missing index as an empty one, which hardly changes an answer: a test with it could not fail.
+        if (variables.GetValueOrDefault("GIT_INDEX_FILE") is { } index) Assert.True(File.Exists(index), $"'{index}' does not exist.");
         var before = variables.Keys.ToDictionary(name => name, Environment.GetEnvironmentVariable);
         foreach (var (name, value) in variables) Environment.SetEnvironmentVariable(name, value);
         try

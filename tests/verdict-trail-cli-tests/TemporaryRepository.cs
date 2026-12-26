@@ -2,12 +2,16 @@ using VerdictTrail.Workspace;
 
 namespace VerdictTrail.Cli.Tests;
 
-/// <summary>A throwaway folder that looks like a repository and holds the specs and fixtures.</summary>
+/// <summary>
+/// A throwaway repository with one empty commit and, not yet added, the specs and fixtures. It ignores what a run writes, as
+/// the tool asks, but not in a file of its own.
+/// </summary>
 public sealed class TemporaryRepository : IDisposable
 {
     public TemporaryRepository()
     {
-        Directory.CreateDirectory(Path.Combine(Root, ".git"));
+        Directory.CreateDirectory(Root);
+        CommitNothingAsync().GetAwaiter().GetResult();
         foreach (var folder in new[] { "specs", "fixtures" })
         {
             var source = Path.Combine(AppContext.BaseDirectory, folder);
@@ -27,14 +31,10 @@ public sealed class TemporaryRepository : IDisposable
         File.WriteAllText(path, content);
     }
 
-    /// <summary>Turns the folder into a real Git repository with everything committed.</summary>
     public async Task CommitAllAsync()
     {
-        await GitAsync("init", "--quiet");
         await GitAsync("add", "--all");
-        await GitAsync(
-            "-c", "user.name=Test", "-c", "user.email=test@example.invalid", "-c", "commit.gpgsign=false",
-            "commit", "--quiet", "--allow-empty", "-m", "test");
+        await CommitAsync();
     }
 
     /// <summary>Without maintenance, which "git commit" can leave running while the test deletes the folder.</summary>
@@ -43,6 +43,17 @@ public sealed class TemporaryRepository : IDisposable
         var result = await ChildProcess.RunAsync("git", ["-c", "maintenance.auto=false", .. arguments], Root, TimeSpan.FromSeconds(30));
         Assert.Equal(0, result.ExitCode);
     }
+
+    private async Task CommitNothingAsync()
+    {
+        await GitAsync("init", "--quiet");
+        Write(".git/info/exclude", "/artifacts/\nbin/\nobj/\n");
+        await CommitAsync();
+    }
+
+    private Task CommitAsync() => GitAsync(
+        "-c", "user.name=Test", "-c", "user.email=test@example.invalid", "-c", "commit.gpgsign=false",
+        "commit", "--quiet", "--allow-empty", "-m", "test");
 
     public void Dispose() => Directory.Delete(Root, recursive: true);
 }

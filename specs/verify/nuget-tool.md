@@ -1,6 +1,6 @@
 # NuGet tool · Technical contract
 
-**Status.** Proposed on 2026-12-26, waiting for Santiago. Third slice of [M5](../../ROADMAP.md#m5-public-release), under
+**Status.** Accepted by Santiago on 2026-12-26. Third slice of [M5](../../ROADMAP.md#m5-public-release), under
 [ADR-015](../../docs/decisions.md#adr-015--ship-the-cli-and-the-dashboard-as-one-net-tool)
 and [ADR-016](../../docs/decisions.md#adr-016--hash-every-file-that-git-does-not-ignore).
 

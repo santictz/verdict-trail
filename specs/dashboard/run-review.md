@@ -111,6 +111,7 @@ Every status has text and an icon. Color only reinforces it.
   | Git cannot start | Git is not available, and to install it or fix `PATH` |
   | Git ends with an error | Which Git subcommand and exit code, and to run it in the repository |
   | Git does not answer in time | Which Git subcommand, and to retry |
+  | The repository has no commits | To make a first commit |
   | A worktree or clone, or a submodule, is in the tree | That folder, relative to the repository, and what to do |
   | A link leaves the repository | That a path was refused for safety, such as a link that leaves it |
   | Files cannot be read | To check access permissions |

@@ -34,12 +34,50 @@ public sealed class CheckCommandTests : IDisposable
     [InlineData("bin/output.txt")]
     [InlineData("src/project/obj/cache.txt")]
     [InlineData("artifacts/other.txt")]
-    public async Task IgnoresBuildOutput(string path)
+    public async Task LeavesOutWhatGitIgnores(string path)
     {
         await WriteEvidenceAsync();
         _repository.Write(path, "changed");
 
         await AssertCheckAsync(0);
+    }
+
+    // NuGet tool 17
+    [Theory]
+    [InlineData("bin/Rules.cs")]
+    [InlineData("src/project/obj/Rules.cs")]
+    [InlineData("artifacts/Rules.cs")]
+    public async Task ReportsStaleEvidenceWhenAFollowedFileOfAnIgnoredFolderChanges(string path)
+    {
+        _repository.Write(path, "original");
+        await _repository.GitAsync("add", "--force", path);
+        await WriteEvidenceAsync();
+        await AssertCheckAsync(0);
+
+        _repository.Write(path, "changed");
+
+        await AssertCheckAsync(1, "evidence-stale");
+    }
+
+    // NuGet tool 17
+    [Theory]
+    [InlineData(null)]
+    [InlineData("original")]
+    public async Task ReportsStaleEvidenceWhenANewFileThatGitShowsInANestedBinChanges(string? before)
+    {
+        const string path = "src/rules/bin/Rules.cs";
+        _repository.Write(".git/info/exclude", "/artifacts/\n/bin/\n");
+        await WriteEvidenceAsync();
+        if (before is not null)
+        {
+            _repository.Write(path, before);
+            await RefreshEvidenceAsync();
+        }
+
+        await AssertCheckAsync(0);
+        _repository.Write(path, "changed");
+
+        await AssertCheckAsync(1, "evidence-stale");
     }
 
     [Theory]
@@ -243,13 +281,22 @@ public sealed class CheckCommandTests : IDisposable
         _repository.Write(EvidencePath, evidence.ToJsonString());
     }
 
+    /// <summary>The same evidence for the files that are there now.</summary>
+    private async Task RefreshEvidenceAsync()
+    {
+        var evidence = JsonNode.Parse(await File.ReadAllTextAsync(Path.Combine(_repository.Root, EvidencePath)))!;
+        evidence["subject"]!["treeSha256"] = ComputeTreeSha256();
+        _repository.Write(EvidencePath, evidence.ToJsonString());
+    }
+
     /// <summary>The rule documented in the README, written again here so the test does not trust the code it checks.</summary>
     private string ComputeTreeSha256()
     {
+        // These tests leave only one kind of source file in the ignored folders, and Git shows it.
         var lines = Directory.EnumerateFiles(_repository.Root, "*", SearchOption.AllDirectories)
             .Select(file => Path.GetRelativePath(_repository.Root, file))
             .Where(path => !path.StartsWith(".git/", StringComparison.Ordinal)
-                && !path.StartsWith("artifacts/", StringComparison.Ordinal))
+                && (!path.StartsWith("artifacts/", StringComparison.Ordinal) || path.EndsWith("Rules.cs", StringComparison.Ordinal)))
             .Order(StringComparer.Ordinal)
             .Select(path => $"{path}\0{Hash(File.ReadAllBytes(Path.Combine(_repository.Root, path)))}\n");
         return Hash(Encoding.UTF8.GetBytes(string.Concat(lines)));

@@ -15,7 +15,7 @@ public abstract class EvidenceFolder : IDisposable
     public void Dispose() => Directory.Delete(root, true);
 
     // Without maintenance, which "git commit" can leave running while the test deletes the folder.
-    private void Git(params string[] arguments)
+    protected void Git(params string[] arguments)
     {
         var start = new ProcessStartInfo("git") { WorkingDirectory = root };
         foreach (var argument in (string[])["-c", "maintenance.auto=false", .. arguments]) start.ArgumentList.Add(argument);
@@ -36,10 +36,14 @@ public abstract class EvidenceFolder : IDisposable
 
     protected void CommitNothing()
     {
-        Git("init", "--quiet");
+        StartRepository();
+        Directory.CreateDirectory(Path.Combine(root, ".git/info"));
+        File.WriteAllText(Path.Combine(root, ".git/info/exclude"), "/artifacts/\nbin/\nobj/\n");
         Git("-c", "user.email=test@example.invalid", "-c", "user.name=Test", "-c", "commit.gpgsign=false",
             "commit", "--allow-empty", "--quiet", "-m", "empty");
     }
+
+    protected void StartRepository() => Git("init", "--quiet");
 
     /// <summary>Evidence of a run whose own tests passed, compared with an approved revision.</summary>
     /// <param name="approvedReport">The report that the approved tests gave.</param>
