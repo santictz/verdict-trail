@@ -41,8 +41,8 @@ The first part of the code is [Files and the first run](../specs/verify/nuget-to
   that a run and the dashboard write.
 - `RepositoryGit` in Workspace runs the queries that `CodeState` had, without the `GIT_` variables of the person.
 - `CodeChange` names the files that changed during a run. `attempt` still keeps its own message, without names.
-- `scripts/check.sh` passed on Linux: 1,743 tests, 2 skipped, demo 3 of 3. One test and documents changed after it. Eleven deliberate faults in the new code each made a test
-  of its rule fail. Not checked: Windows and a Mac.
+- `scripts/check.sh` passed on Linux: 1,750 tests, 2 skipped, demo 3 of 3. Only this file changed after it. Fifteen deliberate faults in the new code each made a test
+  of its rule fail. The six classes with the new tests passed on a Mac at `405502d`. Not checked: Windows, and the rest of the suite on a Mac.
 - A file whose name is not valid UTF-8 is still not in the hash, because .NET cannot open it. `verify --approval` reports it as a change.
 
 Neon's first round, at `405502d`, did not pass, with one medium and two low findings, all accepted. The medium one: a test of the `GIT_` variables gave Git a file of
