@@ -24,7 +24,8 @@ On 2026-12-26 he replaced it with the [five tracks](#five-tracks).
 
 | Owner | Work |
 | --- | --- |
-| Santiago | Merge the [five tracks](#five-tracks) after the review of Neon |
+| Astra | Review the [five tracks](#five-tracks) |
+| Santiago | Merge them after that review |
 | Neon | Review the code of the [other test frameworks](#other-test-frameworks) |
 | Santiago | Decide whether to merge it, and whether to allow the pull request of the next slice, the [NuGet tool](../ROADMAP.md#m5-public-release) |
 | Santiago | Decide whether to update the [preview](https://verdict-trail-demo.sanfctz.workers.dev/), which still shows the landing of `faa6a8b` |
@@ -53,8 +54,13 @@ wide at 701 px. While a wheel scrolls through the tracks, half of the frames tak
 `scripts/check.sh` passed at `e0e67ef` on a clean clone: 1,558 tests, 2 skipped, demo 3 of 3. As root, one test of a read-only database cannot pass,
 so it ran as a normal user.
 
-Not checked: a real phone, Safari, Firefox and a screen reader.
-Next: Neon reviews the pull request, and Santiago merges.
+- **Neon's first round, on `764fe27`, did not pass**, with three medium and three low findings. All were reproduced and fixed, each with a check that
+  failed before: the frozen drawing over the last picture when reduced motion is turned on with the page open, the focus of the command
+  block, the signs and tracks in a dark system theme, outlines that became solid with 29 or more criteria, the sign of a stale or imported
+  report, and links of less than 44 px on a phone. The checks now measure the text over the moving tracks and the focus of every control.
+
+Not checked: a real phone, Safari, Firefox, a screen reader and the forced colors of Windows itself.
+Next: Santiago asked Astra to review the whole pull request, in place of Neon's second round. Then he merges.
 
 ## Other test frameworks
 
