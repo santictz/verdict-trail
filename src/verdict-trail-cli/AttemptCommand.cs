@@ -31,10 +31,16 @@ internal static class AttemptCommand
     {
         var options = new Options(args, "--criteria", "--links", "--approval", "--bundle", "--revision", "--attempts");
         var git = new GitRunner(tools.Git);
-        var approved = await ApprovedWork.ReadAsync(options, judge, git, tools, attempt: true);
+        var approved = await ApprovedWork.ReadAsync(options, judge, git, attempt: true);
         var setup = approved.Portable is { } portable
             ? new AttemptSetup(portable.Files, AttemptsFolder.Find(judge, options))
             : AttemptSetup.Read(judge, approved.Scope, options, tools);
+        if (approved.Portable is { } external)
+        {
+            await external.RequireReadyAsync(judge, tools.Git);
+            approved.RequirePortableVerifier(tools);
+        }
+
         var records = await AttemptsFolder.ReadRecordsAsync(setup.Folder, approved.ApprovalSha256, approved.Portable is null ? 1 : 2);
         var limit = new CorrectionLimit(records, approved.ApprovalSha256);
         if (limit.AttemptsLeft == 0)

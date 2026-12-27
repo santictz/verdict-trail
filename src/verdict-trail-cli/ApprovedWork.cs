@@ -56,7 +56,7 @@ internal sealed record ApprovedWork(AgentScope Scope, string ApprovalSha256, str
     /// <exception cref="InvalidInputException">An option, a file or the place of the judge is not valid.</exception>
     /// <exception cref="ToolException">The judge has another revision, or changes of its own.</exception>
     public static async Task<ApprovedWork> ReadAsync(
-        Options options, Repository judge, GitRunner git, AttemptTools tools, bool attempt)
+        Options options, Repository judge, GitRunner git, bool attempt)
     {
         var candidate = options.Required("--revision");
         if (!AgentScope.IsRevision(candidate))
@@ -75,13 +75,16 @@ internal sealed record ApprovedWork(AgentScope Scope, string ApprovalSha256, str
             }
 
             portable = await PortableJudge.ReadAsync(judge, git, approval.Scope, inputs);
-            if (attempt) await portable.RequireReadyAsync(judge, tools.Git);
-            if (inputs.ToolRevision != tools.Revision)
-            {
-                throw new ToolException("The installed verifier does not match toolRevision in the approval.");
-            }
         }
 
         return new ApprovedWork(approval.Scope, approval.Sha256, bundle, candidate, portable);
+    }
+
+    public void RequirePortableVerifier(AttemptTools tools)
+    {
+        if (Scope.Portable is { } inputs && inputs.ToolRevision != tools.Revision)
+        {
+            throw new ToolException("The installed verifier does not match toolRevision in the approval.");
+        }
     }
 }

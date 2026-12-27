@@ -31,9 +31,9 @@ internal sealed record PortableJudge(SpecificationFiles Files, SourceFile Checks
         var checks = await ReadTrackedAsync(inputs.SharedChecks);
         var specification = Specification.Parse(criteria.Text, links.Text);
         var suite = specification.Suite;
-        ApprovedChecks.RequireClosed(scope.AllowedPaths, inputs.Criteria, inputs.Links, suite);
         await ReadTrackedAsync(suite);
         TestSuite.RequireOneProject(suite);
+        ApprovedChecks.RequireClosed(scope.AllowedPaths, inputs.Criteria, inputs.Links, suite);
 
         var outputs = tree.Files.Values.Select(file => file.Name).OfType<string>()
             .Where(name => Path.GetExtension(name).ToLowerInvariant() is ".csproj" or ".vbproj" or ".fsproj")
@@ -78,14 +78,9 @@ internal sealed record PortableJudge(SpecificationFiles Files, SourceFile Checks
         var queries = new RepositoryGit(repository, git, environment: environment);
         foreach (var batch in Outputs.Chunk(128))
         {
-            // Git quotes some names in its output. For those, ask by exit status alone.
-            foreach (var path in await queries.NotIgnoredAsync(batch))
+            if (await queries.NotIgnoredAsync(batch) is [var path, ..])
             {
-                var result = await new GitRunner(git).RunAsync(repository.Root, "check-ignore", "-q", "--", path);
-                if (result.ExitCode != 0)
-                {
-                    throw new ToolException($"Git does not ignore '{path}'. Add bin/ and obj/ to .gitignore.");
-                }
+                throw new ToolException($"Git does not ignore '{path}'. Add bin/ and obj/ to .gitignore.");
             }
         }
     }
