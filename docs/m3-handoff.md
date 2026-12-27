@@ -26,7 +26,7 @@ On 2026-12-26 he replaced it with the [five tracks](#five-tracks).
 
 | Owner | Work |
 | --- | --- |
-| Codex | Implement weak tests. Neon reviews the implementation. |
+| Santiago | Review #91 and then #95. After the specification lands, check that #95 targets main. |
 | Santiago | Decide if the package is published on nuget.org, with the exact version and commit |
 | Santiago | Decide whether to update the [preview](https://verdict-trail-demo.sanfctz.workers.dev/), which still shows the landing of `faa6a8b` |
 
@@ -43,7 +43,9 @@ and says which faults no criterion notices and which criteria a person has to re
 - **Found while trying them:** on Microsoft.Testing.Platform, Stryker gives wrong results when the code has static fields. The faults of their initial values are left out on both platforms. Values kept while the code runs stay as a limit.
 - The new rule was applied to eight reports of the sample: only AC-03 is `REVIEW`, when its checks are removed. With fewer criteria a false `REVIEW` is possible, and the contract says when it was seen.
 - **A finding about our sample:** no criterion has a booking that ends when another one starts. The unit tests cover it. Santiago decides if a criterion should.
-- The implementation also fixes the three open findings of [the last part of the NuGet tool](#nuget-tool).
+- PR #95 implements the command on top of #91. The first Neon review at `cb4fec2` failed. The changes through `0255275` address the five findings, including duplicate display names across methods, conditional project references and directory permissions.
+- On macOS, `node scripts/weak-tests.mjs` ran the sample five times, including the weakened assertions, exclusions and an architecture criterion. The opt-in framework matrix passed all seven combinations with Stryker 5.2.0. Run it with `VERDICT_TRAIL_TEST_STRYKER=1 dotnet test --project tests/verdict-trail-cli-tests --filter-method "*.MeasuresLinkedMethods"`.
+- The three open dashboard process findings from [the NuGet tool](#nuget-tool) remain separate. This PR keeps dashboard behavior unchanged under ADR-017.
 
 ## NuGet tool
 
