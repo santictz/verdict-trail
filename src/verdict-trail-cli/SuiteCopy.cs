@@ -43,7 +43,8 @@ internal sealed class SuiteCopy : IDisposable
             .OrderBy(file => (file.Before ?? file.After)!.IsLink);
         foreach (var (before, after) in files)
         {
-            var isSame = before is not null && after is not null && before.IsSameAs(after);
+            // Not a converted one, so the approved tests always have the approved bytes.
+            var isSame = before is not null && after is not null && after.IsSameAs(before);
             if (isSame || checks.IsCode(ApprovedRevision.ChangeOf(before, after)))
             {
                 if (after is not null) disk.CopyTo(copy.Code, after);

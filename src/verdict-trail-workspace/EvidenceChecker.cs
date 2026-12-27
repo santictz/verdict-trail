@@ -1,3 +1,4 @@
+using System.Security.Cryptography;
 using System.Text;
 using VerdictTrail.Core;
 
@@ -121,7 +122,8 @@ public sealed class EvidenceChecker
         var isSame = currentSha256 == approvedFile.Sha256;
         return approved.Differences.FirstOrDefault(difference => difference.Path == PrintedPath.Of(Encoding.UTF8.GetBytes(path)))?.Kind switch
         {
-            null => isSame,
+            null => isSame || (ConvertedText.Of(approvedFile.Content) is { } converted
+                && currentSha256 == Convert.ToHexStringLower(SHA256.HashData(converted))),
             DifferenceKind.Specification => !isSame,
             _ => true,
         };

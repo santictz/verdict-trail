@@ -62,12 +62,13 @@ internal sealed record PortableJudge(SpecificationFiles Files, SourceFile Checks
             }
 
             var blob = await tree.ReadAsync(entry);
-            if (!disk.Content.SequenceEqual(blob))
+            if (!disk.Content.SequenceEqual(blob)
+                && !(ConvertedText.Of(blob) is { } converted && disk.Content.SequenceEqual(converted)))
             {
                 throw new InvalidInputException($"'{path}' differs from the approved bytes.");
             }
 
-            return disk;
+            return new SourceFile(path, blob);
         }
     }
 
