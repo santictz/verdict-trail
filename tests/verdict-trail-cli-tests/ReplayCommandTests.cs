@@ -15,6 +15,21 @@ public sealed class ReplayCommandTests : IDisposable
 
     public void Dispose() => _scenario.Dispose();
 
+    // Portable judge 7
+    [Fact]
+    public async Task RefusesPortableAttemptsEvenWithUpdatedHashes()
+    {
+        _scenario.Edit($"{RecordingScenario.Ready}/attempt.json", record =>
+        {
+            record["schemaVersion"] = 2;
+            record["approvedToolRevision"] = record["toolRevision"]!.DeepClone();
+            record["sharedChecksPath"] = "ci/check.sh";
+            record["sharedChecksSha256"] = new string('a', 64);
+        });
+        _scenario.SaveHashes();
+        await AssertRefused(3, "version 1 attempt");
+    }
+
     // Recorded session 1
     [Fact]
     public async Task ShowsEveryEventOnceAndInOrder()

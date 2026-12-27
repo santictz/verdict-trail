@@ -74,7 +74,9 @@ Check the approval format first, then the judge, then the inputs below and final
    timeout stops with `attempt-stopped:shared-checks`. A nonzero script exit
    stops with `shared-checks-failed`. Both exit 3. Keep the final recheck
    of evidence, candidate and judge. The hash check cannot prevent a concurrent
-   replacement by hostile code on the same machine.
+   replacement by hostile code on the same machine. Before hashing the working
+   tree during verification, reject a script replaced with a named pipe. This
+   stops verification with `attempt-stopped:verify` before the shared step.
 
 ## Compatibility and records
 

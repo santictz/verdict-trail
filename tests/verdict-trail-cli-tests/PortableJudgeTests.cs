@@ -40,7 +40,7 @@ public sealed class PortableJudgeTests
     [Fact]
     public async Task RunsTheCandidateScriptAndBuildsOnlyTheSuite()
     {
-        using var s = await Create();
+        using var s = await Create(("Música/Otro.csproj", "not part of this suite"));
         var candidate = await s.AllowedCandidate();
         Assert.Equal(0, await Guard(s, candidate));
         Assert.Equal(0, await s.Run(candidate));
@@ -158,5 +158,74 @@ public sealed class PortableJudgeTests
         for (var i = 0; i < 3; i++) Assert.Equal(i == 2 ? 4 : 1, await s.RunNew($"change{i}"));
         Assert.Equal(4, await s.RunNew("extra"));
         Assert.Equal(4, s.Records.Length);
+    }
+
+    [Fact]
+    public async Task RejectsPortableInputsInLegacyConsumers()
+    {
+        using var s = await Create(("REVIEW.md", "rules"));
+        var candidate = await s.AllowedCandidate();
+        Assert.Equal(0, await s.Run(candidate));
+        var work = s.Work;
+        string[] target = ["--approval", work.Approval, "--attempts", s.Attempts, "--attempt", s.Record.AttemptId];
+        Assert.Equal(0, await work.StopHook(work.Judge, """{"hook_event_name":"Stop"}""", s.Tools,
+            "--bundle", work.Bundle, "--approval", work.Approval, "--attempts", s.Attempts, "--criteria", s.Criteria, "--links", s.Links));
+        Assert.Contains("systemMessage", work.Output);
+        Assert.Contains("unsupported schemaVersion", work.Output);
+        for (var i = 0; i < 2; i++)
+        {
+            Assert.Equal(2, await work.InJudge(s.Tools, ["review-packet", .. target]));
+            Assert.Equal(2, await work.InJudge(s.Tools, ["review-record", .. target, "--reviewer", "Test", "--answer", work.PathOf("answer")]));
+            work.Approve();
+            s.Tools = s.Tools with { Revision = work.Approved };
+        }
+
+        Assert.Equal(0, await s.Run(candidate));
+    }
+
+    [Theory]
+    [InlineData("ci/../run.sh")]
+    [InlineData("ci/./run.sh")]
+    [InlineData("ci//run.sh")]
+    [InlineData("ci/.Git/run.sh")]
+    [InlineData("-ci/run.sh")]
+    [InlineData("ci\\run.sh")]
+    [InlineData("/ci/run.sh")]
+    [InlineData("C:/ci/run.sh")]
+    public void RejectsNonportableNames(string path)
+    {
+        Assert.False(AgentScope.IsPortablePath(path));
+    }
+
+    [Theory]
+    [InlineData("artifacts")]
+    [InlineData("artifacts/runs")]
+    public async Task RejectsLinkedOutputBeforeStarting(string path)
+    {
+        using var s = await Create();
+        var full = Path.Combine(s.Work.Judge, path);
+        Directory.CreateDirectory(Path.GetDirectoryName(full)!);
+        Directory.CreateSymbolicLink(full, s.Attempts);
+        Assert.Equal(3, await s.Run(await s.AllowedCandidate()));
+        Assert.Empty(s.Calls);
+        Assert.Empty(s.Records);
+    }
+
+    [Theory]
+    [InlineData("build", "exit 1", "build-failed", 1)]
+    [InlineData("build", "mv ci/run.sh other; ln -s ../other ci/run.sh", "attempt-stopped:shared-checks", 3)]
+    [InlineData("build", "rm ci/run.sh; mkfifo ci/run.sh", "attempt-stopped:verify", 3)]
+    [InlineData("checks", "exit 0", "attempt-stopped:shared-checks", 3)]
+    [InlineData("checks", "sleep 3", "attempt-stopped:shared-checks", 3)]
+    [InlineData("checks", "touch untracked", "attempt-stopped:recheck", 3)]
+    [InlineData("checks", "echo bad > artifacts/runs/*/evidence.json", "attempt-stopped:recheck", 3)]
+    public async Task PreservesStepFailures(string step, string command, string reason, int code)
+    {
+        using var s = await Create((Script, step == "checks" ? command : "true"));
+        if (step == "build") s.During("build", command);
+        if (command == "exit 0") s.Tools = s.Tools with { Bash = s.Work.PathOf("missing") };
+        if (command == "sleep 3") s.Tools = s.Tools with { SharedChecksTimeout = TimeSpan.FromMilliseconds(200) };
+        Assert.Equal(code, await s.Run(await s.AllowedCandidate()));
+        Assert.Equal([reason], s.Record.Reasons);
     }
 }
