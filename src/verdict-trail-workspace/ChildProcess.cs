@@ -22,7 +22,6 @@ internal static class ChildProcess
         var startInfo = new ProcessStartInfo(fileName, arguments)
         {
             WorkingDirectory = workingDirectory,
-            RedirectStandardInput = true,
             RedirectStandardOutput = true,
             RedirectStandardError = true,
         };
@@ -39,7 +38,6 @@ internal static class ChildProcess
 
         // Its own input, already at the end. The one of this process can be open and never say anything, and Git on Windows
         // does not answer while another process reads the same one.
-        process.StandardInput.Close();
         using var output = new MemoryStream();
         using var error = new MemoryStream();
         using var reading = new CancellationTokenSource();
