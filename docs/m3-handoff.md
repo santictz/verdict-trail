@@ -38,6 +38,16 @@ records intact. The external workflow uses v2 only for guard and attempt. The ne
 The first Neon critique at `9519ea0` found six issues. The revised contract at `578bc3a` covers output
 directories, the candidate script, mixed records, validation order, Git modes and script identity.
 
+Neon's second round returned FAIL on `6811a2e`. The follow-up tests (`c3c3ad1`) and fixes (`6565253`)
+cover solution paths, attempts folder precedence, isolated Git queries for quoted names and gaps in the
+acceptance matrix. The two rounds are exhausted. Changes after `6811a2e` have no independent review.
+
+On macOS the clean run at `6811a2e` had 1,896 passes, eight skips and one failure. The review fixture
+prompted before deleting read-only Git objects on a terminal. All four variants passed on a terminal
+after the fixture fix. The 57 portable tests passed after the follow-up, as did the installed NUnit
+cases (including a broken secondary project), the replay regression and all three demo scenarios.
+Run the full suite again on the final branch before merge.
+
 ## Weak tests
 
 Base `3978c9b`. The [contract](../specs/verify/weak-tests.md) and ADR-017 were accepted by Santiago. A command apart, `weak-tests`, runs Stryker.NET with the linked tests
