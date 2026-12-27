@@ -26,8 +26,7 @@ On 2026-12-26 he replaced it with the [five tracks](#five-tracks).
 
 | Owner | Work |
 | --- | --- |
-| Santiago | Decide if Neon does a fourth round on the contract of the [weak tests](#weak-tests) |
-| Santiago | Accept that contract and ADR-017, or ask for changes. There is no code until then |
+| Santiago | Accept the [weak tests contract](#weak-tests) and ADR-017, or ask for changes. There is no code until then |
 | Santiago | Decide if the package is published on nuget.org, with the exact version and commit |
 | Santiago | Decide whether to update the [preview](https://verdict-trail-demo.sanfctz.workers.dev/), which still shows the landing of `faa6a8b` |
 
@@ -38,7 +37,9 @@ and says which faults no criterion notices and which criteria a person has to re
 
 - Stryker.NET 5.2.0 was tried on the sample, on two changed copies of it and on small projects of the seven suites, on Linux with the SDK 10.0.404. The results are in the contract.
 - Neon's first round did not pass at `d04a454`: eight findings, all accepted. Each one that depends on what Stryker does was tried, and the contract changed. The rule for a criterion compares it only with those that run the same fault, and has two results, `WEAK` and `REVIEW`.
-- The second round did not pass at `59c6969` (eight findings), and neither did the third one, which Santiago allowed, at `6b946be` (four findings, three of them about static fields on VSTest). All are accepted and answered in the contract. Those faults are now left out on both platforms, which removes the case. Nobody has reviewed the last changes.
+- The second round did not pass at `59c6969` (eight findings), and neither did the third one, which Santiago allowed, at `6b946be` (four findings, three of them about static fields on VSTest). All are accepted and answered in the contract. Those faults are now left out on both platforms, which removes the case.
+- Neon's fourth round passed on the specification changes from `6b946be` to `96de535`. It did not cover implementation.
+- On macOS with SDK 10.0.404 and Stryker.NET 5.2.0, the six acceptance cases missed `existing.Start <= requested.End` on line 7. With only a non-null response check in AC-03, its detections fell from 21 to 5 of 28. All six cases detected those five. The overall mutation score was 84.62% in both runs. These were direct Stryker runs in a temporary copy.
 - **Found while trying them:** on Microsoft.Testing.Platform, Stryker gives wrong results when the code has static fields. The faults of their initial values are left out on both platforms. Values kept while the code runs stay as a limit.
 - The new rule was applied to eight reports of the sample: only AC-03 is `REVIEW`, when its checks are removed. With fewer criteria a false `REVIEW` is possible, and the contract says when it was seen.
 - **A finding about our sample:** no criterion has a booking that ends when another one starts. The unit tests cover it. Santiago decides if a criterion should.
