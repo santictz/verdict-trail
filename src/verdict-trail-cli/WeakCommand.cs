@@ -11,6 +11,7 @@ internal static class WeakCommand
         var options = new Options(args, "--criteria", "--links", "--project");
         var files = SpecificationFiles.Read(repo, options.Required("--criteria"), options.Required("--links"));
         var suite = files.Specification.Suite;
+        TestSuite.RequireOneProject(suite);
         if (!File.Exists(repo.Resolve(suite))) throw new InvalidInputException($"Missing suite {suite}.");
         var requested = options.Optional("--project");
         if (requested != null) repo.Resolve(requested);
@@ -92,11 +93,13 @@ internal static class WeakCommand
         foreach (var c in criteria)
         {
             if (c.Status != CriterionStatus.Passed) throw new ToolException($"{c.CriterionId} must pass before measurement.");
-            var names = c.Tests.Select(t => t.TestId).ToHashSet();
-            var linked = tests.Where(t => names.Contains(t.TestId))
-                .Select(t => t.Method ?? throw new ToolException($"{c.CriterionId}: no method for {t.TestId}.")).Distinct().ToArray();
+            // Use the same identity as CriterionEvaluator. Two methods can share a display name.
+            var linkedTests = spec.TestsFor(c.CriterionId).SelectMany(link => tests.Where(t =>
+                link.Cases == null ? t.TestId == link.Name : t.Method == link.Name && link.Cases.Contains(t.TestId))).ToHashSet();
+            var linked = linkedTests.Select(t => t.Method ?? throw new ToolException($"{c.CriterionId}: no method for {t.TestId}."))
+                .Distinct().ToArray();
             foreach (var method in linked)
-                if (tests.Any(t => t.Method == method && !names.Contains(t.TestId)))
+                if (tests.Any(t => t.Method == method && !linkedTests.Contains(t)))
                     throw new ToolException($"{c.CriterionId} must link every case of {method}.");
             methods.Add(c.CriterionId, linked);
         }

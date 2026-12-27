@@ -129,8 +129,9 @@ public sealed record Measurement(Strength[] Criteria, Fault[] Faults, string[] F
                     ? s : throw Invalid(key)).ToArray();
             }
 
-            var covered = ReadIds("coveredBy");
-            var killed = ReadIds("killedBy");
+            var usesTests = tried || _status == "NoCoverage";
+            string[] covered = usesTests ? ReadIds("coveredBy") : [];
+            string[] killed = usesTests ? ReadIds("killedBy") : [];
             if (!isStatic && (tried && covered.Length == 0 || _status == "Killed" && killed.Length == 0
                 || _status == "Survived" && killed.Length != 0 || _status == "NoCoverage" && (covered.Length + killed.Length != 0)))
                 throw Invalid(_status);

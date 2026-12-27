@@ -1,3 +1,5 @@
+using System.Runtime.InteropServices;
+using Microsoft.Win32.SafeHandles;
 using System.Text.Json;
 using VerdictTrail.Core;
 using VerdictTrail.Workspace;
@@ -61,17 +63,36 @@ internal static class WeakSetup
             if (File.Exists(parent)) throw new ToolException($"Cannot write to {parent}.");
             parent = Path.GetDirectoryName(parent)!;
         }
-        if (!OperatingSystem.IsWindows() && (File.GetUnixFileMode(parent) &
-            (UnixFileMode.UserWrite | UnixFileMode.GroupWrite | UnixFileMode.OtherWrite)) == 0)
-            throw new ToolException($"Cannot write to {parent}.");
+        if (!CanCreateDirectory(parent)) throw new ToolException($"Cannot write to {parent}.");
     }
+
+    // Check access without leaving a probe in the repository before project selection.
+    private static bool CanCreateDirectory(string folder)
+    {
+        if (!OperatingSystem.IsWindows()) return access(folder, 2 | 1) == 0; // W_OK | X_OK
+        const int addSubdirectory = 4, openExisting = 3, backupSemantics = 0x02000000;
+        using var handle = CreateFileW(folder, addSubdirectory, FileShare.ReadWrite | FileShare.Delete,
+            IntPtr.Zero, openExisting, backupSemantics, IntPtr.Zero);
+        return !handle.IsInvalid;
+    }
+
+    [DllImport("libc")]
+    private static extern int access(string path, int mode);
+
+    [DllImport("kernel32.dll", CharSet = CharSet.Unicode, ExactSpelling = true)]
+    private static extern SafeFileHandle CreateFileW(string path, int access, FileShare share,
+        IntPtr security, int creation, int flags, IntPtr template);
 
     public static async Task<string> ProjectAsync(CopiedSuite runner, SuiteCopy copy, string suite, string? requested)
     {
         var repo = new Repository(RealPath.Of(copy.Code));
-        var json = await runner.QueryAsync(copy, "msbuild", suite, "-getItem:ProjectReference");
-        using var doc = JsonDocument.Parse(json);
-        var projects = doc.RootElement.GetProperty("Items").GetProperty("ProjectReference").EnumerateArray()
+        var json = await runner.QueryAsync(copy, "msbuild", suite, "-getItem:ProjectReference", "-getProperty:TargetFrameworks");
+        using var outer = JsonDocument.Parse(json);
+        var frameworks = TestSuite.TargetFrameworks(outer.RootElement.GetProperty("Properties").GetProperty("TargetFrameworks").GetString()!);
+        using var inner = frameworks.Length == 1
+            ? JsonDocument.Parse(await runner.QueryAsync(copy, "msbuild", suite, "-getItem:ProjectReference", $"-p:TargetFramework={frameworks[0]}"))
+            : null;
+        var projects = (inner ?? outer).RootElement.GetProperty("Items").GetProperty("ProjectReference").EnumerateArray()
             .Select(item => repo.ToRelative(RealPath.Of(item.GetProperty("FullPath").GetString()!))).Distinct().ToArray();
         var selected = requested == null ? projects.Length == 1 ? projects[0] : null : repo.ToRelative(repo.Resolve(requested));
         if (selected == null || !projects.Contains(selected))

@@ -9,7 +9,7 @@ internal static class Stryker
 {
     internal static string Exclusion(string projectDir, Fault fault)
     {
-        var file = Path.GetRelativePath(projectDir, fault.File).Replace('\\','/');
+        var file = Path.GetRelativePath(projectDir, Path.GetFullPath(fault.File, projectDir)).Replace('\\','/');
         return $"!{file}{{{fault.Start}..{fault.End}}}";
     }
 

@@ -29,18 +29,24 @@ internal static class TestSuite
         }
     }
 
-    /// <summary>The path of the assembly that a build of the project leaves.</summary>
-    /// <param name="queryAsync">Runs the SDK with some arguments and gives what it prints.</param>
-    /// <exception cref="ToolException">The project has several target frameworks, or MSBuild cannot say.</exception>
-    public static async Task<string> FindAssemblyAsync(string project, Func<string[], Task<string>> queryAsync)
+    public static string[] TargetFrameworks(string value)
     {
-        var (assembly, frameworks) = await ReadAsync();
+        var frameworks = value.Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
         if (frameworks.Length > 1)
         {
             throw new ToolException(
                 $"The suite has several target frameworks, '{string.Join(';', frameworks)}', and the report of one would replace the others. Use a suite with one.");
         }
 
+        return frameworks;
+    }
+
+    /// <summary>The path of the assembly that a build of the project leaves.</summary>
+    /// <param name="queryAsync">Runs the SDK with some arguments and gives what it prints.</param>
+    /// <exception cref="ToolException">The project has several target frameworks, or MSBuild cannot say.</exception>
+    public static async Task<string> FindAssemblyAsync(string project, Func<string[], Task<string>> queryAsync)
+    {
+        var (assembly, frameworks) = await ReadAsync();
         // With the plural property MSBuild has no single assembly, even when there is only one framework.
         return assembly.Length == 0 && frameworks.Length == 1
             ? (await ReadAsync($"-p:TargetFramework={frameworks[0]}")).Assembly
@@ -52,8 +58,7 @@ internal static class TestSuite
             try
             {
                 var properties = JsonNode.Parse(text)!["Properties"]!;
-                return ((string)properties["TargetPath"]!, ((string)properties["TargetFrameworks"]!).Split(
-                    ';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries));
+                return ((string)properties["TargetPath"]!, TargetFrameworks((string)properties["TargetFrameworks"]!));
             }
             catch (Exception exception) when (exception is JsonException or InvalidOperationException or NullReferenceException)
             {

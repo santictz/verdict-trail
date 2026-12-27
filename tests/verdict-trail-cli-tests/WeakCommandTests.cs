@@ -50,7 +50,7 @@ public sealed class WeakCommandTests
     {
         var s = await ApprovedChecksScenario.CreateAsync(("dotnet-tools.json", Manifest));
         var items = projects.Select(project => new { FullPath = "$PWD/" + project });
-        var json = System.Text.Json.JsonSerializer.Serialize(new { Items = new { ProjectReference = items } });
+        var json = System.Text.Json.JsonSerializer.Serialize(new { Properties = new { TargetFrameworks = "" }, Items = new { ProjectReference = items } });
         s.During("msbuild", $$"""
             if [ "$3" = "-getItem:ProjectReference" ]; then
                 echo "$PWD" > "$here/copy"
