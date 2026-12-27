@@ -46,7 +46,7 @@ async (page) => {
   await says("#how", ["You agree on what it must do", "Your agent says it is done", "VerdictTrail runs the tests", "You decide"]);
   await says("#example .story", ["10:00 to 11:00", "11:00 to 12:00", "should accept it", "AC-01", "The bug", "409", "201"]);
   await says("#agents", ["AGENTS.md", "dotnet run --project src/verdict-trail-cli", "Exit code 0", "Exit code 1", "Exit code 2 or 3", "Stop after two attempts",
-    "There is no package yet", "only in the VerdictTrail repository", "too weak from the start"]);
+    "There is no package yet", "only in the VerdictTrail repository", "weak-tests", "which faults your tests miss"]);
   await says(".results", ["No test is linked", "did not run", "leaves out a case"]);
   const lines = await page.locator(".diffs pre").allTextContents();
   check(lines.join("\n") === ["BookingTests.cs", "- Assert.Equal(201, status);", "+ Assert.Equal(409, status);",

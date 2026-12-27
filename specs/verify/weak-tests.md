@@ -1,6 +1,6 @@
 # Weak tests · Technical contract
 
-**Status.** Proposed. Fourth slice of [M5](../../ROADMAP.md#m5-public-release), under
+**Status.** Accepted. Fourth slice of [M5](../../ROADMAP.md#m5-public-release), under
 [ADR-017](../../docs/decisions.md#adr-017--measure-weak-tests-with-strykernet-and-do-not-block-with-them).
 
 `verify` says if the linked tests pass, and `--approval` says if they are the approved ones. Neither says if they would notice a defect. This slice adds a
@@ -79,7 +79,7 @@ dotnet tool install dotnet-stryker
    | --- | --- |
    | `test-runner` | The platform of the suite, by the [rule of `verify`](test-frameworks.md#running-a-suite) |
    | `project` | The [project](#the-project) |
-   | `test-case-filter` | `FullyQualifiedName~` and each [linked method](#the-tests-that-count) up to its first `(` or `<`. It can take more tests, and [those do not count](#the-tests-that-count) |
+   | `test-case-filter` | `FullyQualifiedName~` and each [linked method](#the-tests-that-count) up to its first `(` or `<`. For NUnit on Testing.Platform, include the class prefix too when an author-chosen name hides the method in the filter. It can take more tests, and [those do not count](#the-tests-that-count) |
    | `coverage-analysis` | `perTest` |
    | `disable-bail`, `break-on-initial-test-failure` | `true` |
    | `ignore-mutations` | `string` |

@@ -85,6 +85,84 @@ public abstract class TestFrameworksTests(string source, bool isTestingPlatform,
         Assert.Equal(reasons, _scenario.Reasons);
     }
 
+    // Weak tests 12, 16. Opt in because the tool is a network dependency.
+    [Fact]
+    public async Task MeasuresLinkedMethods()
+    {
+        Assert.SkipUnless(Environment.GetEnvironmentVariable("VERDICT_TRAIL_TEST_STRYKER") == "1", "Needs Stryker.NET.");
+        _scenario.Write("dotnet-tools.json", """
+            {"version":1,"isRoot":true,"tools":{"dotnet-stryker":{"version":"5.2.0","commands":["dotnet-stryker"]}}}
+            """);
+        _scenario.Write(Api + "Reservations.Api.csproj", """
+            <Project Sdk="Microsoft.NET.Sdk"><PropertyGroup><TargetFramework>net10.0</TargetFramework></PropertyGroup></Project>
+            """);
+        _scenario.Write(Rule, """
+            public static class Rule
+            {
+                public static readonly int Limit = 2 + 3;
+                public static bool Accept(int value) => value > Limit;
+            }
+            """);
+        _scenario.Delete(Api + "Old.cs");
+        _scenario.Replace(Project, "</ItemGroup>", """
+            <ProjectReference Include="../Reservations.Api/Reservations.Api.csproj" /></ItemGroup>
+            """);
+        _scenario.Replace(AcceptanceTests, "=> throw new InvalidOperationException(\"boom\");",
+            "{ if (!Rule.Accept(6)) throw new Exception(); }");
+        _scenario.Replace(AcceptanceTests, "public void Same() { }",
+            "public void Same() { _ = Rule.Accept(6); }");
+        if (source == "nunit" && isTestingPlatform)
+        {
+            _scenario.Replace(AcceptanceTests, "public abstract class Base { [Test] public void Inherited() { } }",
+                "public class Base { [Test] public void Inherited() { var value = Rule.Accept(6); if (this is Child && !value) throw new Exception(); } }");
+        }
+        string[] options = ["--criteria", Criteria, "--links", Links];
+        Assert.Equal(1, await _scenario.RunAsync(["verify", .. options]));
+        var evidence = File.ReadAllBytes(_scenario.InRepository(_scenario.EvidencePath));
+        using var trx = File.OpenRead(Path.Combine(_scenario.Run, "results.trx"));
+        var results = Core.TrxReader.Read(trx);
+        var names = results.Where(t => t.Outcome == Core.TestOutcome.Passed && t.Method != null
+            && !t.Method.Contains("Chosen") && !(isTestingPlatform && source == "nunit" && t.Method.Contains("Outer"))
+            && !(source == "tunit" && t.Method.Contains("Instances"))).GroupBy(t => t.Method!).ToArray();
+        Assert.Contains(names, n => n.Key.Contains("Generic") && n.Count() == 1);
+        Assert.Contains(names, n => n.Any(t => t.TestId.Contains("My name")));
+        if (source == "nunit" && !isTestingPlatform) Assert.Contains(names, n => n.Key.Contains("Instances"));
+        Assert.Contains(names, n => n.Key.Contains("Inherited"));
+        var json = new System.Text.Json.JsonSerializerOptions(System.Text.Json.JsonSerializerDefaults.Web);
+        _scenario.Write(Criteria, System.Text.Json.JsonSerializer.Serialize(new { schemaVersion = 1, specVersion = "1",
+            criteria = names.Select(n => new { id = n.Key, title = "t", given = "g", when = "w", then = "t" }) }, json));
+        _scenario.Write(Links, System.Text.Json.JsonSerializer.Serialize(new { schemaVersion = 1, specVersion = "1", suite = Project,
+            links = names.Select(n => new { criterionId = n.Key, tests = n.Select(t => t.TestId).Distinct() }) }, json));
+        var exit = await _scenario.RunAsync(["weak-tests", .. options]);
+        var folder = Assert.Single(Directory.GetDirectories(_scenario.InRepository("artifacts/weak-tests")));
+        Assert.True(exit == 1, $"{exit}: {_scenario.Error} {_scenario.Output} {string.Join(" ", names.Select(n => n.Key))}");
+        var report = JsonNode.Parse(File.ReadAllText(Path.Combine(folder, "weak-tests.json")))!;
+        var statuses = report["criteria"]!.AsArray().ToDictionary(c => (string)c!["criterion"]!, c => (string)c!["result"]!);
+        Assert.Equal("WEAK", statuses["N.First.Same"]);
+        Assert.Equal("ok", statuses["N.Second.Same"]);
+        Assert.Contains(report["faults"]!.AsArray(), f => (string?)f!["place"] == "Not measured");
+        Assert.Contains(report["faults"]!.AsArray(), f => (string?)f!["place"] == "Unnoticed" &&
+            (string?)f!["replacement"] == "value >= Limit");
+        if (source == "nunit" && isTestingPlatform)
+        {
+            Assert.Equal("WEAK", statuses["N.Base.Inherited"]);
+            Assert.Equal("ok", statuses["N.Child.Inherited"]);
+        }
+        var log = File.ReadAllText(Path.Combine(folder, "stryker.log"));
+        Assert.Equal(isTestingPlatform ? 2 : 1, log.Split("Analysis starting.").Length - 1);
+        Assert.Equal(evidence, File.ReadAllBytes(_scenario.InRepository(_scenario.EvidencePath)));
+        if (source == "tunit" || (source == "nunit" && isTestingPlatform))
+        {
+            var unsupported = source == "tunit" ? "Instances" : "Outer";
+            var test = results.First(t => t.Method?.Contains(unsupported) == true);
+            var links = JsonNode.Parse(File.ReadAllText(_scenario.InRepository(Links)))!;
+            links["links"]![0]!["tests"] = new JsonArray(test.TestId);
+            _scenario.Write(Links, links.ToJsonString());
+            Assert.Equal(3, await _scenario.RunAsync(["weak-tests", .. options]));
+            Assert.Contains(unsupported, _scenario.Error);
+        }
+    }
+
     private static string ToReference(string package) => package.Split(' ') is [var name, var version]
         ? $"""<PackageReference Include="{name}" Version="{version}" />"""
         : throw new ArgumentException(package);

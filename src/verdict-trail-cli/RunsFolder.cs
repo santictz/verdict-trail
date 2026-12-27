@@ -36,7 +36,7 @@ internal static class RunsFolder
         var queries = new RepositoryGit(repository, git, environment: environment);
         await queries.HeadAsync();
         // Git does not answer about a path behind a link.
-        RequireNoLink(repository);
+        RequireNoLink(repository, RelativePath);
         if (await queries.NotIgnoredAsync(Written) is [var first, ..])
         {
             throw new ToolException(
@@ -49,10 +49,10 @@ internal static class RunsFolder
     /// <summary>Creates the folder of one run.</summary>
     /// <returns>Its full path.</returns>
     /// <exception cref="ToolException">The folder is a link, is already there or cannot be written.</exception>
-    public static string Create(Repository repository, string runId)
+    public static string Create(Repository repository, string runId, string relativePath = RelativePath)
     {
-        RequireNoLink(repository);
-        var path = Path.Combine(repository.Root, Artifacts, "runs", runId);
+        RequireNoLink(repository, relativePath);
+        var path = Path.Combine(repository.Root, relativePath, runId);
         if (Path.Exists(path))
         {
             throw new ToolException($"Run directory '{path}' already exists.");
@@ -64,13 +64,13 @@ internal static class RunsFolder
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
-            throw new ToolException($"'{RelativePath}' cannot be written. Check that it is a folder and its permissions.", exception);
+            throw new ToolException($"'{relativePath}' cannot be written. Check that it is a folder and its permissions.", exception);
         }
     }
 
-    private static void RequireNoLink(Repository repository)
+    public static void RequireNoLink(Repository repository, string relativePath)
     {
-        foreach (var folder in (string[])[Artifacts, RelativePath])
+        foreach (var folder in (string[])[Artifacts, relativePath])
         {
             if (new DirectoryInfo(Path.Combine(repository.Root, folder)).LinkTarget is not null)
             {

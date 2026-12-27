@@ -110,6 +110,21 @@ repository with a commit, and your suite can use another framework. The other co
 
 The [contract](specs/verify/test-frameworks.md) has the versions that were tried, the names and the limits.
 
+### Find weak tests before approval
+
+In a trusted repository with passing tests, install Stryker.NET as a local tool in the root. Run the command against the tests linked to your criteria.
+
+```bash
+dotnet tool install dotnet-stryker --version 5.2.0
+dotnet run --project src/verdict-trail-cli -- weak-tests --criteria specs/reservations/criteria.json --links specs/reservations/links.json
+```
+
+For an installed VerdictTrail tool, use `dotnet verdict-trail weak-tests` with the same options. Add `--project <path>` when the suite references several projects.
+The command builds a copy, introduces small faults and writes `artifacts/weak-tests/<id>/report.md`. Read the missed faults even on exit 0.
+Exit 1 flags a criterion that notices nothing it runs (`WEAK`) or only faults that its peers also notice while missing one they catch (`REVIEW`).
+Exit 2 means invalid input and 3 means no reliable measurement. These reports never affect `verify`.
+Static state can distort results on Testing.Platform. See [the limits and examples](specs/verify/weak-tests.md#limits).
+
 ### Compare with the checks that you approved
 
 An agent can get a pass by changing the test instead of the code. Give `verify` the revision that you approved, in the folder

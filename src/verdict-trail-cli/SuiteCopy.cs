@@ -10,7 +10,7 @@ namespace VerdictTrail.Cli;
 /// </summary>
 internal sealed class SuiteCopy : IDisposable
 {
-    private readonly string _folder = Directory.CreateTempSubdirectory("verdict-trail-verify-").FullName;
+    private readonly string _folder = RealPath.Of(Directory.CreateTempSubdirectory("verdict-trail-verify-").FullName);
 
     private SuiteCopy()
     {

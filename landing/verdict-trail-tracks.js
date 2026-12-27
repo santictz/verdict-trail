@@ -224,7 +224,10 @@
     after.loading = "eager";
     if (!empty.src) empty.src = "verdict-trail-empty.webp";
     try {
-      await Promise.all([empty.decode(), after.decode()]);
+      await Promise.all([empty.decode(), after.decode().catch(error => {
+        missingPicture();
+        throw error;
+      })]);
     } catch {
       broken = true;
       move(false);
@@ -234,7 +237,11 @@
     request();
   }
   // Without its last picture, the section keeps only the steps.
-  after.addEventListener("error", () => keep(() => journey.classList.add("bare")));
+  const missingPicture = () => {
+    if (!journey.classList.contains("bare")) keep(() => journey.classList.add("bare"));
+  };
+  after.addEventListener("error", missingPicture);
+  if (after.complete && !after.naturalWidth) missingPicture();
   still.addEventListener("change", start);
   addEventListener("scroll", () => {
     remember();

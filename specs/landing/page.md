@@ -27,7 +27,7 @@ The page goes in this order:
   a clone of this repository. While there is no installable package, say so, and say what to change in another repository.
   `guard`, `attempt` and `review-packet` follow, and the page says that today they run only in this repository, because they need its files.
 - **What it does not do.** Say that an agent can ignore its instructions, that `verify` misses a rewritten test
-  unless it gets the version that the person approved, and that no command knows if a test was too weak from the start.
+  unless it gets the version that the person approved, and that `weak-tests` can expose missed faults but cannot prove a test is sufficient.
 - **Try it.** The prerequisites, how to clone the repository, the local demo command and the expected outcome.
 - **Footer.** The sections of the page, and the repository, its documentation, issues and license. It says who developed it.
 
