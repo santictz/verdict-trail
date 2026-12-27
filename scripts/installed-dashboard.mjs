@@ -3,6 +3,8 @@
 // and saves an approval. The packages of the suite come from nuget.org.
 //
 //   PLAYWRIGHT=/path/to/node_modules/playwright/index.mjs node scripts/installed-dashboard.mjs [chromium|webkit]
+//
+// CHANNEL uses a browser of the system, such as msedge. PLAYWRIGHT can then be the one of playwright-core. CI does it on Windows.
 import assert from "node:assert/strict";
 import { execFileSync, spawn } from "node:child_process";
 import * as fs from "node:fs";
@@ -10,10 +12,11 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { setTimeout as sleep } from "node:timers/promises";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 
 const sources = resolve(fileURLToPath(import.meta.url), "../..");
-const playwright = await import(process.env.PLAYWRIGHT ?? "playwright");
+const windows = process.platform === "win32";
+const playwright = await import(process.env.PLAYWRIGHT ? pathToFileURL(resolve(process.env.PLAYWRIGHT)) : "playwright");
 const home = "http://127.0.0.1:5188/";
 const folder = fs.realpathSync(fs.mkdtempSync(join(tmpdir(), "verdict-trail-installed-")));
 const root = join(folder, "repository");
@@ -27,9 +30,15 @@ const rule = comparison => `namespace Tickets; public static class Rule { public
 
 let dashboard;
 let browser;
+const stop = () => {
+  if (!dashboard || dashboard.exitCode !== null || dashboard.signalCode !== null) return;
+  if (windows) execFileSync("taskkill", ["/PID", String(dashboard.pid), "/T", "/F"]);
+  else dashboard.kill("SIGTERM");
+  dashboard = undefined;
+};
 try {
   run("dotnet", ["pack", "src/verdict-trail-cli", "-c", "Release", "--artifacts-path", join(folder, "build"), "-o", join(folder, "packages")], sources);
-  const readme = fs.readFileSync(join(sources, "src/verdict-trail-cli/package-readme.md"), "utf8");
+  const readme = fs.readFileSync(join(sources, "src/verdict-trail-cli/package-readme.md"), "utf8").replaceAll("\r\n", "\n");
   const example = (language, index) => [...readme.matchAll(new RegExp(`\`\`\`${language}\\n(.*?)\`\`\``, "gs"))][index][1];
   write(".gitignore", example("text", 0));
   write("specs/criteria.json", example("json", 0));
@@ -55,7 +64,7 @@ public class RuleTests { [NUnit.Framework.Test] public void EighteenIsAnAdult() 
   run("git", ["add", "."]);
   run("git", ["-c", "user.name=Example", "-c", "user.email=example@example.com", "commit", "--quiet", "-m", "First"]);
 
-  browser = await playwright[process.argv[2] ?? "chromium"].launch();
+  browser = await playwright[process.argv[2] ?? "chromium"].launch({ channel: process.env.CHANNEL });
   const page = await browser.newPage();
   page.setDefaultTimeout(15_000);
   const errors = [];
@@ -98,15 +107,20 @@ public class RuleTests { [NUnit.Framework.Test] public void EighteenIsAnAdult() 
 
   assert.deepEqual(errors, []);
 
-  // With the page still open, which keeps a connection.
-  const before = Date.now();
-  const exit = new Promise(done => dashboard.once("exit", (code, signal) => done(code ?? signal)));
-  dashboard.kill("SIGTERM");
-  assert.equal(await exit, 0);
-  await assert.rejects(fetch(home), "The port is still in use.");
-  console.log(`Passed. It ended in ${Date.now() - before} ms with the page open.`);
+  // With the page still open, which keeps a connection. Node cannot send Ctrl+C on Windows, so there only the list and the review are checked.
+  if (windows) {
+    stop();
+    console.log("Passed. The end with Ctrl+C is not checked on Windows.");
+  } else {
+    const before = Date.now();
+    const exit = new Promise(done => dashboard.once("exit", (code, signal) => done(code ?? signal)));
+    dashboard.kill("SIGTERM");
+    assert.equal(await exit, 0);
+    await assert.rejects(fetch(home), "The port is still in use.");
+    console.log(`Passed. It ended in ${Date.now() - before} ms with the page open.`);
+  }
 } finally {
-  if (dashboard && dashboard.exitCode === null) dashboard.kill("SIGTERM");
+  stop();
   await browser?.close();
-  fs.rmSync(folder, { recursive: true, force: true });
+  fs.rmSync(folder, { recursive: true, force: true, maxRetries: 20, retryDelay: 250 });
 }
