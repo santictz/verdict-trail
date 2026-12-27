@@ -11,7 +11,7 @@ M3, M4 and M4.1 are complete. [M5](../ROADMAP.md#m5-public-release) is in progre
 [NuGet tool](#nuget-tool), was merged with PR #86 (`320676e`), and its code with PR #87 (`95023c5`), PR #88 (`0c1e44a`) and PR #89 (`3978c9b`).
 The [weak tests](#weak-tests) landed in PR #91 and PR #95 (`56ade64`).
 [Guard and attempt in other repositories](#guard-and-attempt-in-other-repositories) was merged with PR #96 (`f750d43`) on 2026-12-27.
-The [user guide](#user-guide) is written. The launch is not done.
+The [user guide](#user-guide) was merged with PR #98 (`fb0f185`). The [launch](#launch) is in progress.
 
 | Milestone | Closed by Santiago | Main | Record |
 | --- | --- | --- | --- |
@@ -28,8 +28,26 @@ On 2026-12-26 he replaced it with the [five tracks](#five-tracks).
 
 | Owner | Work |
 | --- | --- |
-| Santiago | Decide the merge of the [user guide](user-guide.md), in PR #98 |
-| Santiago | Decide if the package is published on nuget.org, with the exact version and commit |
+| Santiago | Try the package on Windows, as the [launch](#launch) says |
+| Claude Code | Correct what fails there, and add Windows to CI |
+| Santiago | Approve the exact version and commit, and upload the package to nuget.org |
+
+## Launch
+
+In this order, because the README, the guide and the landing give the command of the package [only once it is published](../specs/verify/nuget-tool.md#acceptance-checks).
+
+1. **What is public since 2026-12-25.** [Reviewed](public-review.md#before-the-launch) on 2026-12-27 up to `fb0f185`. It found no secrets and no new private data.
+   Neon asked for corrections at `38a7714`, and passed it at `0113a07` with one of wording, which this text has.
+2. **Try it on Windows first.** Santiago decided it on 2026-12-27, because a published version cannot be replaced. He runs the demo, the guide with the installed
+   package, the dashboard and the suite on his computer, at `fb0f185`. What fails is corrected before the release, and then CI gets a job on Windows.
+3. **Prepare the release candidate**, which is one exact commit of `main`. The guide and the readme inside the package say what was tried on Windows. The
+   [review](public-review.md#before-the-launch) covers what changed after `fb0f185`. CI passes on that commit. The demo gives its three scenarios from a clean checkout, and the
+   walkthrough of the guide is repeated with the package built from it, in a repository with a suite that is not xUnit v3.
+4. **Publish the package.** Santiago approves the exact version and commit, and uploads the file on the page of nuget.org, so no key is kept anywhere.
+5. **After it is on nuget.org:** the badge, and the command to install it in the README, the guide and the landing. The [contract of the landing](../specs/landing/page.md) changes first,
+   with its checks: today it asks for the command that clones the repository, and says that `guard` and `attempt` run only here, which M5.5 changed.
+6. **Open the landing** in a subdomain of Santiago's site, `verdict-trail.santiagocortez.com.ar`. He chose it on 2026-12-27. It does not exist yet. The contract and its checks
+   also change first, because today they ask for `noindex` in the page and in the header. The public preview is older than `main`.
 
 ## User guide
 
@@ -44,8 +62,6 @@ Base `7c6a1e9`. [The guide](user-guide.md) is the first half of the last slice o
 - `UsageTests` compares its examples with those of the readme of the package, which `PackageTests` runs.
 - In another repository, an independent review cannot be recorded: `review-packet` and `review-record` read only version 1 approvals. The guide says so and
   explains how to keep it by hand. Santiago decides if that needs a slice.
-- For the launch: the version and commit to publish, the review of what is public since 2026-12-25, the NuGet badge, and the README, landing and guide with
-  the command to install from nuget.org.
 - `scripts/check.sh` passed on macOS: 1,919 tests, 8 skipped, demo 3 of 3. So did the 45 tests of the scripts. Only documents changed after it, and CI passed on Linux at `b881649`.
 - Neon's first round did not pass at `b881649`, with three medium and three low findings. Five were reproduced with the installed tool and fixed: what level 2 lets
   through, the name of a test in `results.trx`, the exit code of `guard`, which new tests block and one more cause of `UNVERIFIED`. The sixth did not happen: with SDK 10.0.404,
