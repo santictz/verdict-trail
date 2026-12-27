@@ -53,13 +53,16 @@ jobs:
     runs-on: windows-latest
     timeout-minutes: 40
     steps:
+      # The default of the installer of Git for Windows. The runner does not have it.
+      - name: Convert the line endings of every clone
+        run: git config --global core.autocrlf true
+
       - uses: actions/checkout@v7
 
       - uses: actions/setup-dotnet@v6
         with:
           global-json-file: global.json
 
-      # The usual setting of Git for Windows, and the one that made an unchanged clone look changed.
       - name: Check that Git converts the line endings
         shell: bash
         run: |
@@ -71,6 +74,7 @@ jobs:
         run: bash scripts/check.sh
 
       - name: Open the installed dashboard in a browser
+        if: success() || failure()
         shell: bash
         run: |
           npm install --prefix "$RUNNER_TEMP/browser" --ignore-scripts --no-audit --no-fund playwright-core@1.66.0

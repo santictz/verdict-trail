@@ -73,6 +73,18 @@ public sealed class LineEndingsTests
         Assert.Single(scenario.Differences);
     }
 
+    // Portable judge 8: these settings are in the commit, so the checkout of the candidate has CRLF too.
+    [Fact]
+    public async Task ACandidateThatAsksForConvertedFilesKeepsItsEvidence()
+    {
+        using var scenario = await PortableJudgeTests.Create((".gitattributes", "specs/**/*.json text eol=crlf\n"));
+        var candidate = await scenario.AllowedCandidate();
+
+        Assert.Equal(0, await scenario.Run(candidate));
+
+        Assert.Contains("\r\n", File.ReadAllText(Path.Combine(scenario.Checkout, scenario.Criteria)));
+    }
+
     // Portable judge 8
     [Fact]
     public async Task AJudgeThatGitConvertedGivesTheSameResults()

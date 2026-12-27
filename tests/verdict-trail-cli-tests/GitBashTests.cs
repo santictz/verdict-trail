@@ -20,6 +20,18 @@ public sealed class GitBashTests : IDisposable
         Assert.Equal(bash, GitBash.Near(programs));
     }
 
+    // Another program can be above the installation, and only the one of that Git may say that the shared checks passed.
+    [Theory]
+    [InlineData("bin", "Git/mingw64/libexec/git-core")]
+    [InlineData("Git/mingw64/bin", "Git/mingw64/libexec/git-core")]
+    [InlineData("Git/bin", "Git/cmd")]
+    public void RefusesTheOneOfAnotherPlace(string place, string programs)
+    {
+        File.WriteAllText(Path.Combine(Directory.CreateDirectory(Path.Combine(_root, place)).FullName, "bash.exe"), "");
+
+        Assert.Null(GitBash.Near(Directory.CreateDirectory(Path.Combine(_root, programs)).FullName));
+    }
+
     [Fact]
     public async Task OnWindowsTheInstalledGitHasIt()
     {
