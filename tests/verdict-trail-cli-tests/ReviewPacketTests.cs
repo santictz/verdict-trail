@@ -144,7 +144,7 @@ public sealed class ReviewPacketTests : IAsyncLifetime
     [Theory]
     [InlineData("echo changed >> checkout/samples/Reservations.Api/Program.cs")]
     [InlineData("echo new > checkout/samples/Reservations.Api/New.cs")]
-    [InlineData("rm -r checkout")]
+    [InlineData("rm -rf checkout")]
     [InlineData("git -C checkout -c user.name=T -c user.email=t@example.invalid commit --quiet --allow-empty -m other")]
     public async Task AChangeInTheCheckoutIsNotReviewed(string shell)
     {

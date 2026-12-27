@@ -9,10 +9,11 @@ namespace VerdictTrail.Cli;
 /// </summary>
 internal static class GuardCommand
 {
-    public static async Task<int> RunAsync(string[] args, Repository judge, TextWriter output)
+    public static async Task<int> RunAsync(string[] args, Repository judge, TextWriter output, AttemptTools tools)
     {
-        var git = new GitRunner();
-        var approved = await ApprovedWork.ReadAsync(new Options(args, "--approval", "--bundle", "--revision"), judge, git);
+        var git = new GitRunner(tools.Git);
+        var approved = await ApprovedWork.ReadAsync(new Options(args, "--approval", "--bundle", "--revision"), judge, git, attempt: false);
+        approved.RequirePortableVerifier(tools);
 
         using var candidate = await CandidateRepository.OpenAsync(
             git, approved.Bundle, approved.Scope.ApprovedRevision, approved.Candidate);

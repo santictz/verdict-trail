@@ -46,7 +46,7 @@ On 2026-12-25 Santiago decided that M5 also solves two limits before the launch:
    [Contract](specs/verify/nuget-tool.md), accepted on 2026-12-26.
 4. **Weak tests.** Find approved tests that would not notice a defect.
    [Contract](specs/verify/weak-tests.md), accepted.
-5. **`guard` and `attempt` in other repositories.** Today they depend on the files and the build of this one.
+5. **`guard` and `attempt` in other repositories.** [Contract](specs/agent-workflow/portable-judge.md), accepted on 2026-12-27.
 6. **The user guide and the launch**, below.
 
 The [standalone product page](landing/index.html) has a public preview that search engines are asked not to list. Its launch is part of M5. See [page criteria](specs/landing/page.md).

@@ -82,7 +82,10 @@ and it saves the decisions in `artifacts/decisions.db`. Ctrl+C stops it. It need
 An agent can also change a test to get a pass. `verify --approval <file>` compares the work with a revision that you approved, and
 [runs the tests of that revision too](https://github.com/santictz/verdict-trail/blob/main/README.md#compare-with-the-checks-that-you-approved).
 
-`verify`, `check`, `evaluate`, `weak-tests` and `dashboard` work in any Git repository with a commit. The other commands still need files of the
+`verify`, `check`, `evaluate`, `weak-tests` and `dashboard` work in any Git repository with a commit. For an independent
+judge, use a clean clone and a [version 2 approval](https://github.com/santictz/verdict-trail/blob/main/specs/agent-workflow/portable-judge.md)
+with `guard` and `attempt`. Pin the source commit from the package's .nuspec repository element. Keep the approval outside both clones.
+Commit the ignore rules above and a Bash script for shared checks. The other commands still need files of the
 [VerdictTrail repository](https://github.com/santictz/verdict-trail).
 
 ## What it does not do

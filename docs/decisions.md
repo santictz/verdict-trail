@@ -455,3 +455,22 @@ criteria notice none, and which ones notice only what all the others notice. It 
 and some do not matter. Nothing forces anyone to run it.
 
 [Contract](../specs/verify/weak-tests.md)
+
+## ADR-018 · Approve the application and the verifier separately
+
+**Status** — Accepted, 2026-12-27
+
+**Context.** A package built from VerdictTrail cannot carry the commit of another repository.
+The same-commit rule of ADR-008 prevents an installed verifier from judging that application.
+
+**Decision.** A person pins both source commits, the scope, criteria, links and shared checks in a
+version 2 approval. The installed verifier checks its embedded revision, reads the approved tree and
+builds the linked project in the candidate checkout. It compares the script there with the approved
+bytes before running it. A script that finds the repository from its own path must see the candidate.
+Record both commits and the script hash. Keep version 1 for the original workflow.
+
+**Trade-off.** The person trusts the installation and supplies the additional checks. A commit
+identifier cannot authenticate a package. A hostile build still needs isolation. The automatic review
+and replay formats remain limited to version 1.
+
+[Contract](../specs/agent-workflow/portable-judge.md)

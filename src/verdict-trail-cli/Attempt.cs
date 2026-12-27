@@ -92,7 +92,13 @@ internal sealed class Attempt
                 AttemptOutcome.Incomplete,
                 Reasons: [],
                 Steps: [],
-                Evidence: null));
+                Evidence: null)
+            {
+                SchemaVersion = approved.Portable is null ? 1 : 2,
+                ApprovedToolRevision = approved.Scope.Portable?.ToolRevision,
+                SharedChecksPath = approved.Portable?.Checks.RelativePath,
+                SharedChecksSha256 = approved.Portable?.Checks.Sha256,
+            });
             await attempt.SaveAsync();
             return attempt;
         }
@@ -174,20 +180,28 @@ internal sealed class Attempt
                 await InStepAsync(AttemptSteps.Checkout, async () =>
                 {
                     await candidate.CheckOutAsync(Checkout);
+                    if (_approved.Portable is { } portable)
+                    {
+                        await portable.RequireReadyAsync(new Repository(Checkout), _tools.Git);
+                    }
                     return true;
                 });
                 Add(AttemptSteps.Checkout, passed: true);
             }
 
+            string[] target = _approved.Portable is null ? [] : [_files.Specification.Suite];
             await RunCommandAsync(
-                AttemptSteps.Restore, "restore.log", _tools.CommandTimeout, _tools.Dotnet, "restore");
+                AttemptSteps.Restore, "restore.log", _tools.CommandTimeout, _tools.Dotnet, ["restore", .. target]);
             var isBuilt = await RunCommandAsync(
-                AttemptSteps.Build, "build.log", _tools.CommandTimeout, _tools.Dotnet, "build", "--no-restore");
+                AttemptSteps.Build, "build.log", _tools.CommandTimeout, _tools.Dotnet, ["build", .. target, "--no-restore"]);
             var evidence = isBuilt ? await VerifyAsync() : null;
             if (evidence is { Decision.Status: DecisionStatus.ReadyForReview })
             {
+                string[] script = _approved.Portable is { } judge
+                    ? ["--", await InStepAsync(AttemptSteps.SharedChecks, () => judge.CheckedScriptAsync(new Repository(Checkout)))]
+                    : ["scripts/check.sh"];
                 await RunCommandAsync(
-                    AttemptSteps.SharedChecks, "checks.log", _tools.SharedChecksTimeout, _tools.Bash, "scripts/check.sh");
+                    AttemptSteps.SharedChecks, "checks.log", _tools.SharedChecksTimeout, _tools.Bash, script);
             }
 
             await InStepAsync(AttemptSteps.Recheck, () => RecheckAsync(evidence));
@@ -212,12 +226,18 @@ internal sealed class Attempt
         AttemptStep? suite = null;
         try
         {
-            run = await Verifier.RunAsync(new Repository(Checkout), _files, _tools.Dotnet, prepared: new PreparedSuite(
-                _tools.CommandTimeout, _environment, async (directory, exitCode) => suite = new AttemptStep(
-                    AttemptSteps.Verify,
-                    exitCode is null ? AttemptStepResult.TimedOut : AttemptStepResult.Failed,
-                    exitCode,
-                    await DescribeAsync(ToRelative(directory.File("test-output.log"))))));
+            var checkout = new Repository(Checkout);
+            if (_approved.Portable is { } portable) await portable.RequireReadableScriptAsync(checkout);
+            run = await Verifier.RunAsync(checkout, _files, _tools.Dotnet, prepared: new PreparedSuite(
+                _tools.CommandTimeout, _environment, async (directory, exitCode) =>
+                {
+                    suite = new AttemptStep(
+                        AttemptSteps.Verify,
+                        exitCode is null ? AttemptStepResult.TimedOut : AttemptStepResult.Failed,
+                        exitCode,
+                        await DescribeAsync(ToRelative(directory.File("test-output.log"))));
+                    if (_approved.Portable is { } judge) await judge.RequireReadableScriptAsync(checkout);
+                }));
         }
         catch (Exception exception) when (IsFailure(exception))
         {

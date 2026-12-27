@@ -57,9 +57,9 @@ A local tool is the way that the documents teach, because its manifest fixes the
 4. **`verify`, `check` and `evaluate`** work in any Git repository with a commit, with every rule of their contracts and under the [limits](#limits).
 5. **`dashboard`** opens the review of the repository where it is called, as the [next section](#the-dashboard) says.
 6. **`demo`** needs the sample of this repository. In another one it ends with 2 and says so, with the address where the demo is.
-7. **`guard`, `attempt`, `stop-hook`, `review-packet`, `review-record` and `replay`** are in the package and do not change. Those that depend on files of this
-   repository keep their messages until the [slice](../../ROADMAP.md#m5-public-release) that opens them. The usage and the readme of the package say
-   which commands work in any repository.
+7. **`guard`, `attempt`, `stop-hook`, `review-packet`, `review-record` and `replay`** are in the package.
+   Only `guard` and `attempt` accept [version 2 approvals](../agent-workflow/portable-judge.md) in other repositories.
+   The usage and the readme of the package say which commands work in any repository.
 
 ## The dashboard
 

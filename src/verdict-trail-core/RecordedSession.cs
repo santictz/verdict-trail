@@ -147,6 +147,11 @@ public sealed class RecordedSession
     private RecordedResult ReadAttempt(RecordedEvent item)
     {
         var attempt = Parse(item.Source, AttemptRecord.Parse);
+        if (attempt.SchemaVersion != 1)
+        {
+            throw new InvalidInputException("A recorded session requires a version 1 attempt.");
+        }
+
         var folder = FolderOf(item.Source);
         Require(folder.EndsWith($"/{attempt.AttemptId}/", StringComparison.Ordinal) || folder == $"{attempt.AttemptId}/",
             item.Source, "its folder belongs to another attempt");

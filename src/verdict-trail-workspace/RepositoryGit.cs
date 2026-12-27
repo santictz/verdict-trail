@@ -36,14 +36,28 @@ internal sealed class RepositoryGit(
     public async Task<string> QueryAsync(params string[] arguments) => TextOf(await RunAsync(arguments), arguments);
 
     /// <returns>The paths that Git does not ignore. One that Git follows is not ignored, whatever the patterns say.</returns>
-    /// <param name="paths">Relative to the root and only with ASCII, which Git repeats as it is.</param>
+    /// <param name="paths">Relative to the root.</param>
     public async Task<string[]> NotIgnoredAsync(params string[] paths)
     {
         string[] arguments = ["check-ignore", "--", .. paths];
         var result = await RunAsync(arguments);
         // 1 says that it ignores none.
         var ignored = result.ExitCode == 1 ? [] : TextOf(result, arguments).Split('\n');
-        return [.. paths.Except(ignored)];
+        // Git may quote non-ASCII names and special characters. Keep the same isolated
+        // settings when asking about an ambiguous name by exit status alone.
+        var missing = paths.Except(ignored).ToList();
+        if (ignored.Any(line => line.StartsWith('"')))
+        {
+            foreach (var path in missing.ToArray())
+            {
+                string[] single = ["check-ignore", "-q", "--", path];
+                var check = await RunAsync(single);
+                if (check.ExitCode == 0) missing.Remove(path);
+                else if (check.ExitCode != 1) _ = TextOf(check, single);
+            }
+        }
+
+        return [.. missing];
     }
 
     private async Task<ProcessResult> RunAsync(string[] arguments)

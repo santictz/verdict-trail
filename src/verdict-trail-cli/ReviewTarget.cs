@@ -68,10 +68,10 @@ internal sealed class ReviewTarget
     /// <exception cref="ToolException">Something in the folder does not support what the record says.</exception>
     public async Task<ReviewedAttempt> CheckAsync()
     {
-        var records = await AttemptsFolder.ReadRecordsAsync(_attempts);
+        var records = await AttemptsFolder.ReadRecordsAsync(_attempts, _approval.Sha256, reviewTarget: _id);
         var record = records.SingleOrDefault(record => record.AttemptId == _id)
             ?? throw new InvalidInputException("--attempt: there is no attempt with that id and a record.");
-        if (record.ApprovalSha256 != _approval.Sha256)
+        if (record.SchemaVersion != 1 || record.ApprovalSha256 != _approval.Sha256)
         {
             throw new InvalidInputException("--attempt: it belongs to another approval.");
         }

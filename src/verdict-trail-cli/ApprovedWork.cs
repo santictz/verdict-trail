@@ -8,11 +8,11 @@ namespace VerdictTrail.Cli;
 /// <param name="Sha256">Hash of the file, which names this approval in the records.</param>
 internal sealed record Approval(AgentScope Scope, string Sha256)
 {
-    private const string ProtectedPaths = "specs/agent-workflow/protected-paths.json";
+    internal const string ProtectedPaths = "specs/agent-workflow/protected-paths.json";
 
     /// <exception cref="InvalidInputException">The option, a file or the place of the judge is not valid.</exception>
     /// <exception cref="ToolException">The judge has another revision, or changes of its own.</exception>
-    public static async Task<Approval> ReadAsync(Options options, Repository judge, GitRunner git)
+    public static async Task<Approval> ReadAsync(Options options, Repository judge, GitRunner git, bool allowPortable = false)
     {
         var folder = new DirectoryInfo(Path.Combine(judge.Root, ".git"));
         if (!folder.Exists || folder.LinkTarget is not null)
@@ -23,11 +23,14 @@ internal sealed record Approval(AgentScope Scope, string Sha256)
         var (approval, sha256) = await ReadFileAsync(RealPath.OfFileOutside(judge, options, "--approval"));
 
         // Before anything is read from the judge, because its list of protected paths counts too.
-        await git.RequireJudgeAtAsync(judge, AgentScope.ReadApprovedRevision(approval));
-        var scope = AgentScope.Parse(
-            approval,
-            judge.ReadIfExists(ProtectedPaths)?.Text
+        var scope = allowPortable ? AgentScope.ParseForJudge(approval) : AgentScope.Parse(approval);
+        await git.RequireJudgeAtAsync(judge, scope.ApprovedRevision);
+        if (scope.Portable is null)
+        {
+            scope.RequireProtectedList(judge.ReadIfExists(ProtectedPaths)?.Text
                 ?? throw new InvalidInputException($"The list of protected paths, '{ProtectedPaths}', does not exist."));
+        }
+
         return new Approval(scope, sha256);
     }
 
@@ -48,11 +51,12 @@ internal sealed record Approval(AgentScope Scope, string Sha256)
 
 /// <summary>What a person approved and the candidate to examine, once the judge checkout is known to match.</summary>
 /// <param name="Bundle">Full path, with links resolved.</param>
-internal sealed record ApprovedWork(AgentScope Scope, string ApprovalSha256, string Bundle, string Candidate)
+internal sealed record ApprovedWork(AgentScope Scope, string ApprovalSha256, string Bundle, string Candidate, PortableJudge? Portable = null)
 {
     /// <exception cref="InvalidInputException">An option, a file or the place of the judge is not valid.</exception>
     /// <exception cref="ToolException">The judge has another revision, or changes of its own.</exception>
-    public static async Task<ApprovedWork> ReadAsync(Options options, Repository judge, GitRunner git)
+    public static async Task<ApprovedWork> ReadAsync(
+        Options options, Repository judge, GitRunner git, bool attempt)
     {
         var candidate = options.Required("--revision");
         if (!AgentScope.IsRevision(candidate))
@@ -61,7 +65,26 @@ internal sealed record ApprovedWork(AgentScope Scope, string ApprovalSha256, str
         }
 
         var bundle = RealPath.OfFileOutside(judge, options, "--bundle");
-        var approval = await Approval.ReadAsync(options, judge, git);
-        return new ApprovedWork(approval.Scope, approval.Sha256, bundle, candidate);
+        var approval = await Approval.ReadAsync(options, judge, git, allowPortable: true);
+        PortableJudge? portable = null;
+        if (approval.Scope.Portable is { } inputs)
+        {
+            if (attempt && (options.Required("--criteria") != inputs.Criteria || options.Required("--links") != inputs.Links))
+            {
+                throw new InvalidInputException("--criteria and --links must match the approval.");
+            }
+
+            portable = await PortableJudge.ReadAsync(judge, git, approval.Scope, inputs);
+        }
+
+        return new ApprovedWork(approval.Scope, approval.Sha256, bundle, candidate, portable);
+    }
+
+    public void RequirePortableVerifier(AttemptTools tools)
+    {
+        if (Scope.Portable is { } inputs && inputs.ToolRevision != tools.Revision)
+        {
+            throw new ToolException("The installed verifier does not match toolRevision in the approval.");
+        }
     }
 }

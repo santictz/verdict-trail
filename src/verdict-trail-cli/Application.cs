@@ -45,7 +45,8 @@ internal static class Application
           verdict-trail --version
           verdict-trail --help
 
-        verify, check, evaluate, weak-tests and dashboard work in any Git repository with a commit. The others need files of
+        verify, check, evaluate, weak-tests and dashboard work in any Git repository with a commit. Only guard and attempt accept
+        version 2 approvals for other repositories. The remaining commands need files of
         https://github.com/santictz/verdict-trail
         """;
 
@@ -97,7 +98,7 @@ internal static class Application
                 case "dashboard":
                     return await DashboardCommand.RunAsync(args[1..], repository, output);
                 case "guard":
-                    return await GuardCommand.RunAsync(args[1..], repository, output);
+                    return await GuardCommand.RunAsync(args[1..], repository, output, tools ?? AttemptTools.Installed);
                 case "attempt":
                     return await AttemptCommand.RunAsync(args[1..], repository, output, tools ?? AttemptTools.Installed);
                 case "review-packet":

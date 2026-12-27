@@ -88,7 +88,8 @@ When a run is blocked, the agent sees which criterion failed and why:
 the commit and a [hash of the working tree](#how-a-run-is-tied-to-the-code).
 
 The criteria and links in this repository cover only its sample API. `verify`, `check`, `evaluate` and the dashboard work in any Git
-repository with a commit, and your suite can use another framework. The other commands still need files from this repository.
+repository with a commit, and your suite can use another framework. For `guard` and `attempt` in another repository,
+use a [version 2 approval](specs/agent-workflow/portable-judge.md). The Stop hook, review commands and replay still use version 1.
 
 ### Test frameworks
 
@@ -153,7 +154,27 @@ they take longer. The [contract](specs/agent-workflow/approved-checks.md) has th
 ### Keep the agreed checks out of the agent's reach
 
 `guard` compares the agent's commit with a revision that you approved, and lists every change outside the folders that you
-opened for it. Run it from a separate clone at the approved revision, built before the agent starts:
+opened for it. Run it from a clean clone at the approved revision, separate from the agent.
+
+**With the installed tool in another repository**, commit the criteria, links, test project, shared Bash checks and
+ignore rules (`bin/`, `obj/`, `/artifacts/`) before asking the agent for a change. Write a
+[version 2 approval](specs/agent-workflow/portable-judge.md#what-a-person-approves) outside both clones.
+Use the application commit for `approvedRevision` and the commit in the trusted package's .nuspec repository
+element for `toolRevision`. Give the agent neither the judge nor its attempts folder. Use a disposable environment
+because a build can run arbitrary code. After the agent sends a full bundle, run from the judge:
+
+```bash
+verdict-trail guard --approval ../approval.json --bundle ../candidate.bundle --revision "$candidate"
+verdict-trail attempt --approval ../approval.json --bundle ../candidate.bundle --revision "$candidate" \
+  --criteria acceptance/criteria.json --links acceptance/links.json --attempts ../attempts
+```
+
+Set `candidate` to the full candidate SHA and create the empty attempts directory outside any repository first.
+`attempt` includes the scope check. It builds the linked project and its dependencies. The approved script runs
+in the candidate checkout after the linked tests pass. Include any other builds and checks in that script.
+Keep the same attempts directory for corrections. Review the result manually.
+
+**In VerdictTrail itself**, build the approved revision before the agent starts:
 
 ```bash
 dotnet src/verdict-trail-cli/bin/Debug/net10.0/verdict-trail.dll guard --approval <file> --bundle <file> --revision <full SHA>
@@ -176,7 +197,8 @@ opened. Exit code 0 means that the changes stay in scope, not that the criteria 
 ### Verify exactly what the agent handed over
 
 `attempt` does the work of `guard` and then verifies that same commit: it creates a new checkout, builds it, runs the
-criteria with the verifier that you approved, and runs `scripts/check.sh`. Use it from the same clone:
+criteria with the verifier that you approved, and runs the shared checks. With this repository's version 1
+approval it runs `scripts/check.sh`. Use it from the same clone:
 
 ```bash
 dotnet src/verdict-trail-cli/bin/Debug/net10.0/verdict-trail.dll attempt --criteria specs/reservations/criteria.json --links specs/reservations/links.json --approval <file> --bundle <file> --revision <full SHA> --attempts <folder>
