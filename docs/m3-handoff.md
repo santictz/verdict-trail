@@ -36,13 +36,17 @@ On 2026-12-26 he replaced it with the [five tracks](#five-tracks).
 
 In this order, because the README, the guide and the landing give the command of the package [only once it is published](../specs/verify/nuget-tool.md#acceptance-checks).
 
-1. **What is public since 2026-12-25.** [Reviewed](public-review.md#before-the-launch) on 2026-12-27 up to `fb0f185`, without findings.
+1. **What is public since 2026-12-25.** [Reviewed](public-review.md#before-the-launch) on 2026-12-27 up to `fb0f185`. It found no secrets or private data.
 2. **Try it on Windows first.** Santiago decided it on 2026-12-27, because a published version cannot be replaced. He runs the demo, the guide with the installed
    package, the dashboard and the suite on his computer, at `fb0f185`. What fails is corrected before the release, and then CI gets a job on Windows.
-3. **Publish the package.** Santiago approves the exact version and commit, and uploads the file on the page of nuget.org, so no key is kept anywhere.
-4. **After it is on nuget.org:** the badge, and the command to install it in the README, the guide and the landing. The landing also still says that `guard` and `attempt`
-   run only in this repository, which M5.5 changed. The same change corrects it.
-5. **Open the landing** in a subdomain of Santiago's site, `verdict-trail.santiagocortez.com.ar`. He chose it on 2026-12-27. It does not exist yet. The public preview is older than `main`.
+3. **Prepare the release candidate**, which is one exact commit of `main`. The guide and the readme inside the package say what was tried on Windows. The
+   [review](public-review.md#before-the-launch) covers what changed after `fb0f185`. CI passes on that commit. The demo gives its three scenarios from a clean checkout, and the
+   walkthrough of the guide is repeated with the package built from it, in a repository with a suite that is not xUnit v3.
+4. **Publish the package.** Santiago approves the exact version and commit, and uploads the file on the page of nuget.org, so no key is kept anywhere.
+5. **After it is on nuget.org:** the badge, and the command to install it in the README, the guide and the landing. The [contract of the landing](../specs/landing/page.md) changes first,
+   with its checks: today it asks for the command that clones the repository, and says that `guard` and `attempt` run only here, which M5.5 changed.
+6. **Open the landing** in a subdomain of Santiago's site, `verdict-trail.santiagocortez.com.ar`. He chose it on 2026-12-27. It does not exist yet. The contract and its checks
+   also change first, because today they ask for `noindex` in the page and in the header. The public preview is older than `main`.
 
 ## User guide
 

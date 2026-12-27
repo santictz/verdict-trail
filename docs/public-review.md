@@ -37,13 +37,20 @@ Neon reviewed this record, but nobody else has repeated the searches.
 | What | How | Result |
 | --- | --- | --- |
 | Lines added in the 247 commits, also those that are no longer in `main` | Search for the forms of common tokens and private keys, values assigned to names such as `password` or `token`, emails, home folders and words such as "confidential" and "employer" | Only code, invented addresses and the text of a license |
+| Messages of the commits | The same search | Nothing found |
+| Test reports added in `fixtures/` | Read the user, computer and path fields | They have none |
+| Material that is not ours | Search for "copyright" and "copied from", and read the list of web addresses and of file types | The fonts, with their license next to them, and the GitHub mark in the landing, as a link to the repository. The mark is a trademark of GitHub and the notices do not name it. A copy that does not say where it comes from would not be found |
 | Authors of the commits | Read the names and emails. There are no tags | No new person. One commit is of a synthetic author |
-| Images | Looked at the 42 versions in reduced size, and read their metadata | Synthetic data only. Four have a color profile, and none has other metadata |
-| Descriptions and comments of the pull requests. There are no comments on lines of code and no issues | The search for tokens, emails and local paths | Only invented addresses |
+| Images | Looked at the 42 versions in reduced size, and read their metadata. Read the text of 14 captures of the dashboard, at least one of each view, and of every frame of the two GIFs | Only data of the demo in what was read. Four have a color profile, and none has other metadata |
+| Descriptions and comments of the pull requests. There are no formal reviews, comments on lines of code or issues: the reviews are comments | The search for tokens, emails and local paths | Only invented addresses |
 | CI | The evidence and the log of one run | Names of the GitHub computer only |
-| License | The license that each of the 89 restored packages of the projects declares, and the [notices](../src/verdict-trail-cli/third-party-notices.txt) of the package | 75 are MIT and 14 Apache-2.0. The package has parts of others, and the notices list them with their licenses |
-| Public preview of the landing | Compared `index.html` with `main` | It is older than `main`. It still asks search engines not to list it |
+| License | The license that each of the 89 restored packages of the projects declares, and the [notices](../src/verdict-trail-cli/third-party-notices.txt) of the package | 75 are MIT and 14 Apache-2.0. The package has parts of others, and the notices list them with their licenses. Stryker.NET 5.2.0, which the scripts restore apart, is Apache-2.0 |
+| Public preview of the landing | Compared its 14 files with `main`, and asked for four paths that it must not serve | `index.html` and `verdict-trail-tracks.js` are older than `main`, and the rest are the same. The four paths answer 404. It still asks search engines not to list it |
 | Releases, tags and forks | Listed on GitHub | None |
 | The name `verdict-trail` on nuget.org | Asked for its versions | Free |
 
-**Not checked.** The other logs and evidence of CI, and the text of the images at full size. A search finds only the forms that it looks for. Nobody else has repeated it.
+**Not checked.** The other logs and evidence of CI. The small text of the other captures, which were seen only in reduced size. What the fonts have inside, beyond a search for
+names and folders. The licenses of the test frameworks that some tests restore apart, and of Blender, NumPy and Pillow, which made the images and are not copied here.
+A search finds only the forms that it looks for. Nobody else has repeated it.
+
+What changes after `fb0f185` is reviewed again before the package is published.
