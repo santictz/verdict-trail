@@ -327,11 +327,8 @@ public sealed class PortableJudgeTests
                 File.AppendAllText(Path.Combine(w.Judge, ".gitignore"), $"{list}\n");
                 break;
             case "executable":
-                if (!OperatingSystem.IsWindows())
-                {
-                    var executable = Path.Combine(w.Judge, Script);
-                    File.SetUnixFileMode(executable, File.GetUnixFileMode(executable) | UnixFileMode.UserExecute);
-                }
+                var executable = Path.Combine(w.Judge, Script);
+                TestFiles.WriteProgram(executable, File.ReadAllText(executable));
                 break;
             default:
                 Directory.CreateSymbolicLink(Path.Combine(w.Judge, GuardScenario.Allowed, kind), w.PathOf("elsewhere"));
@@ -339,6 +336,11 @@ public sealed class PortableJudgeTests
         }
 
         await w.CommitJudgeAsync();
+        if (kind == "executable")
+        {
+            Assert.StartsWith("100755 ", await w.Git(w.Judge, "ls-tree", "HEAD", "--", Script));
+        }
+
         await w.Git(w.Agent, "fetch", "--quiet", "origin");
         await w.Git(w.Agent, "reset", "--quiet", "--hard", "origin/main");
         if (kind == "ignored list") w.WriteInJudge(list, "bad");
