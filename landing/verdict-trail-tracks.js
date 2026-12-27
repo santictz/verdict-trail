@@ -17,6 +17,9 @@
   const RUN = 0.27;
   const DECIDE = 0.8;
   const DONE = 0.84;
+  // How many times as wide as high a window is when the text starts to need the tracks lower, and when they no longer fit.
+  const WIDE = 2.5;
+  const WIDEST = 4;
   const journey = document.querySelector(".journey");
   const canvas = journey.querySelector("canvas");
   const stop = journey.querySelector(".stop");
@@ -43,7 +46,7 @@
     return part(-box.top, 0, Math.max(1, box.height - innerHeight));
   }
   // Where the picture is. The view starts close to the beginning of the tracks and ends with all of them.
-  // A narrow or almost square window keeps them low, under the text.
+  // A narrow or almost square window keeps them low, under the text. A very wide one hides no more of the top than one of WIDE.
   function camera(progress, width, height) {
     const narrow = width < height * 1.15;
     const way = ease(part(progress, 0, 0.9));
@@ -52,7 +55,8 @@
     const w = empty.naturalWidth * fit * zoom;
     const h = empty.naturalHeight * fit * zoom;
     const x = (width - w) * between(narrow ? 0.3 : 0.16, narrow ? 0.72 : 0.5, way);
-    const y = height - h + (narrow ? 0 : (h - height) * between(0.06, 0, way));
+    const tall = Math.max(height, width / WIDE);
+    const y = tall - h + (narrow ? 0 : (h - tall) * between(0.06, 0, way));
     return { x, y, w, h };
   }
   // Where each track comes into the window when the tests start. The movement is seen from the first moment.
@@ -91,9 +95,9 @@
     return [left, right];
   }
   function draw(progress) {
-    // Three million pixels are enough for soft shapes, and keep a large or dense screen fluid.
+    // Five million pixels fill a 3440 × 1440 screen without stretching, and keep a larger or denser one fluid.
     const area = Math.max(1, canvas.clientWidth * canvas.clientHeight);
-    const scale = Math.min(devicePixelRatio || 1, 2, Math.sqrt(3e6 / area));
+    const scale = Math.min(devicePixelRatio || 1, 2, Math.sqrt(5e6 / area));
     const width = Math.round(canvas.clientWidth * scale);
     const height = Math.round(canvas.clientHeight * scale);
     if (canvas.width !== width || canvas.height !== height) {
@@ -162,7 +166,7 @@
   probe.style.cssText = "position:fixed;visibility:hidden;width:0;height:100svh";
   journey.append(probe);
   // The text needs a window that is not too low or too wide to stay off the tracks.
-  const fits = () => probe.offsetHeight >= 640 && innerWidth <= probe.offsetHeight * 2.5;
+  const fits = () => probe.offsetHeight >= 640 && innerWidth <= probe.offsetHeight * WIDEST;
   const size = () => innerWidth + "x" + probe.offsetHeight;
   let known = size();
   // How far the reader is in the section, or null if the middle of the window is outside it. A little before the start it is less than 0,

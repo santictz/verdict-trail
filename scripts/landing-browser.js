@@ -369,8 +369,8 @@ async (page) => {
   await page.emulateMedia({ reducedMotion: "no-preference" });
 
   // The text stays off the tracks in low and wide windows, where they do not move, and at the limit of the ones where they do.
-  for (const [width, height, moves] of [[844, 390, false], [360, 560, false], [600, 600, false], [1440, 450, false], [2560, 900, false],
-    [360, 640, true], [600, 640, true], [701, 640, true], [740, 640, true], [844, 640, true], [1600, 640, true], [2560, 1024, true]]) {
+  for (const [width, height, moves] of [[844, 390, false], [360, 560, false], [600, 600, false], [1440, 450, false], [2560, 639, false], [3440, 859, false],
+    [360, 640, true], [600, 640, true], [701, 640, true], [740, 640, true], [844, 640, true], [1600, 640, true], [2560, 640, true], [2560, 1024, true], [3440, 860, true], [3440, 1305, true]]) {
     await page.setViewportSize({ width, height });
     await page.goto(root);
     await page.waitForTimeout(300);
@@ -397,7 +397,7 @@ async (page) => {
     const far = steps.map(el => el.getBoundingClientRect()).map(box => Math.abs(box.top + box.height / 2 - middle));
     return far.indexOf(Math.min(...far));
   });
-  for (const [from, to] of [[[2560, 1024], [2560, 1023]], [[1920, 768], [1920, 767]], [[390, 844], [844, 390]], [[1440, 900], [1000, 700]], [[1440, 900], [720, 450]], [[1280, 800], [800, 1280]], [[1440, 900], "reduce"]]) {
+  for (const [from, to] of [[[3440, 860], [3440, 859]], [[2560, 640], [2560, 639]], [[390, 844], [844, 390]], [[1440, 900], [1000, 700]], [[1440, 900], [720, 450]], [[1280, 800], [800, 1280]], [[1440, 900], "reduce"]]) {
     const change = async size => {
       if (Array.isArray(size)) await page.setViewportSize({ width: size[0], height: size[1] });
       else await page.emulateMedia({ reducedMotion: size });
