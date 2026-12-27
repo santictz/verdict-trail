@@ -49,7 +49,6 @@ jobs:
           path: artifacts/runs/
           if-no-files-found: ignore
 
-  # Git converts the line endings of the checkout here, as it does by default on Windows.
   windows:
     runs-on: windows-latest
     timeout-minutes: 40
@@ -59,6 +58,13 @@ jobs:
       - uses: actions/setup-dotnet@v6
         with:
           global-json-file: global.json
+
+      # The usual setting of Git for Windows, and the one that made an unchanged clone look changed.
+      - name: Check that Git converts the line endings
+        shell: bash
+        run: |
+          test "$(git config core.autocrlf)" = true
+          grep -q $'\r$' README.md
 
       - name: Build, test, verify criteria and check the demo
         shell: bash
