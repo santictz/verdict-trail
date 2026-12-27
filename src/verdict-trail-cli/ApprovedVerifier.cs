@@ -1,5 +1,4 @@
 using System.Security.Cryptography;
-using System.Text;
 using VerdictTrail.Core;
 using VerdictTrail.Workspace;
 
@@ -14,6 +13,7 @@ internal sealed class ApprovedVerifier
     private const string ApprovalOption = "--approval";
     private const long MaxApprovalBytes = 1024 * 1024;
 
+    private readonly CopiedSuite _suite;
     private readonly Repository _repository;
     private readonly SpecificationFiles _files;
     private readonly AttemptTools _tools;
@@ -21,6 +21,7 @@ internal sealed class ApprovedVerifier
 
     private ApprovedVerifier(Repository repository, SpecificationFiles files, AttemptTools tools)
     {
+        _suite = new(repository, tools);
         _repository = repository;
         _files = files;
         _tools = tools;
@@ -83,7 +84,7 @@ internal sealed class ApprovedVerifier
         CurrentRun current;
         using (var copy = await SuiteCopy.OfDiskAsync(disk))
         {
-            var (report, assembly) = await RunSuiteAsync(copy, _files.Specification.Suite, run.FullPath)
+            var (report, assembly, _) = await _suite.RunSuiteAsync(copy, _files.Specification.Suite, run.FullPath)
                 ?? throw new ToolException($"The code does not compile. See {_repository.ToRelative(run.File("build.log"))}.");
             current = new CurrentRun(
                 report, DateTimeOffset.UtcNow, await SdkVersionAsync(copy), await HashAsync(assembly));
@@ -92,7 +93,7 @@ internal sealed class ApprovedVerifier
         TestReport? approvedReport;
         using (var copy = await SuiteCopy.OfApprovedAsync(approved, disk, checks))
         {
-            approvedReport = (await RunSuiteAsync(copy, specification.Suite, folder))?.Report;
+            approvedReport = (await _suite.RunSuiteAsync(copy, specification.Suite, folder))?.Report;
         }
 
         var codeAfter = await ReadCodeAsync();
@@ -159,66 +160,10 @@ internal sealed class ApprovedVerifier
     private Task<CodeState> ReadCodeAsync() =>
         CodeState.ReadAsync(_repository, _tools.Git, environment: GitRunner.ForApprovedChecks);
 
-    /// <returns>Null when the code does not compile with these tests.</returns>
-    /// <param name="folder">Where the logs and the results are kept.</param>
-    private async Task<SuiteRun?> RunSuiteAsync(SuiteCopy copy, string suite, string folder)
-    {
-        var project = Path.Combine(copy.Code, suite);
-        var restore = await StepAsync("restore.log", "restore", project);
-        if (restore.ExitCode != 0)
-        {
-            throw Failed("restore", restore, "restore.log");
-        }
-
-        var build = await StepAsync("build.log", "build", "--no-restore", project);
-        if (build.TimedOut)
-        {
-            throw Failed("build", build, "build.log");
-        }
-
-        if (build.ExitCode != 0)
-        {
-            return null;
-        }
-
-        var assembly = await TestSuite.FindAssemblyAsync(project, arguments => QueryAsync(copy, arguments));
-        var command = TestSuite.CommandFor(project, assembly, copy.Code, copy.Results);
-        var test = await StepAsync("test-output.log", command.Arguments);
-        foreach (var name in new[] { "results.trx", "observations.jsonl" }) copy.Keep(name, folder);
-        var report = new TestReport(Find("results.trx"), Find("observations.jsonl"), test.ExitCode, test.TimedOut);
-        return report.Trx is not null || report.TimedOut
-            ? new SuiteRun(report, assembly)
-            : throw command.WithoutReport(report.ExitCode, Relative("test-output.log"));
-
-        async Task<ProcessResult> StepAsync(string log, params string[] arguments)
-        {
-            var result = await ChildProcess.RunAsync(
-                _tools.Dotnet, arguments, copy.Code, _tools.CommandTimeout,
-                Verifier.SuiteEnvironment(new Dictionary<string, string?>(), copy.Results, demoFault: null));
-            await File.WriteAllBytesAsync(Path.Combine(folder, log), [.. result.Output, .. result.Error]);
-            return result;
-        }
-
-        ToolException Failed(string step, ProcessResult result, string log) => new(
-            $"'dotnet {step}' {(result.TimedOut ? "did not finish in time" : $"failed with exit code {result.ExitCode}")}. See {Relative(log)}.");
-
-        SourceFile? Find(string name) => _repository.ReadIfExists(Relative(name));
-
-        string Relative(string name) => _repository.ToRelative(Path.Combine(folder, name));
-    }
-
-    private async Task<string> SdkVersionAsync(SuiteCopy copy) => await QueryAsync(copy, "--version");
+    private async Task<string> SdkVersionAsync(SuiteCopy copy) => await _suite.QueryAsync(copy, "--version");
 
     private static async Task<string?> HashAsync(string assembly) =>
         File.Exists(assembly) ? Convert.ToHexStringLower(SHA256.HashData(await File.ReadAllBytesAsync(assembly))) : null;
-
-    private async Task<string> QueryAsync(SuiteCopy copy, params string[] arguments)
-    {
-        var result = await ChildProcess.RunAsync(_tools.Dotnet, arguments, copy.Code, _tools.CommandTimeout, Verifier.WithoutBuildServers);
-        return result.ExitCode == 0
-            ? Encoding.UTF8.GetString(result.Output).Trim()
-            : throw new ToolException($"'dotnet {arguments[0]}' failed.");
-    }
 
     private async Task<SourceFile> KeepAsync(SourceFile file, string folder, string name)
     {
@@ -226,8 +171,6 @@ internal sealed class ApprovedVerifier
         await File.WriteAllBytesAsync(path, file.Content);
         return file with { RelativePath = _repository.ToRelative(path) };
     }
-
-    private sealed record SuiteRun(TestReport Report, string Assembly);
 
     private sealed record CurrentRun(TestReport Report, DateTimeOffset FinishedAt, string SdkVersion, string? SuiteSha256);
 }

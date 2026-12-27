@@ -32,6 +32,7 @@ internal static class Application
         Usage (paths are relative to the repository root):
           verdict-trail evaluate --criteria <path> --links <path> --trx <path> [--observations <path>] [--exit-code <n>] [--summary-file <any path>]
           verdict-trail verify --criteria <path> --links <path> [--approval <any path>] [--summary-file <any path>]
+          verdict-trail weak-tests --criteria <path> --links <path> [--project <path>]
           verdict-trail check --evidence <path>
           verdict-trail dashboard
           verdict-trail attempt --criteria <path> --links <path> --approval <any path> --bundle <any path> --revision <full SHA> --attempts <any folder>
@@ -44,12 +45,12 @@ internal static class Application
           verdict-trail --version
           verdict-trail --help
 
-        verify, check, evaluate and dashboard work in any Git repository with a commit. The others need files of
+        verify, check, evaluate, weak-tests and dashboard work in any Git repository with a commit. The others need files of
         https://github.com/santictz/verdict-trail
         """;
 
     private static readonly string[] Commands =
-        ["evaluate", "verify", "check", "dashboard", "guard", "attempt", "review-packet", "review-record", "replay", "demo"];
+        ["evaluate", "verify", "weak-tests", "check", "dashboard", "guard", "attempt", "review-packet", "review-record", "replay", "demo"];
 
     public static async Task<int> RunAsync(
         string[] args,
@@ -87,6 +88,8 @@ internal static class Application
             {
                 case "evaluate":
                     return await EvaluateCommand.RunAsync(args[1..], repository, output);
+                case "weak-tests":
+                    return await WeakCommand.RunAsync(args[1..], repository, output, tools ?? AttemptTools.Installed);
                 case "verify":
                     return await VerifyCommand.RunAsync(args[1..], repository, output, tools ?? AttemptTools.Installed);
                 case "check":

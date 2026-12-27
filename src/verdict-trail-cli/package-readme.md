@@ -82,12 +82,12 @@ and it saves the decisions in `artifacts/decisions.db`. Ctrl+C stops it. It need
 An agent can also change a test to get a pass. `verify --approval <file>` compares the work with a revision that you approved, and
 [runs the tests of that revision too](https://github.com/santictz/verdict-trail/blob/main/README.md#compare-with-the-checks-that-you-approved).
 
-`verify`, `check`, `evaluate` and `dashboard` work in any Git repository with a commit. The other commands still need files of the
+`verify`, `check`, `evaluate`, `weak-tests` and `dashboard` work in any Git repository with a commit. The other commands still need files of the
 [VerdictTrail repository](https://github.com/santictz/verdict-trail).
 
 ## What it does not do
 
-- It does not say if a test is a good check of its criterion. A weak test passes, and a person has to notice.
+- It does not say if a test is a good check of its criterion. Before approval, [weak-tests](https://github.com/santictz/verdict-trail/blob/main/specs/verify/weak-tests.md) uses a local Stryker.NET tool to list faults the linked tests miss.
 - It does not sign the evidence. It finds old, damaged or inconsistent files, not a careful forgery.
 - It does not stop an agent that edits the tool manifest or runs another program with this name. Run `check` yourself, with your own copy.
 - It does not record who decided. There is no login, and the decisions stay on this computer.

@@ -57,4 +57,48 @@ public sealed class WeakTests
     [InlineData("Unknown","A","")]
     public void InvalidFaultRejectsWholeReport(string status, string covered, string killed) =>
         Assert.Throws<InvalidInputException>(() => Measurement.Read(Report(Change("Survived","A"), Change(status,covered,killed)), Methods));
+
+    // Weak tests 7, 16
+    [Fact]
+    public void EveryUsedReportNeedsAMeasurement()
+    {
+        var valid = Report(Change("Killed","A","A"));
+        foreach (var invalid in new[]
+        {
+            valid.Replace("\"2\"", "2"),
+            valid.Replace("\"column\":2", "\"column\":12"),
+            valid.Replace("\"id\":\"B\"", "\"id\":\"A\""),
+            valid.Replace("N.C.A(1)", "Other.N.C.A(1)"),
+            valid.Replace("\"static\":false", "\"static\":1"),
+            Report(Change("Killed","A","A",true)),
+            Report(Change("NoCoverage"), Change("CompileError"), Change("Ignored")),
+        })
+        {
+            Assert.NotEqual(valid, invalid);
+            Assert.Throws<InvalidInputException>(() => Measurement.Read(invalid, Methods));
+        }
+        Assert.Throws<InvalidInputException>(() => Measurement.Read(
+            Report(Change("Killed","A","A",true), Change("Survived","A")), Methods, excluded: new HashSet<string>()));
+    }
+
+    // Weak tests 6. Check the raw report before removing unlinked tests.
+    [Fact]
+    public void UnlinkedTestsCannotEarnCredit()
+    {
+        var raw = Report(Change("Killed","Z","O"), Change("Survived","Z"), Change("Killed","A","O"),
+            Change("NoCoverage"), Change("Survived","B")).Replace("\"Z\"", "\"Other\"");
+        var result = Measurement.Read(raw, Methods);
+        Assert.Equal(["Not run","Not run","Unnoticed","Not run","Unnoticed"], result.Faults.Select(f => f.Place));
+        Assert.Equal("WEAK", result.Criteria[0].Result);
+    }
+
+    // Weak tests 12
+    [Fact]
+    public void NUnitUsesTheExecutingClassForInheritedTests()
+    {
+        var raw = Report(Change("Killed","AB","B")).Replace("\"A\"", "\"N.Parent.M\"")
+            .Replace("\"B\"", "\"N.Child.M\"").Replace("N.C.A(1)", "N.Parent.M").Replace("N.C.B(1)", "N.Parent.M");
+        var result = Measurement.Read(raw, new() { ["parent"] = ["N.Parent.M"], ["child"] = ["N.Child.M"] }, true);
+        Assert.Equal(["WEAK","ok"], result.Criteria.Select(c => c.Result));
+    }
 }
