@@ -55,12 +55,13 @@ internal static class Stryker
                 ["reporters"] = new[] { "json" }, ["mutate"] = patterns
             };
             await File.WriteAllTextAsync(config, JsonSerializer.Serialize(new Dictionary<string,object> { ["stryker-config"] = settings }));
-            var left = TimeSpan.FromMinutes(30) - timer.Elapsed;
+            var left = tools.MutationTimeout - timer.Elapsed;
             if (left <= TimeSpan.Zero) throw new ToolException("Stryker timed out.");
             var process = await ChildProcess.RunAsync(tools.Dotnet,
                 ["tool", "run", "dotnet-stryker", "--", "--config-file", Path.GetRelativePath(directory, config),
                     "--output", destination, "--skip-version-check"], directory, left, environment);
             await Log(process, "stryker.log");
+            if (process.TimedOut) throw new ToolException("Stryker timed out. See stryker.log.");
             var path = Path.Combine(destination, "reports", "mutation-report.json");
             var saved = Path.Combine(folder, "stryker-report.json");
             if (File.Exists(path)) File.Copy(path, saved, true);

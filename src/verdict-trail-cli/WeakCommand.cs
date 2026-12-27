@@ -23,6 +23,9 @@ internal static class WeakCommand
             var before = await State();
             var disk = await FilesOnDisk.ReadAsync(repo, git);
             using var copy = await SuiteCopy.OfDiskAsync(disk);
+            var copied = new Repository(copy.Code);
+            if (WeakSetup.Manifest(copied, suite) != version) throw new ToolException("The Stryker version changed.");
+            if (!File.Exists(copied.Resolve(suite))) throw new ToolException($"The copy has no suite at {suite}.");
             var runner = new CopiedSuite(repo, tools);
             var project = await WeakSetup.ProjectAsync(runner, copy, suite, requested);
             var folder = RunsFolder.Create(repo, id, WeakSetup.Folder);
