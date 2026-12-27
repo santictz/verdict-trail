@@ -80,7 +80,14 @@ public sealed partial record AttemptRecord(
     IReadOnlyList<AttemptStep> Steps,
     AttemptFile? Evidence)
 {
-    private const int CurrentSchemaVersion = 1;
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? ApprovedToolRevision { get; init; }
+
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? SharedChecksPath { get; init; }
+
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? SharedChecksSha256 { get; init; }
 
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web)
     {
@@ -89,7 +96,7 @@ public sealed partial record AttemptRecord(
     };
 
     [JsonPropertyOrder(-1)]
-    public int SchemaVersion => CurrentSchemaVersion;
+    public int SchemaVersion { get; init; } = 1;
 
     /// <exception cref="InvalidInputException">The record describes something that cannot happen.</exception>
     public string ToJson()
@@ -107,7 +114,15 @@ public sealed partial record AttemptRecord(
     /// <exception cref="InvalidInputException">The content is not a record this version can read.</exception>
     public static AttemptRecord Parse(string json)
     {
-        var record = StrictJson.DeserializeVersioned<AttemptRecord>(json, "attempt", CurrentSchemaVersion);
+        var record = StrictJson.DeserializeVersioned<AttemptRecord>(json, "attempt", 1, 2);
+        if (record.SchemaVersion == 1)
+        {
+            using var document = JsonDocument.Parse(json);
+            foreach (var field in new[] { "approvedToolRevision", "sharedChecksPath", "sharedChecksSha256" })
+            {
+                Require(!document.RootElement.TryGetProperty(field, out _), $"unexpected field '{field}' in v1");
+            }
+        }
         record.Validate();
         return record;
     }
@@ -116,8 +131,22 @@ public sealed partial record AttemptRecord(
     {
         Require(IsAttemptId(AttemptId), "the id does not have the form of a run id");
         Require(new[] { ApprovedRevision, CandidateRevision }.All(AgentScope.IsRevision), "a revision is not a full SHA");
-        Require(ToolRevision == ApprovedRevision, "the verifier is not the approved one");
         AgentScope.RequireFolders(AllowedPaths, "attempt");
+        if (SchemaVersion == 1)
+        {
+            Require(ApprovedToolRevision is null && SharedChecksPath is null && SharedChecksSha256 is null,
+                "unexpected portable fields in v1");
+            Require(ToolRevision == ApprovedRevision, "the verifier is not the approved one");
+        }
+        else
+        {
+            Require(SchemaVersion == 2 && AgentScope.IsRevision(ToolRevision) && ToolRevision == ApprovedToolRevision,
+                "the verifier does not match the approved tool revision");
+            Require(SharedChecksSha256 is not null && IsSha256(SharedChecksSha256), "invalid shared checks hash");
+            Require(SharedChecksPath is not null && IsOutOfReach(SharedChecksPath)
+                && new[] { CriteriaPath, LinksPath, SharedChecksPath }.All(AgentScope.IsPortablePath),
+                "invalid portable input path");
+        }
         Require(
             Steps.All(step => step is not null)
                 && Reasons.Concat([CriteriaPath, LinksPath, GitVersion, SdkVersion]).All(text => !string.IsNullOrWhiteSpace(text)),

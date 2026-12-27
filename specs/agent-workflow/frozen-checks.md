@@ -1,5 +1,7 @@
 # Frozen checks · Technical contract
 
+For other repositories, see the [version 2 extension](portable-judge.md). The rules below describe version 1.
+
 **Status.** Accepted by Santiago, 2026-12-24. Implemented by `guard`. First check of the [M4 verification
 plan](../../docs/m4-verification.md#acceptance-checks), under
 [ADR-007](../../docs/decisions.md#adr-007--judge-the-agent-from-the-approved-revision).

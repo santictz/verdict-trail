@@ -53,7 +53,8 @@ internal static class AttemptsFolder
         WithParents(folder).Any(parent => Path.Exists(Path.Combine(parent.FullName, ".git")));
 
     /// <exception cref="ToolException">A record cannot be read, so nobody knows how many corrections are left.</exception>
-    public static async Task<IReadOnlyList<AttemptRecord>> ReadRecordsAsync(string folder)
+    public static async Task<IReadOnlyList<AttemptRecord>> ReadRecordsAsync(
+        string folder, string approvalHash, int version = 1, string? reviewTarget = null)
     {
         var records = new List<AttemptRecord>();
         foreach (var attempt in FoldersIn(folder).Where(attempt => AttemptRecord.IsAttemptId(attempt.Name)))
@@ -61,6 +62,11 @@ internal static class AttemptsFolder
             try
             {
                 var record = AttemptRecord.Parse(await File.ReadAllTextAsync(Path.Combine(attempt.FullName, Attempt.RecordName)));
+                if (record.ApprovalSha256 == approvalHash && record.SchemaVersion != version && record.AttemptId != reviewTarget)
+                {
+                    throw new InvalidInputException("attempt: the version does not match its approval.");
+                }
+
                 records.Add(record.AttemptId == attempt.Name
                     ? record
                     : throw new InvalidInputException("attempt: the record belongs to another folder."));

@@ -27,6 +27,47 @@ public sealed partial class AgentScope
 
     public string ApprovedRevision { get; }
 
+    public PortableInputs? Portable { get; private init; }
+
+    /// <summary>Only guard and attempt accept external verifier pins.</summary>
+    public static AgentScope ParseForJudge(string json)
+    {
+        if (StrictJson.Version(json, "approval", 1, 2) == 1) return Parse(json);
+
+        var file = StrictJson.Deserialize<PortableFile>(json, "approval");
+        if (!IsRevision(file.ApprovedRevision) || !IsRevision(file.ToolRevision))
+        {
+            throw new InvalidInputException("approval: both revisions must be full commit SHAs in lowercase.");
+        }
+
+        RequireFolders(file.AllowedPaths, "approval");
+        var scope = new AgentScope(new ApprovalFile(2, file.ApprovedRevision, file.AllowedPaths))
+        {
+            Portable = new PortableInputs(file.ToolRevision, file.Criteria, file.Links, file.SharedChecks),
+        };
+        scope.RequireProtected(file.ProtectedPaths);
+        foreach (var path in new[] { file.Criteria, file.Links, file.SharedChecks })
+        {
+            if (!IsPortablePath(path) || scope.Opens($"{path}/"))
+            {
+                throw new InvalidInputException($"approval: '{path}' must be a plain repository path outside the allowed folders.");
+            }
+        }
+
+        return scope;
+    }
+
+    public static bool IsPortablePath(string path) =>
+        !string.IsNullOrWhiteSpace(path) && !RootedPath.Is(path) && !path.StartsWith('-')
+        && !path.Contains('\\') && !path.Split('/').Any(IsUnsafeName)
+        && !path.EnumerateRunes().Any(IsHidden);
+
+    public sealed record PortableInputs(string ToolRevision, string Criteria, string Links, string SharedChecks);
+
+    private sealed record PortableFile(
+        int SchemaVersion, string ApprovedRevision, string ToolRevision, IReadOnlyList<string> AllowedPaths,
+        IReadOnlyList<string> ProtectedPaths, string Criteria, string Links, string SharedChecks);
+
     public IReadOnlyList<string> AllowedPaths { get; }
 
     /// <summary>
@@ -42,15 +83,26 @@ public sealed partial class AgentScope
     /// <exception cref="InvalidInputException">A file is malformed, or the approval opens a protected path.</exception>
     public static AgentScope Parse(string approvalJson, string protectedPathsJson)
     {
-        var approval = ReadApproval(approvalJson);
+        var scope = Parse(approvalJson);
+        scope.RequireProtectedList(protectedPathsJson);
+        return scope;
+    }
+
+    public void RequireProtectedList(string protectedPathsJson)
+    {
         var list = StrictJson.DeserializeVersioned<ProtectedPathsFile>(
             protectedPathsJson, "protected paths", SupportedSchemaVersion);
 
-        RequireFolders(list.ProtectedPaths, "protected paths");
-        foreach (var allowed in approval.AllowedPaths)
+        RequireProtected(list.ProtectedPaths);
+    }
+
+    private void RequireProtected(IReadOnlyList<string> paths)
+    {
+        RequireFolders(paths, "protected paths");
+        foreach (var allowed in AllowedPaths)
         {
             // Ignoring case, because on some systems both names are the same folder.
-            var clash = list.ProtectedPaths.FirstOrDefault(path =>
+            var clash = paths.FirstOrDefault(path =>
                 path.StartsWith(allowed, StringComparison.OrdinalIgnoreCase)
                 || allowed.StartsWith(path, StringComparison.OrdinalIgnoreCase));
             if (clash is not null)
@@ -58,8 +110,6 @@ public sealed partial class AgentScope
                 throw new InvalidInputException($"approval: '{allowed}' would open the protected path '{clash}'.");
             }
         }
-
-        return new AgentScope(approval);
     }
 
     /// <summary>A full SHA-1 in lowercase, so a name or an option can never reach Git as a revision.</summary>

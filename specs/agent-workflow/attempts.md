@@ -1,5 +1,7 @@
 # Attempts · Technical contract
 
+For other repositories, see the [version 2 extension](portable-judge.md). The rules below describe version 1.
+
 **Status.** Accepted by Santiago, 2026-12-24. Implemented by `attempt`. Second check of the [M4 verification
 plan](../../docs/m4-verification.md#acceptance-checks), under
 [ADR-008](../../docs/decisions.md#adr-008--verify-each-attempt-in-its-own-checkout). It continues the

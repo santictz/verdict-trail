@@ -51,7 +51,7 @@ internal static class StopHookCommand
 
         using var bundle = await HandedInBundle.CopyAsync(original, tools.CopyTimeout);
         var candidate = await bundle.ReadCandidateAsync(git);
-        var limit = new CorrectionLimit(await AttemptsFolder.ReadRecordsAsync(setup.Folder), approval.Sha256);
+        var limit = new CorrectionLimit(await AttemptsFolder.ReadRecordsAsync(setup.Folder, approval.Sha256), approval.Sha256);
         if (limit.FindExamined(candidate) is { } earlier)
         {
             return Answer.ToPerson(
