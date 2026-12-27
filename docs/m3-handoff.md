@@ -36,7 +36,8 @@ On 2026-12-26 he replaced it with the [five tracks](#five-tracks).
 
 In this order, because the README, the guide and the landing give the command of the package [only once it is published](../specs/verify/nuget-tool.md#acceptance-checks).
 
-1. **What is public since 2026-12-25.** [Reviewed](public-review.md#before-the-launch) on 2026-12-27 up to `fb0f185`. It found no secrets or private data.
+1. **What is public since 2026-12-25.** [Reviewed](public-review.md#before-the-launch) on 2026-12-27 up to `fb0f185`. It found no secrets and no new private data.
+   Neon asked for corrections at `38a7714`, and passed it at `0113a07` with one of wording, which this text has.
 2. **Try it on Windows first.** Santiago decided it on 2026-12-27, because a published version cannot be replaced. He runs the demo, the guide with the installed
    package, the dashboard and the suite on his computer, at `fb0f185`. What fails is corrected before the release, and then CI gets a job on Windows.
 3. **Prepare the release candidate**, which is one exact commit of `main`. The guide and the readme inside the package say what was tried on Windows. The
