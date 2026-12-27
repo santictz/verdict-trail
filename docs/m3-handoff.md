@@ -10,7 +10,8 @@ M3, M4 and M4.1 are complete. [M5](../ROADMAP.md#m5-public-release) is in progre
 [other test frameworks](#other-test-frameworks), was merged with PR #83 (`e6c6efb`) and PR #84 (`2a54ff4`). The contract of the third one, the
 [NuGet tool](#nuget-tool), was merged with PR #86 (`320676e`), and its code with PR #87 (`95023c5`), PR #88 (`0c1e44a`) and PR #89 (`3978c9b`).
 The [weak tests](#weak-tests) landed in PR #91 and PR #95 (`56ade64`).
-Santiago accepted [guard and attempt in other repositories](../specs/agent-workflow/portable-judge.md) on 2026-12-27.
+[Guard and attempt in other repositories](#guard-and-attempt-in-other-repositories) was merged with PR #96 (`f750d43`) on 2026-12-27.
+The [user guide](#user-guide) is written. The launch is not done.
 
 | Milestone | Closed by Santiago | Main | Record |
 | --- | --- | --- | --- |
@@ -27,26 +28,44 @@ On 2026-12-26 he replaced it with the [five tracks](#five-tracks).
 
 | Owner | Work |
 | --- | --- |
-| Santiago | Review M5.5 from `56ade64` and decide whether to open its PR. |
+| Santiago | Read the [user guide](user-guide.md) and decide whether to open its PR. Then Neon reviews it |
 | Santiago | Decide if the package is published on nuget.org, with the exact version and commit |
+
+## User guide
+
+Base `7c6a1e9`. [The guide](user-guide.md) is the first half of the last slice of M5. No behavior changed. The README and the readme of the package link to it.
+
+- Its commands were run as they are written, on macOS with the SDK 10.0.404: the package built from a clone of `main`, installed with an empty cache in a
+  new repository with an MSTest suite on VSTest, and then `verify`, `check`, `verify --approval`, `guard` and `attempt`. Correct code, a defect, a skipped
+  test and a test changed to accept the defect gave the results that the guide shows. `weak-tests` gave `WEAK` for a test that checks nothing. The dashboard started and stopped with SIGTERM.
+  This is the installed tool in a repository with a suite that is not xUnit v3, which the exit criteria ask for. Repeat it with the release candidate.
+- **Found while trying it:** with a version number that was already installed, the SDK ran an older build of the package and did not say so. The guide asks for
+  another number in each local build.
+- `UsageTests` compares its examples with those of the readme of the package, which `PackageTests` runs.
+- In another repository, an independent review cannot be recorded: `review-packet` and `review-record` read only version 1 approvals. The guide says so and
+  explains how to keep it by hand. Santiago decides if that needs a slice.
+- For the launch: the version and commit to publish, the review of what is public since 2026-12-25, the NuGet badge, and the README, landing and guide with
+  the command to install from nuget.org.
+- `scripts/check.sh` passed on macOS: 1,919 tests, 8 skipped, demo 3 of 3. So did the 45 tests of the scripts. Only this line changed after it.
+- Not checked: Windows, Linux for this walkthrough, and saving a decision in the browser from the guide.
 
 ## Guard and attempt in other repositories
 
 Base `56ade64`. Santiago assigned implementation to Codex and review to Neon for this slice.
 [ADR-018](decisions.md#adr-018--approve-the-application-and-the-verifier-separately) keeps v1 approvals and
-records intact. The external workflow uses v2 only for guard and attempt. The next slice is the guide and launch.
+records intact. The external workflow uses v2 only for guard and attempt.
 The first Neon critique at `9519ea0` found six issues. The revised contract at `578bc3a` covers output
 directories, the candidate script, mixed records, validation order, Git modes and script identity.
 
 Neon's second round returned FAIL on `6811a2e`. The follow-up tests (`c3c3ad1`) and fixes (`6565253`)
 cover solution paths, attempts folder precedence, isolated Git queries for quoted names and gaps in the
-acceptance matrix. The two rounds are exhausted. Changes after `6811a2e` have no independent review.
+acceptance matrix. Santiago allowed two more rounds, which passed at `a08e845` and `9aca9c5`.
 
 On macOS the clean run at `6811a2e` had 1,896 passes, eight skips and one failure. The review fixture
 prompted before deleting read-only Git objects on a terminal. All four variants passed on a terminal
 after the fixture fix. The 57 portable tests passed after the follow-up, as did the installed NUnit
 cases (including a broken secondary project), the replay regression and all three demo scenarios.
-Run the full suite again on the final branch before merge.
+`scripts/check.sh` passed on macOS at `9aca9c5`: 1,918 tests, 8 skipped, demo 3 of 3. CI passed on Linux.
 
 ## Weak tests
 

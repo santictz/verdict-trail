@@ -96,6 +96,7 @@ Commit the ignore rules above and a Bash script for shared checks. The other com
 - It does not record who decided. There is no login, and the decisions stay on this computer.
 - It was not tried on Windows.
 
+[User guide](https://github.com/santictz/verdict-trail/blob/main/docs/user-guide.md) ·
 [Documentation](https://github.com/santictz/verdict-trail/blob/main/README.md) ·
 [Limits of the evidence](https://github.com/santictz/verdict-trail/blob/main/README.md#limits-of-the-evidence) ·
 [License](https://github.com/santictz/verdict-trail/blob/main/LICENSE). The package also has parts of others, listed in `third-party-notices.txt`.
