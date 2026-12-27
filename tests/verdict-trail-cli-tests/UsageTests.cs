@@ -1,3 +1,5 @@
+using System.Text.RegularExpressions;
+
 namespace VerdictTrail.Cli.Tests;
 
 /// <summary>NuGet tool 5 of specs/verify/nuget-tool.md, in a folder that is not a repository and in one that is.</summary>
@@ -64,4 +66,18 @@ public sealed class UsageTests : IDisposable
 
     private Task<int> Run(bool isInside, params string[] arguments) =>
         Application.RunAsync(arguments, isInside ? _repository.Root : _outside, _output, _error);
+
+    // PackageTests runs the examples of the readme of the package, so the ones of the guide have to be the same.
+    [Fact]
+    public void TheGuideHasTheExamplesOfThePackage()
+    {
+        var guide = Read("docs/user-guide.md");
+        string[] examples = [.. Regex.Matches(Read("src/verdict-trail-cli/package-readme.md"), "```(json|text)\n.*?```", RegexOptions.Singleline)
+            .Select(match => match.Value)];
+
+        Assert.Equal(3, examples.Length);
+        Assert.All(examples, example => Assert.Contains(example, guide));
+
+        static string Read(string path) => File.ReadAllText(Path.Combine(InstalledTool.Sources, path)).ReplaceLineEndings("\n");
+    }
 }
