@@ -7,6 +7,12 @@ namespace VerdictTrail.Cli;
 
 internal static class Stryker
 {
+    internal static string Exclusion(string projectDir, Fault fault)
+    {
+        var file = Path.GetRelativePath(projectDir, fault.File).Replace('\\','/');
+        return $"!{file}{{{fault.Start}..{fault.End}}}";
+    }
+
     public static async Task<(Measurement Result, SourceFile Raw)> RunAsync(AttemptTools tools, SuiteCopy copy,
         string folder, string suite, string project, Dictionary<string,string[]> methods, bool mtp, bool nunit, string[] aliases)
     {
@@ -29,8 +35,7 @@ internal static class Stryker
             foreach (var fault in result.Faults.Where(f => f.Place == "Not measured"))
             {
                 removed.Add($"{fault.File}:{fault.Start}:{fault.End}");
-                var file = Path.GetRelativePath(projectDir, fault.File).Replace('\\','/');
-                patterns.Add($"!{file}{{{fault.Start}..{fault.End}}}");
+                patterns.Add(Exclusion(projectDir, fault));
             }
             if (removed.Count > 0) (result, raw) = await Measure(2);
         }

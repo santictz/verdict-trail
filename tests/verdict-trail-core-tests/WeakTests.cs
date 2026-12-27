@@ -101,4 +101,16 @@ public sealed class WeakTests
         var result = Measurement.Read(raw, new() { ["parent"] = ["N.Parent.M"], ["child"] = ["N.Child.M"] }, true);
         Assert.Equal(["WEAK","ok"], result.Criteria.Select(c => c.Result));
     }
+
+    // Weak tests 6. The schema does not use either list for these statuses.
+    [Theory]
+    [InlineData("Ignored")]
+    [InlineData("CompileError")]
+    public void UnusedCoverageIsNeverRead(string status)
+    {
+        var report = Report(Change("Survived","A"), Change(status,"Z","Z"));
+        Assert.Equal("WEAK", Measurement.Read(report, Methods).Criteria[0].Result);
+        Assert.Equal("WEAK", Measurement.Read(report.Replace("[\"Z\"]", "null"), Methods).Criteria[0].Result);
+        Assert.Equal("WEAK", Measurement.Read(report.Replace("[\"Z\"]", "42"), Methods).Criteria[0].Result);
+    }
 }

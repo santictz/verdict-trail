@@ -223,4 +223,97 @@ public sealed class WeakCommandTests
         Assert.Contains("dotnet-stryker", s.Error);
         Assert.False(File.Exists(s.PathOf("calls")));
     }
+
+    // Weak tests 8. Display names alone are not keys for links with cases.
+    [Fact]
+    public void ACaseWithTheSameNameInAnotherMethodCannotEarnCredit()
+    {
+        var spec = Core.Specification.Parse("""
+            {"schemaVersion":1,"specVersion":"1","criteria":[{"id":"AC","title":"t","given":"g","when":"w","then":"t"}]}
+            """, """
+            {"schemaVersion":1,"specVersion":"1","suite":"t.csproj","links":[{"criterionId":"AC","tests":[{"name":"N.A.Weak","cases":["valid"]}]}]}
+            """);
+        var trx = """
+            <TestRun xmlns="http://microsoft.com/schemas/VisualStudio/TeamTest/2010">
+              <Results>
+                <UnitTestResult testId="a" testName="valid" outcome="Passed" />
+                <UnitTestResult testId="b" testName="valid" outcome="Passed" />
+              </Results>
+              <TestDefinitions>
+                <UnitTest id="a"><TestMethod className="N.A" name="Weak" /></UnitTest>
+                <UnitTest id="b"><TestMethod className="N.B" name="Strong" /></UnitTest>
+              </TestDefinitions>
+            </TestRun>
+            """;
+        var file = new Workspace.SourceFile("results.trx", System.Text.Encoding.UTF8.GetBytes(trx));
+        var methods = WeakCommand.LinkedMethods(spec, new(file, null, 0), out _);
+        Assert.Equal(["N.A.Weak"], methods["AC"]);
+    }
+
+    // Weak tests 9. Only the inner build sees this conditional project reference.
+    [Theory]
+    [InlineData("net10.0", "tool restore")]
+    [InlineData("net10.0;net9.0", "several target frameworks")]
+    public async Task UsesTheTargetFrameworkOfTheSuite(string frameworks, string expected)
+    {
+        using var s = await Scenario();
+        s.During("msbuild", $$$"""
+            if [ "$3" = "-getItem:ProjectReference" ]; then
+                case "$*" in
+                  *-p:TargetFramework=net10.0*) echo '{"Items":{"ProjectReference":[{"FullPath":"'"$PWD"'/A.csproj"}]}}' ;;
+                  *) echo '{"Properties":{"TargetFrameworks":"{{{frameworks}}}"},"Items":{"ProjectReference":[]}}' ;;
+                esac
+                exit 0
+            fi
+            """);
+        Assert.Equal(3, await s.RunAsync(Args));
+        Assert.Contains(expected, s.Error + File.ReadAllText(s.PathOf("calls")));
+    }
+
+    [Fact]
+    public async Task RejectsSolutionBeforeStartingTheSdk()
+    {
+        using var s = await Scenario();
+        s.Replace(ApprovedChecksScenario.Links, ".csproj", ".sln");
+        s.Write(ApprovedChecksScenario.Suite + "Reservations.Api.Tests.sln", "");
+        Assert.Equal(3, await s.RunAsync(Args));
+        Assert.Contains("solution", s.Error);
+        Assert.False(File.Exists(s.PathOf("calls")));
+    }
+
+    // Weak tests 15. Group write does not grant write access to the owner.
+    [Fact]
+    public async Task ChecksAccessForTheCurrentUser()
+    {
+        if (OperatingSystem.IsWindows()) return;
+        using var s = await Scenario("A.csproj");
+        var folder = Directory.CreateDirectory(s.InRepository("artifacts/weak-tests")).FullName;
+        var original = File.GetUnixFileMode(folder);
+        try
+        {
+            File.SetUnixFileMode(folder, (original | UnixFileMode.GroupWrite) & ~UnixFileMode.UserWrite);
+            try
+            {
+                File.WriteAllText(Path.Combine(folder, "probe"), "");
+                Assert.Skip("The test process may override directory permissions.");
+            }
+            catch (UnauthorizedAccessException) { }
+            Assert.Equal(3, await s.RunAsync(Args));
+            Assert.False(File.Exists(s.PathOf("calls")));
+        }
+        finally
+        {
+            File.SetUnixFileMode(folder, original);
+        }
+    }
+
+    // Weak tests 16
+    [Fact]
+    public void RelativeAndAbsoluteMutationsExcludeTheSameSpan()
+    {
+        var project = Path.Combine(Path.GetTempPath(), "project");
+        var fault = new Core.Fault("Rule.cs", 1, 2, 7, "a + b", "a - b", "Not measured", [], []);
+        Assert.Equal("!Rule.cs{2..7}", Stryker.Exclusion(project, fault));
+        Assert.Equal("!Rule.cs{2..7}", Stryker.Exclusion(project, fault with { File = Path.Combine(project, fault.File) }));
+    }
 }
