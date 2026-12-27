@@ -11,7 +11,7 @@ M3, M4 and M4.1 are complete. [M5](../ROADMAP.md#m5-public-release) is in progre
 [NuGet tool](#nuget-tool), was merged with PR #86 (`320676e`), and its code with PR #87 (`95023c5`), PR #88 (`0c1e44a`) and PR #89 (`3978c9b`).
 The [weak tests](#weak-tests) landed in PR #91 and PR #95 (`56ade64`).
 [Guard and attempt in other repositories](#guard-and-attempt-in-other-repositories) was merged with PR #96 (`f750d43`) on 2026-12-27.
-The [user guide](#user-guide) is written. The launch is not done.
+The [user guide](#user-guide) was merged with PR #98 (`fb0f185`). The [launch](#launch) is in progress.
 
 | Milestone | Closed by Santiago | Main | Record |
 | --- | --- | --- | --- |
@@ -28,8 +28,17 @@ On 2026-12-26 he replaced it with the [five tracks](#five-tracks).
 
 | Owner | Work |
 | --- | --- |
-| Santiago | Decide the merge of the [user guide](user-guide.md), in PR #98 |
 | Santiago | Decide if the package is published on nuget.org, with the exact version and commit |
+
+## Launch
+
+In this order, because the README, the guide and the landing give the command of the package [only once it is published](../specs/verify/nuget-tool.md#acceptance-checks).
+
+1. **What is public since 2026-12-25.** [Reviewed](public-review.md#before-the-launch) on 2026-12-27 up to `fb0f185`, without findings.
+2. **Publish the package.** Santiago approves the exact version and commit, and uploads it.
+3. **After it is on nuget.org:** the badge, and the command to install it in the README, the guide and the landing. The landing also still says that `guard` and `attempt`
+   run only in this repository, which M5.5 changed. The same change corrects it.
+4. **Open the landing.** Santiago decides its address and when search engines can list it. The public preview is older than `main`.
 
 ## User guide
 
@@ -44,8 +53,6 @@ Base `7c6a1e9`. [The guide](user-guide.md) is the first half of the last slice o
 - `UsageTests` compares its examples with those of the readme of the package, which `PackageTests` runs.
 - In another repository, an independent review cannot be recorded: `review-packet` and `review-record` read only version 1 approvals. The guide says so and
   explains how to keep it by hand. Santiago decides if that needs a slice.
-- For the launch: the version and commit to publish, the review of what is public since 2026-12-25, the NuGet badge, and the README, landing and guide with
-  the command to install from nuget.org.
 - `scripts/check.sh` passed on macOS: 1,919 tests, 8 skipped, demo 3 of 3. So did the 45 tests of the scripts. Only documents changed after it, and CI passed on Linux at `b881649`.
 - Neon's first round did not pass at `b881649`, with three medium and three low findings. Five were reproduced with the installed tool and fixed: what level 2 lets
   through, the name of a test in `results.trx`, the exit code of `guard`, which new tests block and one more cause of `UNVERIFIED`. The sixth did not happen: with SDK 10.0.404,
