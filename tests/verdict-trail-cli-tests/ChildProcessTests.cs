@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Text;
 using VerdictTrail.Workspace;
 
@@ -55,6 +56,43 @@ public class ChildProcessTests
         Assert.Contains("VERDICT_TRAIL_TEST=on", lines);
         Assert.DoesNotContain(lines, line => line.StartsWith("PATH=", StringComparison.Ordinal));
         Assert.Null(Environment.GetEnvironmentVariable("VERDICT_TRAIL_TEST"));
+    }
+
+    // NuGet tool 22: the program that starts the tool can keep its input open, as the CLI does with the dashboard.
+    [Fact]
+    public async Task AProgramThatReadsItsInputDoesNotWait()
+    {
+        Assert.SkipWhen(OperatingSystem.IsWindows(), "A shell script stands in for Git.");
+        using var repository = new TemporaryRepository();
+        repository.Write(".git/info/exclude", "");
+        repository.Write("samples/Reservations.Api.Tests/Reservations.Api.Tests.csproj", "suite");
+        Directory.CreateDirectory(Path.Combine(repository.Root, ".git/stand-in"));
+        TestFiles.WriteProgram(Path.Combine(repository.Root, ".git/stand-in/git"), """
+            #!/bin/sh
+            cat > /dev/null
+            PATH=${PATH#*:} exec git "$@"
+            """);
+        var start = new ProcessStartInfo("dotnet",
+        [
+            Path.Combine(AppContext.BaseDirectory, "verdict-trail.dll"), "verify",
+            "--criteria", "specs/reservations/criteria.json", "--links", "specs/reservations/links.json",
+        ])
+        {
+            WorkingDirectory = repository.Root, RedirectStandardInput = true, RedirectStandardError = true, RedirectStandardOutput = true,
+        };
+        start.Environment["PATH"] = $"{Path.Combine(repository.Root, ".git/stand-in")}:{start.Environment["PATH"]}";
+        using var process = Process.Start(start)!;
+        try
+        {
+            var error = await process.StandardError.ReadToEndAsync(TestContext.Current.CancellationToken)
+                .WaitAsync(TimeSpan.FromSeconds(20), TestContext.Current.CancellationToken);
+
+            Assert.Contains("/artifacts/", error);
+        }
+        finally
+        {
+            process.Kill(entireProcessTree: true);
+        }
     }
 
     [Fact]
