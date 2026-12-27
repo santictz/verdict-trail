@@ -57,6 +57,8 @@ Add a short user guide in `docs/`, reviewed with the code and without a separate
 
 **Exit criteria.** Use the installed tool in a repository that is not this one, with a suite that is not xUnit v3. Reproduce all three scenarios from a clean checkout, confirm CI passes on the release candidate, and review what changed in the repository history, sample data, public documentation and license since the [review of 2026-12-25](docs/public-review.md). The repository is already public.
 
+Once the package is published on nuget.org, add a NuGet version badge next to CI in the [README](README.md) and link it to the package page.
+
 ## After M5
 
 Ideas without a date. Each one needs its own specification.

@@ -3,6 +3,7 @@
 ![VerdictTrail: know what your coding agent really finished. Five blue tracks climb, one for each requirement. The nearest one stops at a black block.](docs/design/verdict-trail-readme.jpg)
 
 [![CI](https://github.com/santictz/verdict-trail/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/santictz/verdict-trail/actions/workflows/ci.yml)
+[![License: Apache 2.0](https://img.shields.io/badge/license-Apache%202.0-blue)](LICENSE)
 
 **Your coding agent says it is done. Check that against the requirements you agreed on.**
 
