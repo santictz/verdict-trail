@@ -77,7 +77,7 @@ Rules for all of it:
 - The opening shows a blocked run and the last section a complete one. The opening has a text alternative. The last one is decorative.
 - They are renders of one scene of our own, made with Blender. [The scene](../../docs/design/tracks/scene.py) is in the repository. They carry no text, people or brands.
 - The README image and the image for shared links set the name and the text on a plain part of the picture. The name reads at 320 px wide.
-- The opening and the section of the tracks show the same render, so a window that needs more than 2000 px gets the 2880 px file of the tracks, and nothing is downloaded twice.
+- The opening and the section of the tracks show the same render, so a window that needs more than 2000 px gets the 3840 px file of the tracks, and nothing is downloaded twice.
 - Serve them from the page's own folder, with their size in the markup, and load the ones below the opening lazily or with the script that uses them.
 
 ## Checks

@@ -3,7 +3,8 @@
 python scene.py STATE WIDTH HEIGHT SAMPLES OUT.png    STATE is pass, fail, missing or a number from 0 to 1.
 python post.py OUT.png PICTURE.webp                   Cleans the dark edges and sets the picture on the color of the page.
 
-CAM is the place of the camera, its target and its lens. FA is how far AC-01 gets before its black block.
+CAM is the place of the camera, its target and its lens. The landing has CAM=1.2,-17.8,10.4,1.1,0,4.9452,36.
+DEVICE=OPTIX, CUDA, HIP or METAL renders on that graphics card, and without it on the CPU. FA is how far AC-01 gets before its black block.
 """
 import bpy, sys, math, os
 import numpy as np
@@ -11,6 +12,10 @@ state=sys.argv[1]; W=int(sys.argv[2]); H=int(sys.argv[3]); S=int(sys.argv[4]); o
 bpy.ops.wm.read_factory_settings(use_empty=True)
 sc=bpy.context.scene; sc.render.engine='CYCLES'; c=sc.cycles; c.device='CPU'; c.samples=S; c.use_denoising=True
 c.max_bounces=10; c.transmission_bounces=8; c.caustics_refractive=False; c.caustics_reflective=False
+if os.environ.get('DEVICE'):
+    gpu=bpy.context.preferences.addons['cycles'].preferences; gpu.compute_device_type=os.environ['DEVICE']; gpu.get_devices()
+    for one in gpu.devices: one.use=one.type==os.environ['DEVICE']
+    c.device='GPU'
 sc.render.resolution_x=W; sc.render.resolution_y=H; sc.render.image_settings.file_format='PNG'
 sc.view_settings.view_transform='Standard'
 def mat(name,col,trans=0.,rough=.2,coat=0.,ior=1.35,emit=0):

@@ -165,7 +165,7 @@ cause order. [Comparison](specs/dashboard/comparison.md) uses the same titles, w
 
 ## Pictures and motion
 
-- Every picture comes from [one scene](docs/design/tracks/scene.py), rendered with Blender on the CPU. Render a new one from it instead of drawing
+- Every picture comes from [one scene](docs/design/tracks/scene.py), rendered with Blender on the CPU or on a graphics card. Render a new one from it instead of drawing
   another style. Its background is the one of the page, without a frame.
 - One moment of the landing moves with the scroll: the tracks that fill while VerdictTrail runs the tests. The drawing is continuous and follows
   the native scroll. Do not replace it with a sequence of frames, which looked jerky.

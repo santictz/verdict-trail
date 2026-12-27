@@ -52,14 +52,16 @@ In this order, because the README, the guide and the landing give the command of
 ## Wide windows on the landing
 
 Base `4de041e`. Santiago saw the opening blurred and the tracks still in a 3440 × 1305 window on Windows. The opening stretched its 2000 px picture, and the
-tracks only moved up to 2.5 times as wide as high. Now a window that needs it gets the 2880 px render that the tracks already used, the tracks move up to 4 times, set lower so the
-text stays off them, and the canvas has up to five million pixels instead of three.
+tracks only moved up to 2.5 times as wide as high. The tracks now move up to 4 times, set lower so the text stays off them, and the canvas has up to five million pixels
+instead of three. A first version used the 2880 px render that the tracks had, and Santiago still did not see it well.
 
-- Checked by eye in Chrome on Windows at 3440 × 1305, with half of the frames at 6.9 ms, and in the browser of the Claude app at 3440 × 860, 2560 × 640 and 1440 × 900.
-- **Not run:** `scripts/landing-browser.js` and `scripts/landing-preview.test.mjs`, both changed here, because that computer has no Node. Not reviewed, as Santiago asked.
-- **Left:** in windows wider than 2880 px the pictures are still stretched a little, and the last section still has only 2000 px. Sharper ones need new renders of the scene.
-- Santiago approved publishing it, and the [preview](https://verdict-trail-demo.sanfctz.workers.dev/) has it since 2026-12-27, with the rest of the landing of `4de041e`.
-- Next owner: Santiago, who accepts how it looks.
+- **Pictures:** rendered again from [the scene](design/tracks/scene.py) at 3840 px with 256 samples and saved with quality 90. The opening keeps a 2000 px copy for smaller windows.
+  The camera of the first renders was not written down. It was recovered from the coordinates of the tracks, and `scene.py` has it now. The last section has the default one.
+- `scripts/landing-preview.test.mjs` passes 5 of 5 and `scripts/landing-browser.js` passes in Chrome on Windows, both in a clone without CRLF. With the CRLF
+  that Git writes on Windows by default, two tests of the first one fail, also without this change, because they compare lines and hashes.
+- In Chrome at 3440 × 1305 the pictures of 3840 px and of 2880 px take the same time per frame, measured in turns: from 7 to 13 ms, as the computer is more or less busy.
+- Not reviewed, as Santiago asked. The public preview has the version with 2880 px since 2026-12-27.
+- Next owner: Santiago, who accepts how it looks and decides when to publish the new pictures.
 
 ## User guide
 
