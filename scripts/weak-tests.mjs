@@ -23,10 +23,20 @@ const tests = suite + "ReservationAcceptanceTests.cs";
 function measure(expected) {
   git("add", ".");
   git("-c", "user.name=Test", "-c", "user.email=test@example.invalid", "-c", "commit.gpgsign=false", "commit", "-qm", "sample");
+  let evidence;
+  if (expected === 0) {
+    execFileSync("dotnet", [cli, "verify", "--criteria", criteria, "--links", links], { cwd });
+    const file = "artifacts/runs/" + readdirSync(join(cwd, "artifacts/runs")).sort().at(-1) + "/evidence.json";
+    evidence = { file, digest: hash(file), verdict: execFileSync("dotnet", [cli, "check", "--evidence", file], { cwd }) };
+  }
   const result = spawnSync("dotnet", [cli, "weak-tests", "--criteria", criteria, "--links", links], { cwd, encoding: "utf8" });
   console.log(result.stdout);
   assert.equal(result.status, expected, result.stderr);
   assert.equal(git("status", "--porcelain"), "");
+  if (evidence) {
+    assert.equal(hash(evidence.file), evidence.digest);
+    assert.deepEqual(execFileSync("dotnet", [cli, "check", "--evidence", evidence.file], { cwd }), evidence.verdict);
+  }
   const path = result.stdout.match(/Report: (.*)report.md/)[1];
   assert.deepEqual(readdirSync(join(cwd, path)).sort(), ["build.log","observations.jsonl","report.md","restore.log","results.trx",
     "stryker-report.json","stryker.log","test-output.log","tool-restore.log","weak-tests.json"].sort());
@@ -37,7 +47,14 @@ function measure(expected) {
   assert.equal(record.linksSha256, hash(links));
   assert.equal(record.strykerReportSha256, hash(path + "stryker-report.json"));
   assert.match(read(path + "report.md"), /AC-01 misses/);
-  assert.match(result.stdout, /Texts are not measured/);
+  for (const section of ["Texts are not measured", "Unnoticed:", "Out of time:", "Excluded by the code:", "Not measured:", "Not run by any criterion:", "Files not measured:"]) {
+    assert.ok(result.stdout.includes(section) && read(path + "report.md").includes(section), section);
+  }
+  assert.equal(record.treeSha256.length, 64);
+  assert.equal(record.strykerVersion, "5.2.0");
+  assert.equal(record.platform, "Microsoft.Testing.Platform");
+  assert.equal(record.project, api + "Reservations.Api.csproj");
+  assert.ok(record.toolVersion && Date.parse(record.createdAtUtc));
   return record;
 }
 
@@ -75,11 +92,16 @@ try {
     "all: Removed by block already covered filter","all: Removed by mutate filter"];
   reasons.forEach((reason, i) => write(api + "Skip" + i + ".cs",
     "public class Skip" + i + " {\n// Stryker disable " + reason + "\npublic int X => 2 + 3;\n}"));
+  write(api + "OnlyBlock.cs", "public class OnlyBlock {\n// Stryker disable all: Removed by block already covered filter\npublic void X() { return; }\n}");
   const extra = measure(1);
+  assert.ok(extra.faults.some(f => f.file === api + "OnlyBlock.cs" && f.replacement === "{}" && f.place === "Excluded by the code"));
   assert.equal(extra.criteria[2].result, "REVIEW");
   assert.equal(extra.criteria[5].result, "not measured");
   assert.deepEqual(extra.filesNotMeasured, [api + "Generated.cs"]);
   reasons.forEach((_, i) => assert.ok(extra.faults.some(f => f.file === api + "Skip" + i + ".cs" && f.place === "Excluded by the code")));
+  write(tests, original);
+  const restored = measure(0);
+  assert.deepEqual(restored.criteria.map(c => c.result), ["ok", "ok", "ok", "ok", "ok", "not measured"]);
 } finally {
   rmSync(cwd, { recursive: true, force: true });
 }

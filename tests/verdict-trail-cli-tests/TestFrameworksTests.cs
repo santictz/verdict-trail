@@ -111,6 +111,11 @@ public abstract class TestFrameworksTests(string source, bool isTestingPlatform,
             "{ if (!Rule.Accept(6)) throw new Exception(); }");
         _scenario.Replace(AcceptanceTests, "public void Same() { }",
             "public void Same() { _ = Rule.Accept(6); }");
+        if (source == "nunit" && isTestingPlatform)
+        {
+            _scenario.Replace(AcceptanceTests, "public abstract class Base { [Test] public void Inherited() { } }",
+                "public class Base { [Test] public void Inherited() { var value = Rule.Accept(6); if (this is Child && !value) throw new Exception(); } }");
+        }
         string[] options = ["--criteria", Criteria, "--links", Links];
         Assert.Equal(1, await _scenario.RunAsync(["verify", .. options]));
         var evidence = File.ReadAllBytes(_scenario.InRepository(_scenario.EvidencePath));
@@ -119,7 +124,9 @@ public abstract class TestFrameworksTests(string source, bool isTestingPlatform,
         var names = results.Where(t => t.Outcome == Core.TestOutcome.Passed && t.Method != null
             && !t.Method.Contains("Chosen") && !(isTestingPlatform && source == "nunit" && t.Method.Contains("Outer"))
             && !(source == "tunit" && t.Method.Contains("Instances"))).GroupBy(t => t.Method!).ToArray();
-        Assert.Contains(names, n => n.Key.Contains("Generic"));
+        Assert.Contains(names, n => n.Key.Contains("Generic") && n.Count() == 1);
+        Assert.Contains(names, n => n.Any(t => t.TestId.Contains("My name")));
+        if (source == "nunit" && !isTestingPlatform) Assert.Contains(names, n => n.Key.Contains("Instances"));
         Assert.Contains(names, n => n.Key.Contains("Inherited"));
         var json = new System.Text.Json.JsonSerializerOptions(System.Text.Json.JsonSerializerDefaults.Web);
         _scenario.Write(Criteria, System.Text.Json.JsonSerializer.Serialize(new { schemaVersion = 1, specVersion = "1",
@@ -134,7 +141,26 @@ public abstract class TestFrameworksTests(string source, bool isTestingPlatform,
         Assert.Equal("WEAK", statuses["N.First.Same"]);
         Assert.Equal("ok", statuses["N.Second.Same"]);
         Assert.Contains(report["faults"]!.AsArray(), f => (string?)f!["place"] == "Not measured");
+        Assert.Contains(report["faults"]!.AsArray(), f => (string?)f!["place"] == "Unnoticed" &&
+            (string?)f!["replacement"] == "value >= Limit");
+        if (source == "nunit" && isTestingPlatform)
+        {
+            Assert.Equal("WEAK", statuses["N.Base.Inherited"]);
+            Assert.Equal("ok", statuses["N.Child.Inherited"]);
+        }
+        var log = File.ReadAllText(Path.Combine(folder, "stryker.log"));
+        Assert.Equal(isTestingPlatform ? 2 : 1, log.Split("Analysis starting.").Length - 1);
         Assert.Equal(evidence, File.ReadAllBytes(_scenario.InRepository(_scenario.EvidencePath)));
+        if (source == "tunit" || (source == "nunit" && isTestingPlatform))
+        {
+            var unsupported = source == "tunit" ? "Instances" : "Outer";
+            var test = results.First(t => t.Method?.Contains(unsupported) == true);
+            var links = JsonNode.Parse(File.ReadAllText(_scenario.InRepository(Links)))!;
+            links["links"]![0]!["tests"] = new JsonArray(test.TestId);
+            _scenario.Write(Links, links.ToJsonString());
+            Assert.Equal(3, await _scenario.RunAsync(["weak-tests", .. options]));
+            Assert.Contains(unsupported, _scenario.Error);
+        }
     }
 
     private static string ToReference(string package) => package.Split(' ') is [var name, var version]
