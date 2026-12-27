@@ -25,6 +25,8 @@ public sealed class GitBashTests : IDisposable
     [InlineData("bin", "Git/mingw64/libexec/git-core")]
     [InlineData("Git/mingw64/bin", "Git/mingw64/libexec/git-core")]
     [InlineData("Git/bin", "Git/cmd")]
+    [InlineData("bin", "Git/libexec/git-core")]
+    [InlineData("Git/bin", "Git/other/libexec/git-core")]
     public void RefusesTheOneOfAnotherPlace(string place, string programs)
     {
         File.WriteAllText(Path.Combine(Directory.CreateDirectory(Path.Combine(_root, place)).FullName, "bash.exe"), "");
