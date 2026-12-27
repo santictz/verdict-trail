@@ -31,6 +31,9 @@ public sealed class DashboardCommandTests(InstalledTool tool) : IDisposable
     private readonly List<DateTime> _started = [];
     private Process? _process;
 
+    /// <summary>Deleted after the process ends, because a copy of the dashboard runs from it.</summary>
+    private TemporaryRepository? _other;
+
     private static CancellationToken Token => TestContext.Current.CancellationToken;
 
     private string Program => Path.Combine(tool.InstalledFolder, "verdict-trail.dll");
@@ -58,6 +61,7 @@ public sealed class DashboardCommandTests(InstalledTool tool) : IDisposable
         _process?.Dispose();
         _client.Dispose();
         _repository.Dispose();
+        _other?.Dispose();
     }
 
     // NuGet tool 12 and 13: the repository has settings and files with the names of those of the dashboard, in its root and in the
@@ -214,7 +218,7 @@ public sealed class DashboardCommandTests(InstalledTool tool) : IDisposable
     [Fact]
     public async Task TheRepositoryAroundTheInstalledFolderIsNotTheOneShown()
     {
-        using var other = new TemporaryRepository();
+        var other = _other = new TemporaryRepository();
         foreach (var file in Directory.GetFiles(tool.InstalledFolder, "*", SearchOption.AllDirectories))
         {
             var target = Path.Combine(other.Root, "installed", Path.GetRelativePath(tool.InstalledFolder, file));
