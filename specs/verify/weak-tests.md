@@ -79,7 +79,7 @@ dotnet tool install dotnet-stryker
    | --- | --- |
    | `test-runner` | The platform of the suite, by the [rule of `verify`](test-frameworks.md#running-a-suite) |
    | `project` | The [project](#the-project) |
-   | `test-case-filter` | `FullyQualifiedName~` and each [linked method](#the-tests-that-count) up to its first `(` or `<`. It can take more tests, and [those do not count](#the-tests-that-count) |
+   | `test-case-filter` | `FullyQualifiedName~` and each [linked method](#the-tests-that-count) up to its first `(` or `<`. For NUnit on Testing.Platform, include the class prefix too when an author-chosen name hides the method in the filter. It can take more tests, and [those do not count](#the-tests-that-count) |
    | `coverage-analysis` | `perTest` |
    | `disable-bail`, `break-on-initial-test-failure` | `true` |
    | `ignore-mutations` | `string` |
