@@ -23,6 +23,10 @@ internal static class ConvertedText
         return [.. converted];
     }
 
+    /// <summary>Whether the content is the approved one, as it is or converted.</summary>
+    public static bool IsAsApproved(byte[] content, byte[] approved) =>
+        content.AsSpan().SequenceEqual(approved) || (Of(approved) is { } converted && content.AsSpan().SequenceEqual(converted));
+
     /// <summary>Whether the content is all converted, and the length that it had before.</summary>
     /// <param name="content">Read from its start to its end.</param>
     public static bool IsConverted(Stream content, out long originalLength)

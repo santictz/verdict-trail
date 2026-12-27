@@ -12,16 +12,15 @@ internal static class GitBash
         Near(await git.TextAsync(folder, "--exec-path"))
         ?? throw new ToolException("The Bash of Git for Windows was not found next to Git, and the shared checks need it. Nothing was started.");
 
+    /// <summary>Only the place of a standard installation, because whatever runs there says if the shared checks passed.</summary>
     /// <param name="programs">The folder that "git --exec-path" gives, such as "Git/mingw64/libexec/git-core".</param>
     /// <returns>The full path, or null.</returns>
     public static string? Near(string programs)
     {
-        for (var folder = new DirectoryInfo(programs); folder is not null; folder = folder.Parent)
-        {
-            var bash = Path.Combine(folder.FullName, "bin", "bash.exe");
-            if (File.Exists(bash)) return bash;
-        }
+        var folder = new DirectoryInfo(programs);
+        if (folder is not { Name: "git-core", Parent: { Name: "libexec", Parent.Parent: { } installation } }) return null;
 
-        return null;
+        var bash = Path.Combine(installation.FullName, "bin", "bash.exe");
+        return File.Exists(bash) ? bash : null;
     }
 }

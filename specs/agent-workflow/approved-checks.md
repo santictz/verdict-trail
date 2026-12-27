@@ -117,8 +117,8 @@ The first rule that applies decides:
   disk: a link, an executable file or an ordinary one. A rename is a deletion and a new file.
 - **One conversion is not a change.** Git for Windows writes CRLF on checkout where the commit has LF. A file is also as approved when it is exactly the
   approved one with every LF as CRLF, and the approved one has no CR and no NUL byte. Santiago decided it on 2026-12-27. One line that is not converted, or any other byte, is a
-  change. The rule is the same on every system and does not read the settings of Git, which the agent can change. The approved copy has the approved bytes, so
-  such a file never reaches the approved tests.
+  change. The rule is the same on every system and does not read the settings of Git, which the agent can change. The approved copy has the approved bytes of
+  every check, also when the one on disk is converted.
 - **Windows has no permission to execute.** There, an approved executable file and an ordinary one are the same.
 
 ### A specification that grows
@@ -268,8 +268,8 @@ And in the commands:
 - **Files above the repository** do not reach the copies. The person's own settings do, such as those of NuGet, as in
   [attempts](attempts.md#limits).
 - **It takes longer.** Both copies are restored and built from nothing.
-- **Line endings.** A conversion of a whole file from LF to CRLF is not reported. The current tests can see it, for example in a text of several lines. The approved
-  tests cannot. Any other conversion looks like a change and blocks, such as a commit with CRLF that Git writes with LF.
+- **Line endings.** A conversion of a whole file from LF to CRLF is not reported. The current tests can see it, for example in a text of several lines. In the
+  approved run, the checks have the approved line endings, and the code has those of the disk, as in the current one. Any other conversion looks like a change and blocks, such as a commit with CRLF that Git writes with LF.
 - **On Windows, a file that became executable is not reported.** Git there does not see it either. A link that Git wrote as a file, because Windows did not allow it, looks changed.
 - **Most tests of this contract do not run on Windows**, because a shell script stands in for the SDK. CI runs there the ones that do not need it.
 

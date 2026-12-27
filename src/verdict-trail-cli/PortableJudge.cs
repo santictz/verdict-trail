@@ -62,8 +62,7 @@ internal sealed record PortableJudge(SpecificationFiles Files, SourceFile Checks
             }
 
             var blob = await tree.ReadAsync(entry);
-            if (!disk.Content.SequenceEqual(blob)
-                && !(ConvertedText.Of(blob) is { } converted && disk.Content.SequenceEqual(converted)))
+            if (!ConvertedText.IsAsApproved(disk.Content, blob))
             {
                 throw new InvalidInputException($"'{path}' differs from the approved bytes.");
             }
@@ -83,6 +82,25 @@ internal sealed record PortableJudge(SpecificationFiles Files, SourceFile Checks
             {
                 throw new ToolException($"Git does not ignore '{path}'. Add bin/ and obj/ to .gitignore.");
             }
+        }
+    }
+
+    /// <summary>
+    /// The approved criteria and links with the bytes that they have in the checkout, because the evidence has to describe that one.
+    /// The candidate can have Git settings that convert them.
+    /// </summary>
+    /// <exception cref="ToolException">They have another content.</exception>
+    public SpecificationFiles FilesIn(Repository checkout)
+    {
+        return Files with { Criteria = Read(Files.Criteria), Links = Read(Files.Links) };
+
+        SourceFile Read(SourceFile approved)
+        {
+            RequireNoLinks(checkout, approved.RelativePath);
+            var file = checkout.Read(approved.RelativePath);
+            return ConvertedText.IsAsApproved(file.Content, approved.Content)
+                ? file
+                : throw new ToolException($"'{approved.RelativePath}' in the checkout is not the approved one.");
         }
     }
 
