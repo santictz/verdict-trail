@@ -42,7 +42,8 @@ Check the approval format first, then the judge, then the inputs below and final
    in the approved Git tree adds its restrictions. Ignore an untracked copy.
    Reject a tracked link, nonregular entry or malformed list with 2. For that list
    and all four inputs below accept Git modes 100644 and 100755, require exact
-   tracked paths and matching disk bytes, and reject links in any component.
+   tracked paths and matching disk bytes, or those bytes with [converted line endings](approved-checks.md#what-changed), and reject links in any component.
+   Use the bytes of the approved revision, never those of the disk.
 2. Both commands read the approved criteria and links and locate the suite in the
    judge before comparing the bundle. Apply the [approved checks](approved-checks.md#places)
    path restrictions to the judge, including closing the entire suite folder, even
@@ -70,6 +71,8 @@ Check the approval format first, then the judge, then the inputs below and final
    the approved bytes captured before checkout. Run `bash -- ./<sharedChecks>`
    from the candidate root using that candidate file, so scripts locating
    their own directory also test the candidate. No inline command or fallback.
+   On Windows, `bash` is the one that comes with the Git in use, found from `git --exec-path`. The installer of Git does not add it to the PATH, and the one
+   in the PATH can be that of WSL, which sees other paths. Without it, `attempt` stops with 3 before it starts.
    The script owns additional builds. A mismatch, a missing interpreter or
    timeout stops with `attempt-stopped:shared-checks`. A nonzero script exit
    stops with `shared-checks-failed`. Both exit 3. Keep the final recheck
@@ -124,3 +127,6 @@ Check the approval format first, then the judge, then the inputs below and final
 7. Test the documented consumer outcomes with valid siblings and invalid targets,
    null v2 fields in v1, missing v2 fields, and no fallback from v1. Check help
    and package documentation against the supported command list.
+8. A judge whose files have CRLF, where the commit has LF, gives the same `guard` and `attempt` results, and the record has the hash of the approved script. An input with any other
+   difference still exits with 2.
+9. From the folder that `git --exec-path` gives, the Bash of a standard installation of Git for Windows is found, and a folder without one gives none.
