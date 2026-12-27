@@ -23,7 +23,7 @@ external approval binds both commits to the inputs of one suite. For example:
 }
 ```
 
-All fields are required. Use strict versioned JSON. Both revisions are full lowercase
+All fields are required. Both folder lists follow the nonempty v1 folder rules. Use strict versioned JSON. Both revisions are full lowercase
 Git SHA-1s. The external file stays outside both checkouts. Its exact bytes identify
 the approval and its correction budget as today. A source commit does not authenticate
 a binary. The person controls the installation, the judge and the attempts directory.
@@ -35,11 +35,14 @@ still apply, including the need for an isolated machine.
 Keep the existing command lines. Only `guard` and `attempt` accept v2 approvals.
 Both require the installed verifier's embedded revision to match `toolRevision`
 (exit 3 if missing or different) and the clean judge to match `approvedRevision`.
-Never infer the mode from missing files or a revision mismatch.
+Check the approval format first, then the judge, then the inputs below and finally the binary pin. A missing approval field exits 2. Never infer the mode from missing files or a revision mismatch.
 
 1. Read the protected folders from the approval. Apply the same overlap rules as
    for the v1 list. An existing tracked `specs/agent-workflow/protected-paths.json`
-   in the judge adds its restrictions. Never ignore a malformed list.
+   in the approved Git tree adds its restrictions. Ignore an untracked copy.
+   Reject a tracked link, nonregular entry or malformed list with 2. For that list
+   and all four inputs below accept Git modes 100644 and 100755, require exact
+   tracked paths and matching disk bytes, and reject links in any component.
 2. Both commands read the approved criteria and links and locate the suite in the
    judge before comparing the bundle. Apply the [approved checks](approved-checks.md#places)
    path restrictions to the judge, including closing the entire suite folder, even
@@ -48,17 +51,30 @@ Never infer the mode from missing files or a revision mismatch.
    without traversal, links in any component or option-like leading dashes.
    The checks file must also be outside every allowed folder. Invalid inputs exit 2
    before an attempt starts. The two paths supplied to `attempt` must match the approval exactly.
+   Reject backslashes, absolute paths, empty, dot and .git segments. A solution
+   (.sln, .slnx or .slnf) exits 3 before execution under the one-project rule.
+   For attempt only, before creating a record, apply the runs folder checks
+   with isolated Git settings in the judge. Probe bin/ and obj/ output paths
+   for each tracked .NET project too. Missing ignores or linked artifacts/runs
+   or artifacts stop with 3 and name the path. Repeat in the fresh checkout
+   before restore (failure stops the checkout step). These probes cannot predict
+   custom build outputs. The final clean checkout check remains mandatory.
 3. Keep the same bundle comparison, ordinary file modes and .cs and .sql scope.
    A changed check still needs a person before any build. Guard never executes project code.
 4. In the fresh candidate checkout, restore and build the linked test project explicitly
    from the root with `dotnet restore <suite>` and `dotnet build <suite> --no-restore`.
    Run the existing prepared suite. A repository need not have a solution at its root.
    Only the project and its dependencies are built here.
-5. After ready evidence, run `bash -- <absolute approved script path>` from the
-   candidate root, reading the script from the judge. It must use the working directory
-   for candidate files. Bash is required. No inline command, fallback or skipped check.
-   The script owns any additional builds. Failure still stops with code 3.
-   Keep the final recheck of evidence, candidate and judge.
+5. After ready evidence, check the candidate script again immediately before
+   use. Require a regular file without links in the path and the SHA-256 of
+   the approved bytes captured before checkout. Run `bash -- ./<sharedChecks>`
+   from the candidate root using that candidate file, so scripts locating
+   their own directory also test the candidate. No inline command or fallback.
+   The script owns additional builds. A mismatch, a missing interpreter or
+   timeout stops with `attempt-stopped:shared-checks`. A nonzero script exit
+   stops with `shared-checks-failed`. Both exit 3. Keep the final recheck
+   of evidence, candidate and judge. The hash check cannot prevent a concurrent
+   replacement by hostile code on the same machine.
 
 ## Compatibility and records
 
@@ -67,11 +83,18 @@ Never infer the mode from missing files or a revision mismatch.
 - Write v2 attempt records only for v2 approvals, including interrupted attempts.
   Keep all v1 fields and add `approvedToolRevision` from the approval. Require
   `toolRevision` from the running binary to equal that full SHA. Keep the independent
-  application revision and approval hash. These are consistency checks, not signatures.
+  application revision and approval hash. Also require `sharedChecksPath` and
+  `sharedChecksSha256` from the judge. Validate all three recorded input paths
+  by the v2 lexical and scope rules and hashes as lowercase SHA-256. Reject v2
+  fields even when null in v1. These are consistency checks, not signatures.
 - Read both record versions in mixed attempts folders. Count corrections by the exact
-  approval hash. Reject inconsistent records. Keep v1-only consumers (review commands,
-  stop hook, replay and verify with approval) on their existing contracts. Reject v2
-  inputs there explicitly. Document this boundary in CLI help and package instructions.
+  approval hash. All scanners validate both versions and tolerate valid siblings
+  of another approval. Malformed records still stop scanning. Reject a record of
+  the wrong version for the active approval. A v2 approval or directly targeted
+  v2 attempt exits 2 in review commands. Verify with v2 approval exits 2.
+  The stop hook reports unsupported approval via systemMessage and exits 0.
+  Replay requires v1 approvals and records even with updated hashes (exit 3).
+  Document this boundary in CLI help and package instructions.
   Human review remains necessary. Extending the automated review flow is separate.
 
 ## Acceptance checks
@@ -89,3 +112,13 @@ Never infer the mode from missing files or a revision mismatch.
 4. Reject altered tool revisions in either record version. Exercise mixed folders,
    correction limits, interrupted writes and the v1-only consumers. Run the original
    workflow and recorded session unchanged.
+5. Omit each ignore rule separately and link each output directory. Verify early
+   stops. Test a tracked list that adds restrictions, an ignored copy, executable
+   inputs, empty lists, intermediate links, invalid paths, untracked inputs,
+   solution extensions, and a suite outside the explicit protected list.
+6. Use a script that locates itself through BASH_SOURCE and checks an unrelated
+   broken project. Only the shared step should fail. Change the script after
+   build, remove Bash, simulate timeout and change each rechecked input separately.
+7. Test the documented consumer outcomes with valid siblings and invalid targets,
+   null v2 fields in v1, missing v2 fields, and no fallback from v1. Check help
+   and package documentation against the supported command list.
