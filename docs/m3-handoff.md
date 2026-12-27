@@ -65,6 +65,20 @@ accents, and Ctrl+C on the dashboard worked. Of the suite, 401 of 1,927 tests di
 - Not checked: the browser check was not seen to detect the original error on Windows, only the test of the child process on macOS was. Neither were PowerShell 7, the Bash of WSL, the stop hook on Windows, or the
   tests on a Windows account that cannot create symbolic links, where 16 did not pass.
 
+## Wide windows on the landing
+
+Base `4de041e`. Santiago saw the opening blurred and the tracks still in a 3440 × 1305 window on Windows. The opening stretched its 2000 px picture, and the
+tracks only moved up to 2.5 times as wide as high. The tracks now move up to 4 times, set lower so the text stays off them, and the canvas has up to five million pixels
+instead of three. A first version used the 2880 px render that the tracks had, and Santiago still did not see it well.
+
+- **Pictures:** rendered again from [the scene](design/tracks/scene.py) at 3840 px with 256 samples and saved with quality 90. The opening keeps a 2000 px copy for smaller windows.
+  The camera of the first renders was not written down. It was recovered from the coordinates of the tracks, and `scene.py` has it now. The last section has the default one.
+- `scripts/landing-preview.test.mjs` passes 5 of 5 and `scripts/landing-browser.js` passes in Chrome on Windows, both in a clone without CRLF. With the CRLF
+  that Git writes on Windows by default, two tests of the first one fail, also without this change, because they compare lines and hashes.
+- In Chrome at 3440 × 1305 the pictures of 3840 px and of 2880 px take the same time per frame, measured in turns: from 7 to 13 ms, as the computer is more or less busy.
+- Not reviewed, as Santiago asked. The public preview has these pictures since 2026-12-27, with the approval of Santiago.
+- Next owner: Santiago, who accepts how it looks.
+
 ## User guide
 
 Base `7c6a1e9`. [The guide](user-guide.md) is the first half of the last slice of M5. No behavior changed. The README and the readme of the package link to it.
