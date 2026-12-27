@@ -66,7 +66,10 @@ accents, and Ctrl+C on the dashboard worked. Of the suite, 401 of 1,927 tests di
   test that could not see the wrong Bash, and a sentence that promised too much.
   - Not accepted here: `check` does not see a change in the permission to execute. [ADR-016](decisions.md#adr-016--hash-every-file-that-git-does-not-ignore) decided it, and it is a
     [limit](../specs/verify/nuget-tool.md#limits). It also does not see a file replaced by a link whose target is the text of that file. That is older than this change, and Santiago decides if it needs a slice.
-- On macOS, the whole suite passed at `5d0dbb7` in separate groups.
+- **Astra's second round, on `83933ac..61f3e8e`, did not pass.** It confirmed the other fixes and found one more way to the Bash of another program: a Git with `libexec` one folder higher. It is fixed, and the
+  folder of the architecture is now required. After two rounds nobody else has reviewed that fix.
+- The Windows job also found the wrong Bash when the choice was taken out on purpose, at `81d98cf`: it ran the one of WSL.
+- On macOS, the whole suite passed at `5d0dbb7` in separate groups. Later, the tests of the search for Bash.
 - Not checked: PowerShell 7, the Bash of WSL, the stop hook on Windows, version 1 approvals on Windows, and the tests on a Windows account that cannot create symbolic links, where 16 did not pass.
 
 ## Wide windows on the landing

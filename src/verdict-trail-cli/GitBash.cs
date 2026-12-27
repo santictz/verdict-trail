@@ -18,7 +18,14 @@ internal static class GitBash
     public static string? Near(string programs)
     {
         var folder = new DirectoryInfo(programs);
-        if (folder is not { Name: "git-core", Parent: { Name: "libexec", Parent.Parent: { } installation } }) return null;
+        if (folder is not
+            {
+                Name: "git-core",
+                Parent: { Name: "libexec", Parent: { Name: "mingw64" or "mingw32" or "clangarm64", Parent: { } installation } },
+            })
+        {
+            return null;
+        }
 
         var bash = Path.Combine(installation.FullName, "bin", "bash.exe");
         return File.Exists(bash) ? bash : null;
