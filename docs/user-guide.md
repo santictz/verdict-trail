@@ -15,7 +15,7 @@ verdict:
 | --- | --- |
 | `PASSED` | All its linked tests ran and passed |
 | `FAILED` | A linked test failed |
-| `UNVERIFIED` | It has no linked test, or one was skipped or did not run |
+| `UNVERIFIED` | It has no linked test, one was skipped or did not run, or a test ran a case that the links do not list |
 
 If anything is missing, the run is `BLOCKED` and says why. If not, it is `READY FOR REVIEW`, which is not an approval: a person still decides.
 
@@ -222,8 +222,8 @@ It runs the suite twice on the new code, with the current tests and with the app
     - approved-checks:criterion-failed:AC-01
 ```
 
-New tests and new criteria are fine. Only `.cs` and `.sql` files count as code, so a new package or a document also blocks until a person approves a
-commit that has it. The [contract](../specs/agent-workflow/approved-checks.md) has every rule.
+A new `.cs` file with tests, in the folder of the approved suite, does not block, and neither does a new criterion with its links. The output lists them. A test added to an approved file, or to the
+links of an approved criterion, does block. Only `.cs` and `.sql` files count as code, so a new package or a document also blocks. To accept one of these changes, a person approves a commit that has it. The [contract](../specs/agent-workflow/approved-checks.md) has every rule.
 
 ### 3. Judge the exact commit
 
@@ -292,7 +292,8 @@ Both run from a clean clone that the agent does not touch, the **judge**.
 | 4 | It changed something outside the approved scope, or no corrections are left | You |
 
 An approval gives one attempt and two corrections. Keep the same `attempts` folder, because the count is there. To check only the scope, without
-running any code, use `guard` with `--approval`, `--bundle` and `--revision`.
+running any code, use `guard` with `--approval`, `--bundle` and `--revision`. Its exit codes are others: 0 when the changes stay in scope and **1**, not 4, when one
+needs a person.
 
 ### Which checks the agent has to pass
 
@@ -301,7 +302,7 @@ running any code, use `guard` with `--approval`, `--bundle` and `--revision`.
 | Each criterion has linked tests that ran and passed, and the whole suite passed | Yes | Yes | Yes |
 | The code did not change during the run | Yes | Yes | Yes |
 | The approved tests also accept the new code | | Yes | They cannot change |
-| Nothing changed outside the approved folders | | Yes | Yes |
+| Nothing changed outside the approved folders | | Except new test files and new criteria. It does not look at files that Git ignores | Yes |
 | Your own script passes | | | Yes |
 
 ### Record an independent review
@@ -335,7 +336,8 @@ does it with a [small class](../samples/Reservations.Api.Tests/ObservationRecord
 **The run says that the code changed, and nobody touched it.** The message names the files. If they are in `bin/` or `obj/`, the lines of `.gitignore` are
 missing. If Git already follows those files, also remove them with `git rm --cached`.
 
-**A criterion is `UNVERIFIED`, but its test passes.** The name in the links is not the one in the report. Copy it from `results.trx`, in the folder of the run, and see
+**A criterion is `UNVERIFIED`, but its test passes.** The name in the links is probably not the one that VerdictTrail reads. Write it as `Namespace.Class.Method`. The `testName` in `results.trx` can
+be only the method, so do not copy it alone: put the `className` of the same test in front. If the test has cases, the output of `verify` names those that are not in the links. See
 [how names are built](../specs/verify/test-frameworks.md#names).
 
 **Can I link a criterion to several test projects?** No. `suite` is one project. Use another pair of files for another project.

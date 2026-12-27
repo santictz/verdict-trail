@@ -28,7 +28,7 @@ On 2026-12-26 he replaced it with the [five tracks](#five-tracks).
 
 | Owner | Work |
 | --- | --- |
-| Santiago | Read the [user guide](user-guide.md) and decide whether to open its PR. Then Neon reviews it |
+| Neon | Second round of the [user guide](user-guide.md), in PR #98. Then Santiago decides the merge |
 | Santiago | Decide if the package is published on nuget.org, with the exact version and commit |
 
 ## User guide
@@ -46,7 +46,10 @@ Base `7c6a1e9`. [The guide](user-guide.md) is the first half of the last slice o
   explains how to keep it by hand. Santiago decides if that needs a slice.
 - For the launch: the version and commit to publish, the review of what is public since 2026-12-25, the NuGet badge, and the README, landing and guide with
   the command to install from nuget.org.
-- `scripts/check.sh` passed on macOS: 1,919 tests, 8 skipped, demo 3 of 3. So did the 45 tests of the scripts. Only this line changed after it.
+- `scripts/check.sh` passed on macOS: 1,919 tests, 8 skipped, demo 3 of 3. So did the 45 tests of the scripts. Only documents changed after it, and CI passed on Linux at `b881649`.
+- Neon's first round did not pass at `b881649`, with three medium and three low findings. Five were reproduced with the installed tool and fixed: what level 2 lets
+  through, the name of a test in `results.trx`, the exit code of `guard`, which new tests block and one more cause of `UNVERIFIED`. The sixth did not happen: with SDK 10.0.404,
+  `dotnet tool install` with a new number updates the tool.
 - Not checked: Windows, Linux for this walkthrough, and saving a decision in the browser from the guide.
 
 ## Guard and attempt in other repositories
