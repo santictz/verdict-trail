@@ -46,7 +46,7 @@ public sealed class InstalledTool : IAsyncLifetime, ICollectionFixture<Installed
         Directory.CreateDirectory(PathOf("other-programs"));
         if (OperatingSystem.IsWindows())
         {
-            File.Copy(Path.Combine(System.Environment.SystemDirectory, "whoami.exe"), Path.Combine(PathOf("other-programs"), "bash.exe"));
+            TestFiles.Copy(Path.Combine(System.Environment.SystemDirectory, "whoami.exe"), Path.Combine(PathOf("other-programs"), "bash.exe"));
         }
 
         // Apart from the build of these tests, which runs from the same sources.

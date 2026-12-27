@@ -66,8 +66,8 @@ jobs:
       - name: Check that Git converts the line endings
         shell: bash
         run: |
-          test "$(git config core.autocrlf)" = true
-          grep -q $'\r$' README.md
+          git ls-files --eol README.md
+          git ls-files --eol README.md | grep -q 'i/lf *w/crlf'
 
       - name: Build, test, verify criteria and check the demo
         shell: bash
