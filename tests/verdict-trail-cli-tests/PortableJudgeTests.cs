@@ -155,7 +155,7 @@ public sealed class PortableJudgeTests
             s.Record.ToJson().Insert(1, "\"approvedToolRevision\":null,")));
         Approve(s);
         s.Tools = tools;
-        for (var i = 0; i < 3; i++) Assert.Equal(1, await s.RunNew($"change{i}"));
+        for (var i = 0; i < 3; i++) Assert.Equal(i == 2 ? 4 : 1, await s.RunNew($"change{i}"));
         Assert.Equal(4, await s.RunNew("extra"));
         Assert.Equal(4, s.Records.Length);
     }
