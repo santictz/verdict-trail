@@ -164,7 +164,7 @@ reason: the message gives the path of the log.
 - **The record is not signed.** It shows what happened, not who ran it.
 - **It takes more time and space.** The suite runs twice. With this repository, a complete attempt took 68 seconds and
   213 MB on Linux.
-- **Windows is not checked**, as in the frozen checks.
+- **Windows is checked less.** Two tests of the package run `attempt` there, with the real SDK, Git and Bash and a [version 2 approval](portable-judge.md). The rest need a Unix shell.
 
 ## Acceptance checks
 

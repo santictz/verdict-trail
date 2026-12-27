@@ -136,7 +136,7 @@ The values in `observations.jsonl` use the name for a link in `testId`.
 - **A suite can leave more files** in the folder of the run, such as the HTML report of TUnit. Nothing reads them.
 - **A suite published as one file or compiled ahead of time** is not supported.
 - **Other platforms and other report formats**, such as JUnit, are not supported.
-- **Windows is not checked.**
+- **Windows is checked less.** CI runs the tests there that do not need a Unix shell.
 
 ## Acceptance checks
 

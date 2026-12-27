@@ -203,7 +203,7 @@ because it only reads `artifacts/runs` of the repository.
   gives the same forged result.
 - **The recording does not follow the tool.** If a format changes, `replay` keeps reading version 1 of each file or the
   session is recorded again. The files are not migrated.
-- **Windows is not checked**, as before.
+- **Recording a session on Windows is not checked.** Most tests of `replay` run there in CI.
 
 ## Acceptance checks
 

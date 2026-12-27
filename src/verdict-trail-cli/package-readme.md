@@ -94,7 +94,7 @@ Commit the ignore rules above and a Bash script for shared checks. The other com
 - It does not sign the evidence. It finds old, damaged or inconsistent files, not a careful forgery.
 - It does not stop an agent that edits the tool manifest or runs another program with this name. Run `check` yourself, with your own copy.
 - It does not record who decided. There is no login, and the decisions stay on this computer.
-- It was not tried on Windows.
+- On Windows, CI runs the package and part of its tests. The rest need a Unix shell. `attempt` there needs [Git for Windows](https://gitforwindows.org/), for its Bash.
 
 [User guide](https://github.com/santictz/verdict-trail/blob/main/docs/user-guide.md) ·
 [Documentation](https://github.com/santictz/verdict-trail/blob/main/README.md) ·

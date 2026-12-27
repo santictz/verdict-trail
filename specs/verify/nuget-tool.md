@@ -119,7 +119,7 @@ On 2026-12-26 nobody had the names `verdict-trail` and `VerdictTrail` on nuget.o
 - **The SDK is the one of the root.** `verify` runs `dotnet` there, whatever `global.json` the current folder has.
 - **`--approval` needs the approved commit** in the clone. A CI checkout with a depth of 1 does not have it. A `NuGet.config` above the repository does not reach its copies.
 - **A later major version of .NET is allowed but not checked.** Neither is a global installation.
-- **Windows is not checked.**
+- **Windows is checked less.** CI installs the package there, runs its tests and opens the dashboard in a browser. The end with Ctrl+C was tried by hand on Windows 11. The end when a parent process is killed was not.
 
 ## Acceptance checks
 

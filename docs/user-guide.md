@@ -23,7 +23,8 @@ The rules are fixed and no AI takes part in the verdict. It works with .NET proj
 
 ## Install it
 
-You need Git and the .NET 10 SDK or a later one. It was not tried on Windows.
+You need Git and the .NET 10 SDK or a later one. On Windows, use [Git for Windows](https://gitforwindows.org/), which has the Bash that `attempt` needs. The commands of this guide are
+the same in Bash and in PowerShell, except where it says so.
 
 **The package is not on nuget.org yet.** Until it is, build it from a clone, next to your repository:
 
@@ -264,6 +265,12 @@ Both run from a clean clone that the agent does not touch, the **judge**.
    unzip -p ../verdict-trail-package/verdict-trail.0.3.0-local.1.nupkg '*.nuspec' | grep -o 'commit="[^"]*"'
    ```
 
+   In PowerShell:
+
+   ```powershell
+   tar -xOf ../verdict-trail-package/verdict-trail.0.3.0-local.1.nupkg *.nuspec | Select-String 'commit="[^"]*"' | ForEach-Object { $_.Matches.Value }
+   ```
+
    On a computer or container where the tool is not installed, run this in `judge`, with the folder of the package:
 
    ```bash
@@ -279,8 +286,7 @@ Both run from a clean clone that the agent does not touch, the **judge**.
 4. **From the judge**, with the full SHA of that commit in `candidate`:
 
    ```bash
-   dotnet verdict-trail attempt --criteria specs/criteria.json --links specs/links.json --approval ../judge-approval.json \
-     --bundle ../candidate.bundle --revision "$candidate" --attempts ../attempts
+   dotnet verdict-trail attempt --criteria specs/criteria.json --links specs/links.json --approval ../judge-approval.json --bundle ../candidate.bundle --revision "$candidate" --attempts ../attempts
    ```
 
 | Exit code | Meaning | Who continues |
