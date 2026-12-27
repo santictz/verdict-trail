@@ -288,10 +288,10 @@ public sealed class WeakCommandTests
         if (OperatingSystem.IsWindows()) return;
         using var s = await Scenario("A.csproj");
         var folder = Directory.CreateDirectory(s.InRepository("artifacts/weak-tests")).FullName;
-        var original = File.GetUnixFileMode(folder);
+        var original = Convert.ToString((int)File.GetUnixFileMode(folder), 8);
         try
         {
-            File.SetUnixFileMode(folder, (original | UnixFileMode.GroupWrite) & ~UnixFileMode.UserWrite);
+            await s.Shell("chmod g+w,u-w artifacts/weak-tests");
             try
             {
                 File.WriteAllText(Path.Combine(folder, "probe"), "");
@@ -303,7 +303,7 @@ public sealed class WeakCommandTests
         }
         finally
         {
-            File.SetUnixFileMode(folder, original);
+            await s.Shell($"chmod {original} artifacts/weak-tests");
         }
     }
 
