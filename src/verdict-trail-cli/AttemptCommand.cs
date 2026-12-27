@@ -10,6 +10,8 @@ internal sealed record AttemptTools(
     string? Revision, string Git, string Dotnet, string Bash, TimeSpan CommandTimeout, TimeSpan SharedChecksTimeout,
     TimeSpan CopyTimeout)
 {
+    public TimeSpan MutationTimeout { get; init; } = TimeSpan.FromMinutes(30);
+
     public static AttemptTools Installed { get; } = new(
         RevisionIn(ToolVersion.Full),
         "git", "dotnet", "bash", TimeSpan.FromMinutes(5), TimeSpan.FromMinutes(15), TimeSpan.FromMinutes(1));

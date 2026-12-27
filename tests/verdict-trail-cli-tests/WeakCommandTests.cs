@@ -96,4 +96,131 @@ public sealed class WeakCommandTests
         Assert.False(Directory.Exists(File.ReadAllText(s.PathOf("copy")).Trim()));
         Assert.Contains(step, File.ReadAllText(s.PathOf("calls")));
     }
+
+    // Weak tests 8. Every criterion must own the whole method and pass first.
+    [Theory]
+    [InlineData("Failed")]
+    [InlineData("NotExecuted")]
+    [InlineData("Missing")]
+    [InlineData("NoMethod")]
+    [InlineData("ExtraCase")]
+    [InlineData("NoLinks")]
+    public async Task BrokenBaselineNamesTheCriterion(string problem)
+    {
+        using var s = await Scenario("A.csproj");
+        var fixture = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "fixtures/trx/correct.trx"));
+        const string method = "AdjacentBookingIsAccepted";
+        var line = fixture.Split('\n').First(l => l.Contains(method));
+        var changed = problem switch
+        {
+            "NoMethod" => fixture.Replace($"name=\"{method}\"", "name=\"\""),
+            "Missing" => fixture.Replace(line, ""),
+            "ExtraCase" => fixture.Replace(line, line + line.Replace(method, method + "(1)")),
+            "NoLinks" => fixture,
+            _ => fixture.Replace(line, line.Replace("Passed", problem))
+        };
+        if (problem == "NoLinks")
+        {
+            var links = System.Text.Json.Nodes.JsonNode.Parse(File.ReadAllText(s.InRepository(ApprovedChecksScenario.Links)))!;
+            links["links"]!.AsArray().RemoveAt(0);
+            s.Write(ApprovedChecksScenario.Links, links.ToJsonString());
+        }
+        File.WriteAllText(s.PathOf("changed.trx"), changed);
+        s.During("test", """
+            cp "$here/changed.trx" "$VERDICT_TRAIL_OBSERVATIONS_DIR/results.trx"
+            exit 0
+            """);
+        Assert.Equal(3, await s.RunAsync(Args));
+        Assert.Contains("AC-01", s.Error);
+        Assert.DoesNotContain("tool restore", File.ReadAllText(s.PathOf("calls")));
+    }
+
+    // Weak tests 10, 14. Even a usable report cannot override a failed process or changed tree.
+    [Theory]
+    [InlineData("changed")]
+    [InlineData("failed")]
+    [InlineData("invalid")]
+    public async Task RejectsResultsAfterRunning(string stop)
+    {
+        using var s = await Scenario("A.csproj");
+        using var stream = File.OpenRead(Path.Combine(AppContext.BaseDirectory, "fixtures/trx/correct.trx"));
+        var results = Core.TrxReader.Read(stream);
+        var report = new
+        {
+            schemaVersion = stop == "invalid" ? "1" : "2",
+            testFiles = new { suite = new { tests = results.Select((t,i) => new { id = i.ToString(), name = t.Method }) } },
+            files = new { source = new { source = "a", mutants = new[] { new
+            {
+                status = "Survived", @static = false, replacement = "b", coveredBy = new[] { "0" },
+                location = new { start = new { line = 1, column = 1 }, end = new { line = 1, column = 2 } }
+            } } } }
+        };
+        File.WriteAllText(s.PathOf("report"), System.Text.Json.JsonSerializer.Serialize(report));
+        s.During("tool", $$"""
+            if [ "$2" = restore ]; then exit 0; fi
+            while [ "$1" != --output ]; do shift; done
+            mkdir -p "$2/reports"
+            cp "$here/report" "$2/reports/mutation-report.json"
+            if [ "{{stop}}" = changed ]; then echo changed >> "$here/repository/README.md"; fi
+            if [ "{{stop}}" = failed ]; then exit 9; fi
+            exit 0
+            """);
+        Assert.Equal(3, await s.RunAsync(Args));
+        Assert.Contains(stop switch { "changed" => "code changed", "invalid" => "schemaVersion", _ => "Stryker failed" }, s.Error);
+        var folder = Assert.Single(Directory.GetDirectories(s.InRepository("artifacts/weak-tests")));
+        Assert.True(File.Exists(Path.Combine(folder,"stryker-report.json")));
+        Assert.False(File.Exists(Path.Combine(folder,"weak-tests.json")));
+        Assert.False(File.Exists(Path.Combine(folder,"report.md")));
+    }
+
+    // Weak tests 15
+    [Theory]
+    [InlineData("artifacts")]
+    [InlineData("artifacts/weak-tests")]
+    [InlineData("visible")]
+    public async Task UnsafeFolderStopsBeforeMsBuild(string path)
+    {
+        using var s = await Scenario("A.csproj");
+        if (path == "visible") s.Write(".gitignore", "/artifacts/runs/\n/artifacts/decisions.db*\n");
+        else
+        {
+            if (path.Contains('/')) Directory.CreateDirectory(s.InRepository("artifacts"));
+            Directory.CreateSymbolicLink(s.InRepository(path), s.PathOf("outside"));
+        }
+        Assert.Equal(3, await s.RunAsync(Args));
+        Assert.Contains("artifacts", s.Error);
+        Assert.False(File.Exists(s.PathOf("calls")));
+    }
+
+    // Weak tests 10. The fake runner waits for a child which would leave a marker if it survived.
+    [Fact]
+    public async Task TimeoutStopsTheWholeMutationRun()
+    {
+        using var s = await Scenario("A.csproj");
+        s.Tools = s.Tools with { MutationTimeout = TimeSpan.FromSeconds(1) };
+        s.During("tool", """
+            if [ "$2" = restore ]; then exit 0; fi
+            (sleep 2; touch "$here/survived") &
+            echo "$!" > "$here/started"
+            wait
+            """);
+        Assert.Equal(3, await s.RunAsync(Args));
+        Assert.True(File.Exists(s.PathOf("started")));
+        Assert.Contains("timed out", s.Error);
+        await Task.Delay(1500, TestContext.Current.CancellationToken);
+        Assert.False(File.Exists(s.PathOf("survived")));
+        Assert.False(Directory.Exists(File.ReadAllText(s.PathOf("copy")).Trim()));
+    }
+
+    // Weak tests 9. A file ignored by Git cannot select a tool in the copy.
+    [Fact]
+    public async Task IgnoredManifestCannotSupplyAVersion()
+    {
+        using var s = await Scenario("A.csproj");
+        await s.Git("rm", "--cached", "dotnet-tools.json");
+        s.Write(".gitignore", "artifacts/\ndotnet-tools.json\n");
+        Assert.Equal(3, await s.RunAsync(Args));
+        Assert.Contains("dotnet-stryker", s.Error);
+        Assert.False(File.Exists(s.PathOf("calls")));
+    }
 }
