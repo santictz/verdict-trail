@@ -46,14 +46,14 @@ On 2026-12-25 Santiago decided that M5 also solves two limits before the launch:
    [Contract](specs/verify/nuget-tool.md), accepted on 2026-12-26.
 4. **Weak tests.** Find approved tests that would not notice a defect.
    [Contract](specs/verify/weak-tests.md), accepted.
-5. **`guard` and `attempt` in other repositories.** [Contract](specs/agent-workflow/portable-judge.md), accepted on 2026-12-27.
-6. **The user guide and the launch**, below.
+5. **`guard` and `attempt` in other repositories.** [Contract](specs/agent-workflow/portable-judge.md), implemented.
+6. **The user guide and the launch**, below. The [guide](docs/user-guide.md) is written. The launch is not done.
 
 The [standalone product page](landing/index.html) has a public preview that search engines are asked not to list. Its launch is part of M5. See [page criteria](specs/landing/page.md).
 
 The [quick start](README.md#run-the-demo), [animated walkthrough](docs/verdict-trail-demo.gif), [architecture diagram](README.md#how-verification-works), [decision records](docs/decisions.md), [evidence limits](README.md#limits-of-the-evidence) and [license](LICENSE) are already available.
 
-Add a short user guide in `docs/`, reviewed with the code and without a separate wiki: what VerdictTrail is, how to install it, how to link your criteria to your tests, how to read a result, and frequent questions. One part is only about working with agents and AI: how to connect a coding agent, which checks it has to pass, how an independent review is recorded, and what the tool does not protect against. Santiago asked for it on 2026-12-25.
+The [user guide](docs/user-guide.md) is in `docs/`, reviewed with the code and without a separate wiki: what VerdictTrail is, how to install it, how to link your criteria to your tests, how to read a result, and frequent questions. One part is only about working with agents and AI: how to connect a coding agent, which checks it has to pass, how an independent review is recorded, and what the tool does not protect against. Santiago asked for it on 2026-12-25.
 
 **Exit criteria.** Use the installed tool in a repository that is not this one, with a suite that is not xUnit v3. Reproduce all three scenarios from a clean checkout, confirm CI passes on the release candidate, and review what changed in the repository history, sample data, public documentation and license since the [review of 2026-12-25](docs/public-review.md). The repository is already public.
 

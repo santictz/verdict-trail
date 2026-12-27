@@ -23,9 +23,9 @@ that can run a shell command can use it, and the final approval is always yours.
 
 **Built with** C#, .NET 10, Blazor, SQLite, Dapper, xUnit, bUnit and GitHub Actions.
 
-**Status:** it runs from a clone of this repository. A NuGet package is built and tested, but not published yet. The [roadmap](ROADMAP.md#m5-public-release) shows what is left.
+**Status:** it runs from a clone of this repository. A NuGet package is built and tested, but not published yet. The [user guide](docs/user-guide.md) says how to build it and use it in your repository. The [roadmap](ROADMAP.md#m5-public-release) shows what is left.
 
-[Use it with an agent](#use-it-with-a-coding-agent) · [Run the demo](#run-the-demo) · [Local review](#local-review) · [How it was built](#how-it-was-built-with-agents) · [Architecture decisions](docs/decisions.md) · [Roadmap](ROADMAP.md)
+[User guide](docs/user-guide.md) · [Use it with an agent](#use-it-with-a-coding-agent) · [Run the demo](#run-the-demo) · [Local review](#local-review) · [How it was built](#how-it-was-built-with-agents) · [Architecture decisions](docs/decisions.md) · [Roadmap](ROADMAP.md)
 
 ## What it catches
 
