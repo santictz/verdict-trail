@@ -9,7 +9,8 @@ M3, M4 and M4.1 are complete. [M5](../ROADMAP.md#m5-public-release) is in progre
 [approved checks](#approved-checks), was merged with PR #82 (`af398b6`). The second one, the
 [other test frameworks](#other-test-frameworks), was merged with PR #83 (`e6c6efb`) and PR #84 (`2a54ff4`). The contract of the third one, the
 [NuGet tool](#nuget-tool), was merged with PR #86 (`320676e`), and its code with PR #87 (`95023c5`), PR #88 (`0c1e44a`) and PR #89 (`3978c9b`).
-The contract of the fourth one, the [weak tests](#weak-tests), is accepted.
+The [weak tests](#weak-tests) landed in PR #91 and PR #95 (`56ade64`).
+Santiago accepted [guard and attempt in other repositories](../specs/agent-workflow/portable-judge.md) on 2026-12-27.
 
 | Milestone | Closed by Santiago | Main | Record |
 | --- | --- | --- | --- |
@@ -26,8 +27,16 @@ On 2026-12-26 he replaced it with the [five tracks](#five-tracks).
 
 | Owner | Work |
 | --- | --- |
-| Santiago | Review #91 and then #95. After the specification lands, check that #95 targets main. |
+| Santiago | Review M5.5 from `56ade64` and decide whether to open its PR. |
 | Santiago | Decide if the package is published on nuget.org, with the exact version and commit |
+
+## Guard and attempt in other repositories
+
+Base `56ade64`. Santiago assigned implementation to Codex and review to Neon for this slice.
+[ADR-018](decisions.md#adr-018--approve-the-application-and-the-verifier-separately) keeps v1 approvals and
+records intact. The external workflow uses v2 only for guard and attempt. The next slice is the guide and launch.
+The first Neon critique at `9519ea0` found six issues. The revised contract at `578bc3a` covers output
+directories, the candidate script, mixed records, validation order, Git modes and script identity.
 
 ## Weak tests
 
