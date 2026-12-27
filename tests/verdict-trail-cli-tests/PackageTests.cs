@@ -223,17 +223,26 @@ public sealed class PackageTests(InstalledTool tool) : IDisposable
             Assert.Equal(Bytes(entry), File.ReadAllBytes(Path.Combine(installed, entry.FullName))));
     }
 
-    // Portable judge 1 and 7. No root solution or VerdictTrail project files.
-    [Fact]
-    public async Task JudgesAnExternalNUnitProject()
+    // Portable judge 1, 6 and 7. No root solution or VerdictTrail project files.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task JudgesAnExternalNUnitProject(bool breakOtherProject)
     {
         await CreateRepositoryAsync();
         _repository.Write(".gitignore", InTheReadme("text", 0));
         File.Delete(Path.Combine(_repository.Root, "tests/Rule.cs"));
         _repository.Write("src/Rule.cs", Rule("<"));
+        _repository.Write("src/Other/Other.csproj", """
+            <Project Sdk="Microsoft.NET.Sdk">
+              <PropertyGroup><TargetFramework>net10.0</TargetFramework></PropertyGroup>
+            </Project>
+            """);
+        _repository.Write("src/Other/Other.cs", "public class Other {}");
         _repository.Write("ci/check.sh", """
             cd "$(dirname "${BASH_SOURCE[0]}")/.." || exit 1
-            grep -q '18 <= age' src/Rule.cs
+            grep -q '18 <= age' src/Rule.cs || exit 1
+            dotnet build src/Other/Other.csproj
             """);
         var project = Path.Combine(_repository.Root, "tests/Tests.csproj");
         _repository.Write("tests/Tests.csproj", File.ReadAllText(project).Replace("</ItemGroup>",
@@ -254,6 +263,7 @@ public sealed class PackageTests(InstalledTool tool) : IDisposable
              "links":"specs/links.json","sharedChecks":"ci/check.sh"}
             """);
         _repository.Write("src/Rule.cs", Rule("<="));
+        if (breakOtherProject) _repository.Write("src/Other/Other.cs", "#error Broken secondary project");
         await _repository.CommitAllAsync();
         var revision = await Head();
         await _repository.GitAsync("bundle", "create", bundle, "HEAD");
@@ -261,15 +271,23 @@ public sealed class PackageTests(InstalledTool tool) : IDisposable
         string[] args = ["--approval", approval, "--bundle", bundle, "--revision", revision];
 
         await AssertExit(0, ["guard", .. args]);
-        await AssertExit(0, ["attempt", .. Files, .. args, "--attempts", attempts]);
+        await AssertExit(breakOtherProject ? 3 : 0, ["attempt", .. Files, .. args, "--attempts", attempts]);
         var folder = Assert.Single(Directory.GetDirectories(attempts));
         var record = AttemptScenario.ReadRecord(folder);
         Assert.NotEqual(baseline, pin);
         Assert.Equal(pin, record.ToolRevision);
         Assert.Equal(baseline, record.ApprovedRevision);
         Assert.Equal(revision, record.CandidateRevision);
-        Assert.Equal(Core.AttemptOutcome.ReadyForReview, record.Outcome);
         Assert.True(File.Exists(Path.Combine(folder, record.Evidence!.Path)));
+        if (breakOtherProject)
+        {
+            Assert.Equal(Core.AttemptOutcome.Stopped, record.Outcome);
+            Assert.Equal(["shared-checks-failed"], record.Reasons);
+            Assert.Contains("Broken secondary project", File.ReadAllText(Path.Combine(folder, "checks.log")));
+            return;
+        }
+
+        Assert.Equal(Core.AttemptOutcome.ReadyForReview, record.Outcome);
         await AssertExit(2, ["verify", .. Files, "--approval", approval]);
         await AssertExit(0, "--help");
         Assert.Contains("guard and attempt", _output);
