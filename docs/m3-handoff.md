@@ -60,8 +60,8 @@ instead of three. A first version used the 2880 px render that the tracks had, a
 - `scripts/landing-preview.test.mjs` passes 5 of 5 and `scripts/landing-browser.js` passes in Chrome on Windows, both in a clone without CRLF. With the CRLF
   that Git writes on Windows by default, two tests of the first one fail, also without this change, because they compare lines and hashes.
 - In Chrome at 3440 × 1305 the pictures of 3840 px and of 2880 px take the same time per frame, measured in turns: from 7 to 13 ms, as the computer is more or less busy.
-- Not reviewed, as Santiago asked. The public preview has the version with 2880 px since 2026-12-27.
-- Next owner: Santiago, who accepts how it looks and decides when to publish the new pictures.
+- Not reviewed, as Santiago asked. The public preview has these pictures since 2026-12-27, with the approval of Santiago.
+- Next owner: Santiago, who accepts how it looks.
 
 ## User guide
 
