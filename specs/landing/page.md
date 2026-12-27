@@ -64,7 +64,7 @@ Rules for all of it:
   blocked.
 - One step of the four is marked at a time, and its text is shown. The others stay readable.
 - With reduced motion, also when it is turned on with the page open, without JavaScript, if a picture does not load or in a window too low or too wide
-  for the text to stay off the tracks, the section shows the last picture and the four steps with their texts, at
+  for the text to stay off the tracks (more than four times its height), the section shows the last picture and the four steps with their texts, at
   its natural height. If that picture is the one that does not load, only the steps stay, without an empty place.
   Without JavaScript nothing can know that the picture is missing, and its place stays.
 - Turning the phone, resizing the window or changing the preference leaves the reader in the same step, also when the tracks stop or start moving
@@ -77,11 +77,12 @@ Rules for all of it:
 - The opening shows a blocked run and the last section a complete one. The opening has a text alternative. The last one is decorative.
 - They are renders of one scene of our own, made with Blender. [The scene](../../docs/design/tracks/scene.py) is in the repository. They carry no text, people or brands.
 - The README image and the image for shared links set the name and the text on a plain part of the picture. The name reads at 320 px wide.
+- The opening and the section of the tracks show the same render, so a window that needs more than 2000 px gets the 2880 px file of the tracks, and nothing is downloaded twice.
 - Serve them from the page's own folder, with their size in the markup, and load the ones below the opening lazily or with the script that uses them.
 
 ## Checks
 
-- Check at 360, 768, 1024, 1440 and 1920 px. Nothing overflows, and no text crosses a track, also in low windows such as 844 × 390.
+- Check at 360, 768, 1024, 1440, 1920 and 3440 px. Nothing overflows, and no text crosses a track, also in low windows such as 844 × 390.
 - Fragment navigation must not outline the entire destination section. Keep
   the next Tab inside the destination and show keyboard focus on controls, at 3:1 or better against its background.
 - Every text has a contrast of 4.5:1 or better.

@@ -49,6 +49,18 @@ In this order, because the README, the guide and the landing give the command of
 6. **Open the landing** in a subdomain of Santiago's site, `verdict-trail.santiagocortez.com.ar`. He chose it on 2026-12-27. It does not exist yet. The contract and its checks
    also change first, because today they ask for `noindex` in the page and in the header. The public preview is older than `main`.
 
+## Wide windows on the landing
+
+Base `4de041e`. Santiago saw the opening blurred and the tracks still in a 3440 × 1305 window on Windows. The opening stretched its 2000 px picture, and the
+tracks only moved up to 2.5 times as wide as high. Now a window that needs it gets the 2880 px render that the tracks already used, the tracks move up to 4 times, set lower so the
+text stays off them, and the canvas has up to five million pixels instead of three.
+
+- Checked by eye in Chrome on Windows at 3440 × 1305, with half of the frames at 6.9 ms, and in the browser of the Claude app at 3440 × 860, 2560 × 640 and 1440 × 900.
+- **Not run:** `scripts/landing-browser.js` and `scripts/landing-preview.test.mjs`, both changed here, because that computer has no Node. Not reviewed, as Santiago asked.
+- **Left:** in windows wider than 2880 px the pictures are still stretched a little, and the last section still has only 2000 px. Sharper ones need new renders of the scene.
+- Santiago approved publishing it, and the [preview](https://verdict-trail-demo.sanfctz.workers.dev/) has it since 2026-12-27, with the rest of the landing of `4de041e`.
+- Next owner: Santiago, who accepts how it looks.
+
 ## User guide
 
 Base `7c6a1e9`. [The guide](user-guide.md) is the first half of the last slice of M5. No behavior changed. The README and the readme of the package link to it.

@@ -99,7 +99,8 @@ test("the landing asks for nothing outside its own folder, and every file that i
   const script = all(".js").replaceAll("http://www.w3.org/2000/svg", "");
   const named = [
     // The preview test above says which link outside is allowed.
-    ...[...page.matchAll(/(?:src|srcset)="([^"#][^"]*)"/g)].map((m) => m[1]),
+    ...[...page.matchAll(/src="([^"#][^"]*)"/g)].map((m) => m[1]),
+    ...[...page.matchAll(/srcset="([^"]*)"/g)].flatMap((m) => m[1].split(",").map((one) => one.trim().split(" ")[0])),
     ...[...page.matchAll(/href="((?!https:)[^"#][^"]*)"/g)].map((m) => m[1]),
     ...[...styles.matchAll(/url\("?([^")]+)"?\)/g)].map((m) => m[1]),
     ...[...script.matchAll(/"(verdict-trail[^"]*)"/g)].map((m) => m[1]),
