@@ -9,7 +9,7 @@ M3, M4 and M4.1 are complete. [M5](../ROADMAP.md#m5-public-release) is in progre
 [approved checks](#approved-checks), was merged with PR #82 (`af398b6`). The second one, the
 [other test frameworks](#other-test-frameworks), was merged with PR #83 (`e6c6efb`) and PR #84 (`2a54ff4`). The contract of the third one, the
 [NuGet tool](#nuget-tool), was merged with PR #86 (`320676e`), and its code with PR #87 (`95023c5`), PR #88 (`0c1e44a`) and PR #89 (`3978c9b`).
-The contract of the fourth one, the [weak tests](#weak-tests), is proposed.
+The contract of the fourth one, the [weak tests](#weak-tests), is accepted.
 
 | Milestone | Closed by Santiago | Main | Record |
 | --- | --- | --- | --- |
@@ -26,13 +26,13 @@ On 2026-12-26 he replaced it with the [five tracks](#five-tracks).
 
 | Owner | Work |
 | --- | --- |
-| Santiago | Accept the [weak tests contract](#weak-tests) and ADR-017, or ask for changes. There is no code until then |
+| Codex | Implement weak tests. Neon reviews the implementation. |
 | Santiago | Decide if the package is published on nuget.org, with the exact version and commit |
 | Santiago | Decide whether to update the [preview](https://verdict-trail-demo.sanfctz.workers.dev/), which still shows the landing of `faa6a8b` |
 
 ## Weak tests
 
-Base `3978c9b`. The [contract](../specs/verify/weak-tests.md) and ADR-017 are proposed, without code. A command apart, `weak-tests`, runs Stryker.NET with the linked tests
+Base `3978c9b`. The [contract](../specs/verify/weak-tests.md) and ADR-017 were accepted by Santiago. A command apart, `weak-tests`, runs Stryker.NET with the linked tests
 and says which faults no criterion notices and which criteria a person has to read again. It does not change the decision of `verify`.
 
 - Stryker.NET 5.2.0 was tried on the sample, on two changed copies of it and on small projects of the seven suites, on Linux with the SDK 10.0.404. The results are in the contract.

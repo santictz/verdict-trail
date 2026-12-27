@@ -1,6 +1,6 @@
 # Weak tests · Technical contract
 
-**Status.** Proposed. Fourth slice of [M5](../../ROADMAP.md#m5-public-release), under
+**Status.** Accepted. Fourth slice of [M5](../../ROADMAP.md#m5-public-release), under
 [ADR-017](../../docs/decisions.md#adr-017--measure-weak-tests-with-strykernet-and-do-not-block-with-them).
 
 `verify` says if the linked tests pass, and `--approval` says if they are the approved ones. Neither says if they would notice a defect. This slice adds a

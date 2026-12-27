@@ -433,7 +433,7 @@ made again. It never becomes ready by this change. This repository ignores them 
 
 ## ADR-017 · Measure weak tests with Stryker.NET, and do not block with them
 
-**Status** — Proposed, 2026-12-26
+**Status** — Accepted, 2026-12-26
 
 **Context.** `--approval` keeps the approved tests, also the ones that would not notice a defect. Tried on 2026-12-26: with the test of AC-01 five minutes away from the
 boundary, everything passes with the defect of our demo. The way to know it is to put faults in the code and see which tests fail.
