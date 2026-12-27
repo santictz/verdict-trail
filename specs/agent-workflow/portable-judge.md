@@ -1,6 +1,6 @@
 # Guard and attempt in other repositories
 
-**Proposed for M5.5.** Pending Santiago's decision. Base `56ade64`.
+**M5.5.** Accepted by Santiago on 2026-12-27. Base `56ade64`.
 Extends [frozen checks](frozen-checks.md) and [attempts](attempts.md).
 Their order, isolation, limits, exit codes and reasons still apply except where specified here.
 
