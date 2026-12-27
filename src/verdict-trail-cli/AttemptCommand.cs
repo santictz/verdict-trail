@@ -41,7 +41,7 @@ internal static class AttemptCommand
             approved.RequirePortableVerifier(tools);
         }
 
-        if (Environment.TickCount64 < 0 && tools.Bash == AttemptTools.Installed.Bash)
+        if (OperatingSystem.IsWindows() && tools.Bash == AttemptTools.Installed.Bash)
         {
             tools = tools with { Bash = await GitBash.FindAsync(git, judge.Root) };
         }
