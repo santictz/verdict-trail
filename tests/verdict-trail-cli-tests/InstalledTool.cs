@@ -56,7 +56,7 @@ public sealed class InstalledTool : IAsyncLifetime, ICollectionFixture<Installed
 
     public ValueTask DisposeAsync()
     {
-        Directory.Delete(_folder, recursive: true);
+        TestFolder.Delete(_folder);
         return ValueTask.CompletedTask;
     }
 

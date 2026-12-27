@@ -7,7 +7,7 @@ public sealed class CodeStateTests : IDisposable
 {
     private readonly string _root = Directory.CreateTempSubdirectory("verdict-trail-git-").FullName;
 
-    public void Dispose() => Directory.Delete(_root, recursive: true);
+    public void Dispose() => TestFolder.Delete(_root);
 
     [Fact]
     public async Task ChangesWithTrackedEditsAndWithTheContentOfUntrackedFiles()
@@ -58,7 +58,7 @@ public sealed class CodeStateTests : IDisposable
             await Git(
                 "-c", "user.name=Test", "-c", "user.email=test@example.invalid", "-c", "commit.gpgsign=false",
                 "commit", "--quiet", "-m", "first");
-            Directory.Delete(Path.Combine(_root, "code"), recursive: true);
+            TestFolder.Delete(Path.Combine(_root, "code"));
             File.WriteAllText(Path.Combine(outside, "file.txt"), "one");
             Directory.CreateSymbolicLink(Path.Combine(_root, "code"), outside);
 
@@ -66,7 +66,7 @@ public sealed class CodeStateTests : IDisposable
         }
         finally
         {
-            Directory.Delete(outside, recursive: true);
+            TestFolder.Delete(outside);
         }
     }
 

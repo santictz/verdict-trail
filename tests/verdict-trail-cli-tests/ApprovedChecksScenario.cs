@@ -214,7 +214,7 @@ internal sealed class ApprovedChecksScenario : IDisposable
         Assert.True(result.ExitCode == 0, Encoding.UTF8.GetString(result.Error));
     }
 
-    public void Dispose() => Directory.Delete(_folder, recursive: true);
+    public void Dispose() => TestFolder.Delete(_folder);
 
     private static string Fixture(string name) => Path.Combine(AppContext.BaseDirectory, "fixtures/trx", name);
 

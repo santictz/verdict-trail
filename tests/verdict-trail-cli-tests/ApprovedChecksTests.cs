@@ -394,7 +394,7 @@ public sealed class ApprovedChecksTests : IAsyncLifetime
         _scenario.Write("docs/new.md", "new");
         Assert.Equal(1, await _scenario.Check());
         Assert.Equal(["evidence-stale"], _scenario.Reasons);
-        Directory.Delete(_scenario.InRepository("artifacts"), recursive: true);
+        TestFolder.Delete(_scenario.InRepository("artifacts"));
 
         await ExpectAsync(1, "checks-changed:docs/new.md");
     }
@@ -572,7 +572,7 @@ public sealed class ApprovedChecksTests : IAsyncLifetime
             case "shallow":
                 await _scenario.Commit("work");
                 await _scenario.Git("clone", "--quiet", "--bare", "--depth", "1", $"file://{_scenario.Root}", _scenario.PathOf("shallow"));
-                Directory.Delete(_scenario.InRepository(".git"), recursive: true);
+                TestFolder.Delete(_scenario.InRepository(".git"));
                 Directory.Move(_scenario.PathOf("shallow"), _scenario.InRepository(".git"));
                 await _scenario.Git("--git-dir=.git", "config", "core.bare", "false");
                 await _scenario.Git("reset", "--quiet");

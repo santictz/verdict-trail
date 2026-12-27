@@ -174,12 +174,7 @@ public sealed class GuardScenario : IDisposable
 
     public void Dispose()
     {
-        foreach (var file in new DirectoryInfo(_root).EnumerateFiles("*", SearchOption.AllDirectories))
-        {
-            file.Attributes = FileAttributes.Normal;
-        }
-
-        Directory.Delete(_root, recursive: true);
+        TestFolder.Delete(_root);
     }
 
     private async Task UpdateIndex(string entry)

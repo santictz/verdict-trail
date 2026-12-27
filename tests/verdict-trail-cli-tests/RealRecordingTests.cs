@@ -62,7 +62,7 @@ public sealed class RealRecordingTests
 
         await Git("init", "--quiet");
         await Git("add", "--all");
-        Directory.Delete(Path.Combine(repository.Root, "recordings"), recursive: true);
+        TestFolder.Delete(Path.Combine(repository.Root, "recordings"));
         await Git("checkout", "--", ".");
 
         // recording.json too, which is not in its own list.

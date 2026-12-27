@@ -426,7 +426,7 @@ public sealed class HumanReviewTests : EvidenceFolder
     public async Task EqualUnsavedResultsAreToldSeparately(bool gone)
     {
         if (gone) File.Delete(Path.Combine(root, Folder, "evidence.json"));
-        else Directory.Delete(Path.Combine(root, ".git"), true);
+        else TestFolder.Delete(Path.Combine(root, ".git"));
         var older = await ApproveAsync(ready);
         var newer = await ApproveAsync(ready);
         Assert.Equal(older, newer);
@@ -440,7 +440,7 @@ public sealed class HumanReviewTests : EvidenceFolder
     [Fact]
     public async Task ARepositoryThatCannotBeCheckedSavesNothing()
     {
-        Directory.Delete(Path.Combine(root, ".git"), true);
+        TestFolder.Delete(Path.Combine(root, ".git"));
         AssertSafe(Assert.IsType<SubmitState.Failed>(await RejectAsync(ready)).Message);
         Assert.False(File.Exists(Database));
     }

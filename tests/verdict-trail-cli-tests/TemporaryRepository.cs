@@ -55,5 +55,5 @@ public sealed class TemporaryRepository : IDisposable
         "-c", "user.name=Test", "-c", "user.email=test@example.invalid", "-c", "commit.gpgsign=false",
         "commit", "--quiet", "--allow-empty", "-m", "test");
 
-    public void Dispose() => Directory.Delete(Root, recursive: true);
+    public void Dispose() => TestFolder.Delete(Root);
 }

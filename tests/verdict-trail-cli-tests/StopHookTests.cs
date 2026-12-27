@@ -333,7 +333,7 @@ public sealed class StopHookTests : IAsyncLifetime
 
         Assert.Contains("ready for review", await RequireStop(Stop, bundle));
         await File.WriteAllTextAsync(configuration, "[broken", TestContext.Current.CancellationToken);
-        Directory.Delete(_scenario.Folder, recursive: true);
+        TestFolder.Delete(_scenario.Folder);
         Assert.Contains("ready for review", await RequireStop(Stop, bundle));
 
         Assert.False(File.Exists(ran));

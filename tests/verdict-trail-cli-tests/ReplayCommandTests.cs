@@ -288,7 +288,7 @@ public sealed class ReplayCommandTests : IDisposable
         var file = RecordingScenario.Before;
         var checkout = new Repository(_scenario.PathOf(file[..file.IndexOf("artifacts/runs/", StringComparison.Ordinal)]));
         var evidence = ApprovedEvidence.Of(checkout, Core.Evidence.Parse(File.ReadAllText(_scenario.PathOf(file))));
-        Directory.Delete(_scenario.PathOf(file.Replace("evidence.json", "approved")), recursive: true);
+        TestFolder.Delete(_scenario.PathOf(file.Replace("evidence.json", "approved")));
         _scenario.Write(file, evidence.ToJson());
         _scenario.SaveList();
 

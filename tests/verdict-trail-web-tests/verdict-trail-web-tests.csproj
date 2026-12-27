@@ -8,6 +8,8 @@
     <PackageReference Include="bunit" />
     <PackageReference Include="Microsoft.Extensions.Validation" />
     <Using Include="Xunit" />
+    <Using Include="VerdictTrail.Tests" />
+    <Compile Include="../TestFolder.cs" />
     <ProjectReference Include="../../src/verdict-trail-web/verdict-trail-web.csproj" />
     <Content Include="../../fixtures/**/*" LinkBase="fixtures" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="../../specs/**/*" LinkBase="specs" CopyToOutputDirectory="PreserveNewest" />

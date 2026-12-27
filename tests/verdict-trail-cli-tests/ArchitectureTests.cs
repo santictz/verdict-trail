@@ -1,9 +1,10 @@
 using System.Runtime.CompilerServices;
+using System.Text.RegularExpressions;
 using VerdictTrail.Workspace;
 
 namespace VerdictTrail.Cli.Tests;
 
-public class ArchitectureTests
+public partial class ArchitectureTests
 {
     [Fact]
     public void WorkspaceDependsOnlyOnCoreAndTheBaseClassLibrary()
@@ -48,6 +49,25 @@ public class ArchitectureTests
 
         static string ThisFile([CallerFilePath] string path = "") => path;
     }
+
+    // Windows does not delete what Git marks as read-only. Three classes had already solved it, each on its own, and many others had not.
+    [Fact]
+    public void TheTestsDeleteFoldersInOnePlace()
+    {
+        var tests = Path.Combine(Path.GetDirectoryName(ThisFile())!, "..");
+        var found =
+            from file in Directory.GetFiles(tests, "*.cs", SearchOption.AllDirectories)
+            where !Path.GetRelativePath(tests, file).Split(Path.DirectorySeparatorChar).Contains("obj")
+            where RecursiveDelete().IsMatch(File.ReadAllText(file))
+            select Path.GetFileName(file);
+
+        Assert.Equal("TestFolder.cs", Assert.Single(found));
+
+        static string ThisFile([CallerFilePath] string path = "") => path;
+    }
+
+    [GeneratedRegex(@"\bDirectory\.Delete\(.*\btrue\)|\.Delete\((recursive: )?true\)")]
+    private static partial Regex RecursiveDelete();
 
     // Frozen checks 14: a new public type could give the dashboard what only the CLI may do.
     [Fact]
