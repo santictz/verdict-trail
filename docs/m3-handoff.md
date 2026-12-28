@@ -29,7 +29,7 @@ On 2026-12-26 he replaced it with the [five tracks](#five-tracks).
 
 | Owner | Work |
 | --- | --- |
-| Santiago | Decide when the next preview takes the changes made after `7752d4d`: the [list of reasons](#list-of-reasons-in-the-dashboard), the [notice of a lost connection](#notice-of-a-lost-connection) and the [website of the package](#website-of-the-package) |
+| Santiago | Try the candidate of the [third preview](#third-preview) on Windows, approve its exact version and commit, and upload it |
 | Santiago | Choose what comes [after M5](../ROADMAP.md#after-m5). Nothing is planned yet |
 
 ## Launch
@@ -121,6 +121,17 @@ Base `1caff83`, PR #116, merged at `329b447`. On nuget.org, "Project website" of
 - **Checks:** `SaysWhatItIs` failed with the old address. `scripts/check.sh` passed on macOS before the rebase on `1caff83`, with 2,125 tests, 2,111 passed and 14 skipped, and the demo 3 of 3. CI passed after it on Linux and Windows. Neon's first round, on
   `1caff83..f856b8d`, passed with four low findings about these texts, corrected with the [notice of a lost connection](#notice-of-a-lost-connection).
 - **Not checked:** the PowerShell command of the guide with the new version, and how nuget.org shows the new website.
+
+## Third preview
+
+Base `18a175d`. `0.3.0-preview.3` takes the changes made after `7752d4d` to the users: the [list of reasons](#list-of-reasons-in-the-dashboard), the [notice of a lost connection](#notice-of-a-lost-connection) and the
+[website of the package](#website-of-the-package). Santiago asked for it on 2026-12-28. Nothing changes in Core, in Workspace or in the code of the commands.
+
+- **In this part:** the number and the notes. `SaysWhatItIs` failed with the number alone, and passes with the notes.
+- **Saved evidence**, tried on macOS with the published `0.3.0-preview.2` and a package of this part: `check` of the new version accepts the evidence of the one before on the same code. After `dotnet tool update` it is
+  `evidence-stale`, because `dotnet-tools.json` changed. The notes say so.
+- **Not yet:** the candidate is the merge of this part. Then come the demo, the walkthrough of the guide with the installed package, the [review](public-review.md) of what changed after `7752d4d`, and Windows. Nothing is published without the approval of Santiago.
+- **After it is on nuget.org:** the version in the two commands of the [guide](user-guide.md) that read `toolRevision`, in the README and in the [contract of the package](../specs/verify/nuget-tool.md).
 
 ## Second preview
 
