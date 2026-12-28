@@ -11,7 +11,18 @@ internal static class GitBash
     public static async Task<string> FindAsync(GitRunner git, string folder)
     {
         var programs = await git.TextAsync(folder, "--exec-path");
-        return Near(programs) ?? throw new ToolException(
+        if (Near(programs) is { } bash)
+        {
+            // The Git next to that Bash has to be the one in use, and not another one that has it inside.
+            var beside = new GitRunner(Path.GetFullPath(Path.Combine(bash, "..", "..", "cmd", "git.exe")));
+            if (string.Equals(
+                Path.GetFullPath(await beside.TextAsync(folder, "--exec-path")), Path.GetFullPath(programs), StringComparison.OrdinalIgnoreCase))
+            {
+                return bash;
+            }
+        }
+
+        throw new ToolException(
             $"The shared checks need the Bash of Git for Windows, and it is not in the installation of '{programs}'. Nothing was started.");
     }
 
