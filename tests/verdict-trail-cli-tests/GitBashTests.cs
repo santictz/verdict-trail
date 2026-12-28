@@ -37,6 +37,23 @@ public sealed class GitBashTests : IDisposable
         Assert.Null(GitBash.Near(Directory.CreateDirectory(Path.Combine(_root, programs)).FullName));
     }
 
+    // One Git inside the folder of another: each one says where its own programs are.
+    [Theory]
+    [InlineData("Git/any64/libexec/git-core", true)]
+    [InlineData("Git/inner/libexec/git-core", false)]
+    public async Task OnlyTheBashOfTheGitInUseIsFound(string inUse, bool isFound)
+    {
+        var programs = Directory.CreateDirectory(Path.Combine(_root, inUse)).FullName;
+        var bash = Path.Combine(Directory.CreateDirectory(Path.Combine(_root, "Git/bin")).FullName, "bash.exe");
+        File.WriteAllText(bash, "");
+        Directory.CreateDirectory(Path.Combine(_root, "Git/cmd"));
+        TestFiles.WriteProgram(Path.Combine(_root, "Git/cmd/git.exe"), $"#!/bin/sh\necho '{Path.Combine(_root, "Git/any64/libexec/git-core")}'\n");
+        var git = new GitRunner(TestFiles.WriteProgram(Path.Combine(_root, "in-use"), $"#!/bin/sh\necho '{programs}'\n"));
+
+        if (isFound) Assert.Equal(bash, await GitBash.FindAsync(git, _root));
+        else await Assert.ThrowsAsync<Workspace.ToolException>(() => GitBash.FindAsync(git, _root));
+    }
+
     private void CreateGit() =>
         File.WriteAllText(Path.Combine(Directory.CreateDirectory(Path.Combine(_root, "Git/cmd")).FullName, "git.exe"), "");
 
