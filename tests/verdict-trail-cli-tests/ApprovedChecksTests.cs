@@ -41,6 +41,48 @@ public sealed class ApprovedChecksTests : IAsyncLifetime
         Assert.Equal(0, await _scenario.Check());
     }
 
+    // NuGet tool 24: the hash sees one state of the code and the comparison another one, before and after the run.
+    [Theory]
+    [InlineData("Directory.Build.targets", "new", null)]
+    [InlineData("Directory.Build.targets", null, "new")]
+    [InlineData(Rule, "defect", "rule")]
+    [InlineData(Api + "Extra.cs", "one", null)]
+    public async Task TheHashAndTheComparisonHaveToSeeTheSameCode(string path, string? hashed, string? compared)
+    {
+        _scenario.SeenByTurns(path, hashed, compared);
+
+        var exitCode = await _scenario.Verify();
+
+        Assert.True(exitCode == 3, $"{exitCode}: {_scenario.Output}{_scenario.Error}");
+        Assert.Contains($"'{path}'", _scenario.Error);
+        Assert.DoesNotContain(_scenario.Runs, run => File.Exists(Path.Combine(run, "evidence.json")));
+    }
+
+    // Approved checks 11: a folder that is now a link to another one of the repository is still one state of the code.
+    [Fact]
+    public async Task AFolderThatIsNowALinkIsNotAnotherState()
+    {
+        await _scenario.Shell("mv docs elsewhere 2>/dev/null || mkdir elsewhere; mkdir -p docs; echo one > docs/one.md");
+        await _scenario.ApproveNow();
+        await _scenario.Shell("mv docs/one.md elsewhere/one.md; rmdir docs; ln -s elsewhere docs");
+
+        Assert.Equal(1, await _scenario.Verify());
+        Assert.Contains("checks-changed:docs/one.md", _scenario.Reasons);
+    }
+
+    // The SDK can say that there is no assembly, and the evidence then has no hash of it.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task AnAssemblyThatIsNotAFileHasNoHash(bool folder)
+    {
+        _scenario.Builds(folder ? _scenario.Root : "");
+
+        await ExpectAsync(0);
+
+        Assert.Null(_scenario.Evidence["execution"]!["suiteAssemblySha256"]);
+    }
+
     // Approved checks 2
     [Fact]
     public async Task ADefectWithItsTestsEditedToExpectItIsFound()

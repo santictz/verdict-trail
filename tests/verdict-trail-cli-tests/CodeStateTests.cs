@@ -218,18 +218,24 @@ public sealed class CodeStateTests : IDisposable
         Assert.True(there > 0 && gone > 0, $"There {there} times, gone {gone}.");
     }
 
-    // NuGet tool 23
-    [Fact]
-    public async Task AFileThatGoesAwayBeforeItsCopyIsAChange()
+    // NuGet tool 24
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task AFileThatGoesAwayBeforeItsCopyIsAChange(bool link)
     {
+        if (link) Assert.SkipWhen(OperatingSystem.IsWindows(), "Windows asks for a permission to create links.");
         await CommitOneFile();
+        var path = Path.Combine(_root, "extra");
+        if (link) File.CreateSymbolicLink(path, "tracked.txt");
+        else File.WriteAllText(path, "extra");
         var disk = await FilesOnDisk.ReadAsync(new Repository(_root), new GitRunner());
-        File.Delete(Path.Combine(_root, "tracked.txt"));
+        File.Delete(path);
         using var target = new TemporaryRepository();
 
-        var error = Assert.Throws<ToolException>(() => { disk.CopyTo(target.Root, Assert.Single(disk.Files).Value); });
+        var error = Assert.Throws<ToolException>(() => { disk.CopyTo(target.Root, disk.Files["extra"]); });
 
-        Assert.Contains("tracked.txt", error.Message);
+        Assert.Contains("'extra'", error.Message);
         Assert.DoesNotContain(_root, error.Message);
     }
 
