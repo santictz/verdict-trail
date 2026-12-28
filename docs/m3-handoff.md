@@ -123,8 +123,12 @@ an `--approval` through such a link was read from another file. `0.3.0-preview.1
   The version of the hash stays at 2, because no published package makes it.
 - **`SymbolicLink`** in Workspace is the only reader of a target. `RunCode.ReadToCompareAsync` is the only reading that keeps such names, for `ApprovedVerifier`, which blocks on them.
 - **Checks 28 to 31** of the [NuGet tool](../specs/verify/nuget-tool.md#acceptance-checks) and 13 of the [attempts](../specs/agent-workflow/attempts.md) failed before the correction. The part of 31 about one run and the valid targets of 29 passed before it.
-- **Control.** `NoNameOrTargetIsReadWithReplacedBytes` finds any other reading of a target, and any list of paths from Git that is read as text. `OnlyARunWithAnApprovalKeepsNamesThatCannotBeRead` keeps the other reading in one place. Four deliberate faults
-  (the paths of `attempt`, the options, the approved revision and `weak-tests`) each made a test fail.
+- **Control.** `NoTargetIsReadWithReplacedBytes` looks in the sources for `.LinkTarget` used as a target. `TheseMakeTextFromBytesThatAreNotNamesOrTargets` has the list of each call of the CLI and Workspace that makes text from bytes with an `Encoding`, or asks
+  Git for text, so a new one fails until someone says what it reads. `OnlyARunWithAnApprovalKeepsNamesThatCannotBeRead` keeps the other reading in one place. Deliberate faults in the paths of `attempt`, the options, the approved revision, `weak-tests`, a closed folder and
+  the three conversions that the first review names were each detected.
+- **Review.** Astra's first round, on `3e0290a..3e99677`, did not pass, with six findings, all accepted. `--summary-file` was not checked, and `weak-tests` gave 2 for its manifest. `attempt` lost the path, and a file in a closed folder was called a link. A backslash in a
+  name was printed as a slash, and the first control did not see the conversion that `SuiteCopy` had. Two had the same cause: `Repository.Resolve` said that any such link is invalid input. Now only `Options.RequiredIn` and `RealPath.OfOption` say it. That also corrected the
+  suite, the files of the evidence and `artifacts/runs`, which the review did not name. `EveryPathOfTheHelpHasItsCase` compares the cases of the options with the help.
 - **Only on Linux:** the cases with such a file on disk, because a Mac refuses to create it. CI runs them. On a Mac the same names come from the index of Git.
 - **Not covered:** names found by listing the folders of the tool, and the two scripts that read the names of the documents of this repository.
 
