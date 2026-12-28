@@ -98,7 +98,7 @@ public sealed class CodeStateTests : IDisposable
             var error = await Record.ExceptionAsync(Read);
 
             Assert.True(
-                error is ToolException { Failure: ToolFailure.NoAccess } or UnauthorizedAccessException,
+                error is ToolException { Failure: ToolFailure.NoAccess, Subject: "sealed/code.cs" },
                 $"State: {Said(error)}. Attributes: {Said(Record.Exception(() => File.GetAttributes(file)))}. "
                 + $"Exists: {new FileInfo(file).Exists}. Folder: {Directory.Exists(file)}. Target: {new FileInfo(file).LinkTarget ?? "null"}. "
                 + $"Content: {Said(Record.Exception(() => File.ReadAllBytes(file)))}.");

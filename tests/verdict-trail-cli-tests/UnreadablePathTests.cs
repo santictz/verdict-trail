@@ -152,6 +152,59 @@ public sealed class UnreadablePathTests : IDisposable
         }
     }
 
+    // NuGet tool 29: an ordinary file, also when an option names it.
+    [Theory]
+    [InlineData("verify", "code.cs")]
+    [InlineData("verify", ApprovedChecksScenario.Criteria)]
+    [InlineData("verify", ApprovedChecksScenario.Links)]
+    [InlineData("weak-tests", "code.cs")]
+    [InlineData("weak-tests", ApprovedChecksScenario.Criteria)]
+    [InlineData("weak-tests", ApprovedChecksScenario.Links)]
+    [InlineData("approval", "code.cs")]
+    [InlineData("approval", ApprovedChecksScenario.Criteria)]
+    [InlineData("approval", ApprovedChecksScenario.Links)]
+    [InlineData("check", "code.cs")]
+    [InlineData("check", ApprovedChecksScenario.Criteria)]
+    [InlineData("check", ApprovedChecksScenario.Links)]
+    [InlineData("check", "{run}/results.trx")]
+    [InlineData("check", "{run}/evidence.json")]
+    [InlineData("evaluate", ApprovedChecksScenario.Criteria)]
+    [InlineData("evaluate", ApprovedChecksScenario.Links)]
+    [InlineData("evaluate", "{run}/results.trx")]
+    public async Task AFileWithoutPermissionToReadItIsNamed(string command, string path)
+    {
+        await CreateAsync(("code.cs", "code"));
+        if (command is "check" or "evaluate") Assert.Equal(0, await Scenario.Verify());
+        var run = Scenario.Runs.Length == 0 ? "" : $"artifacts/runs/{Path.GetFileName(Scenario.Runs[0])}";
+        // It looks for the evidence, which it cannot do later.
+        var evidence = command == "check" ? Scenario.EvidencePath : "";
+        path = path.Replace("{run}", run);
+        ForgetCalls();
+        await Scenario.Shell($"chmod 000 '{path}'");
+
+        try
+        {
+            string[] arguments = command switch
+            {
+                "approval" => ["verify", .. Files, "--approval", Scenario.Approval],
+                "check" => ["check", "--evidence", evidence],
+                "evaluate" => ["evaluate", .. Files, "--trx", $"{run}/results.trx"],
+                _ => [command, .. Files],
+            };
+            var runs = Scenario.Runs.Length;
+
+            Assert.Equal(3, await Scenario.RunAsync(arguments));
+
+            Assert.Contains($"'{path}' cannot be read.", Scenario.Error);
+            Assert.Equal(runs, Scenario.Runs.Length);
+            Assert.False(File.Exists(Scenario.PathOf("calls")), "Something ran.");
+        }
+        finally
+        {
+            await Scenario.Shell($"chmod 600 '{path}'");
+        }
+    }
+
     // NuGet tool 29
     [Fact]
     public async Task ATargetOfTheApprovedRevisionThatCannotBeReadStopsBeforeAnythingRuns()
