@@ -282,7 +282,10 @@ async (page) => {
     const seen = [];
     for (let i = 0; i <= 50; i++) seen.push(await place(i / 50));
     const at = " at " + width;
-    check(seen.slice(0, 21).every(({ blue, black }) => blue < 0.001 && black < 0.002), "A track fills before VerdictTrail runs the tests" + at);
+    // The marked step decides which samples are early. The scroll rounds to whole pixels, so the one at the limit can be in either step.
+    const early = seen.filter(({ step }) => /^true|^false,true/.test(step));
+    check(early.length >= 20 && early.every(({ blue, black }) => blue < 0.001 && black < 0.002),
+      "A track fills before VerdictTrail runs the tests" + at + ": " + early.map(({ blue }) => blue.toFixed(4)));
     check(seen[50].past.length && !seen.some(({ past }) => past.includes(true)),
       "AC-01 is proven beyond its block" + at + ", in the steps " + seen.flatMap(({ past }, i) => past.includes(true) ? [i] : []));
     check(seen[50].blue > 0.08 && seen[50].black > 0.0008, "The tracks do not end full with a black block" + at + ": " + JSON.stringify(seen[50]));
