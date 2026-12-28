@@ -5,6 +5,7 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { fileURLToPath } from "node:url";
+import { CAMERAS, edges, labels } from "../docs/design/tracks/labels.mjs";
 
 const types = {
   ico: "image/x-icon",
@@ -19,6 +20,8 @@ const types = {
 };
 // The picture for shared links, by the name that the page gives it.
 const [, shared] = /property="og:image" content="https:\/\/[^/]+\/([^"]+)"/.exec(readFileSync(new URL("../landing/index.html", import.meta.url), "utf8"));
+// The addresses that it had before. Cards made then still ask for them.
+const earlier = ["verdict-trail-share.jpg", "verdict-trail-share-66c9183e.jpg"];
 async function preview(...options) {
   const builder = fileURLToPath(
     new URL("./landing-preview.mjs", import.meta.url),
@@ -49,7 +52,7 @@ test("public preview is noindex and serves only the standalone landing", async (
     "/verdict-trail-ready.webp",
     "/verdict-trail-mark-cut.svg",
     "/verdict-trail-mark-cut-dark.svg",
-    "/verdict-trail-share.jpg",
+    ...earlier.map((name) => "/" + name),
     "/" + shared,
     "/verdict-trail-fonts-license.txt",
     "/verdict-trail-switchback.svg",
@@ -74,7 +77,7 @@ test("public preview is noindex and serves only the standalone landing", async (
       path,
     );
     const bytes = Buffer.from(await response.arrayBuffer());
-    const source = path === "/verdict-trail-share.jpg" ? "/" + shared : file;
+    const source = earlier.includes(path.slice(1)) ? "/" + shared : file;
     assert.ok(bytes.equals(readFileSync(new URL("../landing" + source, import.meta.url))), path + " is not its file");
     if (path === "/") {
       const body = bytes.toString("utf8");
@@ -192,17 +195,18 @@ test("a shared link shows the title, the text and the picture of the final page"
   assert.deepEqual(names, ["index.html"]);
 });
 
-test("the first address of the picture gives the current one, which the Worker has only once", async () => {
+test("the earlier addresses of the picture give the current one, which the Worker has only once", async () => {
+  assert.ok(!earlier.includes(shared), "The current address is not an earlier one");
   for (const options of [[], ["--index"]]) {
     const get = await preview(...options);
-    for (const method of ["GET", "HEAD", "POST"]) {
-      const [first, current] = await Promise.all(["/verdict-trail-share.jpg", "/" + shared].map((path) => get(path, method)));
-      assert.equal(first.status, method === "POST" ? 405 : 200);
-      assert.equal(first.status, current.status);
-      assert.deepEqual([...first.headers], [...current.headers]);
-      const [one, other] = await Promise.all([first, current].map(async (answer) => Buffer.from(await answer.arrayBuffer())));
+    for (const name of earlier) for (const method of ["GET", "HEAD", "POST"]) {
+      const [before, current] = await Promise.all([name, shared].map((path) => get("/" + path, method)));
+      assert.equal(before.status, method === "POST" ? 405 : 200, name);
+      assert.equal(before.status, current.status);
+      assert.deepEqual([...before.headers], [...current.headers]);
+      const [one, other] = await Promise.all([before, current].map(async (answer) => Buffer.from(await answer.arrayBuffer())));
       // Not deepEqual, which takes minutes to describe two pictures that differ.
-      assert.ok(one.equals(other), "The first address does not give the current picture");
+      assert.ok(one.equals(other), name + " does not give the current picture");
       if (method === "GET") assert.ok(one.equals(readFileSync(new URL("../landing/" + shared, import.meta.url))));
     }
   }
@@ -216,9 +220,9 @@ test("the picture of the README and the one for shared links are drawn from the 
   const hash = (...parts) => parts.reduce((all, part) => all.update(part), createHash("sha256")).digest("hex");
   // A capture cannot be compared with a page. When the opening changes, run scripts/landing-share.js and write the hashes here.
   const drawn = {
-    opening: "a5c8c3064e45d4d7161387001dc8c9f33e65346cc2e417a0e312f29fc1bb5b4f",
-    readme: "f71b98055f10539ab2f9ff38498879a5c8734c6b8cae00a96406a1b059aefd88",
-    card: "66c9183e645c28dda1c209db5130f7c0a0f2100e596862504fa49ce4932707f5",
+    opening: "89666ee4fd2dc89fda83ef9d2f2d185f6b2ae902bafac4f6f3d448fe9a84d003",
+    readme: "2905b652d0f2e38ae3f9001dc2d9c72856d1202f0e04027a836c780880bad263",
+    card: "df62d72f60caf84e2f4be0e0b5bbd053b67de72bc0b8f6c754a4f2112cd6907f",
   };
   const page = text("landing/index.html");
   const opening = [/<h1>.*<\/h1>/, /<g id="ids">[^]*?\n    <\/g>/].map((part) => part.exec(page)[0]);
@@ -226,6 +230,32 @@ test("the picture of the README and the one for shared links are drawn from the 
   assert.equal(hash(read("docs/design/verdict-trail-readme.jpg")), drawn.readme);
   assert.deepEqual(size(read("docs/design/verdict-trail-readme.jpg")), [1920, 660]);
   assert.equal(hash(read("landing/" + shared)), drawn.card);
+});
+
+// The iPhone of Santiago did not follow this property, and every letter was at the upper edge of its track.
+test("the identifiers of the still pictures do not need a baseline that some browsers ignore", () => {
+  for (const name of readdirSync(new URL("../landing/", import.meta.url)).filter((name) => /\.(?:html|css|svg)$/.test(name)))
+    assert.doesNotMatch(text("landing/" + name), /(?:dominant|alignment)-baseline|baseline-shift/, name);
+});
+
+test("the identifiers of the still pictures are where the scene puts them", () => {
+  const page = text("landing/index.html");
+  const groups = (svg) => [...svg.matchAll(/<g font-size=.*<\/g>/g)].map(([group]) => group);
+  const [opening, , last] = [...page.matchAll(/<svg class="ids"[^]*?<\/svg>/g)].map(([svg]) => groups(svg));
+  // node docs/design/tracks/labels.mjs writes them. Do not move them by hand.
+  assert.deepEqual(opening, labels(CAMERAS.opening));
+  assert.deepEqual(last, labels(CAMERAS.last));
+  // The script that writes them repeats the geometry of scene.py. The edges that Blender wrote for the tracks that move say that it is the same.
+  const tracks = JSON.parse(/const TRACKS = (\[[^]*?\]),?\n  \];/.exec(text("landing/verdict-trail-tracks.js"))[1] + "]");
+  const own = edges(CAMERAS.opening);
+  assert.equal(tracks.length, own.length);
+  tracks.forEach((points, track) => {
+    assert.ok(points.length > 40);
+    for (const point of points) {
+      const same = own[track].find(([along]) => Math.abs(along - point[0]) < 0.0002);
+      assert.ok(same && point.every((value, i) => Math.abs(value - same[i]) < 0.001), "AC-0" + (track + 1) + " at " + point[0]);
+    }
+  });
 });
 
 test("every element of the landing is closed where it was opened", () => {

@@ -53,8 +53,8 @@ Rules for all of it:
   the final address and the picture for shared links, 1200 × 630, with its size and a text alternative. They name the final address in full, because those
   sites do not complete a relative one, so a link to the preview or to a run also shows the card of the final page. The page itself never downloads that picture.
   It shows the opening, with its mark and its identifiers. Its file is `verdict-trail-share-<hash>.jpg`, with the first 8 characters of its SHA-256, because
-  other sites also keep a picture by its address. The first address, `verdict-trail-share.jpg`, is another name of that file in the Worker, so whoever asks for it gets
-  the current picture. It is not a second file or a second copy.
+  other sites also keep a picture by its address. The addresses that were public before, `verdict-trail-share.jpg` and `verdict-trail-share-66c9183e.jpg`, are other names of that
+  file in the Worker, so whoever asks for them gets the current picture. They are not other files or other copies.
 - **Search engines.** Every answer of the Worker has `X-Robots-Tag: noindex, nofollow`. The page itself has no robots tag, because the file is the same at
   every address and the strictest of the two rules wins. Written with `--index`, the Worker leaves the header out of one answer only: the address
   `https://verdict-trail.santiagocortez.com.ar/`, exactly. The public preview and any other address keep it, also the same page with a run in the address,
@@ -100,6 +100,9 @@ Rules for all of it:
 - The opening shows a blocked run and the last section a complete one, without a block. The opening has a text alternative. The last one is decorative.
 - Both have the five identifiers in white, one on each track, whole and inside the window at every width. The page draws them as text over the picture, also without JavaScript,
   and hides them from assistive technology.
+- The letters of each identifier are in the middle of what is seen of its track, its upper face and the rounded side towards the camera, and follow its direction from the first letter to the last. In these two
+  pictures and in the still one of the section of the tracks, the middle of the white of each letter is at most 2% of the width of the track away from the middle of its two edges, or two pixels of the screen where that is more.
+  It is the same on a phone and in a browser that ignores `dominant-baseline`: the text is placed by its baseline. [The check](../../scripts/landing-centering.js) compares pixels at 402, 1024 and 1600 px.
 - The last picture is as wide as the one of the opening from 1346 px, and at least as wide as the window below that. Its tracks do not touch the text or the commands of its section.
 - They are renders of one scene of our own, made with Blender. [The scene](../../docs/design/tracks/scene.py) is in the repository. The files carry no text, people or brands.
 - The README image, 1920 × 660, and the image for shared links are captures of the opening, with its mark and its five identifiers. When the opening changes, draw both again.

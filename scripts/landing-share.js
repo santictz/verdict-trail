@@ -2,7 +2,8 @@
 // playwright-cli open http://127.0.0.1:18743/
 // playwright-cli run-code "$(cat scripts/landing-share.js)"
 // It writes both in output. Move verdict-trail-readme.jpg to docs/design, and verdict-trail-share.jpg to
-// landing/verdict-trail-share-<first 8 characters of its SHA-256>.jpg. Write that name in landing/index.html and scripts/landing-preview.mjs.
+// landing/verdict-trail-share-<first 8 characters of its SHA-256>.jpg. Write that name in landing/index.html and scripts/landing-preview.mjs,
+// where the name before it becomes one more of the earlier addresses if it was published.
 async (page) => {
   const root = page.url().split(/[?#]/)[0];
   // The sizes in the styles are the ones of the first. "zoom" makes the text of the other one larger.

@@ -20,7 +20,7 @@ for (const [name, type] of Object.entries({
   "verdict-trail-empty.webp": "image/webp",
   "verdict-trail-run.webp": "image/webp",
   "verdict-trail-ready.webp": "image/webp",
-  "verdict-trail-share-66c9183e.jpg": "image/jpeg",
+  "verdict-trail-share-df62d72f.jpg": "image/jpeg",
   "verdict-trail-fonts-license.txt": "text/plain",
 })) {
   files["/" + name] = [
@@ -28,10 +28,12 @@ for (const [name, type] of Object.entries({
     readFileSync(new URL("../landing/" + name, import.meta.url), "base64"),
   ];
 }
-// Another name of a file, without a second copy. Cards made before ask for the first address of the picture.
+// Another name of a file, without a second copy. Cards made before ask for the earlier addresses of the picture.
+const card = Object.keys(files).find((name) => name.startsWith("/verdict-trail-share-"));
 const names = {
   "/": "/index.html",
-  "/verdict-trail-share.jpg": Object.keys(files).find((name) => name.startsWith("/verdict-trail-share-")),
+  "/verdict-trail-share.jpg": card,
+  "/verdict-trail-share-66c9183e.jpg": card,
 };
 
 function serve(request) {
