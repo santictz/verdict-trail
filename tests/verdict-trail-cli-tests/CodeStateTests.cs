@@ -176,6 +176,63 @@ public sealed class CodeStateTests : IDisposable
         Assert.Contains("did not finish", error.Message);
     }
 
+    // NuGet tool 23. Windows does not let a file that is open go away, so there this cannot happen in the same way.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task AFileThatGoesAwayWhileItIsReadCountsAsDeleted(bool hash)
+    {
+        Assert.SkipWhen(OperatingSystem.IsWindows(), "Windows does not delete or rename a file that is being read.");
+        var repository = new Repository(_root);
+        var (path, aside) = (Path.Combine(_root, "comes-and-goes.txt"), Path.Combine(_root, "aside.txt"));
+        File.WriteAllText(aside, "content");
+        using var end = new CancellationTokenSource();
+        var toggling = Task.Run(() =>
+        {
+            while (!end.IsCancellationRequested)
+            {
+                File.Move(aside, path);
+                File.Move(path, aside);
+            }
+        }, TestContext.Current.CancellationToken);
+
+        var (there, gone) = (0, 0);
+        try
+        {
+            for (var i = 0; i < 20_000; i++)
+            {
+                var isThere = hash
+                    ? CodeState.HashFiles(repository, ["comes-and-goes.txt"]).Count > 0
+                    : repository.ReadIfExists("comes-and-goes.txt") is not null;
+                if (isThere) there++;
+                else gone++;
+            }
+        }
+        finally
+        {
+            await end.CancelAsync();
+            await toggling;
+        }
+
+        // Otherwise nothing came and went, and the test shows nothing.
+        Assert.True(there > 0 && gone > 0, $"There {there} times, gone {gone}.");
+    }
+
+    // NuGet tool 23
+    [Fact]
+    public async Task AFileThatGoesAwayBeforeItsCopyIsAChange()
+    {
+        await CommitOneFile();
+        var disk = await FilesOnDisk.ReadAsync(new Repository(_root), new GitRunner());
+        File.Delete(Path.Combine(_root, "tracked.txt"));
+        using var target = new TemporaryRepository();
+
+        var error = Assert.Throws<ToolException>(() => { disk.CopyTo(target.Root, Assert.Single(disk.Files).Value); });
+
+        Assert.Contains("tracked.txt", error.Message);
+        Assert.DoesNotContain(_root, error.Message);
+    }
+
     private string FakeGit(string body) =>
         TestFiles.WriteProgram(Path.Combine(_root, "fake-git.sh"), $"#!/bin/sh\n{body}\n");
 

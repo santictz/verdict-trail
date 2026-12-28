@@ -43,7 +43,7 @@ internal sealed record CodeState(string Commit, bool WorkingTreeDirty, string Tr
 
     public override int GetHashCode() => (Commit, WorkingTreeDirty, TreeSha256).GetHashCode();
 
-    private static Dictionary<string, string> HashFiles(Repository repository, string[] paths)
+    internal static Dictionary<string, string> HashFiles(Repository repository, string[] paths)
     {
         var files = new Dictionary<string, string>();
         foreach (var path in paths.Distinct())

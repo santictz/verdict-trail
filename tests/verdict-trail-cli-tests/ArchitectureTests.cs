@@ -50,6 +50,32 @@ public partial class ArchitectureTests
         static string ThisFile([CallerFilePath] string path = "") => path;
     }
 
+    // NuGet tool 23: asking first whether a file is there leaves a moment in which it can go away. It was in five places.
+    // The ones below handle the error, or read what the tool itself has just written.
+    [Fact]
+    public void FilesThatCanGoAwayAreReadInOnePlace()
+    {
+        var sources = Path.Combine(Path.GetDirectoryName(ThisFile())!, "../../src");
+        var found =
+            from file in Directory.GetFiles(sources, "*.cs", SearchOption.AllDirectories)
+            where !Path.GetRelativePath(sources, file).Split(Path.DirectorySeparatorChar).Any(part => part is "obj" or "bin")
+            where Path.GetFileName(file) != "ExistingFile.cs"
+            from read in FileRead().Matches(File.ReadAllText(file))
+            select Path.GetFileName(file);
+
+        Assert.Equal(
+            [
+                "ApprovedWork.cs", "Attempt.cs", "AttemptsFolder.cs", "RecordingFolder.cs", "RegularFile.cs", "RunDirectory.cs",
+                "Stryker.cs", "Stryker.cs",
+            ],
+            found.Order(StringComparer.Ordinal));
+
+        static string ThisFile([CallerFilePath] string path = "") => path;
+    }
+
+    [GeneratedRegex(@"\bFile\.(Read\w+|OpenRead|OpenText|OpenHandle|Copy)\(|\bfile\.Open(Read|Text)?\(|new FileStream\((?!.*CreateNew)|new StreamReader\(\s*(path|file)\b")]
+    private static partial Regex FileRead();
+
     // Windows does not delete what Git marks as read-only. Three classes had already solved it, each on its own, and many others had not.
     [Fact]
     public void TheTestsDeleteFoldersInOnePlace()

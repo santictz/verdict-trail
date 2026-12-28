@@ -87,7 +87,7 @@ src/verdict-trail-web` starts today, which still works, with the same [review](.
    not end in a commit by accident. The slash of the first line matters: without it, Git also hides a folder named `artifacts` inside a project, which is code.
 2. **The hash includes every file that Git does not ignore**, wherever it is, followed or new ([ADR-016](../../docs/decisions.md#adr-016--hash-every-file-that-git-does-not-ignore)). Today it leaves out the root
    `artifacts` and any `bin` or `obj`, although Git shows them. So an edit there was not seen by `check`, and an approval still applied. `verify`, `check` and the dashboard use the same definition, and what
-   Git ignores is the only thing left out.
+   Git ignores is the only thing left out. A file that goes away while the tool reads counts as deleted, also when it was there a moment before. So the hash changes and the command does not fail.
 3. **The message of a change says what changed.** During a run, `verify` compares the commit, the hash and whether Git shows changes, before and after, as today. If something is different it stops with 3, as today, and
    names up to three paths, and the total when there are more. When one is in a `bin` or `obj`, it names the lines to add. So without those two lines the first run stops. A later one can work, if the build writes the same
    files, and then they are part of its hash.
@@ -155,6 +155,8 @@ package that was just built. The packages of the suite come from nuget.org, apar
 20. The dashboard uses, and says, the repository of the current folder also when the installed folder is inside another one.
 21. An empty list and a comparison without another run show the `verify` command and not the demo of this repository. An unreadable list shows neither.
 22. With the input of the command open and nothing in it, a program that reads its own input, such as a Git that waits for it to end, does not wait. The installed dashboard lists the runs on Windows, in a browser.
+23. A file that is written and deleted without pause while the tool reads never ends in an error: it has its content or it is not there. This covers the hash of the code and the files that the evidence names. With `--approval`,
+    a file that goes away before it is copied stops the run with 3 as a change, and the message names it. Reading a file in `src/` goes through one place, except where the caller handles the error.
 
 ## Outside this slice
 
