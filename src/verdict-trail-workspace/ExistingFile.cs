@@ -68,9 +68,9 @@ internal static class ExistingFile
         {
             File.GetAttributes(path);
         }
-        catch (Exception exception) when (exception is FileNotFoundException or DirectoryNotFoundException)
+        catch (Exception exception) when (exception is not UnauthorizedAccessException)
         {
-            // There is nothing.
+            // Nothing is there, or it cannot be the path of a file, as when the SDK gives none.
         }
 
         return false;

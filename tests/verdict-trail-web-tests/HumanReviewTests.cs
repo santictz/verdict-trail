@@ -117,6 +117,7 @@ public sealed class HumanReviewTests : EvidenceFolder
     [Fact]
     public async Task APathWithThatOfTheRepositoryInsideIsNotChanged()
     {
+        Assert.SkipWhen(OperatingSystem.IsWindows(), "A path of Windows cannot have another one inside.");
         var report = $"artifacts{new Repository(root).Root}/link";
         Directory.CreateDirectory(Path.Combine(root, Path.GetDirectoryName(report)!));
         LinkToInvalidBytes(report);

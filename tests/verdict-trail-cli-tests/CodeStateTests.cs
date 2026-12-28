@@ -272,6 +272,27 @@ public sealed class CodeStateTests : IDisposable
         }).WentAway);
     }
 
+    // NuGet tool 29: these are not closed. There is no file, also when the text cannot be a path.
+    [Theory]
+    [InlineData("")]
+    [InlineData("missing")]
+    [InlineData("missing/file.txt")]
+    [InlineData("file.txt/inside")]
+    [InlineData("a\0b")]
+    [InlineData("folder")]
+    public void WhatIsNotAFileIsAbsent(string name)
+    {
+        File.WriteAllText(Path.Combine(_root, "file.txt"), "content");
+        Directory.CreateDirectory(Path.Combine(_root, "folder"));
+        var path = name.Length == 0 ? "" : Path.Combine(_root, name);
+
+        var read = ExistingFile.Read(path, "file");
+
+        Assert.False(ExistingFile.IsThere(path, "file"));
+        Assert.False(read.WentAway);
+        Assert.Null(read.OrDeleted());
+    }
+
     // NuGet tool 23
     [Fact]
     public async Task AFileThatGoesAwayWhileItIsHashedCountsAsDeleted()
@@ -368,15 +389,10 @@ public sealed class CodeStateTests : IDisposable
     [Fact]
     public async Task SettingsOfTheSdkInAClosedFolderAreNotMissing()
     {
-        if (OperatingSystem.IsWindows())
-        {
-            Assert.Skip("The permissions are not the same on Windows.");
-            return;
-        }
-
+        Assert.SkipWhen(OperatingSystem.IsWindows(), "The permissions are not the same on Windows.");
         var folder = Directory.CreateDirectory(Path.Combine(_root, "closed")).FullName;
         await File.WriteAllTextAsync(Path.Combine(folder, "global.json"), "{}", TestContext.Current.CancellationToken);
-        File.SetUnixFileMode(folder, UnixFileMode.None);
+        await ChmodAsync("000");
         try
         {
             var error = Assert.Throws<ToolException>(() => TestSuite.CommandFor("suite.csproj", "suite.dll", folder, "results"));
@@ -385,8 +401,11 @@ public sealed class CodeStateTests : IDisposable
         }
         finally
         {
-            File.SetUnixFileMode(folder, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
+            await ChmodAsync("700");
         }
+
+        async Task ChmodAsync(string mode) =>
+            Assert.Equal(0, (await ChildProcess.RunAsync("chmod", [mode, folder], _root, TimeSpan.FromSeconds(30))).ExitCode);
     }
 
     // NuGet tool 23
