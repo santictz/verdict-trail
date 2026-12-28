@@ -202,6 +202,39 @@ public sealed class UnreadablePathTests : IDisposable
         await AssertStopsAsync(command, $"'{path}'");
     }
 
+    // NuGet tool 29: with an approval, the tool also looks where these folders really are.
+    [Theory]
+    [InlineData("samples/Reservations.Api.Tests")]
+    [InlineData("samples/Reservations.Api")]
+    public async Task ATargetOfAFolderOfTheApprovedChecksIsNotAnInvalidOption(string folder)
+    {
+        await CreateAsync();
+        await Scenario.Shell($"rm -r '{folder}'");
+        await LinkAsync(folder, Name);
+
+        await AssertStopsAsync("approval", $"'{folder}'");
+        Assert.DoesNotContain(Scenario.Root, Scenario.Error);
+    }
+
+    // NuGet tool 30: .NET takes out ".." before it follows the link in front of it, so that is the path to check.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task TheSummaryIsCheckedWhereItIsWritten(bool readable)
+    {
+        await CreateAsync();
+        var folder = Scenario.PathOf("base");
+        await Scenario.Shell($"mkdir -p '{folder}' '{Scenario.PathOf("other/inner")}'; ln -s ../other/inner '{folder}/redirect'");
+        await LinkAsync(readable ? Scenario.PathOf("other/summary") : $"{folder}/summary", Name);
+
+        var code = await Scenario.RunAsync(["verify", .. Files, "--summary-file", $"{folder}/redirect/../summary"]);
+
+        Assert.Equal(readable ? 0 : 2, code);
+        Assert.Equal(readable ? 1 : 0, Scenario.Runs.Length);
+        if (readable) Assert.NotEmpty(File.ReadAllText($"{folder}/summary"));
+        else Assert.Contains("--summary-file: the path cannot be read.", Scenario.Error);
+    }
+
     // NuGet tool 29
     [Fact]
     public async Task ABackslashInTheNameOfTheLinkIsNotASlash()

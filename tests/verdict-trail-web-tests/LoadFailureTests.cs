@@ -80,6 +80,16 @@ public class LoadFailureTests : BunitContext
         AssertSafe(view.Find("[role=alert]").TextContent, expected);
     }
 
+    // NuGet tool 31: the byte to correct can be at the end of the longest path that Linux opens.
+    [Fact]
+    public void ALongPathKeepsTheByteThatIsNotValid()
+    {
+        var folders = string.Concat(Enumerable.Repeat(new string('a', 250) + "/", 16));
+
+        Assert.Contains($@"{folders}x\xff", LoadFailure.Describe(
+            new ToolException("", failure: ToolFailure.NotUtf8, subject: $@"{folders}x\xff")));
+    }
+
     [Fact]
     public async Task RetryAfterRestoringGitReloadsTheListWithTheSameControl()
     {

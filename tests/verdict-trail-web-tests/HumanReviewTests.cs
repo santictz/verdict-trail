@@ -109,13 +109,15 @@ public sealed class HumanReviewTests : EvidenceFolder
         Assert.Equal("artifacts/runs", error.Subject);
     }
 
-    // NuGet tool 31, run review 18
-    [Fact]
-    public async Task AFileInAClosedFolderAsksForPermissions()
+    // NuGet tool 29 and 31, run review 18. Without this, a file that nobody may look at counts as deleted.
+    [Theory]
+    [InlineData("sealed/code.cs")]
+    [InlineData("sealed/inner/code.cs")]
+    public async Task AFileInAClosedFolderAsksForPermissions(string path)
     {
-        Write("sealed/code.cs", "code");
+        Write(path, "code");
         Git("add", "sealed");
-        Shell("chmod 000 sealed");
+        Close("sealed");
         try
         {
             var error = await Assert.ThrowsAnyAsync<Exception>(reader.LoadAsync);
@@ -124,8 +126,21 @@ public sealed class HumanReviewTests : EvidenceFolder
         }
         finally
         {
-            Shell("chmod 700 sealed");
+            Open("sealed");
         }
+    }
+
+    private void Close(string folder)
+    {
+        // Everyone, by its number, because the name changes with the language.
+        if (OperatingSystem.IsWindows()) Run("icacls", folder, "/deny", "*S-1-1-0:(OI)(CI)(RX)");
+        else Run("chmod", "000", folder);
+    }
+
+    private void Open(string folder)
+    {
+        if (OperatingSystem.IsWindows()) Run("icacls", folder, "/remove:d", "*S-1-1-0", "/T");
+        else Run("chmod", "700", folder);
     }
 
     private void LinkToInvalidBytes(string path) => Shell($"ln -s \"$(printf 'a\\377b')\" '{path}'");
@@ -133,10 +148,15 @@ public sealed class HumanReviewTests : EvidenceFolder
     private void Shell(string script)
     {
         Assert.SkipWhen(OperatingSystem.IsWindows(), "Names, links and permissions are not the same on Windows.");
-        using var shell = System.Diagnostics.Process.Start(
-            new System.Diagnostics.ProcessStartInfo("sh", ["-c", script]) { WorkingDirectory = root })!;
-        shell.WaitForExit();
-        Assert.Equal(0, shell.ExitCode);
+        Run("sh", "-c", script);
+    }
+
+    private void Run(string program, params string[] arguments)
+    {
+        using var process = System.Diagnostics.Process.Start(
+            new System.Diagnostics.ProcessStartInfo(program, arguments) { WorkingDirectory = root })!;
+        process.WaitForExit();
+        Assert.Equal(0, process.ExitCode);
     }
 
     // Decisions 1
