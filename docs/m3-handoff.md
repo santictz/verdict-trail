@@ -83,6 +83,17 @@ In this order, because the README, the guide and the landing give the command of
    - Cloudflare adds a `robots.txt` that the Worker does not have. It has only comments and closes nothing.
    - Not checked: a real phone, Safari, Firefox, and whether a search engine already lists the page.
 
+## Links in the hash
+
+Base `90012f0`. In the hash of the code, a symbolic link was equal to a file whose content is its target. If an approved file was replaced by such a link to other code, `check` still accepted the evidence.
+`0.3.0-preview.1` has it.
+
+- **The correction** is [ADR-019](decisions.md#adr-019--tell-a-link-from-a-file-in-the-hash): links have a mark, and the hash starts with its version. Santiago chose that every hash changes, so each repository has to run `verify` and approve again once.
+  The first plan kept the hash of the repositories without links. Astra's critique of that plan found that old evidence of a link would then be equal to a new file.
+- **Checks 26 and 27** of the [NuGet tool](../specs/verify/nuget-tool.md#files-and-the-first-run) failed before the correction. They also fail without the mark, with the mark in only one of the two readings, and without the version.
+- **Not covered:** names and targets that are not valid UTF-8, in the hash and in the copy of the approved suite. Read in the code, not reproduced. It needs Linux for the names, and its own pull request. The tests with links are skipped on
+  Windows, and the kind of a Windows link, to a file or to a folder, is not in the hash.
+
 ## Files that go away
 
 Base `8d0de17`, PR #105. A test of the dashboard failed once in CI, and the review of its correction found a defect of the tool behind it. `0.3.0-preview.1` has it. The correction reaches users only with another version.
@@ -104,8 +115,7 @@ Base `8d0de17`, PR #105. A test of the dashboard failed once in CI, and the revi
   For what they do not see, tests delete a file in the exact moment and ask each reading of the code to stop, without a race, and another asks that a wait for two checks does not end with one.
   Also, a reading now gives a result that has to say what a file that went away means, and a list has the only places that take it for a deleted one. The end of a dashboard test deletes its folder only when
   every check and save ended.
-- **Known, not fixed:** the hash of the code does not tell a file from a symbolic link whose target is the same text as the content of the file. If an approved file is replaced by such a link to other code, `check` still accepts the
-  evidence. Reproduced on macOS. It is older than this pull request, and `0.3.0-preview.1` has it. Santiago chose to correct it in a pull request of its own, because it changes the hash.
+- **Found here, corrected apart:** the hash of the code did not tell a file from a symbolic link. See [Links in the hash](#links-in-the-hash).
 - **Reviews.** Neon read `8d0de17..a4199e8`, and Astra `a4199e8..05e6e28`, `05e6e28..c21c497`, `c21c497..29e51d2` and `29e51d2..583e3eb`. None of the five passed. Their findings are corrected, except the one above.
   Not reviewed: what came after `583e3eb`. Santiago decided that five rounds are the maximum.
 - **Not covered:** the state of the code is not read in one instant, as before. A file that changes its name during a check can be missing from that check, and the next one finds it. The reading of the reports has a test, but no test
