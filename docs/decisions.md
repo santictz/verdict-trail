@@ -482,7 +482,7 @@ and replay formats remain limited to version 1.
 **Context.** In the hash, a symbolic link was the hash of its target path. A file whose content is that text had the same line. Reproduced on macOS: an approved source file was replaced by
 such a link to other code, and `check` still said ready for review. An approval would still apply.
 
-**Decision.** The line of a link has a mark that no line of a file can have. The hash starts with a line that has its version. So every hash changes once, and all the earlier evidence becomes `evidence-stale`. The
+**Decision.** The line of a link has a mark that no line of a file can have. The hash starts with a line that has its version. So every hash changes once, and all the earlier evidence of a run becomes `evidence-stale`. Imported evidence stays `evidence-not-bound-to-code`. The
 fields of the evidence do not change, so its `schemaVersion` does not either, and old evidence can still be read.
 
 | Alternative | Why not |

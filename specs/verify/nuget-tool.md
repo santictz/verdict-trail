@@ -98,7 +98,7 @@ src/verdict-trail-web` starts today, which still works, with the same [review](.
 7. **A repository without commits** stops with 3, and the message asks for a first commit.
 8. **No command writes a `.gitignore`.** `verify`, `demo` and `evaluate` write only in `artifacts/runs/`, besides the file of `--summary-file` and what the build and the suite write.
 9. **A link is not a file.** The hash marks each symbolic link, so a link and a file whose content is the text of its target are different ([ADR-019](../../docs/decisions.md#adr-019--tell-a-link-from-a-file-in-the-hash)). The hash
-   also starts with its own version. Evidence made before this rule is `evidence-stale` in `check` and the dashboard, even without a change, because it could be about either of the two. It can still be read. Bytes that are
+   also starts with its own version. Evidence of a run made before this rule is `evidence-stale` in `check` and the dashboard, even without a change, because it could be about either of the two. It can still be read. Bytes that are
    not valid UTF-8 in a name or a target are not covered yet.
 
 With `--approval`, the lines of rule 1 and the tool manifest have to be in the approved revision. Otherwise they are [changed checks](../agent-workflow/approved-checks.md#what-changed), and that rule does not change.
