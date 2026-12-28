@@ -19,6 +19,8 @@ Three ideas hold it together:
 | Unverified | Only a dashed outline | Amber dashed outline with an exclamation mark |
 | Blocked, the result of the whole run | None | Black block, white in dark. A cross if something failed, or an exclamation mark if nothing did |
 
+- On the landing a track can carry the identifier of its requirement, in Geist Mono 600: dark on an empty track and white on a blue one. A thin dashed line along the
+  middle of a track is what the agent claims. It is never blue, and it is not the dashed outline of Unverified.
 - A track never goes past its block. No track is blue before its tests run.
 - The drawings stay in blue, black and grey, as in the pictures. Red and amber go only in the words, signs and notices of a status.
 - Never use the color alone: a word and a sign always say the same. Green is never a result, because a passed one is blue.
@@ -37,6 +39,8 @@ Three of the tracks. The nearest one stops at its block. Choose the file by the 
 - Set the name in Instrument Sans 600 with no space, one color and −0.025em tracking. The gap is a third of the mark.
 - The name is `#0B1220` on light and white on dark. In the landing header use 20 px type and a 30 px mark, and in the dashboard 21 px and
   34 px, or 18 px and 28 px on a phone.
+- The header and the footer of the landing, and the picture for shared links, use the mark with a white diagonal cut, the start of the evidence:
+  `landing/verdict-trail-mark-cut.svg`, and `landing/verdict-trail-mark-cut-dark.svg` on dark, where the cut has the color of the footer. The dashboard and the icons keep the mark without it.
 - Use the mark alone for the favicon. Keep it flat and proportional. Its colors do not change with a verdict.
 - The favicon is an `.ico` file with the mark at 16, 32 and 48 px, the same on the landing and in the dashboard. The dashboard also offers
   the SVG one. Draw the `.ico` again when the mark changes. The address of each icon changes with its content.
@@ -122,7 +126,7 @@ Sentence case everywhere. No labels in capitals, no small label above a heading 
 
 **Landing.** Content up to 1240 px with 48 px gutters, or 20 px up to 700 px. Text starts on the left. Leave 80 px above and below a section, and
 56 px on a phone. A tinted, a dark and a white
-background tell the sections apart. Do not put text over a track.
+background tell the sections apart. Do not put text over a track, except its own identifier.
 The footer is dark and closes the page: the name, the repository with the GitHub mark, the sections and the project links. On a phone, code wraps
 instead of going out of view, and every link has 44 px to touch.
 
@@ -169,6 +173,8 @@ cause order. [Comparison](specs/dashboard/comparison.md) uses the same titles, w
   another style. Its background is the one of the page, without a frame.
 - One moment of the landing moves with the scroll: the tracks that fill while VerdictTrail runs the tests. The drawing is continuous and follows
   the native scroll. Do not replace it with a sequence of frames, which looked jerky.
+- The identifiers of a still picture come from [the edges of its tracks](docs/design/tracks/labels.mjs). The ones for shared links and the README are captures of
+  [the opening](scripts/landing-share.js).
 - The tracks start as soon as their step does and end with it. The label of the block appears when it is the turn of the person. A stretch of the
   scroll in which nothing changes looks broken.
 - Everything else moves only as the answer to an action. No entrances on scroll and no loops.

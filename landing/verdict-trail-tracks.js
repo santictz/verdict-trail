@@ -1,6 +1,6 @@
 // The five tracks of "From request to decision" fill up with the scroll. See specs/landing/page.md.
 // Two pictures of the same scene, empty and after the run, share one canvas. Each track shows the second one as far as
-// its evidence goes, so the movement is continuous and only two pictures are loaded.
+// its evidence goes, so the movement is continuous and only two pictures are loaded. The identifiers and the claim are drawn over them.
 (() => {
   // Per track, from the nearest to the farthest: how far along, then its two edges, x and y, as parts of the picture.
   const TRACKS = [
@@ -14,12 +14,18 @@
   const STOP = 0.53;
   const BLOCK = 0.588;
   // Where in the scroll VerdictTrail starts to run the tests, where it is the turn of the person, and where the last track ends.
-  const RUN = 0.27;
-  const DECIDE = 0.8;
-  const DONE = 0.84;
-  // How many times as wide as high a window is when the text starts to need the tracks lower, and when they no longer fit.
-  const WIDE = 2.5;
+  const RUN = 0.4;
+  const DECIDE = 0.84;
+  const DONE = 0.86;
+  // How many times as wide as high a window is. Up to NARROW the tracks stay low, under the text. From WIDE they start to need
+  // another view, which is complete at WIDER, and beyond WIDEST they no longer fit.
+  const NARROW = 1.55;
+  const WIDE = 1.8;
+  const WIDER = 2.4;
   const WIDEST = 4;
+  // The middle of each track, with its width there: how far along, x, y, and the two sides of the width.
+  const MIDDLES = TRACKS.map((points) => points.map(([at, ax, ay, bx, by]) => [at, (ax + bx) / 2, (ay + by) / 2, ax - bx, ay - by]));
+  const GREY = "#596d8c";
   const journey = document.querySelector(".journey");
   const canvas = journey.querySelector("canvas");
   const stop = journey.querySelector(".stop");
@@ -45,19 +51,25 @@
     const box = journey.getBoundingClientRect();
     return part(-box.top, 0, Math.max(1, box.height - innerHeight));
   }
+  const wideness = (width, height) => part(width / height, WIDE, WIDER);
   // Where the picture is. The view starts close to the beginning of the tracks and ends with all of them.
-  // A narrow or almost square window keeps them low, under the text. A very wide one hides no more of the top than one of WIDE.
+  // A narrow or almost square window keeps them low, under the text. A wide one looks at them from the left, away from the text,
+  // and as low as the identifier of AC-01 allows.
   function camera(progress, width, height) {
-    const narrow = width < height * 1.15;
+    const narrow = width < height * NARROW;
     const way = ease(part(progress, 0, 0.9));
-    const zoom = between(narrow ? 1.25 : 1.42, 1, way);
-    const fit = narrow ? (height * 0.66) / empty.naturalHeight : Math.max(width / empty.naturalWidth, height / empty.naturalHeight);
+    const wide = wideness(width, height);
+    const zoom = between(narrow ? 1.1 : between(1.42, 1.3, wide), between(1, 1.25, wide), way);
+    const fit = narrow ? Math.max((height * 0.66) / empty.naturalHeight, width / empty.naturalWidth) : Math.max(width / empty.naturalWidth, height / empty.naturalHeight);
     const w = empty.naturalWidth * fit * zoom;
     const h = empty.naturalHeight * fit * zoom;
-    const x = (width - w) * between(narrow ? 0.3 : 0.16, narrow ? 0.72 : 0.5, way);
-    const tall = Math.max(height, width / WIDE);
-    const y = tall - h + (narrow ? 0 : (h - tall) * between(0.06, 0, way));
-    return { x, y, w, h };
+    // A narrow window starts with the identifiers in its middle.
+    const along = (width - w) * between(narrow ? 0.3 : 0.16, narrow ? 0.59 : 0.5, way) * (1 - wide);
+    const x = narrow ? between(width * 0.5 - w * 0.494, along, ease(part(progress, 0.36, 0.7))) : along;
+    const y = height - h + (narrow ? 0 : (h - height) * between(0.06, 0, way));
+    if (!wide) return { x, y, w, h };
+    const [, low] = middle({ x: 0, y: 0, w, h }, 0, label(progress, 0, wide));
+    return { x, y: between(y, height * 0.92 - low, wide), w, h };
   }
   // Where each track comes into the window when the tests start. The movement is seen from the first moment.
   function entries(width, height) {
@@ -94,6 +106,128 @@
     }
     return [left, right];
   }
+  // A place in the middle of a track, in the pixels of the drawing, and the width of the track there.
+  function middle({ x, y, w, h }, track, along) {
+    const points = MIDDLES[track];
+    let i = 1;
+    while (i < points.length - 1 && points[i][0] <= along) i++;
+    const [before, after] = [points[i - 1], points[i]];
+    const t = (along - before[0]) / (after[0] - before[0]);
+    return [x + w * between(before[1], after[1], t), y + h * between(before[2], after[2], t),
+      Math.hypot(w * between(before[3], after[3], t), h * between(before[4], after[4], t))];
+  }
+  // Where the identifier of a track goes. It moves a little with the view, and in a wide window it is there from the start.
+  const label = (progress, track, wide) => 0.451 + 0.033 * Math.max(wide, ease(part(progress, 0.4, 0.78))) + track * 0.009;
+  // The identifiers come in from the farthest track to the nearest. They are dark, and white where the blue uncovers them.
+  function identify(view, progress, proven, width, height) {
+    const at = wideness(width, height);
+    // A wide and low window does not have the height for letters as large as its tracks.
+    const largest = height * between(0.09, 0.06, at);
+    context.save();
+    context.textAlign = "center";
+    context.textBaseline = "middle";
+    context.fillStyle = proven ? "#fff" : "#43526d";
+    context.shadowColor = proven ? "#1633ab" : "#fff";
+    for (let track = TRACKS.length - 1; track >= 0; track--) {
+      const late = (TRACKS.length - 1 - track) * 0.033;
+      const come = ease(part(progress, late - 0.07, late + 0.042));
+      const along = label(progress, track, at) - (1 - come) * 0.064;
+      const [x, y, wide] = middle(view, track, along);
+      const [nextX, nextY] = middle(view, track, along + 0.006);
+      context.save();
+      context.globalAlpha = 0.14 + 0.86 * come;
+      context.translate(x, y);
+      context.rotate(Math.atan2(nextY - y, nextX - x));
+      context.font = `600 ${Math.min(wide * 0.46, largest)}px "Geist Mono", ui-monospace, Menlo, monospace`;
+      context.shadowOffsetY = wide * 0.035;
+      context.fillText("AC-0" + (track + 1), 0, 0);
+      context.restore();
+    }
+    context.restore();
+  }
+  // The claim of the agent: a dashed line that goes out from each identifier. The blue covers it as the tests prove it.
+  function claim(view, progress, entry, exit, width, height) {
+    const at = wideness(width, height);
+    const said = ease(part(progress, 0.2, 0.316));
+    if (!said) return;
+    const reached = 0.041 + 0.44 * ease(part(progress, 0.2, 0.39));
+    context.save();
+    context.globalAlpha = said;
+    context.lineWidth = view.w * 0.0018;
+    context.setLineDash([view.w * 0.006, view.w * 0.005]);
+    for (let track = 0; track < TRACKS.length; track++) {
+      for (const way of [-1, 1]) {
+        context.strokeStyle = track === 0 && way === 1 ? retreat(view, progress, entry, exit, width) : GREY;
+        context.beginPath();
+        for (let far = 0.041; far < reached; far += 0.003) {
+          const along = label(progress, track, at) + way * far;
+          if (along < 0.03 || along > 0.975) break;
+          const [x, y] = middle(view, track, along);
+          context.lineTo(x, y);
+        }
+        context.stroke();
+      }
+    }
+    context.restore();
+  }
+  // Once AC-01 gets to its block, what was claimed beyond it goes back from the far end, with a soft edge.
+  function retreat(view, progress, entry, exit, width) {
+    const hit = between(RUN, DONE, (STOP - entry) / (exit - entry));
+    const back = ease(part(progress, hit, Math.min(hit + 0.143, DECIDE - 0.005)));
+    const start = middle(view, 0, STOP)[0];
+    const right = Math.min(width, middle(view, 0, 0.9)[0]);
+    const soft = Math.max(8, (right - start) * 0.38);
+    const edge = between(right, start - soft, back);
+    const wash = context.createLinearGradient(edge, 0, edge + soft, 0);
+    wash.addColorStop(0, GREY);
+    wash.addColorStop(1, GREY + "00");
+    return wash;
+  }
+  // The lower side of the nearest track at a place of the window.
+  function underside({ x, y, w, h }, at) {
+    const next = Math.max(1, TRACKS[0].findIndex((point) => x + point[1] * w >= at));
+    const [[, ax, ay], [, bx, by]] = [TRACKS[0][next - 1], TRACKS[0][next]];
+    return y + h * between(ay, by, (at - x - ax * w) / ((bx - ax) * w));
+  }
+  // What the agent says, in a note beside the nearest track, or between the steps and the farthest one in a narrow window.
+  function note(view, progress, width, height) {
+    const said = ease(part(progress, 0.2, 0.316));
+    const shows = said * (1 - ease(part(progress, 0.4, 0.51)));
+    if (!shows) return;
+    const narrow = width < height * NARROW;
+    const [x, y, wide] = narrow ? middle(view, 4, 0.55) : middle(view, 0, 0.54);
+    const size = Math.min(view.w * 0.019, width * 0.046, height * 0.05);
+    // Inside the window, and below the track, which goes up to the right.
+    const left = narrow ? width * 0.11 : Math.min(x + size * between(1.7, 7, wideness(width, height)), width - size * 5.8);
+    const under = () => (steps.at(-1).getBoundingClientRect().bottom - canvas.getBoundingClientRect().top + 26) * height / canvas.clientHeight;
+    const top = narrow ? Math.max(height * 0.456, under()) : Math.min(Math.max(y + size * 2.6, underside(view, left - size * 0.6) + size * 0.9), height - size * 3.2);
+    context.save();
+    context.globalAlpha = shows;
+    context.strokeStyle = "#5e708f";
+    context.lineWidth = size * 0.063;
+    context.beginPath();
+    context.moveTo(x, y + (narrow ? -1 : 1) * wide * 0.48);
+    context.lineTo(left + size * (narrow ? 4 : 0), top + size * 0.9);
+    context.stroke();
+    context.translate(left, top + (1 - said) * size);
+    context.fillStyle = "#fff";
+    context.strokeStyle = "#c3cee0";
+    context.shadowBlur = size * 0.8;
+    context.shadowOffsetY = size * 0.3;
+    context.shadowColor = "#32496b33";
+    context.beginPath();
+    context.roundRect(-size * 0.6, -size * 0.6, size * 6.05, size * 2.65, size * 0.36);
+    context.fill();
+    context.shadowColor = "transparent";
+    context.stroke();
+    context.fillStyle = "#52647f";
+    context.font = `500 ${size * 0.53}px "Geist Mono", ui-monospace, Menlo, monospace`;
+    context.fillText("AGENT", 0, size * 0.13);
+    context.fillStyle = "#0b1220";
+    context.font = `600 ${size * 1.12}px "Instrument Sans", Arial, sans-serif`;
+    context.fillText("“Done.”", -size * 0.06, size * 1.52);
+    context.restore();
+  }
   function draw(progress) {
     // Five million pixels fill a 3440 × 1440 screen without stretching, and keep a larger or denser one fluid.
     const area = Math.max(1, canvas.clientWidth * canvas.clientHeight);
@@ -104,11 +238,15 @@
       canvas.width = width;
       canvas.height = height;
     }
-    const { x, y, w, h } = camera(progress, width, height);
+    const view = camera(progress, width, height);
+    const { x, y, w, h } = view;
     const starts = entries(width, height);
     const ends = exits(width, height);
     context.clearRect(0, 0, width, height);
     context.drawImage(empty, x, y, w, h);
+    identify(view, progress, false, width, height);
+    claim(view, progress, starts[0], ends[0], width, height);
+    note(view, progress, width, height);
     context.save();
     context.beginPath();
     const fronts = [];
@@ -124,6 +262,7 @@
     });
     context.clip();
     context.drawImage(after, x, y, w, h);
+    identify(view, progress, true, width, height);
     // A pale cut at the front of each track that is still moving.
     context.strokeStyle = "#f7f9fd";
     context.lineWidth = w * 0.006;
@@ -137,7 +276,7 @@
     // The label of the block, under it and inside the window.
     const ratio = canvas.clientWidth / width;
     const left = Math.min((x + 0.705 * w) * ratio, canvas.clientWidth - stop.offsetWidth - 16);
-    stop.style.translate = `${left}px ${(y + 0.69 * h) * ratio}px`;
+    stop.style.translate = `${left}px ${(y + (width < height * NARROW ? 0.859 : 0.69) * h) * ratio}px`;
   }
   function frame(now) {
     waiting = false;
@@ -246,6 +385,8 @@
   };
   after.addEventListener("error", missingPicture);
   if (after.complete && !after.naturalWidth) missingPicture();
+  // A canvas does not wait for its fonts.
+  Promise.all(['600 20px "Geist Mono"', '600 20px "Instrument Sans"'].map((font) => document.fonts.load(font))).then(request, () => {});
   still.addEventListener("change", start);
   addEventListener("scroll", () => {
     remember();

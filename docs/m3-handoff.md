@@ -23,12 +23,13 @@ The [user guide](#user-guide) was merged with PR #98 (`fb0f185`). The [launch](#
 Santiago accepted the design of the dashboard on 2026-12-21, and confirmed it on 2026-12-25. The change to the
 [comparison choice](m3-history.md#after-closing-m3) was accepted on 2026-12-23. On 2026-12-25 Santiago chose the
 painted trail among the alternatives for the landing. The landing and the dashboard have it, and he accepted how both look.
-On 2026-12-26 he replaced it with the [five tracks](#five-tracks).
+On 2026-12-26 he replaced it with the [five tracks](#five-tracks). On 2026-12-28 he approved [variant F](#identifiers-on-the-landing) for the landing.
 
 ## Next
 
 | Owner | Work |
 | --- | --- |
+| Santiago | Review and publish the [identifiers on the landing](#identifiers-on-the-landing) |
 | Santiago | Try the candidate of the [third preview](#third-preview) on Windows, approve its exact version and commit, and upload it |
 | Santiago | Choose what comes [after M5](../ROADMAP.md#after-m5). Nothing is planned yet |
 
@@ -83,6 +84,30 @@ In this order, because the README, the guide and the landing give the command of
    - For some seconds after publishing, Cloudflare answers some requests with the version before. Compare again before saying that something is wrong.
    - Cloudflare adds a `robots.txt` that the Worker does not have. It has only comments and closes nothing.
    - Not checked: a real phone, Safari, Firefox, and whether a search engine already lists the page.
+
+## Identifiers on the landing
+
+Base `329b447`, branch `feat/landing-track-evidence`. Santiago approved variant F of an interactive prototype. Then he asked for a last picture with the look and the scale of the opening, and for the new
+picture at every address that shows a preview. The [contract](../specs/landing/page.md) changed first.
+
+- **Landing:** the mark with the cut in the header and the footer, AC-01 to AC-05 on every track, the dashed claim and the note of the agent, the claim of AC-01 that goes back once its blue gets to the block, and the movement
+  between 40% and 86% of a longer scroll. The identifiers of the still pictures are SVG text, so they are there without JavaScript.
+- **Last picture:** the same render of a complete run, now as wide as the opening from 1346 px. It was not rendered again, because Blender was not at hand. Its identifiers come from the edges of the default camera
+  of the scene, computed apart and compared with the picture.
+- **Previews:** `scripts/landing-share.js` draws the card and the README picture from the page. Two runs gave the same bytes. The card has a new address, and the first one is another name of it in the Worker.
+- **Controls:** `scripts/landing-identifiers.js`, by hand, in one or two minutes. It failed before the change and with five deliberate faults: a claim that goes back early, the other claims that go back too, no white identifiers, one out
+  of its track, and a smaller last picture. The first version of the check missed the early claim. A test fails if the opening changes and its captures do not.
+- **First review**, on `329b447..10ff9e8`: it asked for changes with three high findings and a medium one. All were reproduced and accepted.
+  - The identifiers of the still tracks were dark blue in Chrome and Firefox. In WebKit they were white, and the check read the style of the opening and not what is seen. It now reads the pixels, also without JavaScript.
+  - The check of the 1200 × 630 pixels of the card was lost with another one. It is back, and the README picture has its own. A card of 2400 × 1260 makes it fail.
+  - In wide windows AC-01 was cut, and the note of the agent was over the tracks there and in almost square ones. A wide window now looks at the tracks from the left and lower, and an almost square one has the view of a phone. The view
+    of 1440 × 900 and 390 × 844 is the approved one. Only the note moves a little at 1440 × 900, because its corner was over the track.
+  - The last picture was wider than the opening in low windows.
+  - The new checks also found a step over a track in windows from 1.15 to 2.5 times as wide as high, and in the still tracks from 1001 to 1024 px. Both are corrected.
+  - "AGENT" stays in capitals, as in the prototype that Santiago approved.
+- **Checked on macOS after the corrections:** every part of `scripts/landing-identifiers.js` in Chrome, and in WebKit the pictures and the 21 windows, in parts and not in one run. Also `scripts/landing-preview.test.mjs`, and in
+  Chrome the scroll at 360 and 1440 px of `scripts/landing-browser.js`, without its contrast. In Firefox the white letters were only looked at in a capture without JavaScript, because the script did not end there.
+- **Not checked here:** the complete `scripts/landing-browser.js`, `scripts/check.sh`, a real phone and the cost of each frame. The dashboard, its mark and the icons did not change.
 
 ## Card for shared links
 

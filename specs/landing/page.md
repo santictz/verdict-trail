@@ -5,6 +5,7 @@ Opening it must not start a suite, read a workspace or replace the dashboard at 
 
 On 2026-12-26 Santiago replaced the painted trail of the first landing with the **five tracks** of [DESIGN.md](../../DESIGN.md), and asked for a
 page that is understood quickly, in blue, white, grey and black, with a small color for each status, with the key words marked and no empty gaps between sections.
+On 2026-12-28 he chose variant F of an interactive prototype: every track has the identifier of its requirement, and what the agent claims is drawn apart from what is proven.
 
 ## Content
 
@@ -41,6 +42,7 @@ Rules for all of it:
   observed value only when the tests record them, as the sample does, so say that next to the output that has them.
 - Name only features that a visitor can use today.
 - Keep third-party scripts, remote fonts and telemetry out of the page. It downloads less than 1.5 MB on its first complete scroll.
+- The header and the footer have the mark with a [diagonal cut](../../DESIGN.md#mark). The panel of the example keeps the mark of the dashboard.
 - The icon of the tab is one `.ico` file, `verdict-trail-favicon-<hash>.ico`, with the first 8 characters of its SHA-256. Browsers keep an icon
   by its address, so a new drawing needs a new address.
 - The page is served only by the Worker that `scripts/landing-preview.mjs` writes. It has the static landing assets and nothing else, and no links to
@@ -50,6 +52,9 @@ Rules for all of it:
 - **Shared links.** The page has the Open Graph tags that other sites read to draw a card: its title and its description, the same as those of the page,
   the final address and the picture for shared links, 1200 × 630, with its size and a text alternative. They name the final address in full, because those
   sites do not complete a relative one, so a link to the preview or to a run also shows the card of the final page. The page itself never downloads that picture.
+  It shows the opening, with its mark and its identifiers. Its file is `verdict-trail-share-<hash>.jpg`, with the first 8 characters of its SHA-256, because
+  other sites also keep a picture by its address. The first address, `verdict-trail-share.jpg`, is another name of that file in the Worker, so whoever asks for it gets
+  the current picture. It is not a second file or a second copy.
 - **Search engines.** Every answer of the Worker has `X-Robots-Tag: noindex, nofollow`. The page itself has no robots tag, because the file is the same at
   every address and the strictest of the two rules wins. Written with `--index`, the Worker leaves the header out of one answer only: the address
   `https://verdict-trail.santiagocortez.com.ar/`, exactly. The public preview and any other address keep it, also the same page with a run in the address,
@@ -71,12 +76,18 @@ Rules for all of it:
 
 - Each track is one of the five requirements of the sample. They start empty and stay empty while the agent says that it is done. They advance
   only while VerdictTrail runs the tests. Four get to the end. **AC-01 never advances past its black block.**
+- **Identifiers.** AC-01 to AC-05 appear on their tracks during the first step, from the farthest to the nearest, and stay until the end. They are dark on an
+  empty track and white on a blue one, and the blue uncovers the white letters as it passes under them.
+- **The claim.** When the agent says that it is done, a dashed line goes out from each identifier in both directions, and a note says “Done.” The tracks
+  stay without blue. The note goes away as the tests start. The dashed line stays ahead of the blue.
+- **The claim that fails.** The dashed line of AC-01 stays whole until its blue gets to the block. Only then the part beyond the block goes back towards it, from the
+  far end, with a soft edge and without jumps, until nothing of it is left. It is gone before the label of the block appears.
 - The scroll stays native. The drawing follows it without jumps: two consecutive positions of the page never differ by a visible step. It goes back
   when the page scrolls back. In every window the tracks move from the start of their step until its end, and then a label says that the change is
   blocked.
 - One step of the four is marked at a time, and its text is shown. The others stay readable.
 - With reduced motion, also when it is turned on with the page open, without JavaScript, if a picture does not load or in a window too low or too wide
-  for the text to stay off the tracks (more than four times its height), the section shows the last picture and the four steps with their texts, at
+  for the text to stay off the tracks (more than four times its height), the section shows the last picture with its identifiers and the four steps with their texts, at
   its natural height. If that picture is the one that does not load, only the steps stay, without an empty place.
   Without JavaScript nothing can know that the picture is missing, and its place stays.
 - Turning the phone, resizing the window or changing the preference leaves the reader in the same step, also when the tracks stop or start moving
@@ -86,9 +97,13 @@ Rules for all of it:
 
 ## Pictures
 
-- The opening shows a blocked run and the last section a complete one. The opening has a text alternative. The last one is decorative.
-- They are renders of one scene of our own, made with Blender. [The scene](../../docs/design/tracks/scene.py) is in the repository. They carry no text, people or brands.
-- The README image and the image for shared links set the name and the text on a plain part of the picture. The name reads at 320 px wide.
+- The opening shows a blocked run and the last section a complete one, without a block. The opening has a text alternative. The last one is decorative.
+- Both have the five identifiers in white, one on each track, whole and inside the window at every width. The page draws them as text over the picture, also without JavaScript,
+  and hides them from assistive technology.
+- The last picture is as wide as the one of the opening from 1346 px, and at least as wide as the window below that. Its tracks do not touch the text or the commands of its section.
+- They are renders of one scene of our own, made with Blender. [The scene](../../docs/design/tracks/scene.py) is in the repository. The files carry no text, people or brands.
+- The README image, 1920 × 660, and the image for shared links are captures of the opening, with its mark and its five identifiers. When the opening changes, draw both again.
+  They set the name and the text on a plain part of the picture. The name reads at 320 px wide.
 - The opening and the section of the tracks show the same render, so a window that needs more than 2000 px gets the 3840 px file of the tracks, and nothing is downloaded twice.
 - Serve them from the page's own folder, with their size in the markup, and load the ones below the opening lazily or with the script that uses them.
 
