@@ -308,6 +308,7 @@ public sealed class CheckCommandTests : IDisposable
             ["startedAtUtc"] = "2030-01-01T00:00:00+00:00",
             ["finishedAtUtc"] = "2030-01-01T00:00:01+00:00",
             ["sdkVersion"] = "10.0.404",
+            // Only a text. Real evidence of this version has the earlier hash, as in ReportsStaleEvidenceWithTheHashOfAnEarlierVersion.
             ["toolVersion"] = "0.2.0.0",
             ["suitePath"] = "samples/Reservations.Api.Tests/Reservations.Api.Tests.csproj",
             ["suiteAssemblySha256"] = null,

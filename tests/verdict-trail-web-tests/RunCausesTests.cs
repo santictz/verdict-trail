@@ -50,7 +50,7 @@ public class RunCausesTests
     [InlineData("test-exit-code-unknown", "The test process exit code is unknown")]
     [InlineData("test-process-exit-code:-1", "The test process exited with code -1")]
     [InlineData("evidence-not-bound-to-code", "The report is not bound to this code")]
-    [InlineData("evidence-stale", "Code or specification inputs changed after the run")]
+    [InlineData("evidence-stale", "Code or specification changed, or the run is from an earlier version")]
     public void KnownCodesReadAsASentence(string code, string text) =>
         Assert.Equal(new RunCause(code, text), Assert.Single(RunCauses.For(RunListExamples.Blocked(code))));
 

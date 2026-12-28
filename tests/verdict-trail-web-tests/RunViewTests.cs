@@ -316,7 +316,7 @@ public class RunViewTests : BunitContext
     {
         var run = Examples.Details[4] with { Summary = RunListExamples.Runs[0] };
         var view = Show(run);
-        Assert.Equal(["AC-01 failed", "The test process exited with code 1", "Code or specification inputs changed after the run"],
+        Assert.Equal(["AC-01 failed", "The test process exited with code 1", "Code or specification changed, or the run is from an earlier version"],
             view.FindAll(".cause strong").Select(item => item.TextContent));
         Assert.Equal(["criterion-failed:AC-01", "test-process-exit-code:1", "evidence-stale"],
             view.FindAll(".cause code").Select(item => item.TextContent));

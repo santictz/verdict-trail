@@ -138,7 +138,8 @@ package that was just built. The packages of the suite come from nuget.org, apar
 3. A broken requirement in that repository gives 1 with `criterion-failed`.
 4. The package has only the files of [The package](#the-package), its readme and its license, the metadata of rule 3, SQLite only for the systems of rule 4, the licenses of rule 5 and, in the files that this repository builds, no local path. It has no executable for one system. The links of its readme are absolute.
 5. `--version` and `--help` end with 0 outside a repository. No command, an unknown one and an extra argument end with 2, inside and outside.
-6. New evidence of `verify`, with and without `--approval`, has the version that `--version` prints. Evidence with a `toolVersion` of `0.2.0.0` still passes `check`, and the recordings still pass `replay`.
+6. New evidence of `verify`, with and without `--approval`, has the version that `--version` prints. `check` accepts any text there, such as `0.2.0.0`, and can still read the evidence that this version made, which is stale by rule 9. The
+   recordings still pass `replay`.
 7. During a run, these stop it, with a clean tree and with one that already had changes: a file in `bin/`, `obj/` or a folder named `artifacts` that is not in the root, which Git does not ignore and which is new, changed or deleted. So does a change in a
    file that was already new before the run, and one that Git follows. The message names it.
 8. A source file that changes during the run still stops with 3.

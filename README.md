@@ -491,7 +491,7 @@ absent from the mapping also blocks review with `criterion-ambiguous:<id>`.
 | `test-exit-code-unknown` | Nobody provided the exit code of the test process |
 | `tool-timeout` | The suite ran for more than five minutes |
 | `evidence-not-bound-to-code` | The report was imported |
-| `evidence-stale` | The code, the criteria or the links changed after the run |
+| `evidence-stale` | The code, the criteria or the links changed after the run, or an earlier version with [another hash](#how-a-run-is-tied-to-the-code) made it |
 | `build-failed` | The candidate of an `attempt` does not compile |
 | `shared-checks-failed` | The criteria of an `attempt` passed, but `scripts/check.sh` failed |
 | `attempt-stopped:<step>` | An `attempt` could not complete that step |
