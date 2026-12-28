@@ -83,6 +83,16 @@ In this order, because the README, the guide and the landing give the command of
    - Cloudflare adds a `robots.txt` that the Worker does not have. It has only comments and closes nothing.
    - Not checked: a real phone, Safari, Firefox, and whether a search engine already lists the page.
 
+## Card for shared links
+
+Base `cd77fa2`. When Santiago added the landing to LinkedIn, the site had to guess the title and the picture, and found no description, because the page had no tags for shared links. The
+[contract](../specs/landing/page.md#content) changed first. The page now has them, with the picture made for this on 2026-12-26, which moved from `docs/design` to `landing`.
+
+- The new check and the one that lists the served files failed before the change. Each of four deliberate faults made the new one fail: a relative address, another title, a size that is not the one of the
+  file, and a file of another size.
+- On macOS, `scripts/check.sh` passed at `d2d9e05`: 1,952 tests, 1,943 passed and 9 skipped, and the demo 3 of 3. `node --test scripts/*.test.mjs` passed 49 of 49, and `scripts/landing-browser.js` passed in Chrome.
+- Not checked: how LinkedIn or another site draws the card, because they read it only from the published page. Publishing it needs the approval of Santiago.
+
 ## End of the dashboard
 
 Base `9a1f0ad`, PR #102, merged at `8d75f61`. Santiago tried the package of `9a1f0ad` on Windows 11 on 2026-12-27, with PowerShell 5.1, Git 2.56.1 and the SDK 10.0.405. The ten checks gave what was expected: the
