@@ -130,6 +130,12 @@ an `--approval` through such a link was read from another file. `0.3.0-preview.1
 - **Review.** Astra's first round, on `3e0290a..3e99677`, did not pass, with six findings, all accepted. `--summary-file` was not checked, and `weak-tests` gave 2 for its manifest. `attempt` lost the path, and a file in a closed folder was called a link. A backslash in a
   name was printed as a slash, and the first control did not see the conversion that `SuiteCopy` had. Two had the same cause: `Repository.Resolve` said that any such link is invalid input. Now only `Options.RequiredIn` and `RealPath.OfOption` say it. That also corrected the
   suite, the files of the evidence and `artifacts/runs`, which the review did not name. `EveryPathOfTheHelpHasItsCase` compares the cases of the options with the help.
+- **Second review.** Astra read `3e0290a..2af7fcb` and asked for changes, with five findings. `--summary-file` was checked in one place and written in another, so it also refused a path that works. A folder of the approved checks was taken for an option. The dashboard
+  cut a long path before the byte to correct, and the control did not see a target read with a pattern. Those four are corrected.
+- **Not reproduced: a closed file on Windows that counts as deleted.** Astra read it in the code of .NET. CI on Windows tried a closed folder, and a closed file in a closed folder. In both, Windows says that the file exists, and reading it stops. Santiago decided not to add code for it. `AClosedFolderIsNotAnEmptyOne`
+  keeps both cases. Other combinations of permissions were not tried.
+- **What that test found.** `verify`, `check`, `evaluate` and `weak-tests` ended with an unhandled exception when they could not read an ordinary file, also before this change. `Repository.ReadBytes` now names the file, with 3. `AFileOfTheRepositoryIsReadInOnePlace` lists who reads in another way. The 17
+  cases of `AFileWithoutPermissionToReadItIsNamed` run on macOS and Linux.
 - **Only on Linux:** the cases with such a file on disk, because a Mac refuses to create it. CI runs them. On a Mac the same names come from the index of Git.
 - **Not covered:** names found by listing the folders of the tool, and the two scripts that read the names of the documents of this repository.
 
@@ -173,7 +179,7 @@ Base `3e0290a`. `FirstDecisionsAtTheSameTimeAreAllKept` failed in 5 runs of CI, 
 - **Review.** Astra's first round, on `3e0290a..4ca777f`, found no defect in the correction and asked for changes in the tests and here. The test of a lock that ends depended on the threads of the pool, so it could pass without a wait or stop without a defect.
   The setting is now asked for reading too. All are corrected.
 - **Not covered:** a commit that waits for a reader.
-- **Next owner:** Astra, for the second round. Santiago decides the merge.
+- **Merged** with PR #113 (`0d2d36f`), after Astra's second round passed. One low observation stays open: the test of a lock that ends can pass without a wait if the save stops for more than 300 ms right before it opens the database. Two other tests cover the wait.
 
 ## End of the dashboard
 
