@@ -23,12 +23,15 @@ The page goes in this order:
 - **Two changes with the same green result.** Compare changing an assertion with fixing the code, side by side. Say that
   VerdictTrail runs the approved tests only when it gets the approved version.
 - **How an agent uses it.** Three steps: link each requirement to its tests, the instructions for the agent, and what it
-  reads back. The instructions have every exit code, the limit of attempts and the same command as the README, which runs as it is in
-  a clone of this repository. While there is no installable package, say so, and say what to change in another repository.
-  `guard`, `attempt` and `review-packet` follow, and the page says that today they run only in this repository, because they need its files.
+  reads back. The instructions have every exit code, the limit of attempts and the same command as the
+  [user guide](../../docs/user-guide.md), which runs in a repository that has the package installed. The step says so and leads to its command.
+  `guard`, `attempt` and `review-packet` follow. The page says that the first two also run in the visitor's repository, and that
+  `review-packet` runs only in this one, because it needs its files.
 - **What it does not do.** Say that an agent can ignore its instructions, that `verify` misses a rewritten test
   unless it gets the version that the person approved, and that `weak-tests` can expose missed faults but cannot prove a test is sufficient.
-- **Try it.** The prerequisites, how to clone the repository, the local demo command and the expected outcome.
+- **Try it.** First, how to install the package in the visitor's repository, with the commands of
+  [its readme](../../src/verdict-trail-cli/package-readme.md) and a link to the user guide for the rest. Then the demo: how to clone the
+  repository, its command and the expected outcome. Each one says what it needs. The links that lead here do not promise only one of the two.
 - **Footer.** The sections of the page, and the repository, its documentation, issues and license. It says who developed it.
 
 Rules for all of it:
