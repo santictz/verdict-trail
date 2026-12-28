@@ -8,6 +8,7 @@ import { fileURLToPath } from "node:url";
 
 const types = {
   ico: "image/x-icon",
+  jpg: "image/jpeg",
   html: "text/html; charset=utf-8",
   css: "text/css; charset=utf-8",
   js: "text/javascript; charset=utf-8",
@@ -45,6 +46,7 @@ test("public preview is noindex and serves only the standalone landing", async (
     "/verdict-trail-empty.webp",
     "/verdict-trail-run.webp",
     "/verdict-trail-ready.webp",
+    "/verdict-trail-share.jpg",
     "/verdict-trail-fonts-license.txt",
     "/verdict-trail-switchback.svg",
     "/runs",
@@ -78,7 +80,8 @@ test("public preview is noindex and serves only the standalone landing", async (
       // The header decides. A tag in the page would also close the address that is open to search engines.
       assert.doesNotMatch(body, /<meta[^>]*\b(?:robots|googlebot|bingbot)\b/i);
       assert.doesNotMatch(body, /data-design/);
-      const outside = [...body.matchAll(/(?:https?:)?\/\/[^"\s<]+/g)].map((m) => m[0]);
+      // The tags for shared links have their own test below.
+      const outside = [...body.replace(/<meta property="og:[^>]*>/g, "").matchAll(/(?:https?:)?\/\/[^"\s<]+/g)].map((m) => m[0]);
       const repository = "https://github.com/santictz/verdict-trail";
       assert.deepEqual([...new Set(outside)], ["", "/blob/main/docs/user-guide.md", "#readme", "/issues", "/blob/main/LICENSE"].map((part) => repository + part)
         .concat("https://santiagocortez.com.ar/"));
@@ -147,6 +150,35 @@ test("the landing asks for nothing outside its own folder, and every file that i
   for (const font of named.filter((name) => name.endsWith(".woff2"))) {
     assert.ok(license.includes(font), font + " has no license");
   }
+});
+
+test("a shared link shows the title, the text and the picture of the final page", async () => {
+  const page = readFileSync(new URL("../landing/index.html", import.meta.url), "utf8");
+  const tags = [...page.matchAll(/<meta (?:property|name)="((?:og|twitter):[^"]+)" content="([^"]+)">/g)].map(([, name, value]) => [name, value]);
+  const { "og:image:alt": alternative, ...card } = Object.fromEntries(tags);
+  assert.equal(new Set(tags.map(([name]) => name)).size, tags.length, "A tag is repeated");
+  const final = "https://verdict-trail.santiagocortez.com.ar/";
+  const picture = "verdict-trail-share.jpg";
+  assert.deepEqual(card, {
+    "og:type": "website",
+    "og:site_name": "VerdictTrail",
+    "og:title": /<title>([^<]+)<\/title>/.exec(page)[1],
+    "og:description": /<meta name="description" content="([^"]+)">/.exec(page)[1],
+    "og:url": final,
+    "og:image": final + picture,
+    "og:image:width": "1200",
+    "og:image:height": "630",
+    "twitter:card": "summary_large_image",
+  });
+  assert.ok(alternative);
+  // The size that the tags give is the one of the file: the first SOF segment of a JPEG has it.
+  const bytes = Buffer.from(await (await (await preview("--index"))(card["og:image"])).arrayBuffer());
+  assert.equal(bytes.readUInt16BE(0), 0xffd8, picture + " is not a JPEG");
+  let at = 2;
+  while (![0xffc0, 0xffc1, 0xffc2].includes(bytes.readUInt16BE(at))) at += 2 + bytes.readUInt16BE(at + 2);
+  assert.deepEqual([bytes.readUInt16BE(at + 7), bytes.readUInt16BE(at + 5)], [1200, 630]);
+  // Only other sites ask for it.
+  assert.equal(page.split(picture).length, 2);
 });
 
 test("every element of the landing is closed where it was opened", () => {
