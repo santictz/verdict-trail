@@ -1,7 +1,9 @@
 // Emit a self-contained Cloudflare Worker to stdout. Never walk the checkout.
-// With --index, search engines can list the page at its final address. Without it, nothing can be listed.
+// With --index, search engines can list the final address. Without it, nothing can be listed.
 import { readFileSync } from "node:fs";
-const listed = process.argv.includes("--index") ? "verdict-trail.santiagocortez.com.ar" : null;
+const options = process.argv.slice(2).join(" ");
+if (options && options !== "--index") throw new Error("Unknown option: " + options);
+const listed = options ? "https://verdict-trail.santiagocortez.com.ar/" : null;
 const files = {};
 for (const [name, type] of Object.entries({
   "index.html": "text/html",
@@ -26,7 +28,7 @@ for (const [name, type] of Object.entries({
 }
 
 function serve(request) {
-  const { hostname, pathname: path } = new URL(request.url);
+  const path = new URL(request.url).pathname;
   const file = files[path === "/" ? "/index.html" : path];
   const allowed = request.method === "GET" || request.method === "HEAD";
   const [type, body] =
@@ -37,7 +39,7 @@ function serve(request) {
     status: !allowed ? 405 : file ? 200 : 404,
     headers: {
       "Content-Type": type,
-      ...(!(allowed && path === "/" && hostname === listed) && { "X-Robots-Tag": "noindex, nofollow" }),
+      ...(!(allowed && request.url === listed) && { "X-Robots-Tag": "noindex, nofollow" }),
       "X-Content-Type-Options": "nosniff",
       "Cache-Control": "no-cache",
       ...(!allowed && { Allow: "GET, HEAD" }),
