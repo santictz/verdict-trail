@@ -105,12 +105,15 @@ public sealed class Repository(string root)
     public SourceFile Read(string relativePath) =>
         ReadIfExists(relativePath) ?? throw new InvalidInputException($"File '{relativePath}' does not exist.");
 
-    public SourceFile? ReadIfExists(string relativePath)
+    /// <returns>Null when there is no file by now.</returns>
+    public SourceFile? ReadIfExists(string relativePath) => TryRead(relativePath).OrDeleted();
+
+    internal ReadResult<SourceFile> TryRead(string relativePath)
     {
         var file = new FileInfo(Resolve(relativePath));
         if (!file.Exists)
         {
-            return null;
+            return ReadResult<SourceFile>.Absent;
         }
 
         if (file.Length > MaxFileMebibytes * 1024 * 1024)
@@ -118,6 +121,9 @@ public sealed class Repository(string root)
             throw new InvalidInputException($"File '{relativePath}' is larger than {MaxFileMebibytes} MiB.");
         }
 
-        return ExistingFile.Read(file.FullName) is { } content ? new SourceFile(relativePath, content) : null;
+        // It was there in the question above, so without content it went away.
+        return ExistingFile.Read(file.FullName).OrDeleted() is { } content
+            ? new ReadResult<SourceFile>(new SourceFile(relativePath, content))
+            : ReadResult<SourceFile>.Gone;
     }
 }

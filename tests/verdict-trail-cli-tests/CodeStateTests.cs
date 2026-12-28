@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using VerdictTrail.Core;
 using VerdictTrail.Workspace;
 
@@ -177,122 +176,69 @@ public sealed class CodeStateTests : IDisposable
         Assert.Contains("did not finish", error.Message);
     }
 
-    // NuGet tool 23. Windows does not let a file that is open go away, so there this cannot happen in the same way.
-    [Theory]
-    [InlineData(true)]
-    [InlineData(false)]
-    public async Task AFileThatGoesAwayWhileItIsReadCountsAsDeleted(bool hash)
+    // NuGet tool 23 and 24: the moment between the question and the opening. The file goes away in it, alone or with its folder.
+    private static ReadResult<byte[]> GoesAway(string path) => ExistingFile.Try(path, file =>
     {
-        Assert.SkipWhen(OperatingSystem.IsWindows(), "Windows does not delete or rename a file that is being read.");
-        var repository = new Repository(_root);
-        var (path, aside) = (Path.Combine(_root, "comes-and-goes.txt"), Path.Combine(_root, "aside.txt"));
-        File.WriteAllText(aside, "content");
-        using var end = new CancellationTokenSource();
-        var toggling = Task.Run(() =>
-        {
-            while (!end.IsCancellationRequested)
-            {
-                File.Move(aside, path);
-                File.Move(path, aside);
-            }
-        }, TestContext.Current.CancellationToken);
+        File.Delete(file);
+        return File.ReadAllBytes(file);
+    });
 
-        var (there, gone, wentAway) = (0, 0, 0);
-        var clock = Stopwatch.StartNew();
-        try
-        {
-            // The hash also has to say which file went away, so it goes on until that was seen.
-            for (var i = 0; i < 20_000 || (hash && wentAway == 0 && clock.Elapsed < TimeSpan.FromSeconds(60)); i++)
-            {
-                bool isThere;
-                if (hash)
-                {
-                    var read = CodeState.HashFiles(repository, ["comes-and-goes.txt"]);
-                    isThere = read.Files.Count > 0;
-                    wentAway += read.WentAway.Count;
-                    Assert.False(isThere && read.WentAway.Count > 0);
-                }
-                else
-                {
-                    isThere = repository.ReadIfExists("comes-and-goes.txt") is not null;
-                }
+    [Fact]
+    public void AReadingTellsAFileThatWentAwayFromOneThatWasNotThere()
+    {
+        var folder = Path.Combine(_root, "folder");
+        Directory.CreateDirectory(folder);
+        var path = Path.Combine(folder, "file.txt");
+        File.WriteAllText(path, "content");
 
-                if (isThere) there++;
-                else gone++;
-            }
-        }
-        finally
-        {
-            await end.CancelAsync();
-            await toggling;
-        }
+        Assert.Equal("content"u8.ToArray(), ExistingFile.Read(path).OrDeleted());
+        var gone = GoesAway(path);
+        Assert.True(gone.WentAway);
+        Assert.Null(gone.OrDeleted());
+        var absent = ExistingFile.Read(path);
+        Assert.False(absent.WentAway);
+        Assert.Null(absent.OrDeleted());
 
-        // Otherwise nothing came and went, and the test shows nothing.
-        Assert.True(there > 0 && gone > 0, $"There {there} times, gone {gone}.");
-        if (hash) Assert.True(wentAway > 0, "No read said that the file went away.");
+        File.WriteAllText(path, "content");
+        Assert.True(ExistingFile.Try(path, file =>
+        {
+            TestFolder.Delete(folder);
+            return File.ReadAllBytes(file);
+        }).WentAway);
     }
 
-    // NuGet tool 24: every reading of a run, as the commands use it. The folder that comes and goes has many files, so that a
-    // reading soon finds one that is there and cannot be opened.
+    // NuGet tool 23
+    [Fact]
+    public async Task AFileThatGoesAwayWhileItIsHashedCountsAsDeleted()
+    {
+        await CommitOneFile();
+        var path = Path.Combine(_root, "extra");
+        File.WriteAllText(path, "extra");
+
+        var (files, wentAway, _) = CodeState.HashFiles(
+            new Repository(_root), ["tracked.txt", "extra"], file => file == path ? GoesAway(file) : ExistingFile.Read(file));
+
+        Assert.Equal("tracked.txt", Assert.Single(files).Key);
+        Assert.Equal("extra", Assert.Single(wentAway));
+    }
+
+    // NuGet tool 24: both readings of a run.
     [Theory]
     [InlineData("hash")]
     [InlineData("comparison")]
     public async Task ARunStopsWhenAFileGoesAwayWhileItIsRead(string reading)
     {
-        Assert.SkipWhen(OperatingSystem.IsWindows(), "Windows does not delete or rename a file that is being read.");
-        var (folder, aside) = (Path.Combine(_root, "comes-and-goes"), Path.Combine(_root, ".git", "aside"));
-        Directory.CreateDirectory(folder);
-        for (var i = 0; i < 200; i++) File.WriteAllText(Path.Combine(folder, $"{i}.txt"), "content");
         await CommitOneFile();
         var repository = new Repository(_root);
-        using var end = new CancellationTokenSource();
-        var toggling = Task.Run(() =>
+
+        var error = await Assert.ThrowsAsync<ToolException>(async () =>
         {
-            while (!end.IsCancellationRequested)
-            {
-                Directory.Move(folder, aside);
-                Directory.Move(aside, folder);
-            }
-        }, TestContext.Current.CancellationToken);
+            if (reading == "hash") await RunCode.ReadStateAsync(repository, read: GoesAway);
+            else await FilesOnDisk.ReadAsync(repository, new GitRunner(), GoesAway);
+        });
 
-        ToolException? stop = null;
-        var clock = Stopwatch.StartNew();
-        try
-        {
-            while (stop is null && clock.Elapsed < TimeSpan.FromSeconds(30))
-            {
-                try
-                {
-                    if (reading == "hash") await RunCode.ReadStateAsync(repository);
-                    else await FilesOnDisk.ReadAsync(repository, new GitRunner());
-                }
-                catch (ToolException exception)
-                {
-                    stop = exception;
-                }
-            }
-        }
-        finally
-        {
-            await end.CancelAsync();
-            await toggling;
-        }
-
-        Assert.NotNull(stop);
-        Assert.Contains("'comes-and-goes/", stop.Message);
-    }
-
-    // NuGet tool 24: the tests above show when a state has one.
-    [Fact]
-    public async Task ARunDoesNotUseAStateWithAFileThatWentAway()
-    {
-        await CommitOneFile();
-        var state = await Read();
-        RunCode.RequireWhole(state);
-
-        var error = Assert.Throws<ToolException>(() => RunCode.RequireWhole(state with { WentAway = ["gone.txt"] }));
-
-        Assert.Contains("'gone.txt'", error.Message);
+        Assert.Contains("'tracked.txt'", error.Message);
+        Assert.Equal(ToolFailure.CodeChanged, error.Failure);
     }
 
     // NuGet tool 24

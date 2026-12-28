@@ -79,7 +79,8 @@ internal sealed class FilesOnDisk
     public IReadOnlyList<string> BehindLinks { get; }
 
     /// <exception cref="ToolException">Git failed, or a path cannot be compared.</exception>
-    public static async Task<FilesOnDisk> ReadAsync(Repository repository, GitRunner git)
+    public static async Task<FilesOnDisk> ReadAsync(
+        Repository repository, GitRunner git, Func<string, ReadResult<byte[]>>? read = null)
     {
         var files = new Dictionary<string, ComparedFile>();
         var links = new Dictionary<string, bool>();
@@ -93,7 +94,7 @@ internal sealed class FilesOnDisk
             }
 
             ComparedFile.RequireSafe(path);
-            if (Read(repository.Root, path, links) is { } file)
+            if (Read(repository.Root, path, links, read) is { } file)
             {
                 files[file.Key] = file;
             }
@@ -161,7 +162,8 @@ internal sealed class FilesOnDisk
     /// <param name="links">Folders already looked at, and whether they are links.</param>
     /// <exception cref="ToolException">It went away while it was read.</exception>
     /// <returns>Null when the file is not there. For Git, neither is one behind a folder that is now a link.</returns>
-    private static ComparedFile? Read(string root, byte[] path, Dictionary<string, bool> links)
+    private static ComparedFile? Read(
+        string root, byte[] path, Dictionary<string, bool> links, Func<string, ReadResult<byte[]>>? read = null)
     {
         // It cannot be opened, so nobody knows if it is the approved one. It always counts as a change.
         if (ComparedFile.NameOf(path) is not { } name)
@@ -187,7 +189,7 @@ internal sealed class FilesOnDisk
 
         // Read once, so that everything said about the file is of the same bytes.
         // It was there in the line above, so this is not one that was deleted before.
-        var content = ExistingFile.Read(file.FullName) ?? throw CodeChange.Of(path);
+        var content = (read ?? ExistingFile.Read)(file.FullName).OrDeleted() ?? throw CodeChange.Of(path);
 
         var (id, originalId) = IdsOf(new MemoryStream(content));
         var isExecutable = !OperatingSystem.IsWindows() && file.UnixFileMode.HasFlag(UnixFileMode.UserExecute);

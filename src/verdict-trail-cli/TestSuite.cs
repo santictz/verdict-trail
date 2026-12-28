@@ -69,11 +69,13 @@ internal static class TestSuite
 
     /// <param name="folder">Where <c>dotnet test</c> will run.</param>
     /// <param name="results">The folder where the suite leaves its report.</param>
+    /// <param name="read">What reads <c>global.json</c>. Tests stand in for it to make it go away.</param>
     /// <exception cref="ToolException">Nothing in the suite can write the report.</exception>
-    public static TestCommand CommandFor(string project, string assembly, string folder, string results)
+    public static TestCommand CommandFor(string project, string assembly, string folder, string results,
+        Func<string, ReadResult<string>>? read = null)
     {
         string[] common = ["--results-directory", results];
-        if (!UsesTestingPlatform(folder))
+        if (!UsesTestingPlatform(folder, read ?? ExistingFile.ReadText))
         {
             return new TestCommand(VsTest, ["test", "--no-build", project, .. common, "--logger", "trx;LogFileName=results.trx"]);
         }
@@ -94,12 +96,12 @@ internal static class TestSuite
     }
 
     /// <summary>As the SDK does: only the nearest file counts, also when it does not choose.</summary>
-    private static bool UsesTestingPlatform(string folder)
+    private static bool UsesTestingPlatform(string folder, Func<string, ReadResult<string>> read)
     {
         for (var current = new DirectoryInfo(folder); current is not null; current = current.Parent)
         {
             var file = Path.Combine(current.FullName, "global.json");
-            if (ExistingFile.ReadText(file) is { } settings)
+            if (read(file).OrDeleted() is { } settings)
             {
                 return TestingPlatform.Equals(ReadRunner(settings), StringComparison.OrdinalIgnoreCase);
             }

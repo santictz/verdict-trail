@@ -32,13 +32,14 @@ internal sealed record CodeState(string Commit, bool WorkingTreeDirty, string Tr
         Repository repository,
         string git = "git",
         TimeSpan? timeout = null,
-        IReadOnlyDictionary<string, string?>? environment = null)
+        IReadOnlyDictionary<string, string?>? environment = null,
+        Func<string, ReadResult<byte[]>>? read = null)
     {
         var queries = new RepositoryGit(repository, git, timeout, environment);
         var commit = await queries.HeadAsync();
         var status = await queries.QueryAsync(["--no-optional-locks", .. StatusArguments]);
         var paths = await queries.QueryAsync("ls-files", "--cached", "--others", "--exclude-standard", "-z");
-        var (files, wentAway, behindLinks) = HashFiles(repository, paths.Split('\0', StringSplitOptions.RemoveEmptyEntries));
+        var (files, wentAway, behindLinks) = HashFiles(repository, paths.Split('\0', StringSplitOptions.RemoveEmptyEntries), read);
         return new CodeState(commit, status.Length > 0, HashTree(files)) { Files = files, WentAway = wentAway, BehindLinks = behindLinks };
     }
 
@@ -52,8 +53,9 @@ internal sealed record CodeState(string Commit, bool WorkingTreeDirty, string Tr
     public override int GetHashCode() => (Commit, WorkingTreeDirty, TreeSha256).GetHashCode();
 
     internal static (Dictionary<string, string> Files, List<string> WentAway, List<string> BehindLinks) HashFiles(
-        Repository repository, string[] paths)
+        Repository repository, string[] paths, Func<string, ReadResult<byte[]>>? read = null)
     {
+        read ??= ExistingFile.Read;
         var files = new Dictionary<string, string>();
         List<string> wentAway = [], behindLinks = [];
         foreach (var path in paths.Distinct())
@@ -86,7 +88,7 @@ internal sealed record CodeState(string Commit, bool WorkingTreeDirty, string Tr
                 continue; // Deleted but still tracked: its absence already changes the hash.
             }
 
-            var content = file.LinkTarget is { } link ? Encoding.UTF8.GetBytes(link) : ExistingFile.Read(file.FullName);
+            var content = file.LinkTarget is { } link ? Encoding.UTF8.GetBytes(link) : read(file.FullName).OrDeleted();
             if (content is null)
             {
                 wentAway.Add(path);

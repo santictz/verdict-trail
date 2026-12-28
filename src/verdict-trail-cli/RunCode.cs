@@ -8,11 +8,13 @@ namespace VerdictTrail.Cli;
 /// </summary>
 internal static class RunCode
 {
+    /// <param name="read">What reads each file. Tests stand in for it to make one go away.</param>
     /// <exception cref="ToolException">Git failed, or a file went away while it was read.</exception>
     public static async Task<CodeState> ReadStateAsync(
-        Repository repository, string git = "git", IReadOnlyDictionary<string, string?>? environment = null)
+        Repository repository, string git = "git", IReadOnlyDictionary<string, string?>? environment = null,
+        Func<string, ReadResult<byte[]>>? read = null)
     {
-        var state = await CodeState.ReadAsync(repository, git, environment: environment);
+        var state = await CodeState.ReadAsync(repository, git, environment: environment, read: read);
         RequireWhole(state);
         return state;
     }
