@@ -5,19 +5,20 @@
 
 ## Current state
 
-M3, M4 and M4.1 are complete. [M5](../ROADMAP.md#m5-public-release) is in progress. Its first slice, the
+M3, M4, M4.1 and [M5](../ROADMAP.md#m5-public-release) are complete. The first slice of M5, the
 [approved checks](#approved-checks), was merged with PR #82 (`af398b6`). The second one, the
 [other test frameworks](#other-test-frameworks), was merged with PR #83 (`e6c6efb`) and PR #84 (`2a54ff4`). The contract of the third one, the
 [NuGet tool](#nuget-tool), was merged with PR #86 (`320676e`), and its code with PR #87 (`95023c5`), PR #88 (`0c1e44a`) and PR #89 (`3978c9b`).
 The [weak tests](#weak-tests) landed in PR #91 and PR #95 (`56ade64`).
 [Guard and attempt in other repositories](#guard-and-attempt-in-other-repositories) was merged with PR #96 (`f750d43`) on 2026-12-27.
-The [user guide](#user-guide) was merged with PR #98 (`fb0f185`). The [launch](#launch) is in progress.
+The [user guide](#user-guide) was merged with PR #98 (`fb0f185`). The [launch](#launch) ended on 2026-12-28.
 
 | Milestone | Closed by Santiago | Main | Record |
 | --- | --- | --- | --- |
 | M3 | 2026-12-23 | `6152e30` | [History](m3-history.md#close-of-m3) |
 | M4 | 2026-12-25 | `e32a96c` | Its five checks and [a recorded session](../recordings/adjacent-booking/recording.json) that can be replayed without a model |
 | M4.1 | With the merge of PR #76 | PR #71 to #76 | Its [plan](m4-1-plan.md), the [review of what is public](public-review.md) and the [skills and the agent](../specs/agent-workflow/roles.md#first-use) |
+| M5 | 2026-12-28 | `ee80977` | The six steps of the [launch](#launch), with the package on [nuget.org](https://www.nuget.org/packages/verdict-trail) and the [landing](https://verdict-trail.santiagocortez.com.ar/) |
 
 Santiago accepted the design of the dashboard on 2026-12-21, and confirmed it on 2026-12-25. The change to the
 [comparison choice](m3-history.md#after-closing-m3) was accepted on 2026-12-23. On 2026-12-25 Santiago chose the
@@ -28,8 +29,7 @@ On 2026-12-26 he replaced it with the [five tracks](#five-tracks).
 
 | Owner | Work |
 | --- | --- |
-| Claude Code | Step 6 of the [launch](#launch): each public step, when Santiago approves it |
-| Santiago | Approve the merge of PR #106, accept how the landing looks, and approve each public step of step 6 |
+| Santiago | Choose what comes [after M5](../ROADMAP.md#after-m5). Nothing is planned yet |
 
 ## Launch
 
@@ -65,16 +65,23 @@ In this order, because the README, the guide and the landing give the command of
    - Neon's first round, on `8d0de17..154b73a`, passed with five low findings, all fixed at `872eb2b`. The check accepted another source after the command, the guide read the package before restoring it, the README ran
      the local tool without `dotnet`, the contract did not name the link to the guide, and two links were grey. The check failed with the first and the third error. After the fixes, `UsageTests`, the checks of
      the scripts and `scripts/landing-browser.js` passed, and the last section was looked at in 3440 px.
-   - Not checked: the PowerShell command that reads `toolRevision`, and the whole walkthrough with the new text. The public preview does not have this change.
-6. **Open the landing** in a subdomain of Santiago's site, `verdict-trail.santiagocortez.com.ar`. He chose it on 2026-12-27. It does not exist yet. The public preview is older than `main`.
-   - The [contract](../specs/landing/page.md) and its checks changed first, in PR #106 on base `c2ea0ea`. The page has no robots tag. The Worker sends `noindex` in every answer, and only the one written with
-     `node scripts/landing-preview.mjs --index` leaves it out, for `https://verdict-trail.santiagocortez.com.ar/` exactly. Nothing was published with this change.
-   - Then, each with its own approval from Santiago: update the public preview, create the subdomain with a Worker written without `--index`, look at it there, and publish the one written with `--index`.
+   - Not checked: the PowerShell command that reads `toolRevision`, and the whole walkthrough with the new text.
+6. **Open the landing** in a subdomain of Santiago's site, `verdict-trail.santiagocortez.com.ar`. He chose it on 2026-12-27. **Done on 2026-12-28.**
+   - The [contract](../specs/landing/page.md) and its checks changed first, in PR #106 on base `c2ea0ea`, merged at `ee80977`. The page has no robots tag. The Worker sends `noindex` in every answer, and only the one written with
+     `node scripts/landing-preview.mjs --index` leaves it out, for `https://verdict-trail.santiagocortez.com.ar/` exactly.
    - The new check and the one that changed failed before the change. Each of three deliberate faults made one of them fail: every path open, open without the option, and a robots tag in the page.
    - On macOS, `scripts/check.sh` passed at `480f569`: 1,952 tests, 1,943 passed and 9 skipped, and the demo 3 of 3. It was not run again after the fixes of the review.
    - Neon's first round, on `c2ea0ea..480f569`, did not pass, with two medium findings and two low ones, all fixed. With `--index`, a run in the address, `http` and other ports could also be listed. A misspelled option was
      ignored, and this text did not say which checks ran. The Worker now compares the whole address. The checks of those cases failed before the fix, and `node --test scripts/*.test.mjs` passed after it, 48 of 48.
-   - Not run: `scripts/landing-browser.js`, because the only change in the page is the tag. Not checked: the header on Cloudflare, because nothing was deployed.
+   - Not run: `scripts/landing-browser.js`, because the only change in the page is the tag. The round on the fixes, `480f569..559746b`, passed with a low finding that stays
+     open: an empty argument (`""`) is not an error. It gives a Worker with `noindex`, so it opens nothing.
+   - Then Santiago approved each public step, from `ee80977` with CI green on Linux and Windows. The Worker `verdict-trail-demo` has the landing, and he accepted how it looks. The subdomain is a custom domain of that same Worker.
+     Last, the version written with `--index` was published. Its id is `245e9edb-13a6-49cd-afc2-8e3e376abf74`. The one before the launch, to go back, is `faab6155-67ef-4652-a703-c2b711db55db`, from `03f43e2`.
+   - Checked on the public addresses: every file is the same as in `ee80977`, and only the final address has no `noindex`. A run in the address, `/index.html`, port 8443 and the preview have it, and `http` redirects to `https`.
+     `scripts/landing-browser.js` passed in Chrome on both addresses, before the header was opened. That last step changed no file of the page.
+   - For some seconds after publishing, Cloudflare answers some requests with the version before. Compare again before saying that something is wrong.
+   - Cloudflare adds a `robots.txt` that the Worker does not have. It has only comments and closes nothing.
+   - Not checked: a real phone, Safari, Firefox, and whether a search engine already lists the page.
 
 ## Files that go away
 
@@ -477,9 +484,9 @@ Start `dotnet run --project src/verdict-trail-web`, open http://127.0.0.1:5188/ 
 [Decisions](../specs/dashboard/decisions.md) · [Visual baseline](../DESIGN.md) ·
 [Components](../src/verdict-trail-web/Components/Runs) · [Tests](../tests/verdict-trail-web-tests)
 
-The [landing preview](https://verdict-trail-demo.sanfctz.workers.dev/) is a manual snapshot. Santiago approved
-publishing the landing only, and automatic updates from `main` are not approved. Never publish the viewer, Git files
-or evidence. Keep the allowlist of `scripts/landing-preview.mjs` and the noindex header, which only `--index` leaves out, for the final address. Details are in the [history](m3-history.md#review-order).
+The [landing](https://verdict-trail.santiagocortez.com.ar/) and its [preview](https://verdict-trail-demo.sanfctz.workers.dev/) are the same Worker and a manual snapshot. Write it with `--index`, or the landing
+is closed to search engines again. Santiago approves each publication. He approved publishing the landing only, and automatic updates from `main` are not approved. Never publish the viewer, Git files
+or evidence. Keep the allowlist of `scripts/landing-preview.mjs` and the noindex header, which only `--index` leaves out, for the final address. The rules are in the [contract](../specs/landing/page.md#content).
 
 ## Cases to preserve
 
@@ -508,4 +515,4 @@ or evidence. Keep the allowlist of `scripts/landing-preview.mjs` and the noindex
 - Verify repository boundaries, including symbolic links, before exposing file selection.
 - Run `bash scripts/check.sh` for functional changes. Confirm all three demo outcomes.
   Record skipped checks and reasons. Keep screenshots free of personal paths and data.
-- Defer publication to M5.
+- Publish only what Santiago approves, each time: a version of the package, or the landing.
