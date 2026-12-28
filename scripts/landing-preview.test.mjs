@@ -5,6 +5,7 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { fileURLToPath } from "node:url";
+import { CAMERAS, edges, labels } from "../docs/design/tracks/labels.mjs";
 
 const types = {
   ico: "image/x-icon",
@@ -219,9 +220,9 @@ test("the picture of the README and the one for shared links are drawn from the 
   const hash = (...parts) => parts.reduce((all, part) => all.update(part), createHash("sha256")).digest("hex");
   // A capture cannot be compared with a page. When the opening changes, run scripts/landing-share.js and write the hashes here.
   const drawn = {
-    opening: "a5c8c3064e45d4d7161387001dc8c9f33e65346cc2e417a0e312f29fc1bb5b4f",
-    readme: "f71b98055f10539ab2f9ff38498879a5c8734c6b8cae00a96406a1b059aefd88",
-    card: "66c9183e645c28dda1c209db5130f7c0a0f2100e596862504fa49ce4932707f5",
+    opening: "89666ee4fd2dc89fda83ef9d2f2d185f6b2ae902bafac4f6f3d448fe9a84d003",
+    readme: "2905b652d0f2e38ae3f9001dc2d9c72856d1202f0e04027a836c780880bad263",
+    card: "df62d72f60caf84e2f4be0e0b5bbd053b67de72bc0b8f6c754a4f2112cd6907f",
   };
   const page = text("landing/index.html");
   const opening = [/<h1>.*<\/h1>/, /<g id="ids">[^]*?\n    <\/g>/].map((part) => part.exec(page)[0]);
@@ -235,6 +236,26 @@ test("the picture of the README and the one for shared links are drawn from the 
 test("the identifiers of the still pictures do not need a baseline that some browsers ignore", () => {
   for (const name of readdirSync(new URL("../landing/", import.meta.url)).filter((name) => /\.(?:html|css|svg)$/.test(name)))
     assert.doesNotMatch(text("landing/" + name), /(?:dominant|alignment)-baseline|baseline-shift/, name);
+});
+
+test("the identifiers of the still pictures are where the scene puts them", () => {
+  const page = text("landing/index.html");
+  const groups = (svg) => [...svg.matchAll(/<g font-size=.*<\/g>/g)].map(([group]) => group);
+  const [opening, , last] = [...page.matchAll(/<svg class="ids"[^]*?<\/svg>/g)].map(([svg]) => groups(svg));
+  // node docs/design/tracks/labels.mjs writes them. Do not move them by hand.
+  assert.deepEqual(opening, labels(CAMERAS.opening));
+  assert.deepEqual(last, labels(CAMERAS.last));
+  // The script that writes them repeats the geometry of scene.py. The edges that Blender wrote for the tracks that move say that it is the same.
+  const tracks = JSON.parse(/const TRACKS = (\[[^]*?\]),?\n  \];/.exec(text("landing/verdict-trail-tracks.js"))[1] + "]");
+  const own = edges(CAMERAS.opening);
+  assert.equal(tracks.length, own.length);
+  tracks.forEach((points, track) => {
+    assert.ok(points.length > 40);
+    for (const point of points) {
+      const same = own[track].find(([along]) => Math.abs(along - point[0]) < 0.0002);
+      assert.ok(same && point.every((value, i) => Math.abs(value - same[i]) < 0.001), "AC-0" + (track + 1) + " at " + point[0]);
+    }
+  });
 });
 
 test("every element of the landing is closed where it was opened", () => {

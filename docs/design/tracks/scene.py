@@ -93,7 +93,8 @@ cam=bpy.data.cameras.new('c'); cam.lens=lens; co=bpy.data.objects.new('c',cam); 
 t=bpy.data.objects.new('ct',None); t.location=(tx,ty,tz); sc.collection.objects.link(t); q=co.constraints.new('TRACK_TO'); q.target=t; q.track_axis='TRACK_NEGATIVE_Z'; q.up_axis='UP_Y'
 sc.render.filepath=out; bpy.ops.render.render(write_still=True)
 
-# EDGES=file.json also writes where each track is in the picture, for landing/verdict-trail-tracks.js.
+# EDGES=file.json also writes where each track is in the picture, for landing/verdict-trail-tracks.js. labels.mjs repeats the spine, the profile
+# and the camera for the identifiers of the pictures that do not move, so a change here goes there too.
 if os.environ.get('EDGES'):
     import json
     from bpy_extras.object_utils import world_to_camera_view as wv

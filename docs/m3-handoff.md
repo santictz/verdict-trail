@@ -29,7 +29,7 @@ On 2026-12-26 he replaced it with the [five tracks](#five-tracks). On 2026-12-28
 
 | Owner | Work |
 | --- | --- |
-| Santiago | Review and publish the [identifiers on the landing](#identifiers-on-the-landing) |
+| Santiago | Review and publish the [letters in the middle of the tracks](#letters-in-the-middle-of-the-tracks), and look at them on his iPhone |
 | Santiago | Try the candidate of the [third preview](#third-preview) on Windows, approve its exact version and commit, and upload it |
 | Santiago | Choose what comes [after M5](../ROADMAP.md#after-m5). Nothing is planned yet |
 
@@ -108,6 +108,22 @@ picture at every address that shows a preview. The [contract](../specs/landing/p
 - **Checked on macOS after the corrections:** every part of `scripts/landing-identifiers.js` in Chrome, and in WebKit the pictures and the 21 windows, in parts and not in one run. Also `scripts/landing-preview.test.mjs`, and in
   Chrome the scroll at 360 and 1440 px of `scripts/landing-browser.js`, without its contrast. In Firefox the white letters were only looked at in a capture without JavaScript, because the script did not end there.
 - **Not checked here:** the complete `scripts/landing-browser.js`, `scripts/check.sh`, a real phone and the cost of each frame. The dashboard, its mark and the icons did not change.
+
+### Letters in the middle of the tracks
+
+Base `9fd63bb`, branch `fix/center-static-track-labels`. Santiago saw on his iPhone that the letters of the opening and of the last picture were at the upper edge of their tracks. The
+[contract](../specs/landing/page.md#pictures) changed first.
+
+- **Two causes.** His iPhone shows what WebKit draws at 402 px without `dominant-baseline: central`: letters about 25% of the width of the track too high. Why his Safari does not follow it is not known.
+  Apart from that, in every browser the letters were 2% to 10% too high, more on the far tracks, because their place came from the upper face of the track and not from all that is seen of it.
+- **Correction:** the text is placed by its baseline, with the height of the capitals of Geist Mono. `docs/design/tracks/labels.mjs` calculates the middle and the direction from the rounded profile of the scene, along the whole word.
+  The size of the letters, their order and the tracks that move did not change. The still tracks of the section with reduced motion use the same letters, so they are corrected too.
+- **Card and README picture:** drawn again, twice with the same bytes. The card is `verdict-trail-share-df62d72f.jpg`, and its two earlier addresses are other names of it in the Worker.
+- **Controls:** `scripts/landing-centering.js`, by hand, in less than a minute, compares the pixels of 90 identifiers at 402, 1024 and 1600 px, with and without the property. All 90 failed before, in Chrome and in WebKit.
+  In CI, `scripts/landing-preview.test.mjs` fails if the page needs such a property, if a label is not where the scene puts it, or if an earlier address is lost. It failed with a label moved by hand, another geometry and no alias.
+- **Checked on macOS:** the 90 in Chrome, WebKit and Firefox, at most 2% from the middle at 1024 and 1600 px, and at most two pixels of the screen on the phone. Also `scripts/landing-preview.test.mjs`, and in Chrome the pictures that do not
+  move of `scripts/landing-identifiers.js`.
+- **Not checked here:** a real iPhone, the tracks that move, the complete `scripts/landing-browser.js` and `scripts/check.sh`. Next: the complete browser suite, then Santiago on his iPhone.
 
 ## Card for shared links
 
