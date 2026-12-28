@@ -134,8 +134,12 @@ an `--approval` through such a link was read from another file. `0.3.0-preview.1
   cut a long path before the byte to correct, and the control did not see a target read with a pattern. Those four are corrected.
 - **Not reproduced: a closed file on Windows that counts as deleted.** Astra read it in the code of .NET. CI on Windows tried a closed folder, and a closed file in a closed folder. In both, Windows says that the file exists, and reading it stops. Santiago decided not to add code for it. `AClosedFolderIsNotAnEmptyOne`
   keeps both cases. Other combinations of permissions were not tried.
-- **What that test found.** `verify`, `check`, `evaluate` and `weak-tests` ended with an unhandled exception when they could not read an ordinary file, also before this change. `Repository.ReadBytes` now names the file, with 3. `AFileOfTheRepositoryIsReadInOnePlace` lists who reads in another way. The 17
+- **What that test found.** `verify`, `check`, `evaluate` and `weak-tests` ended with an unhandled exception when they could not read an ordinary file, also before this change. `Repository.ReadBytes` now names the file, with 3. The 17
   cases of `AFileWithoutPermissionToReadItIsNamed` run on macOS and Linux.
+- **Third review.** Astra read `0d2d36f..0af91ce`, withdrew the finding about Windows and asked for changes, with five findings. All are corrected. The high one: the last step of `attempt` hashed `evidence.json` through any link, so it could end with 0 with evidence that `check` refuses. Both now use `Attempt.ReadEvidence`.
+  The case was wider than the review said: a link to a file outside the repository did it too, and that one also runs on macOS. The others: an option in a closed folder gave 2 without the path, `global.json` could end with an unhandled exception, the dashboard cut a long path of one run, and the control did not know `GetDecoder`.
+- **Why one was missing.** The compiled suite had the same defect as `global.json`. `ExistingFile` now asks for the name of the file in each reading and gives the 3 itself, so a caller cannot forget it. `FilesThatCanGoAwayAreReadInOnePlace` lists those that open a file in another way, and `TheseHashAFileWithoutLookingForLinks`
+  those that may follow any link. Neither knows whether one of the listed methods stops handling its errors.
 - **Only on Linux:** the cases with such a file on disk, because a Mac refuses to create it. CI runs them. On a Mac the same names come from the index of Git.
 - **Not covered:** names found by listing the folders of the tool, and the two scripts that read the names of the documents of this repository.
 
