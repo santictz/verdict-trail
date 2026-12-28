@@ -26,7 +26,7 @@ async function preview(...options) {
   const { default: worker } = await import(
     "data:text/javascript;base64," + code.toString("base64")
   );
-  return (path, host = "example.org", method = "GET") => worker.fetch(new Request("https://" + host + path, { method }));
+  return (address, method = "GET") => worker.fetch(new Request(new URL(address, "https://example.org"), { method }));
 }
 
 test("public preview is noindex and serves only the standalone landing", async () => {
@@ -86,20 +86,31 @@ test("public preview is noindex and serves only the standalone landing", async (
   }
 });
 
-test("only the page at its final address can be listed by search engines, and only when it is asked for", async () => {
-  const final = "verdict-trail.santiagocortez.com.ar";
-  const hosts = [final, "verdict-trail-demo.example.workers.dev", "santiagocortez.com.ar", "www." + final, final + ".example.org", "x" + final];
+test("only the final address can be listed by search engines, and only when it is asked for", async () => {
+  const host = "verdict-trail.santiagocortez.com.ar";
+  const final = "https://" + host + "/";
+  const addresses = [
+    final,
+    ...["?", "?run=1", "?utm_source=x", "index.html", "verdict-trail.css", "verdict-trail-ready.webp", "runs", "/"].map((rest) => final + rest),
+    "http://" + host + "/",
+    "https://" + host + ":8443/",
+    ...["verdict-trail-demo.example.workers.dev", "santiagocortez.com.ar", "www." + host, host + ".example.org", "x" + host].map((other) => "https://" + other + "/"),
+  ];
   for (const options of [[], ["--index"]]) {
     const get = await preview(...options);
-    for (const host of hosts) {
-      for (const path of ["/", "/index.html", "/verdict-trail.css", "/verdict-trail-ready.webp", "/runs"]) {
-        for (const method of ["GET", "HEAD", "POST"]) {
-          const listed = options.length === 1 && host === final && path === "/" && method !== "POST";
-          const { headers } = await get(path, host, method);
-          assert.equal(headers.get("X-Robots-Tag"), listed ? null : "noindex, nofollow", [method, host + path, ...options].join(" "));
-        }
+    for (const address of addresses) {
+      for (const method of ["GET", "HEAD", "POST"]) {
+        const listed = options.length === 1 && address === final && method !== "POST";
+        const { headers } = await get(address, method);
+        assert.equal(headers.get("X-Robots-Tag"), listed ? null : "noindex, nofollow", [method, address, ...options].join(" "));
       }
     }
+  }
+});
+
+test("an option that the Worker does not know is an error", async () => {
+  for (const options of [["--indxe"], ["--index=true"], ["--index", "--other"]]) {
+    await assert.rejects(preview(...options), /Unknown option/, options.join(" "));
   }
 });
 
