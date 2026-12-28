@@ -19,7 +19,10 @@ summary { font-weight: 600; cursor: pointer; }
   .filter[aria-pressed="true"] { forced-color-adjust: none; background: ButtonText; border-color: ButtonText; color: ButtonFace; }
 }
 input { flex: 1; min-width: min(220px, 100%); }
-select { flex: 0 1 275px; min-width: 0; text-overflow: ellipsis; }
+.reasons { position: relative; flex: 0 1 275px; min-width: 0; }
+/* Each browser puts its own arrow in another place, and Safari ignores the height. */
+select { appearance: none; display: block; width: 100%; padding-right: 38px; text-overflow: ellipsis; }
+.reasons svg { position: absolute; inset: 0 13px 0 auto; margin-block: auto; pointer-events: none; }
 .total { font-size: 14px; color: var(--mut); }
 
 .row {
@@ -54,7 +57,7 @@ select { flex: 0 1 275px; min-width: 0; text-overflow: ellipsis; }
   .filters { gap: 6px; margin-top: 12px; }
   .verdicts { width: 100%; gap: 6px; }
   .filter { flex: 1; padding-inline: 7px; }
-  input, select { flex: 1 1 100%; width: 100%; }
+  input, .reasons { flex: 1 1 100%; width: 100%; }
   /* Smaller text makes iOS zoom into the field. */
   input, select { font-size: 16px; }
   .head { display: none; }

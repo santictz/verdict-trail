@@ -109,6 +109,26 @@ async (page) => {
         link.querySelector(".badge").getBoundingClientRect().top), "Mobile run layout");
     }
   }
+  // Each browser draws its own arrow and Safari its own height, so the list of reasons has to look like the search beside it.
+  for (const width of widths) {
+    await page.setViewportSize({ width, height: 900 });
+    const wrong = await page.locator("select").evaluate(list => {
+      const search = document.querySelector("input[type=search]");
+      const [own, other] = [getComputedStyle(list), getComputedStyle(search)];
+      const [box, field] = [list.getBoundingClientRect(), search.getBoundingClientRect()];
+      const arrow = list.parentElement.querySelector(":scope > svg")?.getBoundingClientRect();
+      const wrong = [];
+      if (own.appearance !== "none") wrong.push("drawn by the browser");
+      if (Math.abs(box.height - field.height) > 1) wrong.push(`${box.height} px tall beside ${field.height}`);
+      if (own.paddingLeft !== other.paddingLeft || own.borderRadius !== other.borderRadius) wrong.push("another inner space or corners");
+      if (!arrow) return [...wrong, "without an arrow of ours"];
+      if (Math.abs(box.right - arrow.right - parseFloat(own.paddingLeft)) > 2) wrong.push(`arrow at ${box.right - arrow.right} px`);
+      if (Math.abs((arrow.top + arrow.bottom - box.top - box.bottom) / 2) > 1) wrong.push("arrow out of the middle");
+      if (box.right - parseFloat(own.paddingRight) > arrow.left) wrong.push("text under the arrow");
+      return wrong;
+    });
+    check(wrong.length === 0, "List of reasons at " + width + ": " + wrong.join(", "));
+  }
   await page.setViewportSize({ width: 360, height: 900 });
   await withForcedColors(async () => {
     const filters = page.locator(".filter");

@@ -53,13 +53,18 @@
         </div>
         <input @ref="search" type="search" aria-label="Search ID, mapping, date or variant" placeholder="Search ID, mapping, date or variant"
                autocomplete="off" @bind:get="Query.Search" @bind:set="Search" @bind:event="oninput" />
-        <select aria-label="Blocking reason" @bind:get="@(Query.Reason ?? "")" @bind:set="ChooseReason">
-          <option value="">All reasons</option>
-          @foreach (var option in list.ReasonOptions)
-          {
-            <option @key="option.Code" value="@option.Code">@option.Text</option>
-          }
-        </select>
+        <div class="reasons">
+          <select aria-label="Blocking reason" @bind:get="@(Query.Reason ?? "")" @bind:set="ChooseReason">
+            <option value="">All reasons</option>
+            @foreach (var option in list.ReasonOptions)
+            {
+              <option @key="option.Code" value="@option.Code">@option.Text</option>
+            }
+          </select>
+          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M6 9l6 6 6-6" />
+          </svg>
+        </div>
       </div>
       <p class="total" role="status">@Total(list)</p>
       @if (list.Rows.Count == 0)
