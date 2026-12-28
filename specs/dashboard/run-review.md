@@ -104,8 +104,8 @@ and the notice only says it:
 | Blazor | The notice says | Button |
 | --- | --- | --- |
 | Tries on its own, for about six minutes | That the page connects on its own, and the seconds to the next attempt when there is a wait | |
-| Stopped trying | That it stopped | Try again, disabled while it tries. Coming back to the tab tries too |
-| The dashboard is back and does not know this visit | The page reloads. If the person keeps it because of an unsent reason, that it has to be reloaded | Reload |
+| Stopped trying | That it stopped | Try again, which gets the focus and keeps it. Coming back to the tab tries too |
+| The dashboard is back and does not know this visit, also after Try again | The page reloads. If the person keeps it because of an unsent reason, that the text can be copied before reloading. The notice stays below and lets the page be read, selected and copied. The page does not ask again on its own | Reload, which gets the focus |
 
 Esc does not take the notice away. When it connects again the notice goes away and the focus returns to where it was.
 
@@ -155,7 +155,7 @@ Esc does not take the notice away. When it connects again the notice goes away a
 9. An excerpt, an expected or observed value or a test name that contains the repository root or the
    home folder shows neither.
 10. `VerdictTrail.Web` references neither the CLI nor the sample, and cannot reach `ChildProcess`.
-11. bUnit covers every row in the states table.
+11. bUnit covers every row in the states table except "Not connected", which needs a browser: `scripts/installed-dashboard.mjs` covers it.
 12. Results rewritten after the run add `evidence-tampered-or-corrupt`, also when the evidence is
     imported or stale. `check` and the dashboard agree.
 13. Opening a run moves focus to its final heading. Refresh keeps focus on a control or heading.
