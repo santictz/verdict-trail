@@ -23,12 +23,13 @@ The [user guide](#user-guide) was merged with PR #98 (`fb0f185`). The [launch](#
 Santiago accepted the design of the dashboard on 2026-12-21, and confirmed it on 2026-12-25. The change to the
 [comparison choice](m3-history.md#after-closing-m3) was accepted on 2026-12-23. On 2026-12-25 Santiago chose the
 painted trail among the alternatives for the landing. The landing and the dashboard have it, and he accepted how both look.
-On 2026-12-26 he replaced it with the [five tracks](#five-tracks).
+On 2026-12-26 he replaced it with the [five tracks](#five-tracks). On 2026-12-28 he approved [variant F](#identifiers-on-the-landing) for the landing.
 
 ## Next
 
 | Owner | Work |
 | --- | --- |
+| Santiago | Review and publish the [identifiers on the landing](#identifiers-on-the-landing) |
 | Santiago | Decide when the next preview takes the changes made after `7752d4d`: the [list of reasons](#list-of-reasons-in-the-dashboard) and the [website of the package](#website-of-the-package) |
 | Santiago | Choose what comes [after M5](../ROADMAP.md#after-m5). Nothing is planned yet |
 
@@ -83,6 +84,22 @@ In this order, because the README, the guide and the landing give the command of
    - For some seconds after publishing, Cloudflare answers some requests with the version before. Compare again before saying that something is wrong.
    - Cloudflare adds a `robots.txt` that the Worker does not have. It has only comments and closes nothing.
    - Not checked: a real phone, Safari, Firefox, and whether a search engine already lists the page.
+
+## Identifiers on the landing
+
+Base `329b447`, branch `feat/landing-track-evidence`. Santiago approved variant F of an interactive prototype. Then he asked for a last picture with the look and the scale of the opening, and for the new
+picture at every address that shows a preview. The [contract](../specs/landing/page.md) changed first.
+
+- **Landing:** the mark with the cut in the header and the footer, AC-01 to AC-05 on every track, the dashed claim and the note of the agent, the claim of AC-01 that goes back once its blue gets to the block, and the movement
+  between 40% and 86% of a longer scroll. The identifiers of the still pictures are SVG text, so they are there without JavaScript.
+- **Last picture:** the same render of a complete run, now as wide as the opening from 1346 px. It was not rendered again, because Blender was not at hand. Its identifiers come from the edges of the default camera
+  of the scene, computed apart and compared with the picture.
+- **Previews:** `scripts/landing-share.js` draws the card and the README picture from the page. Two runs gave the same bytes. The card has a new address, and the first one is another name of it in the Worker.
+- **Controls:** `scripts/landing-identifiers.js`, by hand, in 40 seconds. It failed before the change and with five deliberate faults: a claim that goes back early, the other claims that go back too, no white identifiers, one out
+  of its track, and a smaller last picture. The first version of the check missed the early claim. A test fails if the opening changes and its captures do not.
+- **Checked on macOS:** `scripts/landing-identifiers.js` in Chrome and WebKit, before the README picture and the alias, which do not change the page, and `scripts/landing-preview.test.mjs`. In `scripts/landing-browser.js` the
+  limit between two steps at 360 px was corrected, and only that part ran again.
+- **Not checked here:** the complete `scripts/landing-browser.js`, `scripts/check.sh`, Firefox, a real phone and the cost of each frame. The dashboard, its mark and the icons did not change.
 
 ## Card for shared links
 

@@ -21,8 +21,6 @@ for (const [name, type] of Object.entries({
   "verdict-trail-run.webp": "image/webp",
   "verdict-trail-ready.webp": "image/webp",
   "verdict-trail-share-66c9183e.jpg": "image/jpeg",
-  // Cards made before keep asking for the first picture.
-  "verdict-trail-share.jpg": "image/jpeg",
   "verdict-trail-fonts-license.txt": "text/plain",
 })) {
   files["/" + name] = [
@@ -30,10 +28,15 @@ for (const [name, type] of Object.entries({
     readFileSync(new URL("../landing/" + name, import.meta.url), "base64"),
   ];
 }
+// Another name of a file, without a second copy. Cards made before ask for the first address of the picture.
+const names = {
+  "/": "/index.html",
+  "/verdict-trail-share.jpg": Object.keys(files).find((name) => name.startsWith("/verdict-trail-share-")),
+};
 
 function serve(request) {
   const path = new URL(request.url).pathname;
-  const file = files[path === "/" ? "/index.html" : path];
+  const file = files[Object.hasOwn(names, path) ? names[path] : path];
   const allowed = request.method === "GET" || request.method === "HEAD";
   const [type, body] =
     allowed && file
@@ -53,6 +56,8 @@ function serve(request) {
 console.log(
   "const files = " +
     JSON.stringify(files) +
+    ";\nconst names = " +
+    JSON.stringify(names) +
     ";\nconst listed = " +
     JSON.stringify(listed) +
     ";\nexport default {fetch: " +

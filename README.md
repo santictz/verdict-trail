@@ -1,6 +1,6 @@
 # VerdictTrail
 
-![VerdictTrail: know what your coding agent really finished. Five blue tracks climb, one for each requirement. The nearest one stops at a black block.](docs/design/verdict-trail-readme.jpg)
+![VerdictTrail: know what your coding agent really finished. Five blue tracks climb, AC-01 to AC-05, one for each requirement. The nearest one, AC-01, stops at a black block.](docs/design/verdict-trail-readme.jpg)
 
 [![CI](https://github.com/santictz/verdict-trail/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/santictz/verdict-trail/actions/workflows/ci.yml)
 [![NuGet](https://img.shields.io/nuget/vpre/verdict-trail)](https://www.nuget.org/packages/verdict-trail)

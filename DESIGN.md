@@ -173,7 +173,7 @@ cause order. [Comparison](specs/dashboard/comparison.md) uses the same titles, w
   another style. Its background is the one of the page, without a frame.
 - One moment of the landing moves with the scroll: the tracks that fill while VerdictTrail runs the tests. The drawing is continuous and follows
   the native scroll. Do not replace it with a sequence of frames, which looked jerky.
-- The identifiers of a still picture come from [the edges of its tracks](docs/design/tracks/labels.mjs). The one for shared links is a capture of
+- The identifiers of a still picture come from [the edges of its tracks](docs/design/tracks/labels.mjs). The ones for shared links and the README are captures of
   [the opening](scripts/landing-share.js).
 - The tracks start as soon as their step does and end with it. The label of the block appears when it is the turn of the person. A stretch of the
   scroll in which nothing changes looks broken.
