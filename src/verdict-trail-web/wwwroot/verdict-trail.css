@@ -5,8 +5,9 @@
 * { box-sizing: border-box; }
 body { margin: 0; }
 
-.shell {
-  min-height: 100vh;
+.shell { min-height: 100vh; }
+/* The notice of a lost connection is outside the shell, so that it can cover it. */
+.shell, .lost {
   font: 15px/1.48 "Instrument Sans", Arial, sans-serif;
   -webkit-font-smoothing: antialiased;
   overflow-wrap: anywhere;
@@ -31,7 +32,7 @@ body { margin: 0; }
   background: var(--paper);
   color: var(--ink);
 }
-.shell.dark {
+.shell.dark, body:has(.shell.dark) .lost {
   color-scheme: dark;
   --paper: #0b1220;
   --ink: #eef2f9;
@@ -199,3 +200,17 @@ select { cursor: pointer; }
   main { padding: 20px 16px 48px; }
   .banner { padding: 10px 12px; }
 }
+
+/* Not connected */
+.lost { width: min(440px, 100% - 32px); padding: 24px; border: 1px solid var(--mut); border-radius: 9px; }
+.lost::backdrop { background: rgb(11 18 32 / 0.55); }
+.lost:focus { outline: none; }
+.lost p { margin-top: 12px; }
+.lost code { display: block; margin-top: 12px; padding: 10px 13px; border-radius: 7px; background: var(--soft); }
+.lost .btn { margin-top: 16px; }
+.lost :is(.trying, .wait, .stopped, .replaced) { display: none; }
+.lost.components-reconnect-rejected .start { display: none; }
+.lost.components-reconnect-show .trying { display: block; }
+.lost.components-reconnect-retrying .wait { display: inline; }
+.lost.components-reconnect-failed p.stopped, .lost.components-reconnect-rejected p.replaced { display: block; }
+.lost.components-reconnect-failed .btn.stopped, .lost.components-reconnect-rejected .btn.replaced { display: inline-flex; }

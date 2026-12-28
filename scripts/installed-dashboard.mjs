@@ -134,6 +134,9 @@ public class RuleTests { [NUnit.Framework.Test] public void EighteenIsAnAdult() 
   assert.deepEqual(await look(), [], "The notice does not look like the page.");
   await page.evaluate(() => document.querySelector(".shell").classList.add("dark"));
   assert.deepEqual(await look(), [], "The notice does not follow the dark theme.");
+  for (let press = 0; press < 3; press++) await page.keyboard.press("Escape");
+  await sleep(300);
+  assert(await notice.isVisible(), "Esc took the notice away.");
   await start();
   await notice.waitFor({ state: "hidden", timeout: 60_000 });
   await page.getByText("no longer applies").first().waitFor();

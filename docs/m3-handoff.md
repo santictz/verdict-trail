@@ -136,6 +136,17 @@ Base `48a3dde`. `0.3.0-preview.2` takes the corrections made after `8d75f61` to 
   Installed from there on macOS with an empty cache, the walkthrough gave what the guide says. For some minutes after the file could be downloaded, `--prerelease` still installed the version before.
 - **After it:** the version in the two commands of the [guide](user-guide.md) that read `toolRevision`, and the sentence of the README about the published version.
 
+## Notice of a lost connection
+
+Base `1caff83`. When the dashboard stopped with the page open, the page showed the notice of Blazor, with another font and always light. Santiago asked to change it on 2026-12-28.
+
+- **What it does:** the page has its own notice, in its type and theme, with the command that starts the dashboard. The [contract](../specs/dashboard/run-review.md#states-to-cover) has what it says in each moment. Blazor still decides when to try.
+- **Esc:** a browser lets a page refuse it once, not twice. The first version went away with the second one and left a page that did nothing. Now it opens again.
+- **Control:** `scripts/installed-dashboard.mjs` stops the dashboard with the page open, looks at the notice in both themes, presses Esc three times, starts the dashboard and waits for the page. It did not pass with the notice of Blazor. The job of CI on Windows runs it.
+- **Tried by hand** on macOS, in Chrome, Firefox and WebKit, with a real dashboard: with an unsent reason, the browser asks before the reload, and the text is still there if the person stays. Try again keeps the notice without the dashboard and connects with it. The state in
+  which Blazor stopped trying was set by the test, without waiting the minutes that it takes.
+- **Not checked:** a screen reader and forced colors.
+
 ## Links in the hash
 
 Base `90012f0`. In the hash of the code, a symbolic link was equal to a file whose content is its target. If an approved file was replaced by such a link to other code, `check` still accepted the evidence.

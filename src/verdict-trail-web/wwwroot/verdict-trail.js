@@ -107,5 +107,35 @@
     if (document.querySelector("[data-unsent]")) event.preventDefault();
   });
 
+  // The notice of a lost connection. Blazor decides when to try, and says it with this event and a class.
+  const lost = document.getElementById("components-reconnect-modal");
+  const again = lost.querySelector("button.stopped");
+  let connected = true;
+  const show = is => {
+    connected = is;
+    if (is) lost.close();
+    else if (!lost.open) lost.showModal();
+  };
+  const tryAgain = async () => {
+    if (again.disabled) return;
+    again.disabled = true;
+    try {
+      // False means that the dashboard answered and does not know this visit. Without an answer it throws, and nothing changes.
+      if (await Blazor.reconnect()) return;
+      if (await Blazor.resumeCircuit()) show(true);
+      else location.reload();
+    } catch { /* The notice still says it. */ } finally { again.disabled = false; }
+  };
+  const tryWhenSeen = () => { if (document.visibilityState === "visible" && lost.classList.contains("components-reconnect-failed")) tryAgain(); };
+  lost.addEventListener("components-reconnect-state-changed", ({ detail: { state } }) => {
+    show(state === "hide");
+    if (state === "rejected") location.reload();
+  });
+  // Esc would leave a page that does nothing and does not say why. A browser lets a page refuse it once, not twice.
+  lost.addEventListener("close", () => { if (!connected) show(false); });
+  document.addEventListener("visibilitychange", tryWhenSeen);
+  again.addEventListener("click", tryAgain);
+  lost.querySelector("button.replaced").addEventListener("click", () => location.reload());
+
   window.verdictTrail = { arrive: () => { if (!pressed()) arrive(); }, recover, moveFocus, focusTitle };
 })();

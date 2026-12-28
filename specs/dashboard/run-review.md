@@ -107,7 +107,7 @@ and the notice only says it:
 | Stopped trying | That it stopped | Try again, disabled while it tries. Coming back to the tab tries too |
 | The dashboard is back and does not know this visit | The page reloads. If the person keeps it because of an unsent reason, that it has to be reloaded | Reload |
 
-When it connects again the notice goes away and the focus returns to where it was.
+Esc does not take the notice away. When it connects again the notice goes away and the focus returns to where it was.
 
 ## Functional rules
 
