@@ -16,17 +16,17 @@ const types = {
   webp: "image/webp",
   woff2: "font/woff2",
 };
-async function preview() {
+async function preview(...options) {
   const builder = fileURLToPath(
     new URL("./landing-preview.mjs", import.meta.url),
   );
-  const code = execFileSync(process.execPath, [builder], {
+  const code = execFileSync(process.execPath, [builder, ...options], {
     maxBuffer: 16 * 1024 * 1024,
   });
   const { default: worker } = await import(
     "data:text/javascript;base64," + code.toString("base64")
   );
-  return (path) => worker.fetch(new Request("https://example.org" + path));
+  return (path, host = "example.org", method = "GET") => worker.fetch(new Request("https://" + host + path, { method }));
 }
 
 test("public preview is noindex and serves only the standalone landing", async () => {
@@ -75,12 +75,30 @@ test("public preview is noindex and serves only the standalone landing", async (
     );
     if (path === "/") {
       const body = bytes.toString("utf8");
-      assert.match(body, /name="robots" content="noindex/);
+      // The header decides. A tag in the page would also close the address that is open to search engines.
+      assert.doesNotMatch(body, /<meta[^>]*\b(?:robots|googlebot|bingbot)\b/i);
       assert.doesNotMatch(body, /data-design/);
       const outside = [...body.matchAll(/(?:https?:)?\/\/[^"\s<]+/g)].map((m) => m[0]);
       const repository = "https://github.com/santictz/verdict-trail";
       assert.deepEqual([...new Set(outside)], ["", "/blob/main/docs/user-guide.md", "#readme", "/issues", "/blob/main/LICENSE"].map((part) => repository + part)
         .concat("https://santiagocortez.com.ar/"));
+    }
+  }
+});
+
+test("only the page at its final address can be listed by search engines, and only when it is asked for", async () => {
+  const final = "verdict-trail.santiagocortez.com.ar";
+  const hosts = [final, "verdict-trail-demo.example.workers.dev", "santiagocortez.com.ar", "www." + final, final + ".example.org", "x" + final];
+  for (const options of [[], ["--index"]]) {
+    const get = await preview(...options);
+    for (const host of hosts) {
+      for (const path of ["/", "/index.html", "/verdict-trail.css", "/verdict-trail-ready.webp", "/runs"]) {
+        for (const method of ["GET", "HEAD", "POST"]) {
+          const listed = options.length === 1 && host === final && path === "/" && method !== "POST";
+          const { headers } = await get(path, host, method);
+          assert.equal(headers.get("X-Robots-Tag"), listed ? null : "noindex, nofollow", [method, host + path, ...options].join(" "));
+        }
+      }
     }
   }
 });
