@@ -80,11 +80,11 @@ test("public preview is noindex and serves only the standalone landing", async (
       // The header decides. A tag in the page would also close the address that is open to search engines.
       assert.doesNotMatch(body, /<meta[^>]*\b(?:robots|googlebot|bingbot)\b/i);
       assert.doesNotMatch(body, /data-design/);
-      // The tags for shared links have their own test below.
-      const outside = [...body.replace(/<meta property="og:[^>]*>/g, "").matchAll(/(?:https?:)?\/\/[^"\s<]+/g)].map((m) => m[0]);
+      const outside = [...body.matchAll(/(?:https?:)?\/\/[^"\s<]+/g)].map((m) => m[0]);
       const repository = "https://github.com/santictz/verdict-trail";
-      assert.deepEqual([...new Set(outside)], ["", "/blob/main/docs/user-guide.md", "#readme", "/issues", "/blob/main/LICENSE"].map((part) => repository + part)
-        .concat("https://santiagocortez.com.ar/"));
+      const final = "https://verdict-trail.santiagocortez.com.ar/";
+      assert.deepEqual([...new Set(outside)], [final, final + "verdict-trail-share.jpg"].concat(["", "/blob/main/docs/user-guide.md", "#readme", "/issues", "/blob/main/LICENSE"].map((part) => repository + part),
+        "https://santiagocortez.com.ar/"));
     }
   }
 });
@@ -154,7 +154,7 @@ test("the landing asks for nothing outside its own folder, and every file that i
 
 test("a shared link shows the title, the text and the picture of the final page", async () => {
   const page = readFileSync(new URL("../landing/index.html", import.meta.url), "utf8");
-  const tags = [...page.matchAll(/<meta (?:property|name)="((?:og|twitter):[^"]+)" content="([^"]+)">/g)].map(([, name, value]) => [name, value]);
+  const tags = [...page.matchAll(/<meta (?:property="(?=og:)|name="(?=twitter:))([^"]+)" content="([^"]+)">/g)].map(([, name, value]) => [name, value]);
   const { "og:image:alt": alternative, ...card } = Object.fromEntries(tags);
   assert.equal(new Set(tags.map(([name]) => name)).size, tags.length, "A tag is repeated");
   const final = "https://verdict-trail.santiagocortez.com.ar/";
@@ -177,8 +177,11 @@ test("a shared link shows the title, the text and the picture of the final page"
   let at = 2;
   while (![0xffc0, 0xffc1, 0xffc2].includes(bytes.readUInt16BE(at))) at += 2 + bytes.readUInt16BE(at + 2);
   assert.deepEqual([bytes.readUInt16BE(at + 7), bytes.readUInt16BE(at + 5)], [1200, 630]);
-  // Only other sites ask for it.
-  assert.equal(page.split(picture).length, 2);
+  // Only other sites ask for it: no other tag, style sheet or script names it.
+  const landing = new URL("../landing/", import.meta.url);
+  const names = readdirSync(landing).filter((name) => /\.(?:html|css|js|svg)$/.test(name))
+    .flatMap((name) => Array(readFileSync(new URL(name, landing), "utf8").split("verdict-trail-share").length - 1).fill(name));
+  assert.deepEqual(names, ["index.html"]);
 });
 
 test("every element of the landing is closed where it was opened", () => {
