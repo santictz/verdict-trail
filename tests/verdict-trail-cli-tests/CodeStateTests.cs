@@ -70,6 +70,47 @@ public sealed class CodeStateTests : IDisposable
         }
     }
 
+    // NuGet tool 29: a file that nobody may look at is not one that went away. The message says how the system answers.
+    [Theory]
+    [InlineData("folder")]
+    [InlineData("each file")]
+    public async Task AClosedFolderIsNotAnEmptyOne(string closed)
+    {
+        await Git("init", "--quiet");
+        Directory.CreateDirectory(Path.Combine(_root, "sealed"));
+        Write("sealed/code.cs", "one");
+        await Git("add", ".");
+        await Git(
+            "-c", "user.name=Test", "-c", "user.email=test@example.invalid", "-c", "commit.gpgsign=false",
+            "commit", "--quiet", "-m", "first");
+        var file = Path.Combine(_root, "sealed", "code.cs");
+        // Everyone, by its number, because the name changes with the language.
+        string[] close = OperatingSystem.IsWindows()
+            ? ["icacls", "sealed", "/deny", "*S-1-1-0:(OI)(CI)(RX)", .. closed == "folder" ? Array.Empty<string>() : ["/T"]]
+            : ["chmod", "000", "sealed"];
+        string[] open = OperatingSystem.IsWindows() ? ["icacls", "sealed", "/remove:d", "*S-1-1-0", "/T"] : ["chmod", "700", "sealed"];
+        await RunAsync(close);
+        try
+        {
+            var error = await Record.ExceptionAsync(Read);
+
+            Assert.True(
+                error is ToolException { Failure: ToolFailure.NoAccess },
+                $"State: {Said(error)}. Attributes: {Said(Record.Exception(() => File.GetAttributes(file)))}. "
+                + $"Exists: {new FileInfo(file).Exists}. Folder: {Directory.Exists(file)}. Target: {new FileInfo(file).LinkTarget ?? "null"}. "
+                + $"Content: {Said(Record.Exception(() => File.ReadAllBytes(file)))}.");
+        }
+        finally
+        {
+            await RunAsync(open);
+        }
+
+        static string Said(Exception? error) => error is null ? "no error" : $"{error.GetType().Name} {error.HResult:X8}";
+
+        async Task RunAsync(string[] command) => Assert.Equal(
+            0, (await ChildProcess.RunAsync(command[0], command[1..], _root, TimeSpan.FromSeconds(30))).ExitCode);
+    }
+
     // NuGet tool 29: not the same as what the person may not look at. Windows has no file with the last name.
     [Theory]
     [InlineData("missing")]
