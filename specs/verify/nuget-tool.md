@@ -97,6 +97,9 @@ src/verdict-trail-web` starts today, which still works, with the same [review](.
 6. **The repository is the one of the folder.** The Git queries of every command that works in any repository, of `demo` and of the dashboard do not inherit the `GIT_` variables, such as `GIT_DIR` and `GIT_INDEX_FILE`. They could point to another repository or list other files.
 7. **A repository without commits** stops with 3, and the message asks for a first commit.
 8. **No command writes a `.gitignore`.** `verify`, `demo` and `evaluate` write only in `artifacts/runs/`, besides the file of `--summary-file` and what the build and the suite write.
+9. **A link is not a file.** The hash marks each symbolic link, so a link and a file whose content is the text of its target are different ([ADR-019](../../docs/decisions.md#adr-019--tell-a-link-from-a-file-in-the-hash)). The hash
+   also starts with its own version. Evidence made before this rule is `evidence-stale` in `check` and the dashboard, even without a change, because it could be about either of the two. It can still be read. Bytes that are
+   not valid UTF-8 in a name or a target are not covered yet.
 
 With `--approval`, the lines of rule 1 and the tool manifest have to be in the approved revision. Otherwise they are [changed checks](../agent-workflow/approved-checks.md#what-changed), and that rule does not change.
 
@@ -165,6 +168,8 @@ package that was just built. The packages of the suite come from nuget.org, apar
     `stopped`. A file that is not there the first time that a reading asks for it is deleted, as always. The last step of `attempt` stops
     too, but names only a file that goes away while the hash is read. The criteria and the links are read before anything runs, and end with 2 when they are not there. When the tool manifest of `weak-tests` goes away, it ends with 3.
 25. In the message of a change, a quotation mark in the name of a file is escaped, so one name never looks like two.
+26. After a run, a link is replaced by a file whose content is the text of its target, or the other way round. `check` ends with 1 and `evidence-stale`. If it happens between the two readings of a run, it stops with 3 and names the file.
+27. Evidence with the hash of the version before rule 9 gives `evidence-stale`, also when nothing changed and when the repository has no links.
 
 ## Outside this slice
 

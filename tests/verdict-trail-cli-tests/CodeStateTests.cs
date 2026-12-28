@@ -265,6 +265,40 @@ public sealed class CodeStateTests : IDisposable
         Assert.Contains("'dotnet-tools.json'", error.Message);
     }
 
+    // NuGet tool 26: between the two states of a run, and between the hash and the comparison.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task ARunStopsWhenALinkAndAFileWithItsTargetTakeEachOthersPlace(bool linkFirst)
+    {
+        Assert.SkipWhen(OperatingSystem.IsWindows(), "Windows asks for a permission to create links.");
+        await CommitOneFile();
+        var repository = new Repository(_root);
+        var path = Path.Combine(_root, "Rule.cs");
+        // The tree has changes before and after, so only the hash can tell.
+        Put(linkFirst);
+        var (before, diskBefore) = await RunCode.ReadAsync(repository, "git");
+
+        File.Delete(path);
+        Put(!linkFirst);
+        var (after, diskAfter) = await RunCode.ReadAsync(repository, "git");
+
+        Assert.NotEqual(before, after);
+        Assert.Equal("Rule.cs", Assert.Single(before.PathsChangedIn(after)));
+        foreach (var (state, disk) in new[] { (before, diskAfter), (after, diskBefore) })
+        {
+            var error = Assert.Throws<ToolException>(() => RunCode.RequireSame(state, disk));
+            Assert.Contains("'Rule.cs'", error.Message);
+            Assert.Equal(ToolFailure.CodeChanged, error.Failure);
+        }
+
+        void Put(bool link)
+        {
+            if (link) File.CreateSymbolicLink(path, "tracked.txt");
+            else File.WriteAllText(path, "tracked.txt");
+        }
+    }
+
     // NuGet tool 24: without the file, the suite would run in another way.
     [Fact]
     public void ARunStopsWhenTheSettingsOfTheSdkGoAwayWhileTheyAreRead()

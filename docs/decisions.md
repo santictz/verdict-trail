@@ -56,7 +56,7 @@ names change. A human still has to decide whether the tests cover the intended b
 
 ## ADR-003 · Bind review evidence to working tree content
 
-**Status** — Accepted. [ADR-016](#adr-016--hash-every-file-that-git-does-not-ignore) changes which files it hashes
+**Status** — Accepted. [ADR-016](#adr-016--hash-every-file-that-git-does-not-ignore) changes which files it hashes, and [ADR-019](#adr-019--tell-a-link-from-a-file-in-the-hash) how
 
 **Context.** A developer runs `verify`, edits a file and stays on the same commit.
 A commit-only check would accept the old result. Committing the exact files just tested
@@ -409,7 +409,7 @@ version cannot be replaced.
 
 ## ADR-016 · Hash every file that Git does not ignore
 
-**Status** — Accepted, 2026-12-26. Changes ADR-003
+**Status** — Accepted, 2026-12-26. Changes ADR-003. [ADR-019](#adr-019--tell-a-link-from-a-file-in-the-hash) changes the format of the hash
 
 **Context.** The hash of ADR-003 leaves out the root `artifacts` folder and any `bin` or `obj`, because a build writes there. It also left out files
 that Git shows in them. Tried on 2026-12-26: a source file followed in `bin/` was edited after a run, and `check` still said ready for review. An approval would still apply. In another repository nobody
@@ -474,3 +474,27 @@ identifier cannot authenticate a package. A hostile build still needs isolation.
 and replay formats remain limited to version 1.
 
 [Contract](../specs/agent-workflow/portable-judge.md)
+
+## ADR-019 · Tell a link from a file in the hash
+
+**Status** — Accepted, 2026-12-28. Changes ADR-003 and ADR-016
+
+**Context.** In the hash, a symbolic link was the hash of its target path. A file whose content is that text had the same line. Reproduced on macOS: an approved source file was replaced by
+such a link to other code, and `check` still said ready for review. An approval would still apply.
+
+**Decision.** The line of a link has a mark that no line of a file can have. The hash starts with a line that has its version. So every hash changes once, and all the earlier evidence becomes `evidence-stale`. The
+fields of the evidence do not change, so its `schemaVersion` does not either, and old evidence can still be read.
+
+| Alternative | Why not |
+| --- | --- |
+| Only the mark, so that repositories without links keep their hash | Old evidence of a link would be equal to the new hash of a file with that text. Nothing in the evidence says which of the two it was |
+| Accept the old hash as well as the new one | It keeps the defect |
+| A field in the evidence with the version of the hash | It needs a new `schemaVersion`, and gives the same result |
+| Add the mode of Git, with the permission to execute | ADR-016 left that permission out, and its reason has not changed |
+
+**Trade-off.** Each repository has to run `verify` and approve again once. Where Git writes links as files, as with `core.symlinks=false` on Windows, evidence does not pass from one computer to the other when the repository
+has links. The mark does not say if a link of Windows is to a file or to a folder. Names and targets that are not valid UTF-8 can still be confused, and need a correction of their own.
+
+[Contract](../specs/verify/nuget-tool.md#files-and-the-first-run) ·
+[Tree hash rules](../README.md#how-a-run-is-tied-to-the-code) ·
+[Snapshot](../src/verdict-trail-workspace/CodeState.cs)
