@@ -268,6 +268,34 @@ public sealed class UnreadablePathTests : IDisposable
         }
     }
 
+    // NuGet tool 29: in a closed folder, .NET says that the file does not exist. The suite can close it while it runs.
+    [Theory]
+    [InlineData("verify", "build")]
+    [InlineData("verify", "test")]
+    [InlineData("approval", "build")]
+    [InlineData("approval", "test")]
+    public async Task ACompiledSuiteInAClosedFolderIsNotAMissingOne(string command, string during)
+    {
+        await CreateAsync();
+        var folder = Scenario.PathOf("output");
+        Directory.CreateDirectory(folder);
+        await File.WriteAllTextAsync(Path.Combine(folder, "suite.dll"), "built", TestContext.Current.CancellationToken);
+        Scenario.Builds(Path.Combine(folder, "suite.dll"));
+        Scenario.During(during, $"chmod 000 '{folder}'");
+
+        try
+        {
+            Assert.Equal(3, await Scenario.RunAsync(
+                command == "approval" ? ["verify", .. Files, "--approval", Scenario.Approval] : ["verify", .. Files]));
+
+            Assert.Contains("'suite.dll' cannot be read.", Scenario.Error);
+        }
+        finally
+        {
+            await Scenario.Shell($"chmod 700 '{folder}'");
+        }
+    }
+
     // NuGet tool 29
     [Fact]
     public async Task ATargetOfTheApprovedRevisionThatCannotBeReadStopsBeforeAnythingRuns()

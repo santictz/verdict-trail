@@ -113,6 +113,18 @@ public sealed class HumanReviewTests : EvidenceFolder
         Assert.Contains($"'{report}'", Assert.Single(snapshot.Unreadable).Problem);
     }
 
+    // NuGet tool 31: a part of the path can be equal to the path of the repository.
+    [Fact]
+    public async Task APathWithThatOfTheRepositoryInsideIsNotChanged()
+    {
+        var report = $"artifacts{new Repository(root).Root}/link";
+        Directory.CreateDirectory(Path.Combine(root, Path.GetDirectoryName(report)!));
+        LinkToInvalidBytes(report);
+        Save("evidence-other", evidence with { RunId = "other", Inputs = evidence.Inputs with { TrxPath = report } });
+
+        Assert.Contains($"'{report}'", Assert.Single((await reader.LoadAsync()).Unreadable).Problem);
+    }
+
     // NuGet tool 31
     [Fact]
     public async Task AFolderOfRunsBehindSuchALinkIsNamed()

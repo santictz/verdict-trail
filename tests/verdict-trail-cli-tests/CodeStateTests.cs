@@ -366,6 +366,31 @@ public sealed class CodeStateTests : IDisposable
 
     // NuGet tool 24: without the file, the suite would run in another way.
     [Fact]
+    public async Task SettingsOfTheSdkInAClosedFolderAreNotMissing()
+    {
+        if (OperatingSystem.IsWindows())
+        {
+            Assert.Skip("The permissions are not the same on Windows.");
+            return;
+        }
+
+        var folder = Directory.CreateDirectory(Path.Combine(_root, "closed")).FullName;
+        await File.WriteAllTextAsync(Path.Combine(folder, "global.json"), "{}", TestContext.Current.CancellationToken);
+        File.SetUnixFileMode(folder, UnixFileMode.None);
+        try
+        {
+            var error = Assert.Throws<ToolException>(() => TestSuite.CommandFor("suite.csproj", "suite.dll", folder, "results"));
+
+            Assert.Equal((ToolFailure.NoAccess, "global.json"), (error.Failure, error.Subject));
+        }
+        finally
+        {
+            File.SetUnixFileMode(folder, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
+        }
+    }
+
+    // NuGet tool 23
+    [Fact]
     public void ARunStopsWhenTheSettingsOfTheSdkGoAwayWhileTheyAreRead()
     {
         File.WriteAllText(Path.Combine(_root, "global.json"), "{}");
