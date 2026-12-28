@@ -99,6 +99,18 @@ Base `cd77fa2`. When Santiago added the landing to LinkedIn, the site had to gue
   first page of the preview came with `noindex, nofollow`. On the final address `scripts/landing-browser.js` passed in Chrome, and LinkedIn drew the card with the title and the picture.
 - Not checked: how other sites draw the card.
 
+## List of reasons in the dashboard
+
+Base `7752d4d`. Santiago saw on Windows that the arrow of the list of blocking reasons touched its border, and asked to look at every control.
+
+- **Two defects, both in that list.** Chrome and Edge put the arrow at the border and the text further in than in the search. Safari ignored the height, so the list had 23 px beside the 39 of the search.
+- **Correction.** The page draws the arrow, as its other icons, and the list has the height and the inner space of the search. It is still the list of the browser, with its keyboard and its options.
+- **Looked at and not changed**, in Chrome, Firefox and WebKit, in both themes, at 360 and 1440 px: the verdict filters, the search, the unreadable files, Refresh, the theme, the reason of a decision with and without its error, Approve and
+  Reject. Only in Chrome: the cross of the search, the pages and the choice of a run to compare.
+- **Control:** `scripts/verdict-trail-visual.js` compares the list with the search at 360, 1024 and 1440 px. It failed in Chrome and WebKit before the correction, and passes in both. It is run by hand, not in CI.
+- **Not changed:** the notice of a lost connection is the one of Blazor, with its own font and always light.
+- **Not in** the candidate of the second preview, `7752d4d`.
+
 ## Second preview
 
 Base `48a3dde`. `0.3.0-preview.2` takes the corrections made after `8d75f61` to the users: [links in the hash](#links-in-the-hash), [names that are not UTF-8](#names-that-are-not-utf-8),
