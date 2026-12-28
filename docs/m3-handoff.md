@@ -29,7 +29,7 @@ On 2026-12-26 he replaced it with the [five tracks](#five-tracks).
 
 | Owner | Work |
 | --- | --- |
-| Santiago | Decide when the next preview takes the changes made after `7752d4d`: the [list of reasons](#list-of-reasons-in-the-dashboard) and the [website of the package](#website-of-the-package) |
+| Santiago | Decide when the next preview takes the changes made after `7752d4d`: the [list of reasons](#list-of-reasons-in-the-dashboard), the [notice of a lost connection](#notice-of-a-lost-connection) and the [website of the package](#website-of-the-package) |
 | Santiago | Choose what comes [after M5](../ROADMAP.md#after-m5). Nothing is planned yet |
 
 ## Launch
@@ -108,7 +108,7 @@ Base `7752d4d`, PR #115, merged at `1caff83`. Santiago saw on Windows that the a
 - **Looked at and not changed**, in Chrome, Firefox and WebKit, in both themes, at 360 and 1440 px: the verdict filters, the search, the unreadable files, Refresh, the theme, the reason of a decision with and without its error, Approve and
   Reject. After the merge, also Swap, Clear filters, Clear search and Retry. Only in Chrome: the cross of the search, the pages and the choice of a run to compare. The corrected list was looked at in the three browsers.
 - **Control:** `scripts/verdict-trail-visual.js` compares the list with the search at 360, 1024 and 1440 px. It failed in Chrome and WebKit before the correction, and passes in both. It is run by hand, not in CI.
-- **Not changed:** the notice of a lost connection is the one of Blazor, with its own font and always light.
+- **Not changed here:** the [notice of a lost connection](#notice-of-a-lost-connection).
 - **Checks:** `scripts/check.sh` passed on macOS at `a1cbfeb`, with 2,125 tests, 2,111 passed and 14 skipped, and the demo 3 of 3. Neon's first round, on `7752d4d..a1cbfeb`, passed with three low findings. What this text left out is now here. The visual
   check does not see a change of the vertical space, an arrow without size or that takes the click, or a list wider than the window. That stays open.
 - **Not checked:** the correction in Edge and on Windows, forced colors, a screen reader, and the visual check in Firefox.
@@ -116,7 +116,11 @@ Base `7752d4d`, PR #115, merged at `1caff83`. Santiago saw on Windows that the a
 
 ## Website of the package
 
-Base `7752d4d`. On nuget.org, "Project website" of `0.3.0-preview.1` opens this repository, which has its own link there, "Source repository". It is now the landing, for the next version. `0.3.0-preview.2` was packed before, and a published version cannot be changed.
+Base `1caff83`, PR #116, merged at `329b447`. On nuget.org, "Project website" of `0.3.0-preview.1` opens this repository, which has its own link there, "Source repository". It is now the landing, for the next version. `0.3.0-preview.2` was packed before, and a published version cannot be changed.
+
+- **Checks:** `SaysWhatItIs` failed with the old address. `scripts/check.sh` passed on macOS before the rebase on `1caff83`, with 2,125 tests, 2,111 passed and 14 skipped, and the demo 3 of 3. CI passed after it on Linux and Windows. Neon's first round, on
+  `1caff83..f856b8d`, passed with four low findings about these texts, corrected with the [notice of a lost connection](#notice-of-a-lost-connection).
+- **Not checked:** the PowerShell command of the guide with the new version, and how nuget.org shows the new website.
 
 ## Second preview
 
@@ -134,7 +138,7 @@ Base `48a3dde`. `0.3.0-preview.2` takes the corrections made after `8d75f61` to 
   just after "Decision saved." the panel still said "Human approval pending", and a few seconds later it was right.
 - **Published on 2026-12-28.** Santiago approved `0.3.0-preview.2` from `7752d4d` and uploaded it. It is on [nuget.org](https://www.nuget.org/packages/verdict-trail/0.3.0-preview.2). Its 67 files are the ones of the approved package, and nuget.org added its signature.
   Installed from there on macOS with an empty cache, the walkthrough gave what the guide says. For some minutes after the file could be downloaded, `--prerelease` still installed the version before.
-- **After it:** the version in the two commands of the [guide](user-guide.md) that read `toolRevision`, and the sentence of the README about the published version.
+- **After it**, done in PR #116: the version in the two commands of the [guide](user-guide.md) that read `toolRevision`, in the README and in the [contract of the package](../specs/verify/nuget-tool.md), and the [review](public-review.md) of what became public.
 
 ## Notice of a lost connection
 
@@ -145,6 +149,7 @@ Base `1caff83`. When the dashboard stopped with the page open, the page showed t
 - **Control:** `scripts/installed-dashboard.mjs` stops the dashboard with the page open, looks at the notice in both themes, presses Esc three times, starts the dashboard and waits for the page. It did not pass with the notice of Blazor. The job of CI on Windows runs it.
 - **Tried by hand** on macOS, in Chrome, Firefox and WebKit, with a real dashboard: with an unsent reason, the browser asks before the reload, and the text is still there if the person stays. Try again keeps the notice without the dashboard and connects with it. The state in
   which Blazor stopped trying was set by the test, without waiting the minutes that it takes.
+- **Checks:** `scripts/check.sh` passed on macOS before the rebase on `329b447`, with 2,125 tests, 2,111 passed and 14 skipped, and the demo 3 of 3.
 - **Not checked:** a screen reader and forced colors.
 
 ## Links in the hash
@@ -197,7 +202,7 @@ an `--approval` through such a link was read from another file. `0.3.0-preview.1
 
 ## Files that go away
 
-Base `8d0de17`, PR #105. A test of the dashboard failed once in CI, and the review of its correction found a defect of the tool behind it. `0.3.0-preview.1` has it. The correction reaches users only with another version.
+Base `8d0de17`, PR #105. A test of the dashboard failed once in CI, and the review of its correction found a defect of the tool behind it. `0.3.0-preview.1` has it. `0.3.0-preview.2` has the correction.
 
 - **The defect.** The tool asked whether a file was there and read it afterwards. If another program deleted it in between, `check` ended with an unhandled error, and the dashboard said that access permissions were the
   problem. In both, the file now counts as deleted, as when it is missing a moment before. The contract is rule 2 and checks 23 and 24 of the [NuGet tool](../specs/verify/nuget-tool.md#files-and-the-first-run).
