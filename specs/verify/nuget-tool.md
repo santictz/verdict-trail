@@ -42,7 +42,7 @@ one NUnit suite on VSTest and nothing else.
 5. **The licenses** are files in the package: the one of this repository, and those of the third-party libraries and of the fonts. The code of VerdictTrail is `Apache-2.0`. The others in the expression are of what the dashboard brings, and the
    expression changes if they do.
 6. **No path of the computer that built it** is in the files that this repository builds. The native files of SQLite are as their author published them, and have some of theirs.
-7. **One version**, in the project of the CLI. The first was `0.3.0-preview.1` and the next is `0.3.0-preview.2`, so the command to install it needs `--prerelease`. Santiago decides when it stops being a preview.
+7. **One version**, in the project of the CLI. The first was `0.3.0-preview.1` and the published one is `0.3.0-preview.2`, so the command to install it needs `--prerelease`. Santiago decides when it stops being a preview.
 8. **One portable package.** There is no package for each system. The dashboard is published for the installed runtime, without an executable of its own, and starts from its DLL.
 
 A local tool is the way that the documents teach, because its manifest fixes the version for everyone in a repository.
@@ -114,7 +114,7 @@ This slice does **not** publish anything. CI builds the package and tries it, an
 hidden, never deleted or replaced. It is a separate step that Santiago approves each time, with the exact version and commit.
 
 On 2026-12-26 nobody had the names `verdict-trail` and `VerdictTrail` on nuget.org. Santiago published the first version, `0.3.0-preview.1`, on
-[2026-12-28](../../docs/m3-handoff.md#launch).
+[2026-12-28](../../docs/m3-handoff.md#launch), and the second, `0.3.0-preview.2`, [on the same day](../../docs/m3-handoff.md#second-preview).
 
 ## Limits
 
