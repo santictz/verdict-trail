@@ -1,3 +1,4 @@
+using System.Reflection;
 using System.Security.Cryptography;
 using Dapper;
 using Microsoft.Data.Sqlite;
@@ -477,9 +478,65 @@ public sealed class HumanReviewTests : EvidenceFolder
     public async Task FirstDecisionsAtTheSameTimeAreAllKept()
     {
         var store = new DecisionStore(new Repository(root), TimeProvider.System);
-        await Task.WhenAll(Enumerable.Range(0, 8).Select(index =>
+        var saved = await Task.WhenAll(Enumerable.Range(0, 8).Select(index =>
             Task.Run(() => store.Add(ready, "id", HumanOutcome.Rejected, $"Reason {index}"))));
-        Assert.Equal(Enumerable.Range(1, 8).Reverse().Select(id => (long)id), store.Read(ready).Select(row => row.Id));
+
+        Assert.Equal(Enumerable.Range(1, 8).Select(id => (long)id), saved.Select(row => row.Id).Order());
+        Assert.Equal(Enumerable.Range(0, 8).Select(index => $"Reason {index}"), saved.Select(row => row.Reason).Order());
+        Assert.Equal(saved.OrderByDescending(row => row.Id), store.Read(ready));
+    }
+
+    // Storage. The library alone tries again each 150 ms, so those that wait together try together and one gets in each time.
+    // SQLite tries again sooner. It asks for the setting because a test of the speed would depend on the computer.
+    [Fact]
+    public void SqliteItselfWaitsForALockedDatabase()
+    {
+        Directory.CreateDirectory(Path.GetDirectoryName(Database)!);
+        var open = typeof(DecisionStore).GetMethod("Open", BindingFlags.NonPublic | BindingFlags.Static)!;
+        using var connection = (SqliteConnection)open.Invoke(null, [Database, SqliteOpenMode.ReadWriteCreate])!;
+
+        Assert.Equal(2000, connection.ExecuteScalar<long>("PRAGMA busy_timeout"));
+    }
+
+    // Storage
+    [Fact]
+    public async Task ASaveWaitsForADatabaseThatIsLockedForAMoment()
+    {
+        var store = new DecisionStore(new Repository(root), TimeProvider.System);
+        store.Add(ready, "id", HumanOutcome.Rejected, "Before");
+        Task<SavedDecision> save;
+        using (var holder = Open())
+        {
+            holder.Execute("BEGIN EXCLUSIVE");
+            save = Task.Run(() => store.Add(ready, "id", HumanOutcome.Rejected, "Meanwhile"));
+            await Task.Delay(300, Xunit.TestContext.Current.CancellationToken);
+            Assert.False(save.IsCompleted);
+        }
+
+        Assert.Equal(2, (await save).Id);
+    }
+
+    // Storage: "retried for 2 seconds and then reported". The limits are wide, because a computer can be slow.
+    [Fact]
+    public void ADatabaseThatStaysLockedIsReportedAfterTheWait()
+    {
+        var store = new DecisionStore(new Repository(root), TimeProvider.System);
+        store.Add(ready, "id", HumanOutcome.Rejected, "Before");
+        using (var holder = Open())
+        {
+            holder.Execute("BEGIN EXCLUSIVE");
+            AssertWaits(() => store.Read(ready));
+            AssertWaits(() => store.Add(ready, "id", HumanOutcome.Rejected, "Never"));
+        }
+
+        Assert.Equal("Before", Assert.Single(store.Read(ready)).Reason);
+
+        static void AssertWaits(Action action)
+        {
+            var clock = System.Diagnostics.Stopwatch.StartNew();
+            Assert.Contains("in use by another program", Assert.Throws<DecisionStoreException>(action).Message);
+            Assert.InRange(clock.Elapsed, TimeSpan.FromSeconds(1.5), TimeSpan.FromSeconds(10));
+        }
     }
 
     private void AssertSafe(string message)
