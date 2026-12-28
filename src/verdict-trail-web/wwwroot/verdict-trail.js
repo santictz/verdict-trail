@@ -107,5 +107,50 @@
     if (document.querySelector("[data-unsent]")) event.preventDefault();
   });
 
+  // The notice of a lost connection. Blazor decides when to try, and says it with this event and a class.
+  const lost = document.getElementById("components-reconnect-modal");
+  const again = lost.querySelector("button.stopped");
+  const reload = lost.querySelector("button.replaced");
+  let connected = true;
+  const show = is => {
+    connected = is;
+    if (is) lost.close();
+    else if (!lost.open) lost.showModal();
+  };
+  // The dashboard is back and does not know this visit. With an unsent reason the browser asks, and the person can stay to copy it,
+  // so from here the notice does not cover the page.
+  const replace = () => {
+    lost.className = "lost components-reconnect-rejected";
+    connected = false;
+    lost.close();
+    lost.show();
+    reload.focus();
+    location.reload();
+  };
+  let trying = false;
+  const tryAgain = async () => {
+    if (trying) return;
+    trying = true;
+    try {
+      // False means that the dashboard answered and does not know this visit. Without an answer it throws, and nothing changes.
+      if (await Blazor.reconnect()) return;
+      if (await Blazor.resumeCircuit()) show(true);
+      else replace();
+    } catch { /* The notice still says it. */ } finally { trying = false; }
+  };
+  lost.addEventListener("components-reconnect-state-changed", ({ detail: { state } }) => {
+    if (state === "rejected") return replace();
+    show(state === "hide");
+    if (state === "failed") again.focus();
+  });
+  // Esc would leave a page that does nothing and does not say why. A browser lets a page refuse it once, not twice.
+  lost.addEventListener("cancel", event => event.preventDefault());
+  lost.addEventListener("close", () => { if (!connected) show(false); });
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible" && lost.classList.contains("components-reconnect-failed")) tryAgain();
+  });
+  again.addEventListener("click", tryAgain);
+  reload.addEventListener("click", () => location.reload());
+
   window.verdictTrail = { arrive: () => { if (!pressed()) arrive(); }, recover, moveFocus, focusTitle };
 })();

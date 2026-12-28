@@ -141,6 +141,9 @@ public sealed class PackageTests(InstalledTool tool) : IDisposable
         Assert.Equal("README.md", Value("readme"));
         // With the number, so the notes of one version do not stay in the next.
         Assert.StartsWith($"{Value("version")}: ", Value("releaseNotes"));
+        // Each update needs them: it changes the tool manifest and the commit of the tool. The notes of two versions forgot one.
+        Assert.All(["evidence-stale", "dotnet-tools.json", "verify", "approvedRevision", "toolRevision"],
+            step => Assert.Contains(step, Value("releaseNotes")));
         Assert.DoesNotContain("Package Description", Value("description"));
         Assert.Equal("https://verdict-trail.santiagocortez.com.ar/", Value("projectUrl"));
         Assert.Equal("https://github.com/santictz/verdict-trail", Element("repository").Attribute("url")!.Value);
