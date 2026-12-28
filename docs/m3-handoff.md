@@ -28,9 +28,9 @@ On 2026-12-26 he replaced it with the [five tracks](#five-tracks).
 
 | Owner | Work |
 | --- | --- |
-| Santiago | Decide the merge of PR #101, which corrects what failed on [Windows](#windows) |
-| Claude Code | Prepare the release candidate, step 3 of the [launch](#launch) |
-| Santiago | Approve the exact version and commit, and upload the package to nuget.org |
+| Santiago | Decide the merge of `fix/dashboard-stop`, which corrects the [end of the dashboard](#end-of-the-dashboard) |
+| Claude Code | Prepare a new release candidate, step 3 of the [launch](#launch) |
+| Santiago | Try Ctrl+C on Windows with that package, approve the exact version and commit, and upload it to nuget.org |
 
 ## Launch
 
@@ -39,15 +39,36 @@ In this order, because the README, the guide and the landing give the command of
 1. **What is public since 2026-12-25.** [Reviewed](public-review.md#before-the-launch) on 2026-12-27 up to `fb0f185`. It found no secrets and no new private data.
    Neon asked for corrections at `38a7714`, and passed it at `0113a07` with one of wording, which this text has.
 2. **Try it on Windows first.** Santiago decided it on 2026-12-27, because a published version cannot be replaced. He runs the demo, the guide with the installed
-   package, the dashboard and the suite on his computer, at `fb0f185`. He did it, and [three things failed](#windows). PR #101 corrects them and adds a job on Windows to CI.
+   package, the dashboard and the suite on his computer, at `fb0f185`. He did it, and [three things failed](#windows). PR #101 corrected them and added a job on Windows to CI.
 3. **Prepare the release candidate**, which is one exact commit of `main`. The guide and the readme inside the package say what was tried on Windows. The
    [review](public-review.md#before-the-launch) covers what changed after `fb0f185`. CI passes on that commit. The demo gives its three scenarios from a clean checkout, and the
    walkthrough of the guide is repeated with the package built from it, in a repository with a suite that is not xUnit v3.
+   - **Done on 2026-12-27 for `9a1f0ad`**, the merge of PR #101. That candidate is not published: Santiago chose to correct the end of the dashboard first, so this step is repeated. CI passed on Linux and Windows. The demo gave 3 of 3 from a clean clone, on macOS. The commit in the package is the same.
+   - The walkthrough used NUnit on VSTest, on macOS: `verify`, `check`, `verify --approval`, `guard` and `attempt`, with good code, with a defect, with a changed test and outside the scope. The results were
+     those of the guide. The dashboard listed those runs in Chrome, without errors in the page, and ended with Ctrl+C. No decision was saved in it.
+   - The file is `verdict-trail.0.3.0-preview.1.nupkg`, SHA-256 `69d3bfb4bfe0867d75cffae8cd5d1fb4bb13f377a400d4a39eebd8b2ebd5a0ee`.
+   - **A computer that already had a local `0.3.0-preview.1` can run the old one.** It happened in the first walkthrough, which does not count: .NET keeps the place of each version in
+     `~/.dotnet/toolResolverCache`. The second one used its own folders.
 4. **Publish the package.** Santiago approves the exact version and commit, and uploads the file on the page of nuget.org, so no key is kept anywhere.
 5. **After it is on nuget.org:** the badge, and the command to install it in the README, the guide and the landing. The [contract of the landing](../specs/landing/page.md) changes first,
    with its checks: today it asks for the command that clones the repository, and says that `guard` and `attempt` run only here, which M5.5 changed.
 6. **Open the landing** in a subdomain of Santiago's site, `verdict-trail.santiagocortez.com.ar`. He chose it on 2026-12-27. It does not exist yet. The contract and its checks
    also change first, because today they ask for `noindex` in the page and in the header. The public preview is older than `main`.
+
+## End of the dashboard
+
+Base `9a1f0ad`, branch `fix/dashboard-stop`. Santiago tried the package of that commit on Windows 11 on 2026-12-27, with PowerShell 5.1, Git 2.56.1 and the SDK 10.0.405. The ten checks gave what was expected: the
+guide with an NUnit suite, the dashboard without runs, and `attempt` with a judge in CRLF and no `bash` in the PATH. PowerShell 7 is not on that computer.
+
+- **Ctrl+C took 30 seconds with a page open**, also on macOS. The dashboard closes the connection of the page, and the page connects again before the port closes. Now it refuses those connections while it ends.
+  - It depends on who is faster. In Chrome on macOS, with the limit lowered to 3 seconds, 7 of 12 ends reached it before the fix and none of 12 after it, which took at most 0.04 seconds.
+  - A decision that was being saved while another program held the file was saved whole before the end, 2 of 2 times. One whose click came with the end was not saved, and the page did not say that it was.
+  - `scripts/installed-dashboard.mjs` now asks for less than 5 seconds, but it also passed once without the fix. The test that always finds the error is `ShutdownTests`.
+- **The tests added a folder to the PATH of the user on Windows** each time that they used another home of the SDK. The two places that did it now have the setting of the SDK that avoids it, and `ArchitectureTests` looks for that setting. Nobody has looked at the PATH of Windows after this change.
+- `bash scripts/check.sh` passed on macOS at `ee99293`: 1,952 tests, 1,943 passed and 9 skipped, and the demo 3 of 3.
+- Neon's first round, on `9a1f0ad..5f382ce`, passed with four low findings. The one of this document is corrected. The others stay: the control looks for the name of the setting and not for its value, `ShutdownTests`
+  opens only the last of the two addresses that a page uses, and `447338f` leaves a test red until `580af07`, without saying so.
+- Not checked: the end with Ctrl+C on Windows after the fix, and that its PATH stays the same.
 
 ## Windows
 
@@ -69,7 +90,8 @@ accents, and Ctrl+C on the dashboard worked. Of the suite, 401 of 1,927 tests di
 - **Astra's second round, on `83933ac..61f3e8e`, did not pass.** It confirmed the other fixes and found one more way to the Bash of another program: a Git with `libexec` one folder higher. It is fixed: the
   folder has to have a `cmd\git.exe` too. A first fix asked for known names of the folder of the architecture, and the Windows job showed that this version of Git has another.
 - **Astra's third round, on `61f3e8e..4041a80`, which Santiago asked for, did not pass.** That `cmd\git.exe` could be of another Git that has the one in use inside. Now it has to say the same folder of programs.
-  Nobody else has reviewed that last fix.
+- **Astra's fourth round, on `4041a80..8ccfa83`, which Santiago asked for, did not pass.** Two folders of programs that differ only in case, where Windows distinguishes it, count as the same. It is not fixed: it also
+  needs one Git inside the other, and an exact comparison could stop `attempt` in a normal installation, which was not tried. Santiago accepted the risk for `8ccfa83`, and PR #101 is merged.
 - The Windows job also found the wrong Bash when the choice was taken out on purpose, at `81d98cf`: it ran the one of WSL.
 - On macOS, the whole suite passed at `5d0dbb7` in separate groups. Later, the tests of the search for Bash.
 - Not checked: PowerShell 7, the Bash of WSL, the stop hook on Windows, version 1 approvals on Windows, and the tests on a Windows account that cannot create symbolic links, where 16 did not pass.

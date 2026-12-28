@@ -31,6 +31,7 @@ public sealed class InstalledTool : IAsyncLifetime, ICollectionFixture<Installed
     {
         ["NUGET_PACKAGES"] = PathOf("cache"),
         ["DOTNET_CLI_HOME"] = PathOf("home"),
+        ["DOTNET_ADD_GLOBAL_TOOLS_TO_PATH"] = "false",
         ["DOTNET_NOLOGO"] = "1",
         ["DOTNET_CLI_TELEMETRY_OPTOUT"] = "1",
         ["DOTNET_GENERATE_ASPNET_CERTIFICATE"] = "false",

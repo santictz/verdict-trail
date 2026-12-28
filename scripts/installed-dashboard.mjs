@@ -20,7 +20,8 @@ const playwright = await import(process.env.PLAYWRIGHT ? pathToFileURL(resolve(p
 const home = "http://127.0.0.1:5188/";
 const folder = fs.realpathSync(fs.mkdtempSync(join(tmpdir(), "verdict-trail-installed-")));
 const root = join(folder, "repository");
-const env = { ...process.env, NUGET_PACKAGES: join(folder, "cache"), DOTNET_CLI_HOME: join(folder, "home"), DOTNET_NOLOGO: "1" };
+const env = { ...process.env, NUGET_PACKAGES: join(folder, "cache"), DOTNET_CLI_HOME: join(folder, "home"),
+  DOTNET_ADD_GLOBAL_TOOLS_TO_PATH: "false", DOTNET_NOLOGO: "1" };
 const run = (program, args, cwd = root) => execFileSync(program, args, { cwd, env, encoding: "utf8" });
 const write = (path, text) => {
   fs.mkdirSync(join(root, path, ".."), { recursive: true });
@@ -117,7 +118,9 @@ public class RuleTests { [NUnit.Framework.Test] public void EighteenIsAnAdult() 
     dashboard.kill("SIGTERM");
     assert.equal(await exit, 0);
     await assert.rejects(fetch(home), "The port is still in use.");
-    console.log(`Passed. It ended in ${Date.now() - before} ms with the page open.`);
+    const took = Date.now() - before;
+    assert(took < 5_000, `It took ${took} ms to end with the page open.`);
+    console.log(`Passed. It ended in ${took} ms with the page open.`);
   }
 } finally {
   stop();
