@@ -88,9 +88,14 @@ Base `8d0de17`, PR #105. A test of the dashboard failed once in CI, and the revi
 - **A run uses one state of the code.** `verify --approval` and `weak-tests` read the code twice, for the hash and to compare and copy it. A file that was there only for one of the two gave evidence ready for review of
   code that never ran. `0.3.0-preview.1` has this too, and the first correction made it easier to happen. Both readings now have to see the same files with the same content. If not, or if a file goes away
   while any command that runs a suite reads it, the command stops with 3 and names the file. `RunCode` is the only place that reads the code for a run.
-- **Four controls**, each seen to fail with the original error. Three look at the compiled program, so names and spaces change nothing: the only places that may read a file directly, the only place that reads the code
-  for a run, and the only tests that compare both counters of a page. The fourth asks that every check and save ends before the folder is deleted. The first one does not know whether a listed place still handles its error.
-- **Reviews.** None has passed yet. Neon read `8d0de17..a4199e8` and found three problems in the tests of the dashboard. Astra read `a4199e8..05e6e28`: the two states of the code, two unhandled errors that the first correction added, and controls that were easy to get past. All are corrected.
+- **`attempt`** names the file in its problem when the code changes. If that happens in its last step, the evidence that an earlier step saved stays, as its contract says, and the result is `stopped`. The name in the last step has no test.
+- **Controls**, each seen to fail with the original error. Three look at the compiled program, so names and spaces change nothing: the only places that may read a file directly, the only place that reads the code
+  for a run, and the only tests that compare both counters of a page. They look at who calls, not at what is done with the result: they do not see a place that stops handling its error, nor a library that reads files.
+  For what they do not see, a test renames a folder without pause and asks both readings of a run to stop, and another asks that a wait for two checks does not end with one. The end of a dashboard test deletes its folder only when
+  every check and save ended.
+- **Known, not fixed:** the hash of the code does not tell a file from a symbolic link whose target is the same text as the content of the file. If an approved file is replaced by such a link to other code, `check` still accepts the
+  evidence. Reproduced on macOS. It is older than this pull request, and `0.3.0-preview.1` has it. Santiago chose to correct it in a pull request of its own, because it changes the hash.
+- **Reviews.** Neon read `8d0de17..a4199e8`, and Astra `a4199e8..05e6e28` and `05e6e28..c21c497`. None of the three passed. Their findings are corrected, except the one above. The fourth round is by Astra.
 - **Not covered:** the state of the code is not read in one instant, as before. A file that changes its name during a check can be missing from that check, and the next one finds it. On Windows the test of the crossing is skipped, because
   a file that is being read cannot be deleted there in the same way.
 

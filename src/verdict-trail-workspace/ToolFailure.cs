@@ -10,4 +10,7 @@ public enum ToolFailure
     NoCommits,
     NestedCheckout,
     Submodule,
+
+    /// <summary>The code was not the same during the whole run. The message names what changed, safe to print.</summary>
+    CodeChanged,
 }

@@ -129,7 +129,7 @@ internal sealed class Attempt
             current = EvidenceChecker.Check(
                 checkout, evidence, await RunCode.ReadStateAsync(checkout, environment: environment));
         }
-        catch (Exception exception) when (IsFailure(exception))
+        catch (Exception exception) when (IsFailure(exception) && !IsCodeChange(exception))
         {
             throw new ToolException("The evidence could not be checked again.", exception);
         }
@@ -243,9 +243,11 @@ internal sealed class Attempt
         }
         catch (Exception exception) when (IsFailure(exception))
         {
-            // The message can repeat what the build or Git said, so only the log has it.
+            // The message can repeat what the build or Git said, so only the log has it. That of a change is of this tool.
             _steps.Add(suite ?? new AttemptStep(AttemptSteps.Verify, AttemptStepResult.Failed, ExitCode: null, Log: null));
-            throw Stopped(AttemptSteps.Verify, "The suite did not give a result that can be tied to the candidate.");
+            throw Stopped(AttemptSteps.Verify, IsCodeChange(exception)
+                ? exception.Message
+                : "The suite did not give a result that can be tied to the candidate.");
         }
 
         // The hash of what the verifier decided, not of what is on disk by now.
@@ -336,6 +338,8 @@ internal sealed class Attempt
 
     private static bool IsFailure(Exception exception) =>
         exception is ToolException or InvalidInputException or IOException or UnauthorizedAccessException;
+
+    private static bool IsCodeChange(Exception exception) => exception is ToolException { Failure: ToolFailure.CodeChanged };
 
     private string ToRelative(string path) => Path.GetRelativePath(_folder, path).Replace('\\', '/');
 

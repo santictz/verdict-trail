@@ -52,13 +52,16 @@ public sealed partial class DecisionPageTests : EvidenceFolder, IAsyncLifetime
         finally
         {
             await context.DisposeAsync();
-            Dispose();
         }
+
+        // Only here, because after a wait that ran out of time a check can still use the folder.
+        Dispose();
     }
 
     // Every check has ended also before the next one starts, so a wait that only compares both counters can end too early. It has
     // to say how many. These are the places that ask for both at once. Settle is for what must not happen, and also gives it time.
-    // DisposeAsync is the end of a test, without screens. The others say how many.
+    // DisposeAsync is the end of a test, without screens. The others say how many. This looks at who asks, not at what they compare:
+    // the next test does it for Ended, which all the others use.
     [Fact]
     public void AWaitForTheChecksOfAPageSaysHowMany() => Assert.Equal(
         [

@@ -159,6 +159,7 @@ internal sealed class FilesOnDisk
     }
 
     /// <param name="links">Folders already looked at, and whether they are links.</param>
+    /// <exception cref="ToolException">It went away while it was read.</exception>
     /// <returns>Null when the file is not there. For Git, neither is one behind a folder that is now a link.</returns>
     private static ComparedFile? Read(string root, byte[] path, Dictionary<string, bool> links)
     {
@@ -185,7 +186,8 @@ internal sealed class FilesOnDisk
         }
 
         // Read once, so that everything said about the file is of the same bytes.
-        if (ExistingFile.Read(file.FullName) is not { } content) return null;
+        // It was there in the line above, so this is not one that was deleted before.
+        var content = ExistingFile.Read(file.FullName) ?? throw CodeChange.Of(path);
 
         var (id, originalId) = IdsOf(new MemoryStream(content));
         var isExecutable = !OperatingSystem.IsWindows() && file.UnixFileMode.HasFlag(UnixFileMode.UserExecute);
