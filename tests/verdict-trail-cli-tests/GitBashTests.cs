@@ -10,8 +10,10 @@ public sealed class GitBashTests : IDisposable
     [Fact]
     public void FindsTheOneOfAStandardInstallation()
     {
-        var programs = Directory.CreateDirectory(Path.Combine(_root, "Git/mingw64/libexec/git-core")).FullName;
-        Directory.CreateDirectory(Path.Combine(_root, "Git/mingw64/bin"));
+        CreateGit();
+        // The name of the folder of the architecture changes between versions of Git.
+        var programs = Directory.CreateDirectory(Path.Combine(_root, "Git/any64/libexec/git-core")).FullName;
+        Directory.CreateDirectory(Path.Combine(_root, "Git/any64/bin"));
         Assert.Null(GitBash.Near(programs));
 
         var bash = Path.Combine(Directory.CreateDirectory(Path.Combine(_root, "Git", "bin")).FullName, "bash.exe");
@@ -26,13 +28,17 @@ public sealed class GitBashTests : IDisposable
     [InlineData("Git/mingw64/bin", "Git/mingw64/libexec/git-core")]
     [InlineData("Git/bin", "Git/cmd")]
     [InlineData("bin", "Git/libexec/git-core")]
-    [InlineData("Git/bin", "Git/other/libexec/git-core")]
+    [InlineData("Git/bin", "Git/libexec/git-core")]
     public void RefusesTheOneOfAnotherPlace(string place, string programs)
     {
+        CreateGit();
         File.WriteAllText(Path.Combine(Directory.CreateDirectory(Path.Combine(_root, place)).FullName, "bash.exe"), "");
 
         Assert.Null(GitBash.Near(Directory.CreateDirectory(Path.Combine(_root, programs)).FullName));
     }
+
+    private void CreateGit() =>
+        File.WriteAllText(Path.Combine(Directory.CreateDirectory(Path.Combine(_root, "Git/cmd")).FullName, "git.exe"), "");
 
     [Fact]
     public async Task OnWindowsTheInstalledGitHasIt()
