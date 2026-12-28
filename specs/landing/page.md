@@ -45,7 +45,11 @@ Rules for all of it:
   by its address, so a new drawing needs a new address.
 - The page is served only by the Worker that `scripts/landing-preview.mjs` writes. It has the static landing assets and nothing else, and no links to
   private resources. The only addresses outside are those of the public repository, in the
-  header and in the footer with the GitHub mark, in the link to the user guide and in the command that clones it, and the portfolio of its author in the footer.
+  header and in the footer with the GitHub mark, in the link to the user guide and in the command that clones it, the portfolio of its author in the footer,
+  and the page's own final address in the tags for shared links.
+- **Shared links.** The page has the Open Graph tags that other sites read to draw a card: its title and its description, the same as those of the page,
+  the final address and the picture for shared links, 1200 × 630, with its size and a text alternative. They name the final address in full, because those
+  sites do not complete a relative one, so a link to the preview or to a run also shows the card of the final page. The page itself never downloads that picture.
 - **Search engines.** Every answer of the Worker has `X-Robots-Tag: noindex, nofollow`. The page itself has no robots tag, because the file is the same at
   every address and the strictest of the two rules wins. Written with `--index`, the Worker leaves the header out of one answer only: the address
   `https://verdict-trail.santiagocortez.com.ar/`, exactly. The public preview and any other address keep it, also the same page with a run in the address,
