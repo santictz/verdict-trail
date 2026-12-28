@@ -1,4 +1,5 @@
 using VerdictTrail.Core;
+using VerdictTrail.Workspace;
 
 namespace VerdictTrail.Cli.Tests;
 
@@ -459,12 +460,38 @@ public sealed class AttemptCommandTests : IAsyncLifetime
     [InlineData("echo x >> \"$here/judge/scripts/check.sh\"")]
     [InlineData("sed -i.old 's/\"runId\": \"[^\"]*\"/\"runId\": \"other\"/' artifacts/runs/*/evidence.json")]
     [InlineData("echo x >> \"$(ls artifacts/runs/*/results.trx)\"")]
+    // The same bytes, where "check" does not read them.
+    [InlineData("file=$(ls artifacts/runs/*/evidence.json); mv \"$file\" \"$here/moved.json\"; ln -s \"$here/moved.json\" \"$file\"")]
     public async Task AChangeDuringTheSharedChecksIsFound(string shell)
     {
         _scenario.During("check", shell);
 
         await RequireStop(await _scenario.AllowedCandidate(), "recheck");
         Assert.Equal(AttemptStepResult.Passed, _scenario.Record.Steps[^2].Result);
+    }
+
+    // Attempts 9, NuGet tool 29: the same bytes, behind a link that "check" refuses.
+    [Fact]
+    public async Task EvidenceBehindATargetThatIsNotUtf8IsFound()
+    {
+        Assert.SkipUnless(OperatingSystem.IsLinux(), "Only Linux has a file with such a name.");
+        _scenario.During("check", """
+            file=$(ls artifacts/runs/*/evidence.json); name=$(printf 'a\377b')
+            mv "$file" "$(dirname "$file")/$name"; ln -s "$name" "$file"
+            """);
+
+        try
+        {
+            await RequireStop(await _scenario.AllowedCandidate(), "recheck");
+
+            Assert.Contains("evidence.json'", _scenario.Work.Output);
+            Assert.Contains("UTF-8", _scenario.Work.Output);
+        }
+        finally
+        {
+            // .NET cannot delete it.
+            await ChildProcess.RunAsync("sh", ["-c", "rm -rf attempts/*/checkout/artifacts"], _scenario.Work.PathOf(""), TimeSpan.FromSeconds(30));
+        }
     }
 
     // Attempts 10
@@ -527,6 +554,54 @@ public sealed class AttemptCommandTests : IAsyncLifetime
         foreach (var path in paths) await _scenario.Work.Stage(path, "program");
 
         await RequireStop(await _scenario.Export(), "checkout");
+    }
+
+    // Attempts 13
+    [Fact]
+    public async Task APathOfTheApprovedRevisionThatIsNotUtf8StopsBeforeTheBuild()
+    {
+        await _scenario.Work.Stage(@"docs/a\377b", "docs");
+        var approved = await _scenario.Export();
+        await _scenario.Work.Git(_scenario.Work.Judge, "fetch", "--quiet", _scenario.Work.Agent, approved);
+        await _scenario.Work.Git(_scenario.Work.Judge, "update-ref", "refs/heads/main", approved);
+        await _scenario.Work.Git(_scenario.Work.Judge, "read-tree", "HEAD");
+        // A Mac cannot have the file, so this says that it is not missing.
+        await _scenario.Work.SkipInJudge(@"docs/a\377b");
+        await _scenario.Work.AdoptJudge();
+        _scenario.Tools = _scenario.Tools with { Revision = approved };
+
+        await RequireStop(await _scenario.AllowedCandidate(), "checkout");
+
+        Assert.Contains(@"docs/a\xffb", _scenario.Work.Output);
+        Assert.Equal(["--version"], _scenario.Calls);
+    }
+
+    // NuGet tool 29: the message of this tool has the path, so "attempt" gives it.
+    [Theory]
+    [InlineData("verify")]
+    [InlineData("recheck")]
+    public async Task ATargetThatIsNotUtf8IsNamed(string step)
+    {
+        const string Link = "ln -s \"$(printf 'a\\377b')\" docs";
+        await _scenario.Work.WithApproved("docs/notes.md", "notes");
+        if (step == "verify")
+        {
+            var made = await ChildProcess.RunAsync("sh", ["-c", Link + "/link"], _scenario.Work.Judge, TimeSpan.FromSeconds(30));
+            Assert.Equal(0, made.ExitCode);
+            await _scenario.Work.WithApproved("docs/more.md", "more");
+        }
+        else
+        {
+            // Git sees no change, so only reading the code again finds it.
+            _scenario.During("check", $"git update-index --skip-worktree docs/notes.md; rm -r docs; {Link}; mkdir -p .git/info; echo /docs >> .git/info/exclude");
+        }
+
+        _scenario.Tools = _scenario.Tools with { Revision = _scenario.Work.Approved };
+
+        await RequireStop(await _scenario.AllowedCandidate(), step);
+
+        Assert.Contains(step == "verify" ? "'docs/link'" : "'docs'", _scenario.Work.Output);
+        Assert.Contains("UTF-8", _scenario.Work.Output);
     }
 
     // Attempts 14

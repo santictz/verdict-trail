@@ -21,7 +21,7 @@ internal sealed class RecordingFolder(string folder)
     public static RecordingFolder Find(Repository repository, Options options)
     {
         const string name = "--recording";
-        var folder = repository.Resolve(options.Required(name));
+        var folder = repository.Resolve(options.RequiredIn(repository, name));
         return Directory.Exists(folder)
             ? new RecordingFolder(folder)
             : throw new InvalidInputException($"{name}: the folder does not exist.");

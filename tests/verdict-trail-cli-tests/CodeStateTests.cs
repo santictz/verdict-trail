@@ -70,6 +70,71 @@ public sealed class CodeStateTests : IDisposable
         }
     }
 
+    // NuGet tool 29: a file that nobody may look at is not one that went away. The message says how the system answers.
+    [Theory]
+    [InlineData("folder")]
+    [InlineData("file and folder")]
+    public async Task AClosedFolderIsNotAnEmptyOne(string closed)
+    {
+        await Git("init", "--quiet");
+        Directory.CreateDirectory(Path.Combine(_root, "sealed"));
+        Write("sealed/code.cs", "one");
+        await Git("add", ".");
+        await Git(
+            "-c", "user.name=Test", "-c", "user.email=test@example.invalid", "-c", "commit.gpgsign=false",
+            "commit", "--quiet", "-m", "first");
+        var file = Path.Combine(_root, "sealed", "code.cs");
+        // Everyone, by its number, because the name changes with the language.
+        const string Everyone = "*S-1-1-0";
+        string[][] close = !OperatingSystem.IsWindows() ? [["chmod", "000", "sealed"]]
+            : closed == "folder" ? [["icacls", "sealed", "/deny", $"{Everyone}:(OI)(CI)(RX)"]]
+            // The file first, because afterwards nobody gets to it. Then the folder does not answer for it either.
+            : [["icacls", "sealed\\code.cs", "/deny", $"{Everyone}:(RX)"], ["icacls", "sealed", "/deny", $"{Everyone}:(RX)"]];
+        string[][] open = !OperatingSystem.IsWindows() ? [["chmod", "700", "sealed"]]
+            : [["icacls", "sealed", "/remove:d", Everyone], ["icacls", "sealed\\code.cs", "/remove:d", Everyone]];
+        await RunAsync(close);
+        try
+        {
+            var error = await Record.ExceptionAsync(Read);
+
+            Assert.True(
+                error is ToolException { Failure: ToolFailure.NoAccess, Subject: "sealed/code.cs" },
+                $"State: {Said(error)}. Attributes: {Said(Record.Exception(() => File.GetAttributes(file)))}. "
+                + $"Exists: {new FileInfo(file).Exists}. Folder: {Directory.Exists(file)}. Target: {new FileInfo(file).LinkTarget ?? "null"}. "
+                + $"Content: {Said(Record.Exception(() => File.ReadAllBytes(file)))}.");
+        }
+        finally
+        {
+            await RunAsync(open);
+        }
+
+        static string Said(Exception? error) => error is null ? "no error" : $"{error.GetType().Name} {error.HResult:X8}";
+
+        async Task RunAsync(string[][] commands)
+        {
+            foreach (var command in commands)
+            {
+                Assert.Equal(0, (await ChildProcess.RunAsync(command[0], command[1..], _root, TimeSpan.FromSeconds(30))).ExitCode);
+            }
+        }
+    }
+
+    // NuGet tool 29: not the same as what the person may not look at. Windows has no file with the last name.
+    [Theory]
+    [InlineData("missing")]
+    [InlineData("missing/file.txt")]
+    [InlineData("folder")]
+    [InlineData("folder/file.txt")]
+    [InlineData("folder/file.txt/below")]
+    [InlineData("a<b")]
+    public void WhereThereIsNoLinkThereIsNoTarget(string path)
+    {
+        Directory.CreateDirectory(Path.Combine(_root, "folder"));
+        Write("folder/file.txt", "one");
+
+        Assert.Null(SymbolicLink.TargetOf(Path.Combine(_root, path)));
+    }
+
     // Run review 16
     [Fact]
     public async Task NamesANestedWorktreeInsteadOfCallingItASubmodule()
@@ -191,11 +256,11 @@ public sealed class CodeStateTests : IDisposable
         var path = Path.Combine(folder, "file.txt");
         File.WriteAllText(path, "content");
 
-        Assert.Equal("content"u8.ToArray(), ExistingFile.Read(path).OrDeleted());
+        Assert.Equal("content"u8.ToArray(), ExistingFile.Read(path, "file").OrDeleted());
         var gone = GoesAway(path);
         Assert.True(gone.WentAway);
         Assert.Null(gone.OrDeleted());
-        var absent = ExistingFile.Read(path);
+        var absent = ExistingFile.Read(path, "file");
         Assert.False(absent.WentAway);
         Assert.Null(absent.OrDeleted());
 
@@ -207,6 +272,27 @@ public sealed class CodeStateTests : IDisposable
         }).WentAway);
     }
 
+    // NuGet tool 29: these are not closed. There is no file, also when the text cannot be a path.
+    [Theory]
+    [InlineData("")]
+    [InlineData("missing")]
+    [InlineData("missing/file.txt")]
+    [InlineData("file.txt/inside")]
+    [InlineData("a\0b")]
+    [InlineData("folder")]
+    public void WhatIsNotAFileIsAbsent(string name)
+    {
+        File.WriteAllText(Path.Combine(_root, "file.txt"), "content");
+        Directory.CreateDirectory(Path.Combine(_root, "folder"));
+        var path = name.Length == 0 ? "" : Path.Combine(_root, name);
+
+        var read = ExistingFile.Read(path, "file");
+
+        Assert.False(ExistingFile.IsThere(path, "file"));
+        Assert.False(read.WentAway);
+        Assert.Null(read.OrDeleted());
+    }
+
     // NuGet tool 23
     [Fact]
     public async Task AFileThatGoesAwayWhileItIsHashedCountsAsDeleted()
@@ -216,7 +302,7 @@ public sealed class CodeStateTests : IDisposable
         File.WriteAllText(path, "extra");
 
         var (files, wentAway, _) = CodeState.HashFiles(
-            new Repository(_root), ["tracked.txt", "extra"], file => file == path ? GoesAway(file) : ExistingFile.Read(file));
+            new Repository(_root), ["tracked.txt", "extra"], file => file == path ? GoesAway(file) : ExistingFile.Read(file, "file"));
 
         Assert.Equal("tracked.txt", Assert.Single(files).Key);
         Assert.Equal("extra", Assert.Single(wentAway));
@@ -300,6 +386,29 @@ public sealed class CodeStateTests : IDisposable
     }
 
     // NuGet tool 24: without the file, the suite would run in another way.
+    [Fact]
+    public async Task SettingsOfTheSdkInAClosedFolderAreNotMissing()
+    {
+        Assert.SkipWhen(OperatingSystem.IsWindows(), "The permissions are not the same on Windows.");
+        var folder = Directory.CreateDirectory(Path.Combine(_root, "closed")).FullName;
+        await File.WriteAllTextAsync(Path.Combine(folder, "global.json"), "{}", TestContext.Current.CancellationToken);
+        await ChmodAsync("000");
+        try
+        {
+            var error = Assert.Throws<ToolException>(() => TestSuite.CommandFor("suite.csproj", "suite.dll", folder, "results"));
+
+            Assert.Equal((ToolFailure.NoAccess, "global.json"), (error.Failure, error.Subject));
+        }
+        finally
+        {
+            await ChmodAsync("700");
+        }
+
+        async Task ChmodAsync(string mode) =>
+            Assert.Equal(0, (await ChildProcess.RunAsync("chmod", [mode, folder], _root, TimeSpan.FromSeconds(30))).ExitCode);
+    }
+
+    // NuGet tool 23
     [Fact]
     public void ARunStopsWhenTheSettingsOfTheSdkGoAwayWhileTheyAreRead()
     {

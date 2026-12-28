@@ -29,6 +29,7 @@ public class LoadFailureTests : BunitContext
         { "no-commits", "Make a first commit" },
         { "worktree", "inner/" },
         { "submodule", "vendor/lib" },
+        { "not-utf8", @"a\xffb" },
         { "link", "refused for safety" },
         { "io", "access permissions" },
         { "other", "Cannot check the repository." },
@@ -49,6 +50,9 @@ public class LoadFailureTests : BunitContext
             failure: ToolFailure.NestedCheckout, subject: "inner/"),
         "submodule" => new ToolException(
             $"'vendor/lib' is a submodule. {Secret}", failure: ToolFailure.Submodule, subject: "vendor/lib"),
+        "not-utf8" => new ToolException(
+            $"'a\\xffb' in /Users/someone/repo has a name that is not valid UTF-8. {Secret}",
+            failure: ToolFailure.NotUtf8, subject: @"a\xffb"),
         "link" => new InvalidInputException($"'/Users/someone/x' contains an unsafe symbolic link. {Secret}"),
         "io" => new IOException($"Disk error at /Users/someone/x {Secret}"),
         _ => new ToolException($"Something else at /Users/someone/x {Secret}"),
@@ -74,6 +78,18 @@ public class LoadFailureTests : BunitContext
         var view = Render<RunBrowser>(p => p.Add(v => v.RunKey, Examples.Details[4].Summary.Key));
 
         AssertSafe(view.Find("[role=alert]").TextContent, expected);
+    }
+
+    // NuGet tool 31: the byte to correct can be the last one. Git can also list a deleted name that is longer than any path that Linux opens.
+    [Theory]
+    [InlineData(16)]
+    [InlineData(200)]
+    public void ALongPathKeepsTheByteThatIsNotValid(int depth)
+    {
+        var folders = string.Concat(Enumerable.Repeat(new string('a', 250) + "/", depth));
+
+        Assert.Contains($@"{folders}x\xff", LoadFailure.Describe(
+            new ToolException("", failure: ToolFailure.NotUtf8, subject: $@"{folders}x\xff")));
     }
 
     [Fact]

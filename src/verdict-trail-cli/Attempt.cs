@@ -112,6 +112,10 @@ internal sealed class Attempt
     public static Dictionary<string, string?> CommandEnvironment() =>
         new([.. GitRunner.WithoutSettings, .. Verifier.WithoutBuildServers]);
 
+    /// <summary>As "check" reads it, so a link that it refuses is refused here too.</summary>
+    public static SourceFile ReadEvidence(Repository checkout, AttemptFile file) => checkout.Read(file.Path[$"{CheckoutName}/".Length..]);
+
+    /// <summary>For the files that this tool writes outside the checkout. It follows any link.</summary>
     public static async Task<string> HashAsync(string path)
     {
         await using var file = File.OpenRead(path);
@@ -129,7 +133,7 @@ internal sealed class Attempt
             current = EvidenceChecker.Check(
                 checkout, evidence, await RunCode.ReadStateAsync(checkout, environment: environment));
         }
-        catch (Exception exception) when (IsFailure(exception) && !IsCodeChange(exception))
+        catch (Exception exception) when (IsFailure(exception) && !SaysWhy(exception))
         {
             throw new ToolException("The evidence could not be checked again.", exception);
         }
@@ -243,9 +247,9 @@ internal sealed class Attempt
         }
         catch (Exception exception) when (IsFailure(exception))
         {
-            // The message can repeat what the build or Git said, so only the log has it. That of a change is of this tool.
+            // The message can repeat what the build or Git said, so only the log has it. Some are of this tool.
             _steps.Add(suite ?? new AttemptStep(AttemptSteps.Verify, AttemptStepResult.Failed, ExitCode: null, Log: null));
-            throw Stopped(AttemptSteps.Verify, IsCodeChange(exception)
+            throw Stopped(AttemptSteps.Verify, SaysWhy(exception)
                 ? exception.Message
                 : "The suite did not give a result that can be tied to the candidate.");
         }
@@ -275,7 +279,7 @@ internal sealed class Attempt
             return true;
         }
 
-        if (await HashAsync(PathOf(_record.Evidence!.Path)) != _record.Evidence.Sha256)
+        if (ReadEvidence(new Repository(Checkout), _record.Evidence!).Sha256 != _record.Evidence!.Sha256)
         {
             throw new ToolException("The evidence is not the one that the verification saved.");
         }
@@ -339,7 +343,9 @@ internal sealed class Attempt
     private static bool IsFailure(Exception exception) =>
         exception is ToolException or InvalidInputException or IOException or UnauthorizedAccessException;
 
-    private static bool IsCodeChange(Exception exception) => exception is ToolException { Failure: ToolFailure.CodeChanged };
+    // Written by this tool, with every path escaped.
+    private static bool SaysWhy(Exception exception) =>
+        exception is ToolException { Failure: ToolFailure.CodeChanged or ToolFailure.NotUtf8 or ToolFailure.NoAccess };
 
     private string ToRelative(string path) => Path.GetRelativePath(_folder, path).Replace('\\', '/');
 

@@ -114,6 +114,7 @@ dark theme. The color of Blocked does not change with its causes.
   | Git does not answer in time | Which Git subcommand, and to retry |
   | The repository has no commits | To make a first commit |
   | A worktree or clone, or a submodule, is in the tree | That folder, relative to the repository, and what to do |
+  | A name, or the target of a link, is not valid UTF-8 | That path, with the invalid bytes escaped, and what to do |
   | A link leaves the repository | That a path was refused for safety, such as a link that leaves it |
   | Files cannot be read | To check access permissions |
 

@@ -73,7 +73,7 @@ internal sealed class ApprovedVerifier
         TestSuite.RequireOneProject(_files.Specification.Suite);
         TestSuite.RequireOneProject(specification.Suite);
         var checks = new ApprovedChecks(scope, criteria.RelativePath, links.RelativePath, specification.Suite);
-        var (code, disk) = await RunCode.ReadAsync(_repository, _tools.Git);
+        var (code, disk) = await RunCode.ReadToCompareAsync(_repository, _tools.Git);
         var differences = checks.Classify(
             approved.Compare(disk), ApprovedChecks.OnlyGrew(specification, _files.Specification));
 
@@ -95,7 +95,7 @@ internal sealed class ApprovedVerifier
             approvedReport = (await _suite.RunSuiteAsync(copy, specification.Suite, folder))?.Report;
         }
 
-        var (codeAfter, diskAfter) = await RunCode.ReadAsync(_repository, _tools.Git);
+        var (codeAfter, diskAfter) = await RunCode.ReadToCompareAsync(_repository, _tools.Git);
         byte[][] changed = [.. disk.PathsChangedIn(diskAfter)];
         if (codeAfter != code || changed.Length > 0)
         {
@@ -148,7 +148,7 @@ internal sealed class ApprovedVerifier
             }
         }
 
-        string Real(string path) => Path.TrimEndingDirectorySeparator(RealPath.Of(Path.Combine(_repository.Root, path)));
+        string Real(string path) => Path.TrimEndingDirectorySeparator(RealPath.In(_repository, path));
     }
 
     private static async Task<SourceFile> ReadApprovedAsync(ApprovedRevision approved, string path) =>
@@ -159,7 +159,7 @@ internal sealed class ApprovedVerifier
     private async Task<string> SdkVersionAsync(SuiteCopy copy) => await _suite.QueryAsync(copy, "--version");
 
     private static string? HashOf(string assembly) =>
-        ExistingFile.Read(assembly).OrStop(Path.GetFileName(assembly)) is { } built ? Convert.ToHexStringLower(SHA256.HashData(built)) : null;
+        ExistingFile.Read(assembly, Path.GetFileName(assembly)).OrStop(Path.GetFileName(assembly)) is { } built ? Convert.ToHexStringLower(SHA256.HashData(built)) : null;
 
     private async Task<SourceFile> KeepAsync(SourceFile file, string folder, string name)
     {

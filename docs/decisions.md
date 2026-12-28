@@ -493,8 +493,29 @@ fields of the evidence do not change, so its `schemaVersion` does not either, an
 | Add the mode of Git, with the permission to execute | ADR-016 left that permission out, and its reason has not changed |
 
 **Trade-off.** Each repository has to run `verify` and approve again once. Where Git writes links as files, as with `core.symlinks=false` on Windows, evidence does not pass from one computer to the other when the repository
-has links. The mark does not say if a link of Windows is to a file or to a folder. Names and targets that are not valid UTF-8 can still be confused, and need a correction of their own.
+has links. The mark does not say if a link of Windows is to a file or to a folder. Names and targets that are not valid UTF-8 are for [ADR-020](#adr-020--refuse-names-and-targets-that-are-not-valid-utf-8).
 
 [Contract](../specs/verify/nuget-tool.md#files-and-the-first-run) ·
 [Tree hash rules](../README.md#how-a-run-is-tied-to-the-code) ·
 [Snapshot](../src/verdict-trail-workspace/CodeState.cs)
+
+## ADR-020 · Refuse names and targets that are not valid UTF-8
+
+**Status** — Accepted, 2026-12-28. Completes ADR-019
+
+**Context.** Linux accepts any bytes in the name of a file, and Linux and macOS in the target of a link. .NET gives them as text, with U+FFFD in the place of what is not valid. So a file with such a name counted as deleted, and an edit of
+it left the hash as it was. Two links to different places could have the same hash, and the copy that the suite runs had another link.
+
+**Decision.** The tool stops and names the path. It reads the bytes of each target itself, in one place. A valid U+FFFD keeps working. `verify --approval` already blocked on such a name, and still does.
+
+| Alternative | Why not |
+| --- | --- |
+| Support them | .NET cannot open such a name. Each reading, copy and link would need calls to the system |
+| Hash the bytes of the name and not the content | An edit of the file would still not be seen |
+| Refuse every U+FFFD | It is a valid character |
+| Another version of the hash | Nobody has evidence with version 2: no published package makes it. Evidence of version 1 is already stale |
+
+**Trade-off.** A repository with such a name or target cannot be verified until it is renamed, replaced or ignored. If a package with version 2 of the hash is published before this decision is in the code, the last alternative stops being
+valid, and the version has to change.
+
+[Contract](../specs/verify/nuget-tool.md#files-and-the-first-run)

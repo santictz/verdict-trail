@@ -1,5 +1,6 @@
 using System.Security.Cryptography;
 using System.Text;
+using VerdictTrail.Core;
 
 namespace VerdictTrail.Workspace;
 
@@ -29,6 +30,9 @@ internal sealed record CodeState(string Commit, bool WorkingTreeDirty, string Tr
     /// <summary>Paths in a folder that is now a link to another one of the repository, there or not.</summary>
     public IReadOnlyList<string> BehindLinks { get; private init; } = [];
 
+    /// <summary>Names that are not valid UTF-8, as the bytes that Git gives. The hash does not have them.</summary>
+    public IReadOnlyList<byte[]> UnreadableNames { get; private init; } = [];
+
     /// <param name="git">The Git executable. Tests stand in for it to make Git fail.</param>
     /// <param name="timeout">How long each Git query may take. Defaults to 30 seconds.</param>
     /// <param name="environment">Variables to set or remove for Git, besides its own, which are never inherited.</param>
@@ -39,13 +43,36 @@ internal sealed record CodeState(string Commit, bool WorkingTreeDirty, string Tr
         IReadOnlyDictionary<string, string?>? environment = null,
         Func<string, ReadResult<byte[]>>? read = null)
     {
+        var state = await ReadWithUnreadableNamesAsync(repository, git, timeout, environment, read);
+        return state.UnreadableNames.Count == 0
+            ? state
+            : throw NotUtf8(PrintedPath.Of(state.UnreadableNames[0]), "has a name that is not valid UTF-8");
+    }
+
+    /// <summary>For a caller that blocks because of each of <see cref="UnreadableNames"/>. Any other would not see a change in them.</summary>
+    public static async Task<CodeState> ReadWithUnreadableNamesAsync(
+        Repository repository,
+        string git = "git",
+        TimeSpan? timeout = null,
+        IReadOnlyDictionary<string, string?>? environment = null,
+        Func<string, ReadResult<byte[]>>? read = null)
+    {
         var queries = new RepositoryGit(repository, git, timeout, environment);
         var commit = await queries.HeadAsync();
         var status = await queries.QueryAsync(["--no-optional-locks", .. StatusArguments]);
-        var paths = await queries.QueryAsync("ls-files", "--cached", "--others", "--exclude-standard", "-z");
-        var (files, wentAway, behindLinks) = HashFiles(repository, paths.Split('\0', StringSplitOptions.RemoveEmptyEntries), read);
-        return new CodeState(commit, status.Length > 0, HashTree(files)) { Files = files, WentAway = wentAway, BehindLinks = behindLinks };
+        var paths = await queries.PathsAsync("ls-files", "--cached", "--others", "--exclude-standard", "-z");
+        var names = paths.Select(path => (Path: path, Name: SymbolicLink.TextOf(path))).ToArray();
+        var (files, wentAway, behindLinks) = HashFiles(repository, [.. names.Select(path => path.Name).OfType<string>()], read);
+        return new CodeState(commit, status.Length > 0, HashTree(files))
+        {
+            Files = files, WentAway = wentAway, BehindLinks = behindLinks,
+            UnreadableNames = [.. names.Where(path => path.Name is null).Select(path => path.Path)],
+        };
     }
+
+    /// <param name="path">Escaped already.</param>
+    internal static ToolException NotUtf8(string path, string problem) => new(
+        $"'{path}' {problem}. Rename or replace it, and stage the change if Git follows it.", failure: ToolFailure.NotUtf8, subject: path);
 
     /// <summary>The files that are new, changed or gone in another state of the same repository.</summary>
     public IEnumerable<string> PathsChangedIn(CodeState other) =>
@@ -59,7 +86,6 @@ internal sealed record CodeState(string Commit, bool WorkingTreeDirty, string Tr
     internal static (Dictionary<string, string> Files, List<string> WentAway, List<string> BehindLinks) HashFiles(
         Repository repository, string[] paths, Func<string, ReadResult<byte[]>>? read = null)
     {
-        read ??= ExistingFile.Read;
         var files = new Dictionary<string, string>();
         List<string> wentAway = [], behindLinks = [];
         foreach (var path in paths.Distinct())
@@ -81,7 +107,8 @@ internal sealed record CodeState(string Commit, bool WorkingTreeDirty, string Tr
             var directory = string.IsNullOrEmpty(parent) ? repository.Root : repository.Resolve(parent);
             if (!string.IsNullOrEmpty(parent) && directory != Path.Combine(repository.Root, parent)) behindLinks.Add(path);
             var file = new FileInfo(Path.Combine(directory, Path.GetFileName(path)));
-            if (file.LinkTarget is null && !file.Exists)
+            var link = repository.TargetOf(file.FullName);
+            if (link is null && !file.Exists)
             {
                 if (Directory.Exists(file.FullName))
                 {
@@ -92,8 +119,8 @@ internal sealed record CodeState(string Commit, bool WorkingTreeDirty, string Tr
                 continue; // Deleted but still tracked: its absence already changes the hash.
             }
 
-            if (file.LinkTarget is { } link) files[path] = HashOfLink(link);
-            else if (read(file.FullName).OrDeleted() is { } content) files[path] = HashOfFile(content);
+            if (link is not null) files[path] = HashOfLink(link);
+            else if (repository.ReadBytes(file.FullName, read).OrDeleted() is { } content) files[path] = HashOfFile(content);
             else wentAway.Add(path);
         }
 

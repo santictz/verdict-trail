@@ -49,6 +49,12 @@ public sealed class HostTests : IAsyncLifetime
     [Fact]
     public void ReadsNoFileOnItsOwn() => Assert.Empty(CompiledCalls.FileReadsIn(typeof(DashboardHost).Assembly));
 
+    // NuGet tool 29: these only ask if there is a link. TheseLookForALink does the same for the CLI and Workspace.
+    [Fact]
+    public void ReadsNoTargetOfALink() => Assert.Equal(
+        ["DecisionStore.FindPath", "DecisionStore.FindPath"],
+        CompiledCalls.CallersOf(typeof(DashboardHost).Assembly, CompiledCalls.ReadsALink));
+
     // NuGet tool 15
     [Fact]
     public void DoesNotReferenceTheCli() =>

@@ -9,15 +9,33 @@ internal static class RealPath
     /// <exception cref="InvalidInputException">The option is empty or cannot be a path.</exception>
     public static string OfOption(Options options, string name)
     {
-        var option = options.Required(name);
-        if (string.IsNullOrWhiteSpace(option) || option.Contains('\0'))
-        {
-            throw new InvalidInputException($"{name}: a path is required.");
-        }
+        var option = RequiredPath(options, name);
+        return OfOption(name, option);
+    }
 
+    /// <summary>Where .NET writes an option, or null without it. It takes out ".." before it follows the link in front of it.</summary>
+    /// <exception cref="InvalidInputException">The option is empty, or goes through a link that cannot be read.</exception>
+    public static string? OfWritten(Options options, string name)
+    {
+        if (options.Optional(name) is null) return null;
+        var path = Path.GetFullPath(RequiredPath(options, name));
+        OfOption(name, path);
+        return path;
+    }
+
+    private static string RequiredPath(Options options, string name)
+    {
+        var option = options.Required(name);
+        return string.IsNullOrWhiteSpace(option) || option.Contains('\0')
+            ? throw new InvalidInputException($"{name}: a path is required.")
+            : option;
+    }
+
+    private static string OfOption(string name, string path)
+    {
         try
         {
-            return Of(option);
+            return Follow(path);
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
@@ -49,8 +67,36 @@ internal static class RealPath
     public static bool IsInside(string folder, string path) => $"{path.Normalize()}{Path.DirectorySeparatorChar}".StartsWith(
         $"{folder.Normalize()}{Path.DirectorySeparatorChar}", StringComparison.OrdinalIgnoreCase);
 
-    /// <summary>The path with every link resolved, in its folders too.</summary>
+    /// <summary>The path with every link resolved, in its folders too. For a path that is not of an option.</summary>
+    /// <exception cref="InvalidInputException">There are too many links.</exception>
+    /// <exception cref="ToolException">One cannot be read.</exception>
     public static string Of(string path)
+    {
+        try
+        {
+            return Follow(path);
+        }
+        catch (UnreadableLinkException error)
+        {
+            throw new ToolException($"'{path}' goes through a symbolic link that cannot be read.", error);
+        }
+    }
+
+    /// <summary>The same for a path of the repository, also when it leads out of it. The message has the path of the link.</summary>
+    public static string In(Repository repository, string path)
+    {
+        var root = Of(repository.Root);
+        try
+        {
+            return Follow(Path.Combine(root, path));
+        }
+        catch (UnreadableLinkException error)
+        {
+            throw Repository.Unreadable(root, error);
+        }
+    }
+
+    private static string Follow(string path)
     {
         // Not Path.GetFullPath, which removes ".." before following the link in front of it.
         var full = Path.Combine(Directory.GetCurrentDirectory(), path);
@@ -67,7 +113,7 @@ internal static class RealPath
             }
 
             var next = Path.Combine(current, part);
-            if (new FileInfo(next).LinkTarget is not { } target)
+            if (SymbolicLink.TargetOf(next) is not { } target)
             {
                 current = next;
                 continue;

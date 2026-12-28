@@ -114,6 +114,38 @@ Base `90012f0`. In the hash of the code, a symbolic link was equal to a file who
 - **Not covered:** names and targets that are not valid UTF-8, in the hash and in the copy of the approved suite. Read in the code, not reproduced. It needs Linux for the names, and its own pull request. The tests with links are skipped on
   Windows, and the kind of a Windows link, to a file or to a folder, is not in the hash.
 
+## Names that are not UTF-8
+
+Base `3e0290a`. .NET gives a name or the target of a link as text, with U+FFFD in the place of each byte that is not valid UTF-8. An edit of a file with such a name left the hash as it was, two links to different places could have the same hash, and
+an `--approval` through such a link was read from another file. `0.3.0-preview.1` has it.
+
+- **The correction** is [ADR-020](decisions.md#adr-020--refuse-names-and-targets-that-are-not-valid-utf-8): the tool stops and names the path. Astra's critique of the plan added `attempt`, `weak-tests` and the paths of the options, and kept the contract of `--approval`.
+  The version of the hash stays at 2, because no published package makes it.
+- **`SymbolicLink`** in Workspace is the only reader of a target. `RunCode.ReadToCompareAsync` is the only reading that keeps such names, for `ApprovedVerifier`, which blocks on them.
+- **Checks 28 to 31** of the [NuGet tool](../specs/verify/nuget-tool.md#acceptance-checks) and 13 of the [attempts](../specs/agent-workflow/attempts.md) failed before the correction. The part of 31 about one run and the valid targets of 29 passed before it.
+- **Control.** `TheseLookForALink` and `ReadsNoTargetOfALink` list, in the compiled CLI, Workspace and dashboard, each method that asks .NET for a link, and `NoTargetIsReadWithReplacedBytes` looks in the sources for one that uses the target. Inside a method of that list, a
+  target read with a pattern is not found if the number of calls stays the same. `TheseMakeTextFromBytesThatAreNotNamesOrTargets` has the list of each call of the CLI and Workspace that makes text from bytes with an `Encoding`, or asks Git for text, so a new one fails
+  until someone says what it reads. `OnlyARunWithAnApprovalKeepsNamesThatCannotBeRead` keeps the other reading in one place. Deliberate faults in the paths of `attempt`, the options, the approved revision, `weak-tests`, a closed folder, the summary and the four expressions
+  that the reviews name were each detected.
+- **Review.** Astra's first round, on `3e0290a..3e99677`, did not pass, with six findings, all accepted. `--summary-file` was not checked, and `weak-tests` gave 2 for its manifest. `attempt` lost the path, and a file in a closed folder was called a link. A backslash in a
+  name was printed as a slash, and the first control did not see the conversion that `SuiteCopy` had. Two had the same cause: `Repository.Resolve` said that any such link is invalid input. Now only `Options.RequiredIn` and `RealPath.OfOption` say it. That also corrected the
+  suite, the files of the evidence and `artifacts/runs`, which the review did not name. `EveryPathOfTheHelpHasItsCase` compares the cases of the options with the help.
+- **Second review.** Astra read `3e0290a..2af7fcb` and asked for changes, with five findings. `--summary-file` was checked in one place and written in another, so it also refused a path that works. A folder of the approved checks was taken for an option. The dashboard
+  cut a long path before the byte to correct, and the control did not see a target read with a pattern. Those four are corrected.
+- **Not reproduced: a closed file on Windows that counts as deleted.** Astra read it in the code of .NET. CI on Windows tried a closed folder, and a closed file in a closed folder. In both, Windows says that the file exists, and reading it stops. Santiago decided not to add code for it. `AClosedFolderIsNotAnEmptyOne`
+  keeps both cases. Other combinations of permissions were not tried.
+- **What that test found.** `verify`, `check`, `evaluate` and `weak-tests` ended with an unhandled exception when they could not read an ordinary file, also before this change. `Repository.ReadBytes` now names the file, with 3. The 17
+  cases of `AFileWithoutPermissionToReadItIsNamed` run on macOS and Linux.
+- **Third review.** Astra read `0d2d36f..0af91ce`, withdrew the finding about Windows and asked for changes, with five findings. All are corrected. The high one: the last step of `attempt` hashed `evidence.json` through any link, so it could end with 0 with evidence that `check` refuses. Both now use `Attempt.ReadEvidence`.
+  The case was wider than the review said: a link to a file outside the repository did it too, and that one also runs on macOS. The others: an option in a closed folder gave 2 without the path, `global.json` could end with an unhandled exception, the dashboard cut a long path of one run, and the control did not know `GetDecoder`.
+- **Why one was missing.** The compiled suite had the same defect as `global.json`. `ExistingFile` now asks for the name of the file in each reading and gives the 3 itself, so a caller cannot forget it. `FilesThatCanGoAwayAreReadInOnePlace` lists those that open a file in another way, and `TheseHashAFileWithoutLookingForLinks`
+  those that may follow any link. Neither knows whether one of the listed methods stops handling its errors.
+- **Fourth review.** Astra read `0d2d36f..bb76fbf` and asked for changes, with four findings. All are corrected. The medium one was there before this change: `File.Exists` says no when the folder is closed, so `verify` ended with 0 and evidence without the hash of the compiled suite. `ExistingFile` now asks for the attributes
+  to tell a file that is not there from one that nobody may look at. The dashboard shows a path as Workspace wrote it, without a limit and without replacing a part that is equal to the path of the repository. The control of text made from bytes now knows `StreamReader` and `BinaryReader`. It is a list of ways, so one that is not in it is not found.
+- **Base.** The branch started at `3e0290a` and has `main` at `0d2d36f` since the third review.
+- **Only on Linux:** the cases with such a file on disk, because a Mac refuses to create it. CI runs them. On a Mac the same names come from the index of Git.
+- **Not covered:** names found by listing the folders of the tool, and the two scripts that read the names of the documents of this repository.
+
 ## Files that go away
 
 Base `8d0de17`, PR #105. A test of the dashboard failed once in CI, and the review of its correction found a defect of the tool behind it. `0.3.0-preview.1` has it. The correction reaches users only with another version.
@@ -154,7 +186,7 @@ Base `3e0290a`. `FirstDecisionsAtTheSameTimeAreAllKept` failed in 5 runs of CI, 
 - **Review.** Astra's first round, on `3e0290a..4ca777f`, found no defect in the correction and asked for changes in the tests and here. The test of a lock that ends depended on the threads of the pool, so it could pass without a wait or stop without a defect.
   The setting is now asked for reading too. All are corrected.
 - **Not covered:** a commit that waits for a reader.
-- **Next owner:** Astra, for the second round. Santiago decides the merge.
+- **Merged** with PR #113 (`0d2d36f`), after Astra's second round passed. One low observation stays open: the test of a lock that ends can pass without a wait if the save stops for more than 300 ms right before it opens the database. Two other tests cover the wait.
 
 ## End of the dashboard
 
@@ -282,7 +314,7 @@ The first part of the code is [Files and the first run](../specs/verify/nuget-to
 - `CodeChange` names the files that changed during a run. `attempt` still keeps its own message, without names.
 - `scripts/check.sh` passed on Linux: 1,750 tests, 2 skipped, demo 3 of 3. Only this file changed after it. Fifteen deliberate faults in the new code each made a test
   of its rule fail. The six classes with the new tests passed on a Mac at `405502d`. Not checked: Windows, and the rest of the suite on a Mac.
-- A file whose name is not valid UTF-8 is still not in the hash, because .NET cannot open it. `verify --approval` reports it as a change.
+- A file whose name is not valid UTF-8 was not in the hash, because .NET cannot open it. Since [names that are not UTF-8](#names-that-are-not-utf-8), the commands stop there.
 
 Neon's first round, at `405502d`, did not pass, with one medium and two low findings, all accepted. The medium one: a test of the `GIT_` variables gave Git a file of
 the index that does not exist, which Git reads as an empty one, so it could not fail. A similar error was found in PR #84. Now the helper of those tests refuses such a

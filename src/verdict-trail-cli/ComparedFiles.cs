@@ -26,17 +26,7 @@ internal sealed record ComparedFile(
 
     public static string KeyOf(byte[] path) => Encoding.Latin1.GetString(path);
 
-    public static string? NameOf(byte[] path)
-    {
-        try
-        {
-            return new UTF8Encoding(encoderShouldEmitUTF8Identifier: false, throwOnInvalidBytes: true).GetString(path);
-        }
-        catch (DecoderFallbackException)
-        {
-            return null;
-        }
-    }
+    public static string? NameOf(byte[] path) => SymbolicLink.TextOf(path);
 
     /// <exception cref="ToolException">In a copy, the path would be out of it or would be read by Git.</exception>
     public static void RequireSafe(byte[] path)
@@ -125,7 +115,7 @@ internal sealed class FilesOnDisk
         Directory.CreateDirectory(Path.GetDirectoryName(target)!);
         if (file.IsLink)
         {
-            File.CreateSymbolicLink(target, new FileInfo(source).LinkTarget ?? throw CodeChange.Of(file.Path));
+            File.CreateSymbolicLink(target, new Repository(_root).TargetOf(source) ?? throw CodeChange.Of(file.Path));
         }
         else
         {
@@ -148,7 +138,7 @@ internal sealed class FilesOnDisk
         }
     }
 
-    private static IEnumerable<byte[]> SplitPaths(byte[] output)
+    internal static IEnumerable<byte[]> SplitPaths(byte[] output)
     {
         var start = 0;
         for (var end = 0; end < output.Length; end++)
@@ -174,7 +164,7 @@ internal sealed class FilesOnDisk
         if (IsBehindALink(root, name, links)) return null;
 
         var file = new FileInfo(Path.Combine(root, name));
-        if (file.LinkTarget is { } target)
+        if (new Repository(root).TargetOf(file.FullName) is { } target)
         {
             var link = Encoding.UTF8.GetBytes(target);
             return new ComparedFile(path, name, ComparedFile.LinkMode, IdOf(new MemoryStream(link)), TreeHash: CodeState.HashOfLink(target));
@@ -189,7 +179,7 @@ internal sealed class FilesOnDisk
 
         // Read once, so that everything said about the file is of the same bytes.
         // It was there in the line above, so this is not one that was deleted before.
-        var content = (read ?? ExistingFile.Read)(file.FullName).OrDeleted() ?? throw CodeChange.Of(path);
+        var content = new Repository(root).ReadBytes(file.FullName, read).OrDeleted() ?? throw CodeChange.Of(path);
 
         var (id, originalId) = IdsOf(new MemoryStream(content));
         var isExecutable = !OperatingSystem.IsWindows() && file.UnixFileMode.HasFlag(UnixFileMode.UserExecute);

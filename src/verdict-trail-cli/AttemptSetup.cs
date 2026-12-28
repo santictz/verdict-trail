@@ -28,8 +28,8 @@ internal sealed record AttemptSetup(SpecificationFiles Files, string Folder)
     // What decides the verdict has to exist before anything is created, where the agent may not change it.
     private static SpecificationFiles ReadSpecification(Repository judge, AgentScope scope, Options options)
     {
-        var criteria = options.Required("--criteria");
-        var links = options.Required("--links");
+        var criteria = options.RequiredIn(judge, "--criteria");
+        var links = options.RequiredIn(judge, "--links");
         var files = SpecificationFiles.Read(judge, criteria, links);
         var suite = files.Specification.Suite;
         if (!File.Exists(judge.Resolve(suite)))

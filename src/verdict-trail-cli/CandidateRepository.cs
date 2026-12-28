@@ -79,9 +79,10 @@ internal sealed class CandidateRepository : IDisposable
     {
         // Asked to Git, because on some systems two such files leave only one and a clean "git status". With "-t" it
         // lists the folders too.
-        var paths = Encoding.UTF8.GetString(
-            await _git.BytesAsync(_repository, "ls-tree", "-r", "-t", "-z", "--name-only", _candidate));
-        if (paths.Split('\0').GroupBy(path => path.Normalize(), StringComparer.OrdinalIgnoreCase).Any(group => group.Count() > 1))
+        var output = await _git.BytesAsync(_repository, "ls-tree", "-r", "-t", "-z", "--name-only", _candidate);
+        var paths = FilesOnDisk.SplitPaths(output).Select(path => ComparedFile.NameOf(path)
+            ?? throw new ToolException($"The path '{PrintedPath.Of(path)}' of the candidate is not valid UTF-8."));
+        if (paths.GroupBy(path => path.Normalize(), StringComparer.OrdinalIgnoreCase).Any(group => group.Count() > 1))
         {
             throw new ToolException("Two paths of the candidate differ only in case or in how an accent is written.");
         }

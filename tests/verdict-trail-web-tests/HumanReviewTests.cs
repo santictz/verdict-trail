@@ -68,6 +68,126 @@ public sealed class HumanReviewTests : EvidenceFolder
     private string[] Hashes() => [.. Directory.GetFiles(Path.Combine(root, "artifacts/runs"), "*", SearchOption.AllDirectories)
         .Order().Select(file => file + Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(file))))];
 
+    // NuGet tool 31
+    [Fact]
+    public async Task ATargetThatCannotBeReadSavesNoDecisionAndNamesTheLink()
+    {
+        LinkToInvalidBytes("link");
+
+        var error = await Assert.ThrowsAsync<ToolException>(reader.LoadAsync);
+        var failed = Assert.IsType<SubmitState.Failed>(await ApproveAsync(ready));
+
+        Assert.Equal("link", error.Subject);
+        Assert.Contains("UTF-8", failed.Message);
+        Assert.Contains("link", failed.Message);
+        Assert.False(File.Exists(Database));
+    }
+
+    // NuGet tool 31
+    [Fact]
+    public async Task ATargetThatCannotBeReadInOneRunLeavesTheOthers()
+    {
+        LinkToInvalidBytes("artifacts/runs/bad");
+        Directory.CreateDirectory(Path.Combine(root, "artifacts/runs/worse"));
+        LinkToInvalidBytes("artifacts/runs/worse/evidence.json");
+
+        var snapshot = await reader.LoadAsync();
+
+        Assert.Equal(ready, Assert.Single(snapshot.Runs).Summary.Key);
+        // .NET does not list a broken link as a folder.
+        Assert.Contains("artifacts/runs/worse/evidence.json", snapshot.Unreadable.Select(run => run.Path));
+    }
+
+    // NuGet tool 31: the link is an input of the run, so its path is only in the message.
+    [Fact]
+    public async Task ALongPathInOneRunIsShownWhole()
+    {
+        var report = $"artifacts/{string.Join('/', Enumerable.Repeat(new string('a', 200), 3))}/link";
+        Directory.CreateDirectory(Path.Combine(root, Path.GetDirectoryName(report)!));
+        LinkToInvalidBytes(report);
+        Save("evidence-other", evidence with { RunId = "other", Inputs = evidence.Inputs with { TrxPath = report } });
+
+        var snapshot = await reader.LoadAsync();
+
+        Assert.Equal(ready, Assert.Single(snapshot.Runs).Summary.Key);
+        Assert.Contains($"'{report}'", Assert.Single(snapshot.Unreadable).Problem);
+    }
+
+    // NuGet tool 31: a part of the path can be equal to the path of the repository.
+    [Fact]
+    public async Task APathWithThatOfTheRepositoryInsideIsNotChanged()
+    {
+        Assert.SkipWhen(OperatingSystem.IsWindows(), "A path of Windows cannot have another one inside.");
+        var report = $"artifacts{new Repository(root).Root}/link";
+        Directory.CreateDirectory(Path.Combine(root, Path.GetDirectoryName(report)!));
+        LinkToInvalidBytes(report);
+        Save("evidence-other", evidence with { RunId = "other", Inputs = evidence.Inputs with { TrxPath = report } });
+
+        Assert.Contains($"'{report}'", Assert.Single((await reader.LoadAsync()).Unreadable).Problem);
+    }
+
+    // NuGet tool 31
+    [Fact]
+    public async Task AFolderOfRunsBehindSuchALinkIsNamed()
+    {
+        Directory.Move(Path.Combine(root, "artifacts/runs"), Path.Combine(root, "artifacts/moved"));
+        LinkToInvalidBytes("artifacts/runs");
+
+        var error = await Assert.ThrowsAsync<ToolException>(reader.LoadAsync);
+
+        Assert.Equal("artifacts/runs", error.Subject);
+    }
+
+    // NuGet tool 29 and 31, run review 18. Without this, a file that nobody may look at counts as deleted.
+    [Theory]
+    [InlineData("sealed/code.cs")]
+    [InlineData("sealed/inner/code.cs")]
+    public async Task AFileInAClosedFolderAsksForPermissions(string path)
+    {
+        Write(path, "code");
+        Git("add", "sealed");
+        Close("sealed");
+        try
+        {
+            var error = await Assert.ThrowsAnyAsync<Exception>(reader.LoadAsync);
+
+            Assert.Contains("Check access permissions", LoadFailure.Describe(error));
+        }
+        finally
+        {
+            Open("sealed");
+        }
+    }
+
+    private void Close(string folder)
+    {
+        // Everyone, by its number, because the name changes with the language.
+        if (OperatingSystem.IsWindows()) Run("icacls", folder, "/deny", "*S-1-1-0:(OI)(CI)(RX)");
+        else Run("chmod", "000", folder);
+    }
+
+    private void Open(string folder)
+    {
+        if (OperatingSystem.IsWindows()) Run("icacls", folder, "/remove:d", "*S-1-1-0", "/T");
+        else Run("chmod", "700", folder);
+    }
+
+    private void LinkToInvalidBytes(string path) => Shell($"ln -s \"$(printf 'a\\377b')\" '{path}'");
+
+    private void Shell(string script)
+    {
+        Assert.SkipWhen(OperatingSystem.IsWindows(), "Names, links and permissions are not the same on Windows.");
+        Run("sh", "-c", script);
+    }
+
+    private void Run(string program, params string[] arguments)
+    {
+        using var process = System.Diagnostics.Process.Start(
+            new System.Diagnostics.ProcessStartInfo(program, arguments) { WorkingDirectory = root })!;
+        process.WaitForExit();
+        Assert.Equal(0, process.ExitCode);
+    }
+
     // Decisions 1
     [Fact]
     public async Task ViewingCreatesNoFile()

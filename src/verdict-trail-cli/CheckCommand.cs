@@ -9,7 +9,7 @@ internal static class CheckCommand
     public static async Task<int> RunAsync(string[] args, Repository repository, TextWriter output)
     {
         var options = new Options(args, "--evidence");
-        var evidence = Evidence.Parse(repository.Read(options.Required("--evidence")).Text);
+        var evidence = Evidence.Parse(repository.Read(options.RequiredIn(repository, "--evidence")).Text);
 
         var decision = await EvidenceChecker.CheckAsync(repository, evidence);
 

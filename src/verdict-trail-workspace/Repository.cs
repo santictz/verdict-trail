@@ -1,3 +1,4 @@
+using System.Text;
 using VerdictTrail.Core;
 
 namespace VerdictTrail.Workspace;
@@ -23,6 +24,8 @@ public sealed class Repository(string root)
     }
 
     /// <summary>Turns a repository-relative path into a full one, refusing paths that could leave the repository.</summary>
+    /// <exception cref="InvalidInputException">The path is not relative, or a link leaves the repository.</exception>
+    /// <exception cref="ToolException">One of the links cannot be read. For the path of an option, the CLI makes it invalid input.</exception>
     public string Resolve(string relativePath)
     {
         if (string.IsNullOrWhiteSpace(relativePath)
@@ -49,7 +52,7 @@ public sealed class Repository(string root)
             }
 
             var path = Path.Combine(current, part);
-            var target = new FileInfo(path).LinkTarget;
+            var target = TargetOf(path);
             if (target is null)
             {
                 current = path;
@@ -76,6 +79,39 @@ public sealed class Repository(string root)
         InvalidInputException Escape() => new($"'{relativePath}' contains an unsafe symbolic link.");
     }
 
+    /// <summary>Where a link leads, or null when there is no link there.</summary>
+    /// <param name="fullPath">In this repository.</param>
+    /// <exception cref="ToolException">It cannot be read. The message has the path of the link and not its target.</exception>
+    internal string? TargetOf(string fullPath)
+    {
+        try
+        {
+            return SymbolicLink.TargetOf(fullPath);
+        }
+        catch (UnreadableLinkException error)
+        {
+            throw Unreadable(Root, error);
+        }
+    }
+
+    /// <param name="root">Written as the path of the link is, so with its own links resolved if that one has them resolved.</param>
+    internal static ToolException Unreadable(string root, UnreadableLinkException error)
+    {
+        var path = Printed(root, error.Path);
+        return error.IsNotUtf8
+            ? CodeState.NotUtf8(path, "is a symbolic link whose target is not valid UTF-8")
+            : ExistingFile.NoAccess(path, error);
+    }
+
+    // Not ToRelative, which takes a backslash for a slash also where it is a part of the name.
+    private static string Printed(string root, string fullPath) =>
+        PrintedPath.Of(Encoding.UTF8.GetBytes(Path.GetRelativePath(root, fullPath).Replace(Path.DirectorySeparatorChar, '/')));
+
+    /// <summary>The content of a file of this repository.</summary>
+    /// <exception cref="ToolException">It is there and cannot be read.</exception>
+    internal ReadResult<byte[]> ReadBytes(string fullPath, Func<string, ReadResult<byte[]>>? read = null) =>
+        ExistingFile.Read(fullPath, Printed(Root, fullPath), read);
+
     public string ToRelative(string fullPath) => Path.GetRelativePath(Root, fullPath).Replace('\\', '/');
 
     /// <summary>Discover only immediate run folders, checking each before listing its files.</summary>
@@ -92,7 +128,8 @@ public sealed class Repository(string root)
             {
                 files = Directory.GetFiles(Resolve(relative), "evidence*.json");
             }
-            catch (Exception error) when (error is InvalidInputException or IOException or UnauthorizedAccessException)
+            catch (Exception error) when (error is InvalidInputException or IOException or UnauthorizedAccessException
+                or ToolException { Failure: ToolFailure.NotUtf8 or ToolFailure.NoAccess })
             {
                 problem = "Cannot safely read this run folder.";
             }
@@ -122,7 +159,7 @@ public sealed class Repository(string root)
         }
 
         // It was there in the question above, so without content it went away.
-        return (read ?? ExistingFile.Read)(file.FullName).OrDeleted() is { } content
+        return ReadBytes(file.FullName, read).OrDeleted() is { } content
             ? new ReadResult<SourceFile>(new SourceFile(relativePath, content))
             : ReadResult<SourceFile>.Gone;
     }

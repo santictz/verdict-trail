@@ -1,5 +1,6 @@
 using System.Reflection;
 using System.Runtime.CompilerServices;
+using System.Text;
 using System.Text.RegularExpressions;
 using VerdictTrail.Core;
 using VerdictTrail.Workspace;
@@ -92,17 +93,110 @@ public partial class ArchitectureTests
             && called.DeclaringType!.Assembly == typeof(Repository).Assembly;
     }
 
+    // Attempts 9 and NuGet tool 29: this one follows any link, so it may not read what is in the checkout. The bundle and the logs are not.
+    [Fact]
+    public void TheseHashAFileWithoutLookingForLinks() =>
+        Assert.Equal(
+            ["Attempt.DescribeAsync", "Attempt.StartAsync", "ReviewTarget.WritePacketAsync"],
+            CompiledCalls.CallersOf(typeof(Application).Assembly, called => called.Name == nameof(Attempt.HashAsync)));
+
     // NuGet tool 24: a run that reads the code on its own can tie its results to another state. CheckCommand runs no suite.
     // That RunCode stops when it has to is in CodeStateTests and ApprovedChecksTests.
     [Fact]
     public void TheCodeOfARunIsReadInOnePlace() =>
         Assert.Equal(
-            ["CheckCommand.RunAsync", "RunCode.ReadAsync", "RunCode.ReadStateAsync"],
+            ["CheckCommand.RunAsync", "RunCode.ReadStateAsync", "RunCode.ReadToCompareAsync", "RunCode.WithFilesAsync"],
             CompiledCalls.CallersOf(typeof(Application).Assembly, called =>
                 called is MethodInfo { ReturnType.IsGenericType: true } method
                 && method.ReturnType.GetGenericTypeDefinition() == typeof(Task<>)
                 && (called.DeclaringType == typeof(CodeState) || called.DeclaringType == typeof(FilesOnDisk)
                     || called.DeclaringType == typeof(EvidenceChecker))));
+
+    // NuGet tool 28: the other reading does not stop, so only a run that compares with the approved revision may use it.
+    [Fact]
+    public void OnlyARunWithAnApprovalKeepsNamesThatCannotBeRead() =>
+        Assert.Equal(
+            ["ApprovedVerifier.RunAsync"],
+            CompiledCalls.CallersOf(typeof(Application).Assembly, called => called.Name == nameof(RunCode.ReadToCompareAsync)).Distinct());
+
+    // NuGet tool 28 and 29: .NET writes U+FFFD in the place of each byte that it cannot read, which is another name or another
+    // target. Asking whether something is a link is safe.
+    [Fact]
+    public void NoTargetIsReadWithReplacedBytes()
+    {
+        var sources = Path.Combine(InstalledTool.Sources, "src");
+        var files = Directory.GetFiles(sources, "*", SearchOption.AllDirectories)
+            .Where(file => Path.GetExtension(file) is ".cs" or ".razor")
+            .Where(file => !Path.GetRelativePath(sources, file).Split(Path.DirectorySeparatorChar).Any(part => part is "bin" or "obj"))
+            .ToArray();
+
+        Assert.Contains(files, file => Path.GetFileName(file) == "SymbolicLink.cs");
+        Assert.Empty(files
+            .Where(file => Path.GetFileName(file) != "SymbolicLink.cs")
+            .Where(file => TolerantTarget().IsMatch(File.ReadAllText(file))).Select(Path.GetFileName));
+    }
+
+    // NuGet tool 29: the compiled program, because a pattern reads a target without ".LinkTarget". These ask if there is a link.
+    [Fact]
+    public void TheseLookForALink()
+    {
+        Assert.Equal(
+            [
+                "Approval.ReadAsync", "FilesOnDisk.IsBehindALink", "PortableJudge.RequireNoLinks", "PortableJudge.RequireRegularIfEmptyAsync",
+                "RecordingFolder.FindFiles", "RecordingFolder.ReadAsync", "RunsFolder.RequireNoLink", "SuiteCopy.Keep",
+            ],
+            Readers(typeof(Application).Assembly));
+        // The only one that says where it leads.
+        Assert.Equal(["SymbolicLink.TargetOf"], Readers(typeof(Repository).Assembly));
+
+        static string[] Readers(Assembly assembly) => CompiledCalls.CallersOf(assembly, CompiledCalls.ReadsALink);
+    }
+
+    // NuGet tool 28 and 29: every place that makes text from bytes. A new one has to say here that they are not a name or a target,
+    // or use SymbolicLink.TextOf.
+    [Fact]
+    public void TheseMakeTextFromBytesThatAreNotNamesOrTargets()
+    {
+        Assert.Equal(
+            [
+                "Approval.ReadFileAsync", // the content of the approval
+                "ApprovedRevision.Parse", // the mode and the id, in ASCII
+                "ApprovedRevision.ReadAsync", // the type of an object
+                "ApprovedRevision.ReadAsync", // whether the clone is shallow
+                "Attempt.StartAsync", // the version of the SDK
+                "CandidateRepository.Parse", // the modes and the ids, in ASCII
+                "CandidateRepository.RequireCommitAsync", // the type of an object
+                "ComparedFile.KeyOf", // Latin-1, which keeps every byte
+                "CopiedSuite.QueryAsync", // what the SDK says
+                "GitRunner.HeadAsync", // an id
+                "GitRunner.TextAsync", // see below
+                "HandedInBundle.ReadCandidateAsync", // the ids and the names of the revisions
+                "Verifier.RunAsync", // what the SDK says
+                "Verifier.RunAsync", // its error
+            ],
+            Decoders(typeof(Application).Assembly));
+        // The answer of Git and its error, the content of a file, and the strict one.
+        Assert.Equal(["RepositoryGit.TextOf", "RepositoryGit.TextOf", "SourceFile.get_Text", "SymbolicLink.TextOf"], Decoders(typeof(Repository).Assembly));
+
+        // These give the answer of Git as text, so none of them can be a list of paths. That of "status" is only empty or not.
+        Assert.Equal(["GitBash.FindAsync", "GitBash.FindAsync", "GitRunner.VersionAsync"], TextFromGit(typeof(Application).Assembly));
+        Assert.Equal(["CodeState.ReadWithUnreadableNamesAsync"], TextFromGit(typeof(Repository).Assembly));
+
+        // Each call counts, so a second one in the same method is found too.
+        static string[] Decoders(Assembly assembly) => [.. CompiledCalls.CallersOf(assembly, called =>
+            called.Name is nameof(Encoding.GetString) or nameof(Encoding.GetChars) or nameof(Encoding.GetDecoder)
+                && typeof(Encoding).IsAssignableFrom(called.DeclaringType)
+            || called.DeclaringType == typeof(Decoder) || called.DeclaringType == typeof(EncodingExtensions)
+            || called.DeclaringType == typeof(System.Text.Unicode.Utf8)
+            || called.IsConstructor && (called.DeclaringType == typeof(StreamReader) || called.DeclaringType == typeof(BinaryReader)))];
+
+        static string[] TextFromGit(Assembly assembly) => [.. CompiledCalls.CallersOf(assembly, called =>
+            called.Name == nameof(RepositoryGit.QueryAsync) && called.DeclaringType == typeof(RepositoryGit)
+            || called.Name == nameof(GitRunner.TextAsync) && called.DeclaringType == typeof(GitRunner))];
+    }
+
+    [GeneratedRegex(@"\.LinkTarget\b(?! is (not )?null\b)|\bResolveLinkTarget\b")]
+    private static partial Regex TolerantTarget();
 
     // Windows does not delete what Git marks as read-only. Three classes had already solved it, each on its own, and many others had not.
     [Fact]

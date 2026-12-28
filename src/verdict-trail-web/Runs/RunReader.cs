@@ -32,6 +32,11 @@ public class RunReader(Repository repository)
                     (runs[file.Sha256], inputs[file.Sha256]) = ReadRun(file, checker);
                 }
             }
+            catch (ToolException error) when (error.Failure is ToolFailure.NotUtf8 or ToolFailure.NoAccess)
+            {
+                // Workspace wrote it with a path of the repository, escaped. It can be of another file than the evidence, so it is shown as it is.
+                unreadable.Add(new(path, error.Message));
+            }
             catch (InvalidInputException error)
             {
                 unreadable.Add(new(path, Excerpt(error.Message, repository.Root)));

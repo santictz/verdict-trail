@@ -70,17 +70,17 @@ internal static class TestSuite
     /// <param name="folder">Where <c>dotnet test</c> will run.</param>
     /// <param name="results">The folder where the suite leaves its report.</param>
     /// <param name="read">What reads <c>global.json</c>. Tests stand in for it to make it go away.</param>
-    /// <exception cref="ToolException">Nothing in the suite can write the report.</exception>
+    /// <exception cref="ToolException">Nothing in the suite can write the report, or a file cannot be read.</exception>
     public static TestCommand CommandFor(string project, string assembly, string folder, string results,
         Func<string, ReadResult<string>>? read = null)
     {
         string[] common = ["--results-directory", results];
-        if (!UsesTestingPlatform(folder, read ?? ExistingFile.ReadText))
+        if (!UsesTestingPlatform(folder, read))
         {
             return new TestCommand(VsTest, ["test", "--no-build", project, .. common, "--logger", "trx;LogFileName=results.trx"]);
         }
 
-        if (!File.Exists(assembly))
+        if (!ExistingFile.IsThere(assembly, Path.GetFileName(assembly)))
         {
             throw new ToolException($"The build did not leave the suite in '{assembly}'.");
         }
@@ -96,12 +96,13 @@ internal static class TestSuite
     }
 
     /// <summary>As the SDK does: only the nearest file counts, also when it does not choose.</summary>
-    private static bool UsesTestingPlatform(string folder, Func<string, ReadResult<string>> read)
+    private static bool UsesTestingPlatform(string folder, Func<string, ReadResult<string>>? read)
     {
         for (var current = new DirectoryInfo(folder); current is not null; current = current.Parent)
         {
             var file = Path.Combine(current.FullName, "global.json");
-            if (read(file).OrStop(Path.GetRelativePath(folder, file).Replace('\\', '/')) is { } settings)
+            var name = Path.GetRelativePath(folder, file).Replace('\\', '/');
+            if (ExistingFile.ReadText(file, name, read).OrStop(name) is { } settings)
             {
                 return TestingPlatform.Equals(ReadRunner(settings), StringComparison.OrdinalIgnoreCase);
             }
