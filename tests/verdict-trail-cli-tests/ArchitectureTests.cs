@@ -70,6 +70,23 @@ public partial class ArchitectureTests
             CompiledCalls.FileReadsIn(typeof(Application).Assembly));
     }
 
+    // NuGet tool 24: only these take a file that went away for a deleted one. A run stops instead, and asks for that with OrStop.
+    // CodeState says which ones went away, and RunCode stops with them. The rest have no other meaning for a file without content.
+    [Fact]
+    public void OnlyTheseTakeAFileThatWentAwayForADeletedOne()
+    {
+        Assert.Equal(
+            ["CodeState.HashFiles", "ExistingFile.Copy", "Repository.ReadIfExists", "Repository.TryRead"],
+            CompiledCalls.CallersOf(typeof(Repository).Assembly, IsLenient));
+        Assert.Equal(
+            ["ApprovedWork.ReadAsync", "FilesOnDisk.Read", "RunReading.OrStop"],
+            CompiledCalls.CallersOf(typeof(Application).Assembly, IsLenient));
+
+        static bool IsLenient(MethodBase called) =>
+            called.Name is "OrDeleted" or nameof(Repository.ReadIfExists)
+            && called.DeclaringType!.Assembly == typeof(Repository).Assembly;
+    }
+
     // NuGet tool 24: a run that reads the code on its own can tie its results to another state. CheckCommand runs no suite.
     // That RunCode stops when it has to is in CodeStateTests and ApprovedChecksTests.
     [Fact]

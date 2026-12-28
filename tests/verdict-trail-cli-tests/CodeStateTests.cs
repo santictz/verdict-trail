@@ -241,6 +241,32 @@ public sealed class CodeStateTests : IDisposable
         Assert.Equal(ToolFailure.CodeChanged, error.Failure);
     }
 
+    // NuGet tool 24: without the file, the suite would run in another way.
+    [Fact]
+    public void ARunStopsWhenTheSettingsOfTheSdkGoAwayWhileTheyAreRead()
+    {
+        File.WriteAllText(Path.Combine(_root, "global.json"), "{}");
+
+        var error = Assert.Throws<ToolException>(() => TestSuite.CommandFor("suite.csproj", "suite.dll", _root, "results", path =>
+            ExistingFile.Try(path, file =>
+            {
+                File.Delete(file);
+                return File.ReadAllText(file);
+            })));
+
+        Assert.Contains("'global.json'", error.Message);
+        Assert.Equal(ToolFailure.CodeChanged, error.Failure);
+    }
+
+    // NuGet tool 25
+    [Fact]
+    public void OneNameNeverLooksLikeTwo()
+    {
+        Assert.NotEqual(CodeChange.Of(["a", "b.cs"]).Message, CodeChange.Of(["a', 'b.cs"]).Message);
+        // Nor like the text of its own escape.
+        Assert.NotEqual(CodeChange.Of(["a'b"]).Message, CodeChange.Of([@"a\u0027b"]).Message);
+    }
+
     // NuGet tool 24
     [Theory]
     [InlineData(true)]
