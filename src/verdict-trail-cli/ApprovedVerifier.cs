@@ -73,7 +73,7 @@ internal sealed class ApprovedVerifier
         TestSuite.RequireOneProject(_files.Specification.Suite);
         TestSuite.RequireOneProject(specification.Suite);
         var checks = new ApprovedChecks(scope, criteria.RelativePath, links.RelativePath, specification.Suite);
-        var (code, disk) = await RunCode.ReadAsync(_repository, _tools.Git);
+        var (code, disk) = await RunCode.ReadToCompareAsync(_repository, _tools.Git);
         var differences = checks.Classify(
             approved.Compare(disk), ApprovedChecks.OnlyGrew(specification, _files.Specification));
 
@@ -95,7 +95,7 @@ internal sealed class ApprovedVerifier
             approvedReport = (await _suite.RunSuiteAsync(copy, specification.Suite, folder))?.Report;
         }
 
-        var (codeAfter, diskAfter) = await RunCode.ReadAsync(_repository, _tools.Git);
+        var (codeAfter, diskAfter) = await RunCode.ReadToCompareAsync(_repository, _tools.Git);
         byte[][] changed = [.. disk.PathsChangedIn(diskAfter)];
         if (codeAfter != code || changed.Length > 0)
         {

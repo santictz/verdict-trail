@@ -27,6 +27,9 @@ public static class LoadFailure
             + "Move it outside the repository or list it in .gitignore, then retry.",
         ToolException { Failure: ToolFailure.Submodule, Subject: { } folder } =>
             $"{Safe(folder)} is a submodule, and submodules are not supported. Remove it, then retry.",
+        ToolException { Failure: ToolFailure.NotUtf8, Subject: { } path } =>
+            $"The name of {Safe(path)}, or the target of that link, is not valid UTF-8. "
+            + "Rename or replace it, and stage the change if Git follows it, then retry.",
         InvalidInputException =>
             "A path in the repository was refused for safety, such as a symbolic link that leaves it. Fix it, then retry.",
         IOException or UnauthorizedAccessException =>

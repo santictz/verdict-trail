@@ -79,7 +79,7 @@ public partial class ArchitectureTests
     {
         Assert.Equal(
             [
-                "CodeState.HashFiles", "EvidenceChecker.Read", "ExistingFile.Copy", "Repository.Read", "Repository.ReadIfExists",
+                "CodeState.ReadFiles", "EvidenceChecker.Read", "ExistingFile.Copy", "Repository.Read", "Repository.ReadIfExists",
                 "Repository.TryRead",
             ],
             CompiledCalls.CallersOf(typeof(Repository).Assembly, IsLenient).Distinct());
@@ -97,12 +97,43 @@ public partial class ArchitectureTests
     [Fact]
     public void TheCodeOfARunIsReadInOnePlace() =>
         Assert.Equal(
-            ["CheckCommand.RunAsync", "RunCode.ReadAsync", "RunCode.ReadStateAsync"],
+            ["CheckCommand.RunAsync", "RunCode.ReadStateAsync", "RunCode.ReadToCompareAsync", "RunCode.WithFilesAsync"],
             CompiledCalls.CallersOf(typeof(Application).Assembly, called =>
                 called is MethodInfo { ReturnType.IsGenericType: true } method
                 && method.ReturnType.GetGenericTypeDefinition() == typeof(Task<>)
                 && (called.DeclaringType == typeof(CodeState) || called.DeclaringType == typeof(FilesOnDisk)
                     || called.DeclaringType == typeof(EvidenceChecker))));
+
+    // NuGet tool 28: the other reading does not stop, so only a run that compares with the approved revision may use it.
+    [Fact]
+    public void OnlyARunWithAnApprovalKeepsNamesThatCannotBeRead() =>
+        Assert.Equal(
+            ["ApprovedVerifier.RunAsync"],
+            CompiledCalls.CallersOf(typeof(Application).Assembly, called => called.Name == nameof(RunCode.ReadToCompareAsync)).Distinct());
+
+    // NuGet tool 28 and 29: .NET and Encoding.UTF8 write U+FFFD in the place of each byte that they cannot read, which is
+    // another name or another target. Asking whether something is a link is safe.
+    [Fact]
+    public void NoNameOrTargetIsReadWithReplacedBytes()
+    {
+        var sources = Path.Combine(InstalledTool.Sources, "src");
+        var files = Directory.GetFiles(sources, "*", SearchOption.AllDirectories)
+            .Where(file => Path.GetExtension(file) is ".cs" or ".razor")
+            .Where(file => !Path.GetRelativePath(sources, file).Split(Path.DirectorySeparatorChar).Any(part => part is "bin" or "obj"))
+            .ToArray();
+
+        Assert.Contains(files, file => Path.GetFileName(file) == "SymbolicLink.cs");
+        Assert.Empty(files
+            .Where(file => Path.GetFileName(file) != "SymbolicLink.cs")
+            .Where(file => TolerantTarget().IsMatch(File.ReadAllText(file))).Select(Path.GetFileName));
+        Assert.Empty(files.Where(file => TolerantPaths().IsMatch(File.ReadAllText(file))).Select(Path.GetFileName));
+    }
+
+    [GeneratedRegex(@"\.LinkTarget\b(?! is (not )?null\b)|\bResolveLinkTarget\b")]
+    private static partial Regex TolerantTarget();
+
+    [GeneratedRegex(@"\b(QueryAsync|TextAsync|GetString)\([^;]*""(ls-files|ls-tree|diff|diff-tree|diff-index|diff-files)""")]
+    private static partial Regex TolerantPaths();
 
     // Windows does not delete what Git marks as read-only. Three classes had already solved it, each on its own, and many others had not.
     [Fact]

@@ -178,7 +178,7 @@ package that was just built. The packages of the suite come from nuget.org, apar
 27. Evidence with the hash of the version before rule 9 gives `evidence-stale`, also when nothing changed and when the repository has no links.
 28. With a name that is not valid UTF-8, new or tracked, also next to the file whose name has U+FFFD in its place, `verify`, `check` and `weak-tests` stop with 3 and print the bytes, and nothing runs. An ignored one changes nothing. With `--approval` it blocks with 1.
 29. With a link whose target is not valid UTF-8, also when the invalid byte is the last one of a long target, the same commands and `verify --approval` stop with 3 and name the link. So they do when the link is an ignored folder above a tracked file, and when only the
-    approved revision has it. A target with U+FFFD, a broken link with a valid target and an ignored link that is above nothing work as any other.
+    approved revision has it. A target with U+FFFD, a broken link with a valid target and an ignored link that is above nothing work as any other. A tracked path in a folder that the person may not open stops with 3 too.
 30. An `--approval` whose path goes through such a link ends with 2, also when a file with U+FFFD in its place has a valid approval.
 31. The dashboard names the path of rule 10 without its target. When the link is in one run, the others are still shown. A decision is not saved while the code cannot be read.
 

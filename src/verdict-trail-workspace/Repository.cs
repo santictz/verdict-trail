@@ -25,6 +25,22 @@ public sealed class Repository(string root)
     /// <summary>Turns a repository-relative path into a full one, refusing paths that could leave the repository.</summary>
     public string Resolve(string relativePath)
     {
+        try
+        {
+            return Follow(relativePath);
+        }
+        catch (UnreadableLinkException error)
+        {
+            throw new InvalidInputException(
+                $"'{relativePath}' goes through a symbolic link that cannot be read"
+                + $"{(error.IsNotUtf8 ? ", because its target is not valid UTF-8" : "")}.", error);
+        }
+    }
+
+    /// <summary>The same, for a caller that says which link it is.</summary>
+    /// <exception cref="UnreadableLinkException">One of the links cannot be read.</exception>
+    internal string Follow(string relativePath)
+    {
         if (string.IsNullOrWhiteSpace(relativePath)
             || Path.IsPathRooted(relativePath)
             || relativePath.Split('/', '\\').Contains(".."))
@@ -49,7 +65,7 @@ public sealed class Repository(string root)
             }
 
             var path = Path.Combine(current, part);
-            var target = new FileInfo(path).LinkTarget;
+            var target = SymbolicLink.TargetOf(path);
             if (target is null)
             {
                 current = path;

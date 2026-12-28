@@ -19,7 +19,8 @@ internal static class RealPath
         {
             return Of(option);
         }
-        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException
+            or InvalidInputException { InnerException: UnreadableLinkException })
         {
             throw new InvalidInputException($"{name}: the path cannot be read.", exception);
         }
@@ -50,7 +51,20 @@ internal static class RealPath
         $"{folder.Normalize()}{Path.DirectorySeparatorChar}", StringComparison.OrdinalIgnoreCase);
 
     /// <summary>The path with every link resolved, in its folders too.</summary>
+    /// <exception cref="InvalidInputException">There are too many links, or one cannot be read.</exception>
     public static string Of(string path)
+    {
+        try
+        {
+            return Follow(path);
+        }
+        catch (UnreadableLinkException error)
+        {
+            throw new InvalidInputException($"'{path}' goes through a symbolic link that cannot be read.", error);
+        }
+    }
+
+    private static string Follow(string path)
     {
         // Not Path.GetFullPath, which removes ".." before following the link in front of it.
         var full = Path.Combine(Directory.GetCurrentDirectory(), path);
@@ -67,7 +81,7 @@ internal static class RealPath
             }
 
             var next = Path.Combine(current, part);
-            if (new FileInfo(next).LinkTarget is not { } target)
+            if (SymbolicLink.TargetOf(next) is not { } target)
             {
                 current = next;
                 continue;

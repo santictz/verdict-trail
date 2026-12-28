@@ -128,6 +128,29 @@ public sealed class UnreadablePathTests : IDisposable
     }
 
     // NuGet tool 29
+    [Theory]
+    [InlineData("verify")]
+    [InlineData("check")]
+    [InlineData("weak-tests")]
+    [InlineData("approval")]
+    public async Task ALinkThatThePersonMayNotReadIsNotADeletedOne(string command)
+    {
+        await CreateAsync(("sealed/code.cs", "code"));
+        if (command == "check") Assert.Equal(0, await Scenario.Verify());
+        ForgetCalls();
+        await Scenario.Shell("chmod 000 sealed");
+
+        try
+        {
+            await AssertStopsAsync(command, "'sealed/code.cs'", "cannot be read");
+        }
+        finally
+        {
+            await Scenario.Shell("chmod 700 sealed");
+        }
+    }
+
+    // NuGet tool 29
     [Fact]
     public async Task ATargetOfTheApprovedRevisionThatCannotBeReadStopsBeforeAnythingRuns()
     {
@@ -185,7 +208,7 @@ public sealed class UnreadablePathTests : IDisposable
     private Task StageAsync(string name) => Scenario.Shell(
         $"id=$(printf code | git hash-object -w --stdin); printf \"100644 $id\\t{name}\\000\" | git update-index -z --index-info");
 
-    private async Task AssertStopsAsync(string command, string named)
+    private async Task AssertStopsAsync(string command, string named, string reason = "UTF-8")
     {
         var runs = Scenario.Runs.Length;
 
@@ -197,7 +220,7 @@ public sealed class UnreadablePathTests : IDisposable
         });
 
         Assert.Contains(named, Scenario.Error);
-        Assert.Contains("UTF-8", Scenario.Error);
+        Assert.Contains(reason, Scenario.Error);
         Assert.Equal(runs, Scenario.Runs.Length);
         Assert.False(File.Exists(Scenario.PathOf("calls")), "Something ran.");
     }

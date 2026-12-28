@@ -36,8 +36,11 @@ internal sealed class ApprovedRevision
         }
 
         GitRunner.RequireSuccess(ancestry, "merge-base");
-        return new ApprovedRevision(
+        var approved = new ApprovedRevision(
             repository, git, Parse(await git.ApprovedBytesAsync(repository, "ls-tree", "-r", "-z", "--full-tree", revision)));
+        // Now, because the copy that needs them is made after the current suite ran.
+        foreach (var link in approved.Files.Values.Where(file => file.IsLink)) TargetOf(link, await approved.ReadAsync(link));
+        return approved;
 
         async Task<string> HintAsync()
         {
@@ -58,6 +61,11 @@ internal sealed class ApprovedRevision
         file.IsLink && folder.StartsWith($"{file.Key}/", StringComparison.OrdinalIgnoreCase));
 
     public Task<byte[]> ReadAsync(ComparedFile file) => _git.ApprovedBytesAsync(_repository, "cat-file", "blob", file.Id);
+
+    /// <exception cref="ToolException">It is not valid UTF-8, so the copy would have another one.</exception>
+    public static string TargetOf(ComparedFile link, byte[] content) => SymbolicLink.TextOf(content) ?? throw new ToolException(
+        $"'{PrintedPath.Of(link.Path)}' is a symbolic link of the approved revision whose target is not valid UTF-8.",
+        failure: ToolFailure.NotUtf8, subject: PrintedPath.Of(link.Path));
 
     /// <summary>Every path that is not as approved on disk.</summary>
     public IEnumerable<TreeChange> Compare(FilesOnDisk disk) =>

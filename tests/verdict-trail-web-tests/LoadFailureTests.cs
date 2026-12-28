@@ -29,6 +29,7 @@ public class LoadFailureTests : BunitContext
         { "no-commits", "Make a first commit" },
         { "worktree", "inner/" },
         { "submodule", "vendor/lib" },
+        { "not-utf8", @"a\xffb" },
         { "link", "refused for safety" },
         { "io", "access permissions" },
         { "other", "Cannot check the repository." },
@@ -49,6 +50,9 @@ public class LoadFailureTests : BunitContext
             failure: ToolFailure.NestedCheckout, subject: "inner/"),
         "submodule" => new ToolException(
             $"'vendor/lib' is a submodule. {Secret}", failure: ToolFailure.Submodule, subject: "vendor/lib"),
+        "not-utf8" => new ToolException(
+            $"'a\\xffb' in /Users/someone/repo has a name that is not valid UTF-8. {Secret}",
+            failure: ToolFailure.NotUtf8, subject: @"a\xffb"),
         "link" => new InvalidInputException($"'/Users/someone/x' contains an unsafe symbolic link. {Secret}"),
         "io" => new IOException($"Disk error at /Users/someone/x {Secret}"),
         _ => new ToolException($"Something else at /Users/someone/x {Secret}"),

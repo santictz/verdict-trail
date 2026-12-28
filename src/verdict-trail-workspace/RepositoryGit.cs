@@ -35,6 +35,20 @@ internal sealed class RepositoryGit(
 
     public async Task<string> QueryAsync(params string[] arguments) => TextOf(await RunAsync(arguments), arguments);
 
+    /// <summary>Paths, as the bytes that Git gives. As text, two of them could be the same.</summary>
+    public async Task<IReadOnlyList<byte[]>> PathsAsync(params string[] arguments)
+    {
+        var result = await RunAsync(arguments);
+        if (result.ExitCode != 0) _ = TextOf(result, arguments);
+        var paths = new List<byte[]>();
+        foreach (var range in result.Output.AsSpan().Split((byte)0))
+        {
+            if (result.Output[range] is { Length: > 0 } path) paths.Add(path);
+        }
+
+        return paths;
+    }
+
     /// <returns>The paths that Git does not ignore. One that Git follows is not ignored, whatever the patterns say.</returns>
     /// <param name="paths">Relative to the root.</param>
     public async Task<string[]> NotIgnoredAsync(params string[] paths)

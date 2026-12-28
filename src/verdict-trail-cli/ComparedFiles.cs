@@ -26,17 +26,7 @@ internal sealed record ComparedFile(
 
     public static string KeyOf(byte[] path) => Encoding.Latin1.GetString(path);
 
-    public static string? NameOf(byte[] path)
-    {
-        try
-        {
-            return new UTF8Encoding(encoderShouldEmitUTF8Identifier: false, throwOnInvalidBytes: true).GetString(path);
-        }
-        catch (DecoderFallbackException)
-        {
-            return null;
-        }
-    }
+    public static string? NameOf(byte[] path) => SymbolicLink.TextOf(path);
 
     /// <exception cref="ToolException">In a copy, the path would be out of it or would be read by Git.</exception>
     public static void RequireSafe(byte[] path)
@@ -125,7 +115,7 @@ internal sealed class FilesOnDisk
         Directory.CreateDirectory(Path.GetDirectoryName(target)!);
         if (file.IsLink)
         {
-            File.CreateSymbolicLink(target, new FileInfo(source).LinkTarget ?? throw CodeChange.Of(file.Path));
+            File.CreateSymbolicLink(target, TargetOf(_root, source) ?? throw CodeChange.Of(file.Path));
         }
         else
         {
@@ -148,7 +138,7 @@ internal sealed class FilesOnDisk
         }
     }
 
-    private static IEnumerable<byte[]> SplitPaths(byte[] output)
+    internal static IEnumerable<byte[]> SplitPaths(byte[] output)
     {
         var start = 0;
         for (var end = 0; end < output.Length; end++)
@@ -174,7 +164,7 @@ internal sealed class FilesOnDisk
         if (IsBehindALink(root, name, links)) return null;
 
         var file = new FileInfo(Path.Combine(root, name));
-        if (file.LinkTarget is { } target)
+        if (TargetOf(root, file.FullName) is { } target)
         {
             var link = Encoding.UTF8.GetBytes(target);
             return new ComparedFile(path, name, ComparedFile.LinkMode, IdOf(new MemoryStream(link)), TreeHash: CodeState.HashOfLink(target));
@@ -195,6 +185,19 @@ internal sealed class FilesOnDisk
         var isExecutable = !OperatingSystem.IsWindows() && file.UnixFileMode.HasFlag(UnixFileMode.UserExecute);
         return new ComparedFile(
             path, name, isExecutable ? ComparedFile.ExecutableMode : TreeChange.RegularFileMode, id, originalId, CodeState.HashOfFile(content));
+    }
+
+    // The hash of the code already asked for it, so this stops only when the link changed since then.
+    private static string? TargetOf(string root, string path)
+    {
+        try
+        {
+            return SymbolicLink.TargetOf(path);
+        }
+        catch (UnreadableLinkException error)
+        {
+            throw CodeState.Unreadable(new Repository(root), error);
+        }
     }
 
     private static bool IsBehindALink(string root, string name, Dictionary<string, bool> links)

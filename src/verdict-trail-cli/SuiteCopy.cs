@@ -104,7 +104,7 @@ internal sealed class SuiteCopy : IDisposable
         Directory.CreateDirectory(Path.GetDirectoryName(target)!);
         if (file.IsLink)
         {
-            File.CreateSymbolicLink(target, Encoding.UTF8.GetString(content));
+            File.CreateSymbolicLink(target, ApprovedRevision.TargetOf(file, content));
             return;
         }
 
