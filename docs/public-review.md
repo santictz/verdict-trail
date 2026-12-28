@@ -62,4 +62,7 @@ A search finds only the forms that it looks for. Nobody else has repeated it.
 
 Not repeated: the logs of CI, the licenses of the restored packages, which did not change, and the public preview.
 
-What changes after `9a1f0ad` is reviewed again if another commit is published.
+**After `9a1f0ad`.** On 2026-12-28, Claude Code repeated the search for the 9 commits up to `8d75f61`, which is the second release candidate, and for pull request #102. It found nothing private. No package,
+license, image or test report changed, and the package has the same files as the first one. The name is still free on nuget.org.
+
+What changes after `8d75f61` is reviewed again if another commit is published.
