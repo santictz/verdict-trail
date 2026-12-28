@@ -250,6 +250,12 @@ Both run from a clean clone that the agent does not touch, the **judge**.
    }
    ```
 
+   On a computer or container where the tool is not installed, run this in `judge` first:
+
+   ```bash
+   dotnet tool restore
+   ```
+
    `toolRevision` is in the package that you installed, which .NET keeps in your user folder. Write the version that your `dotnet-tools.json` has:
 
    ```bash
@@ -263,12 +269,6 @@ Both run from a clean clone that the agent does not touch, the **judge**.
    ```
 
    If that folder is not there, `dotnet nuget locals global-packages --list` says which one it is.
-
-   On a computer or container where the tool is not installed, run this in `judge`:
-
-   ```bash
-   dotnet tool restore
-   ```
 
 3. **The agent commits its work** and hands over a bundle, so its repository is never opened:
 

@@ -103,7 +103,7 @@ When a run is blocked, the agent sees which criterion failed and why:
 `evidence.json` holds the same verdicts and [reason codes](#reasons) in a versioned format, together with
 the commit and a [hash of the working tree](#how-a-run-is-tied-to-the-code).
 
-The criteria and links in this repository cover only its sample API. `verify`, `check`, `evaluate` and the dashboard work in any Git
+The criteria and links in this repository cover only its sample API. `verify`, `check`, `evaluate`, `weak-tests` and the dashboard work in any Git
 repository with a commit, and your suite can use another framework. For `guard` and `attempt` in another repository,
 use a [version 2 approval](specs/agent-workflow/portable-judge.md). The Stop hook, review commands and replay still use version 1.
 
@@ -180,8 +180,8 @@ element for `toolRevision`. Give the agent neither the judge nor its attempts fo
 because a build can run arbitrary code. After the agent sends a full bundle, run from the judge:
 
 ```bash
-verdict-trail guard --approval ../approval.json --bundle ../candidate.bundle --revision "$candidate"
-verdict-trail attempt --approval ../approval.json --bundle ../candidate.bundle --revision "$candidate" \
+dotnet verdict-trail guard --approval ../approval.json --bundle ../candidate.bundle --revision "$candidate"
+dotnet verdict-trail attempt --approval ../approval.json --bundle ../candidate.bundle --revision "$candidate" \
   --criteria acceptance/criteria.json --links acceptance/links.json --attempts ../attempts
 ```
 

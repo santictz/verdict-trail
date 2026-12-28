@@ -45,7 +45,7 @@ Rules for all of it:
   by its address, so a new drawing needs a new address.
 - The owner-approved public preview serves only the static landing assets with
   noindex and no links to private resources. Its only addresses outside are those of the public repository, in the
-  header and in the footer with the GitHub mark and in the command that clones it, and the portfolio of its author in the footer. The M5 launch remains separate.
+  header and in the footer with the GitHub mark, in the link to the user guide and in the command that clones it, and the portfolio of its author in the footer. The M5 launch remains separate.
 
 ## The example panel
 

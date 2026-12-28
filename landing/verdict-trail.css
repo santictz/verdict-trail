@@ -158,6 +158,7 @@ del,ins{text-decoration:none;display:inline-block;width:calc(100% + 48px);margin
 .start .wrap{position:relative}
 .start h3{margin-top:44px}.start h3+.cmd{margin-top:16px}
 .cmd{position:relative;margin-top:34px;max-width:660px}.whole{white-space:nowrap}
+.agents li p a,.note a{color:var(--deep)}
 .cmd pre{background:var(--ink);color:#fff;padding:24px 110px 24px 26px;border-radius:10px;font-size:15.5px;line-height:1.75;overflow:auto}
 .cmd :focus-visible{outline-color:#7fa6ff}.cmd pre:focus-visible{outline-offset:-7px}
 .note{color:var(--muted);font-size:16px;margin-top:14px;max-width:29em}

@@ -152,7 +152,9 @@ test("the README, the guide and the landing install the published package as its
   const [install] = /^dotnet new tool-manifest\ndotnet tool install [^\n]+$/m.exec(text("src/verdict-trail-cli/package-readme.md"));
   for (const path of ["README.md", "docs/user-guide.md", "landing/index.html"]) {
     const page = text(path).replace(/<\/?span[^>]*>/g, "");
-    assert.ok(page.includes(install), path + " does not have the commands of the readme of the package");
+    // Nothing may follow them in the line, such as another source or version.
+    assert.ok(["\n", "<"].some((end) => page.includes(install + end)), path + " does not have the commands of the readme of the package");
+    assert.doesNotMatch(page, /^ *verdict-trail [a-z]/m, path + " runs the local tool without dotnet");
     assert.equal(page.match(/dotnet tool install verdict-trail/g).length, 1, path + " installs it in more than one way");
     assert.doesNotMatch(page, /no package|not (?:published|on nuget\.org)|verdict-trail-package|-local\.\d/i, path);
   }
