@@ -488,32 +488,61 @@ public sealed class HumanReviewTests : EvidenceFolder
 
     // Storage. The library alone tries again each 150 ms, so those that wait together try together and one gets in each time.
     // SQLite tries again sooner. It asks for the setting because a test of the speed would depend on the computer.
-    [Fact]
-    public void SqliteItselfWaitsForALockedDatabase()
+    [Theory]
+    [InlineData(SqliteOpenMode.ReadWriteCreate)]
+    [InlineData(SqliteOpenMode.ReadWrite)]
+    public void SqliteItselfWaitsForALockedDatabase(SqliteOpenMode mode)
     {
-        Directory.CreateDirectory(Path.GetDirectoryName(Database)!);
+        // To read, it has to be there.
+        new DecisionStore(new Repository(root), TimeProvider.System).Add(ready, "id", HumanOutcome.Rejected, "Before");
         var open = typeof(DecisionStore).GetMethod("Open", BindingFlags.NonPublic | BindingFlags.Static)!;
-        using var connection = (SqliteConnection)open.Invoke(null, [Database, SqliteOpenMode.ReadWriteCreate])!;
+        using var connection = (SqliteConnection)open.Invoke(null, [Database, mode])!;
 
         Assert.Equal(2000, connection.ExecuteScalar<long>("PRAGMA busy_timeout"));
     }
 
-    // Storage
+    // Storage. It uses its own thread, because with a busy pool the save could start late, or the lock could stay too long.
     [Fact]
-    public async Task ASaveWaitsForADatabaseThatIsLockedForAMoment()
+    public void ASaveWaitsForADatabaseThatIsLockedForAMoment()
     {
-        var store = new DecisionStore(new Repository(root), TimeProvider.System);
-        store.Add(ready, "id", HumanOutcome.Rejected, "Before");
-        Task<SavedDecision> save;
+        new DecisionStore(new Repository(root), TimeProvider.System).Add(ready, "id", HumanOutcome.Rejected, "Before");
+        using var started = new ManualResetEventSlim();
+        SavedDecision? saved = null;
+        Exception? error = null;
+        var save = new Thread(() =>
+        {
+            try
+            {
+                saved = new DecisionStore(new Repository(root), new SignallingClock(started))
+                    .Add(ready, "id", HumanOutcome.Rejected, "Meanwhile");
+            }
+            catch (Exception exception)
+            {
+                error = exception;
+            }
+        });
         using (var holder = Open())
         {
             holder.Execute("BEGIN EXCLUSIVE");
-            save = Task.Run(() => store.Add(ready, "id", HumanOutcome.Rejected, "Meanwhile"));
-            await Task.Delay(300, Xunit.TestContext.Current.CancellationToken);
-            Assert.False(save.IsCompleted);
+            save.Start();
+            Assert.True(started.Wait(TimeSpan.FromSeconds(30), Xunit.TestContext.Current.CancellationToken));
+            // It is about to open the database. It ends here only if it does not wait.
+            Assert.False(save.Join(TimeSpan.FromMilliseconds(300)), $"It did not wait: {error?.Message}");
         }
 
-        Assert.Equal(2, (await save).Id);
+        save.Join();
+        Assert.Null(error);
+        Assert.Equal(2, saved!.Id);
+    }
+
+    /// <summary>A save asks for the time right before it opens the database.</summary>
+    private sealed class SignallingClock(ManualResetEventSlim asked) : TimeProvider
+    {
+        public override DateTimeOffset GetUtcNow()
+        {
+            asked.Set();
+            return base.GetUtcNow();
+        }
     }
 
     // Storage: "retried for 2 seconds and then reported". The limits are wide, because a computer can be slow.
