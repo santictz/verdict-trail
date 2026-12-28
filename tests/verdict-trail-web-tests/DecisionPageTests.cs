@@ -493,6 +493,7 @@ public sealed partial class DecisionPageTests : EvidenceFolder, IAsyncLifetime
         var focused = context.JSInterop.Invocations.Count;
         var code = Path.Combine(root, "code.txt");
         File.WriteAllText(code, "edited");
+        var loads = reader.Loads;
 
         // The edit stays, and nobody presses Refresh.
         reader.ReleaseAll();
@@ -513,6 +514,8 @@ public sealed partial class DecisionPageTests : EvidenceFolder, IAsyncLifetime
         Assert.NotNull(page.Find("[data-unsent]"));
         Assert.Equal(focused, context.JSInterop.Invocations.Count);
 
+        // The result asks for one more check. It fails if the file goes away while it reads, and then the notice has to wait again.
+        await Until(() => Task.FromResult(reader.Loads == loads + 1 && reader.Given == reader.Loads));
         File.Delete(code);
         page.Find(".refresh").Click();
         page.WaitForAssertion(() => Assert.False(page.Find("button.approve").HasAttribute("aria-disabled")), Patience);
