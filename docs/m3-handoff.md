@@ -124,7 +124,7 @@ Base `1caff83`, PR #116, merged at `329b447`. On nuget.org, "Project website" of
 
 ## Third preview
 
-Base `18a175d`. `0.3.0-preview.3` takes the changes made after `7752d4d` to the users: the [list of reasons](#list-of-reasons-in-the-dashboard), the [notice of a lost connection](#notice-of-a-lost-connection) and the
+Base `5a4feea`. `0.3.0-preview.3` takes the changes made after `7752d4d` to the users: the [list of reasons](#list-of-reasons-in-the-dashboard), the [notice of a lost connection](#notice-of-a-lost-connection) and the
 [website of the package](#website-of-the-package). Santiago asked for it on 2026-12-28. Nothing changes in Core, in Workspace or in the code of the commands.
 
 - **In this part:** the number and the notes. `SaysWhatItIs` failed with the number alone, and passes with the notes.
@@ -153,17 +153,20 @@ Base `48a3dde`. `0.3.0-preview.2` takes the corrections made after `8d75f61` to 
 
 ## Notice of a lost connection
 
-Base `329b447`, PR #117. When the dashboard stopped with the page open, the page showed the notice of Blazor, with another font and always light. Santiago asked to change it on 2026-12-28.
+Base `329b447`, PR #117, merged at `5a4feea`. When the dashboard stopped with the page open, the page showed the notice of Blazor, with another font and always light. Santiago asked to change it on 2026-12-28.
 
 - **What it does:** the page has its own notice, in its type and theme, with the command that starts the dashboard. The [contract](../specs/dashboard/run-review.md#states-to-cover) has what it says in each moment. Blazor still decides when to try.
 - **Review:** Neon's first round, on `329b447..0529791`, asked for changes with seven findings. The high one is not accepted: it said that the countdown never shows, and it shows in Chrome, Firefox and WebKit, because Blazor keeps the first class when it adds the second.
   The control now looks for it. The others are corrected. After Try again found another dashboard, a person who stayed to keep an unsent reason saw the wrong text and was asked again at each return to the tab. In Chrome, Try again lost the focus. The notice covered the
   reason, so it could not be copied: now it lets the page be used once the dashboard is back.
+  The second round, on `0529791..18a175d`, passed with two low findings that stay open. In that last state the notice can cover the end of a page that cannot scroll further. The control does not check that the notice covers the page, nor two of its texts,
+  and leaves little time for the return to the tab.
 - **Control:** `scripts/installed-dashboard.mjs` stops the dashboard with the page open and looks at the text, the countdown, both themes and Esc. Then it starts the dashboard and uses the page. Last, it tries again by hand with an unsent reason. It did not pass with the notice
   of Blazor, nor with each of the two errors of Try again. It passes on macOS in Chrome, and the job of CI on Windows runs it with Edge.
 - **Tried by hand** on macOS, in Chrome, Firefox and WebKit, with a real dashboard: the countdown, Esc, the return of the focus, Try again with and without the dashboard, and an unsent reason. The state in which Blazor stopped trying was set by the test, without waiting the
   minutes that it takes.
-- **Checks:** the results of `scripts/check.sh` and of CI are in the pull request.
+- **Checks:** `scripts/check.sh` passed on macOS at `18a175d`, with 2,125 tests, 2,111 passed and 14 skipped, and the demo 3 of 3. CI passed on Linux. On Windows the first run had one error, in a test of
+  [saved decisions](#decisions-saved-at-the-same-time), and the second passed.
 - **Not checked:** a screen reader, forced colors, and the return to the tab with a real change of tab.
 
 ## Links in the hash
@@ -254,6 +257,7 @@ Base `3e0290a`. `FirstDecisionsAtTheSameTimeAreAllKept` failed in 5 runs of CI, 
 - **Review.** Astra's first round, on `3e0290a..4ca777f`, found no defect in the correction and asked for changes in the tests and here. The test of a lock that ends depended on the threads of the pool, so it could pass without a wait or stop without a defect.
   The setting is now asked for reading too. All are corrected.
 - **Not covered:** a commit that waits for a reader.
+- **Seen again on 2026-12-28**, once, in CI on Windows at `18a175d`, which has this correction: `AHistoryReadDuringTheFirstDecisionIsNotAProblem` ended with "database is locked" while it read. The next run passed. The cause is not known, so this stays open.
 - **Merged** with PR #113 (`0d2d36f`), after Astra's second round passed. One low observation stays open: the test of a lock that ends can pass without a wait if the save stops for more than 300 ms right before it opens the database. Two other tests cover the wait.
 
 ## End of the dashboard
