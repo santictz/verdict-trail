@@ -471,6 +471,8 @@ reach a criterion link without returning to the list.
   when a failed run also has stale evidence. Keep every supplied reason.
 - The selected criterion is marked before any hover, and its status stays legible
   during it. Check the two separately, in both themes.
+- The list of blocking reasons has the height, the corners and the inner space of the search beside it, in every browser. Its arrow is
+  as far from the border as the text, and a long reason ends before it. The browsers draw their own arrow in other places, and Safari its own height.
 - With forced colors, the active verdict filter and the selected criterion stay
   marked after focus moves away. System colors replace the fill and the bar.
 - The drawing over the criteria has one track per criterion, in their order. A passed one is whole, a failed one stops at a block and
