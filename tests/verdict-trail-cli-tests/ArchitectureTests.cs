@@ -76,6 +76,26 @@ public partial class ArchitectureTests
     [GeneratedRegex(@"\bFile\.(Read\w+|OpenRead|OpenText|OpenHandle|Copy)\(|\bFile\.Open\((?!.*Append)|\bfile\.(Open(Read|Text)?|CopyTo)\(|new FileStream\((?!.*CreateNew)|new StreamReader\((?!new MemoryStream)")]
     private static partial Regex FileRead();
 
+    // Every check has ended also before the next one starts, so a wait for that alone can end too early. It has to say how many.
+    [Fact]
+    public void AWaitForTheChecksOfAPageSaysHowMany()
+    {
+        var tests = Path.Combine(Path.GetDirectoryName(ThisFile())!, "../verdict-trail-web-tests");
+        var found =
+            from file in Directory.GetFiles(tests, "*.cs")
+            from line in File.ReadLines(file)
+            where WaitWithoutCount().IsMatch(line)
+            select line.Trim();
+
+        // The last wait of a test, and the one for what must not happen, which also gives it time.
+        Assert.Equal(2, found.Count());
+
+        static string ThisFile([CallerFilePath] string path = "") => path;
+    }
+
+    [GeneratedRegex(@"\b(Read|Given) == (reader\.)?Loads\b|\bLoads == (reader\.)?(Read|Given)\b")]
+    private static partial Regex WaitWithoutCount();
+
     // Windows does not delete what Git marks as read-only. Three classes had already solved it, each on its own, and many others had not.
     [Fact]
     public void TheTestsDeleteFoldersInOnePlace()

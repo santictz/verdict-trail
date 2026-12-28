@@ -45,6 +45,24 @@ public sealed partial class DecisionPageTests : EvidenceFolder, IAsyncLifetime
         return context.DisposeAsync();
     }
 
+    // The control of what this class shares: a check that still runs would read a folder that is half deleted, or write in it.
+    [Fact]
+    public async Task TheFolderIsDeletedOnlyAfterEveryCheckAndSaveEnded()
+    {
+        var other = new DecisionPageTests();
+        var page = other.Open(other.ready);
+        other.reader.Hold();
+        Decide(page, "approve", "Still running");
+        page.WaitForAssertion(() => Assert.True(Saving(page)), Patience);
+        var review = other.Review;
+
+        await other.DisposeAsync();
+
+        Assert.Equal(other.reader.Loads, other.reader.Given);
+        Assert.False(review.IsSaving(other.ready));
+        Assert.False(Directory.Exists(other.root));
+    }
+
     private string Database => Path.Combine(root, "artifacts/decisions.db");
     private string Save(string name, Evidence value) => Write($"{Folder}/{name}.json", value.ToJson()).Sha256;
 
