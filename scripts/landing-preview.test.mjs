@@ -153,6 +153,13 @@ test("the landing asks for nothing outside its own folder, and every file that i
   }
 });
 
+// The width and the height of a JPEG.
+function size(bytes) {
+  let at = 2;
+  while (![0xffc0, 0xffc1, 0xffc2].includes(bytes.readUInt16BE(at))) at += 2 + bytes.readUInt16BE(at + 2);
+  return [bytes.readUInt16BE(at + 7), bytes.readUInt16BE(at + 5)];
+}
+
 test("a shared link shows the title, the text and the picture of the final page", async () => {
   const page = readFileSync(new URL("../landing/index.html", import.meta.url), "utf8");
   const tags = [...page.matchAll(/<meta (?:property="(?=og:)|name="(?=twitter:))([^"]+)" content="([^"]+)">/g)].map(([, name, value]) => [name, value]);
@@ -174,6 +181,7 @@ test("a shared link shows the title, the text and the picture of the final page"
   // The size that the tags give is the one of the file: the first SOF segment of a JPEG has it.
   const bytes = Buffer.from(await (await (await preview("--index"))(card["og:image"])).arrayBuffer());
   assert.equal(bytes.readUInt16BE(0), 0xffd8, shared + " is not a JPEG");
+  assert.deepEqual(size(bytes), [1200, 630]);
   // Other sites keep the picture by its address, so a new one has a new name.
   const hash = (content) => createHash("sha256").update(content).digest("hex");
   assert.equal(shared, "verdict-trail-share-" + hash(bytes).slice(0, 8) + ".jpg");
@@ -216,6 +224,7 @@ test("the picture of the README and the one for shared links are drawn from the 
   const opening = [/<h1>.*<\/h1>/, /<g id="ids">[^]*?\n    <\/g>/].map((part) => part.exec(page)[0]);
   assert.equal(hash(...opening, ...["mark-cut.svg", "blocked.webp", "run.webp"].map((name) => read("landing/verdict-trail-" + name))), drawn.opening);
   assert.equal(hash(read("docs/design/verdict-trail-readme.jpg")), drawn.readme);
+  assert.deepEqual(size(read("docs/design/verdict-trail-readme.jpg")), [1920, 660]);
   assert.equal(hash(read("landing/" + shared)), drawn.card);
 });
 

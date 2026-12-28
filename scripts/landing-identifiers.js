@@ -52,7 +52,7 @@ async (page) => {
       const apart = labels.slice(1).every((to, i) => Array.from({ length: 60 }, (_, n) => (n + 1) / 61)
         .some(part => !blue(labels[i].x + (to.x - labels[i].x) * part, labels[i].y + (to.y - labels[i].y) * part)));
       const copy = [];
-      if (place === ".start") for (const el of area.querySelectorAll("h2, h3, .lede, .cmd, .note")) {
+      if (place !== ".art") for (const el of area.querySelectorAll("h2, h3, .lede, .cmd, .note, li p")) {
         const range = document.createRange();
         range.selectNodeContents(el);
         for (const line of el.matches(".cmd") ? [el.getBoundingClientRect()] : range.getClientRects())
@@ -74,42 +74,100 @@ async (page) => {
     }
     return found;
   };
+  // The pixels of each identifier, because a style of the page can stop at the edge of an SVG "use" in one browser and not in another.
+  const ink = async (target, place, when) => {
+    const area = target.locator(place + " svg.ids");
+    await target.locator(place + " img").evaluate(async image => { image.loading = "eager"; await image.decode(); });
+    await area.evaluate(svg => svg.scrollIntoView({ block: "end", behavior: "instant" }));
+    await target.waitForTimeout(100);
+    const boxes = await area.evaluate(svg => [...(svg.querySelector("use") ? document.querySelectorAll("#ids .id") : svg.querySelectorAll(".id"))].map(text => {
+      const { x, y, width, height } = text.getBBox();
+      const matrix = svg.getScreenCTM().multiply(text.transform.baseVal.consolidate().matrix);
+      const points = [];
+      for (let i = 0; i <= 90; i++) for (let j = 0; j <= 24; j++) {
+        const at = new DOMPoint(x + width * i / 90, y + height * (0.25 + j / 48)).matrixTransform(matrix);
+        points.push([at.x, at.y]);
+      }
+      return points;
+    }));
+    // A page without JavaScript cannot read a picture, so this one does it.
+    const source = (await target.screenshot({ animations: "disabled" })).toString("base64");
+    const seen = await page.evaluate(async ([source, boxes]) => {
+      const image = new Image();
+      image.src = "data:image/png;base64," + source;
+      await image.decode();
+      const canvas = document.createElement("canvas");
+      [canvas.width, canvas.height] = [image.width, image.height];
+      const context = canvas.getContext("2d");
+      context.drawImage(image, 0, 0);
+      const { data } = context.getImageData(0, 0, image.width, image.height);
+      return boxes.map(points => points.filter(([x, y]) => {
+        const at = (Math.round(y) * image.width + Math.round(x)) * 4;
+        return Math.min(data[at], data[at + 1], data[at + 2]) > 235;
+      }).length / points.length);
+    }, [source, boxes]);
+    check(seen.length === 5 && seen.every(part => part > 0.12), "The identifiers of " + place + " are not white" + when + ": " + seen.map(part => part.toFixed(2)));
+  };
   await page.goto(root);
   check(await page.locator("header .brand img").getAttribute("src") === "verdict-trail-mark-cut.svg", "The mark of the header has no cut");
   check(await page.locator("footer .brand img").getAttribute("src") === "verdict-trail-mark-cut-dark.svg", "The mark of the footer has no cut");
-  for (const width of [360, 390, 700, 701, 768, 1000, 1001, 1024, 1180, 1181, 1345, 1346, 1440, 1599, 1600, 1920, 3440]) {
-    await page.setViewportSize({ width, height: width < 700 ? 844 : 900 });
-    const { opening, "last picture": last } = await still(" at " + width, ["opening", "last picture"]);
+  for (const [width, height] of [[360, 844], [390, 844], ...[700, 701, 768, 1000, 1001, 1024, 1180, 1181, 1345, 1346, 1440, 1599, 1600, 1920, 3440].map(width => [width, 900]),
+    [1346, 640], [1366, 768], [1440, 800], [1512, 820], [1536, 864], [1599, 700], [1440, 1200]]) {
+    await page.setViewportSize({ width, height });
+    const { opening, "last picture": last } = await still(" at " + width + " × " + height, ["opening", "last picture"]);
     check(last.left <= 0 && last.right >= width, "The last picture leaves an edge without tracks at " + width);
-    if (width > 1345) check(Math.abs(last.width - opening.width) < 2 && last.cut <= opening.cut + 2, "The last picture has another scale at " + width + ": " + [last.width, opening.width, last.cut, opening.cut]);
+    if (width > 1345) check(Math.abs(last.width - opening.width) < 2 && last.cut <= opening.cut + 2, "The last picture has another scale at " + width + " × " + height + ": " + [last.width, opening.width, last.cut, opening.cut]);
     check(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "Horizontal overflow at " + width);
   }
   await page.emulateMedia({ reducedMotion: "reduce" });
-  for (const width of [390, 1000, 1440]) {
+  for (const width of [390, 1000, 1001, 1010, 1024, 1440]) {
     await page.setViewportSize({ width, height: 900 });
     await page.goto(root);
     await still(" with reduced motion at " + width, ["still tracks"]);
+    for (const place of [".art", ".journey", ".start"]) await ink(page, place, " with reduced motion at " + width);
   }
+  const plain = await (await page.context().browser().newContext({ javaScriptEnabled: false, viewport: { width: 1440, height: 900 } })).newPage();
+  await plain.goto(root);
+  for (const width of [390, 1440]) {
+    await plain.setViewportSize({ width, height: 900 });
+    for (const place of [".art", ".journey", ".start"]) await ink(plain, place, " without JavaScript at " + width);
+  }
+  await plain.context().close();
   await page.emulateMedia({ reducedMotion: "no-preference" });
+  // Wide and low, where the tracks do not move.
+  await page.setViewportSize({ width: 1440, height: 450 });
+  await page.goto(root);
+  await ink(page, ".journey", " in a low window");
 
   // The tracks that move. What the canvas writes is noted, with its place, and the pixels say what is seen.
-  await page.addInitScript(() => {
+  const watch = () => {
     const { clearRect, drawImage, fillText } = CanvasRenderingContext2D.prototype;
     window.written = [];
     CanvasRenderingContext2D.prototype.clearRect = function (...box) {
       window.written = [];
+      window.note = null;
       return clearRect.apply(this, box);
     };
     CanvasRenderingContext2D.prototype.drawImage = function (image, ...place) {
       if (this.canvas.isConnected) window.picture = place;
       return drawImage.call(this, image, ...place);
     };
-    CanvasRenderingContext2D.prototype.fillText = function (text, x, y) {
+    const { roundRect } = CanvasRenderingContext2D.prototype;
+    CanvasRenderingContext2D.prototype.roundRect = function (x, y, width, height, ...rest) {
       const { e, f } = this.getTransform();
-      window.written.push({ text, ink: this.fillStyle, alpha: this.globalAlpha, x: e, y: f });
+      window.note = { left: e + x, top: f + y, right: e + x + width, bottom: f + y + height, alpha: this.globalAlpha };
+      return roundRect.call(this, x, y, width, height, ...rest);
+    };
+    CanvasRenderingContext2D.prototype.fillText = function (text, x, y) {
+      const matrix = this.getTransform();
+      const half = this.measureText(text).width / 2;
+      const high = parseFloat(/([\d.]+)px/.exec(this.font)[1]) * 0.36;
+      const corners = [[-half, -high], [half, -high], [-half, high], [half, high]].map(([x, y]) => matrix.transformPoint({ x, y })).map(({ x, y }) => [x, y]);
+      window.written.push({ text, ink: this.fillStyle, alpha: this.globalAlpha, x: matrix.e, y: matrix.f, corners });
       return fillText.call(this, text, x, y);
     };
-  });
+  };
+  await page.addInitScript(watch);
   for (const [width, height] of [[1440, 900], [390, 844]]) {
     const at = " at " + width;
     await page.setViewportSize({ width, height });
@@ -126,8 +184,18 @@ async (page) => {
         const box = document.querySelector(".journey").getBoundingClientRect();
         scrollTo({ top: box.top + scrollY + part * (box.height - innerHeight), behavior: "instant" });
       }, i / 50);
-      // The drawing follows the scroll in less than half a second.
-      await page.waitForTimeout(i ? 330 : 1200);
+      // The drawing follows the scroll. The first time it also waits for its pictures, its fonts and the label.
+      if (!i) await page.waitForTimeout(1200);
+      await page.evaluate(async () => {
+        let before = "";
+        for (let same = 0; same < 4;) {
+          await new Promise(requestAnimationFrame);
+          const now = JSON.stringify(window.written);
+          same = now === before ? same + 1 : 0;
+          before = now;
+        }
+      });
+      if (i === 50) await page.waitForTimeout(400);
       seen.push(await page.evaluate(() => {
         const canvas = document.querySelector(".journey canvas");
         const { data } = canvas.getContext("2d").getImageData(0, 0, canvas.width, canvas.height);
@@ -189,6 +257,71 @@ async (page) => {
     const others = seen[hit + 4].claim;
     check(Math.max(...others.slice(1)) > others[0] + 0.15, "The other claims go back too" + at + ": " + others);
   }
+  // Every window where they move, also at the limits: no identifier is cut, and neither the note nor the steps are over a track.
+  // Four pages at once, because each window waits for the drawing.
+  const windows = [[360, 640], [701, 640], [735, 640], [736, 640], [740, 640], [844, 640], [959, 640], [960, 640], [1024, 768], [1180, 820], [1280, 800], [1366, 768], [1440, 900],
+    [1600, 640], [1920, 640], [1920, 1080], [2200, 640], [2560, 640], [2560, 1024], [3440, 860], [3440, 1440]];
+  const look = async (target, width, height) => {
+    await target.setViewportSize({ width, height });
+    await target.goto(root);
+    await target.waitForSelector(".journey.live");
+    await target.waitForFunction(() => window.written.length);
+    const wrong = await target.evaluate(async () => {
+      const source = await (await fetch("verdict-trail-tracks.js")).text();
+      const tracks = JSON.parse(source.match(/const TRACKS = (\[[^]*?\]),?\n  \];/)[1] + "]");
+      const journey = document.querySelector(".journey");
+      const canvas = journey.querySelector("canvas");
+      const found = new Map();
+      const add = (name, by, part) => { if (by > (found.get(name)?.[0] ?? 1)) found.set(name, [Math.round(by), part]); };
+      // The height of one side of a track at a place of the window.
+      const edge = (points, x) => {
+        const i = Math.max(1, points.findIndex(([at]) => at >= x));
+        const [a, b] = [points[i - 1], points[i]];
+        return a[1] + (b[1] - a[1]) * (x - a[0]) / (b[0] - a[0]);
+      };
+      for (const part of [0.18, 0.22, 0.26, 0.3, 0.36, 0.39, 0.42, 0.46, 0.5, 0.6, 0.7, 0.8, 0.86, 1]) {
+        const box = journey.getBoundingClientRect();
+        scrollTo({ top: box.top + scrollY + part * (box.height - innerHeight), behavior: "instant" });
+        // Until the drawing is still.
+        let before = "";
+        for (let same = 0; same < 4;) {
+          await new Promise(requestAnimationFrame);
+          const now = JSON.stringify(window.picture);
+          same = now === before ? same + 1 : 0;
+          before = now;
+        }
+        const scale = canvas.width / canvas.clientWidth;
+        const [left, top, w, h] = window.picture;
+        const side = (track, n) => tracks[track].map(point => [left + point[n] * w, top + point[n + 1] * h]);
+        const [upper, lower] = [side(4, 3), side(0, 1)];
+        if (left > 1 || left + w < canvas.width - 1 || top + h < canvas.height - 1) add("the picture leaves an edge without it", 9, part);
+        for (const { text, corners } of window.written) if (/^AC/.test(text)) for (const [x, y] of corners)
+          add(text + " is cut", Math.max(-x, x - canvas.width, -y, y - canvas.height) + 1, part);
+        const steps = [];
+        for (const el of journey.querySelectorAll("h2, li h3, li.on p")) {
+          const range = document.createRange();
+          range.selectNodeContents(el);
+          for (const line of range.getClientRects()) if (line.height) steps.push([line.left, line.top, line.right, line.bottom].map(value => value * scale));
+        }
+        for (const [, , right, bottom] of steps) add("a step is over a track", (bottom - edge(upper, right)) / scale, part);
+        const note = window.note;
+        if (note && note.alpha > 0.02) {
+          add("the note is cut", Math.max(-note.left, -note.top, note.right - canvas.width, note.bottom - canvas.height), part);
+          add("the note is over a track", Math.min(edge(lower, note.left) - note.top, note.bottom - edge(upper, note.right)), part);
+          for (const [x, y, right, bottom] of steps) add("the note is over a step", Math.min(right - note.left, note.right - x, bottom - note.top, note.bottom - y), part);
+        }
+      }
+      return [...found].map(([name, [by, part]]) => name + " by " + by + " px at " + part);
+    });
+    check(!wrong.length, "At " + width + " × " + height + ": " + wrong.join(", "));
+  };
+  const apart = await page.context().browser().newContext();
+  await Promise.all([0, 1, 2, 3].map(async () => {
+    const target = await apart.newPage();
+    await target.addInitScript(watch);
+    while (windows.length) await look(target, ...windows.shift());
+  }));
+  await apart.close();
   if (errors.length) throw Error(errors.join("\n"));
   return "The identifiers, the claim and the last picture agree with the contract.";
 }

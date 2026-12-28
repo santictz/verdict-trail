@@ -249,7 +249,11 @@ async (page) => {
       if (b - r > 70) blue++;
       if (data[i + 3] && Math.max(r, g, b) < 90) black++;
     }
-    return { blue: blue / (data.length / 16), black: black / (data.length / 16), past };
+    // The place of the black block on AC-01, which the note of the agent never covers.
+    const place = window.blockAt && [left + window.blockAt[0] * width, top + window.blockAt[1] * height];
+    const at = place && place[0] > 0 && place[0] < canvas.width && place[1] > 0 && place[1] < canvas.height && (Math.floor(place[1]) * canvas.width + Math.floor(place[0])) * 4;
+    const block = Boolean(at) && Math.max(data[at], data[at + 1], data[at + 2]) < 90;
+    return { block, blue: blue / (data.length / 16), black: black / (data.length / 16), past };
   });
   const place = async (part) => {
     await page.evaluate(part => {
@@ -269,6 +273,9 @@ async (page) => {
       const source = await (await fetch("verdict-trail-tracks.js")).text();
       const track = JSON.parse(source.match(/const TRACKS = \[\s*(\[\[.*\]\]),\n/)[1]);
       const block = Number(source.match(/const BLOCK = ([\d.]+)/)[1]);
+      const stop = Number(source.match(/const STOP = ([\d.]+)/)[1]);
+      const [, ax, ay, bx, by] = track.find(([along]) => along > (stop + block) / 2);
+      window.blockAt = [(ax + bx) / 2, (ay + by) / 2];
       window.beyond = [];
       track.slice(1).forEach((to, i) => {
         for (let step = 0; step < 12; step++) {
@@ -284,7 +291,8 @@ async (page) => {
     const at = " at " + width;
     // The marked step decides which samples are early. The scroll rounds to whole pixels, so the one at the limit can be in either step.
     const early = seen.filter(({ step }) => /^true|^false,true/.test(step));
-    check(early.length >= 20 && early.every(({ blue, black }) => blue < 0.001 && black < 0.002),
+    // The words of the note of the agent are almost black too, so in its step the block is looked for in its place.
+    check(early.length >= 20 && seen[50].block && early.every(({ blue, black, block, step }) => blue < 0.001 && !block && (black < 0.001 || step.startsWith("false,true"))),
       "A track fills before VerdictTrail runs the tests" + at + ": " + early.map(({ blue }) => blue.toFixed(4)));
     check(seen[50].past.length && !seen.some(({ past }) => past.includes(true)),
       "AC-01 is proven beyond its block" + at + ", in the steps " + seen.flatMap(({ past }, i) => past.includes(true) ? [i] : []));
