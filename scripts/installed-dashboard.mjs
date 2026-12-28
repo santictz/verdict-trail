@@ -20,7 +20,8 @@ const playwright = await import(process.env.PLAYWRIGHT ? pathToFileURL(resolve(p
 const home = "http://127.0.0.1:5188/";
 const folder = fs.realpathSync(fs.mkdtempSync(join(tmpdir(), "verdict-trail-installed-")));
 const root = join(folder, "repository");
-const env = { ...process.env, NUGET_PACKAGES: join(folder, "cache"), DOTNET_CLI_HOME: join(folder, "home"), DOTNET_NOLOGO: "1" };
+const env = { ...process.env, NUGET_PACKAGES: join(folder, "cache"), DOTNET_CLI_HOME: join(folder, "home"),
+  DOTNET_ADD_GLOBAL_TOOLS_TO_PATH: "false", DOTNET_NOLOGO: "1" };
 const run = (program, args, cwd = root) => execFileSync(program, args, { cwd, env, encoding: "utf8" });
 const write = (path, text) => {
   fs.mkdirSync(join(root, path, ".."), { recursive: true });
