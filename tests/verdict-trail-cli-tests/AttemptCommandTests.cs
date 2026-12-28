@@ -85,7 +85,7 @@ public sealed class AttemptCommandTests : IAsyncLifetime
         Assert.Equal(["compare", "checkout", "restore", "build", "recheck"], Names());
         Assert.Null(_scenario.Record.Evidence);
 
-        Directory.Delete(_scenario.Folder, recursive: true);
+        TestFolder.Delete(_scenario.Folder);
         _scenario.During("restore", "exit 1");
         await RequireStop(candidate, "restore");
     }
@@ -346,7 +346,7 @@ public sealed class AttemptCommandTests : IAsyncLifetime
         }
         finally
         {
-            Directory.Delete(elsewhere, recursive: true);
+            TestFolder.Delete(elsewhere);
         }
     }
 
@@ -472,7 +472,7 @@ public sealed class AttemptCommandTests : IAsyncLifetime
         var candidate = await _scenario.AllowedCandidate();
         Assert.Equal(0, await _scenario.Run(candidate));
         TestFiles.Copy(Path.Combine(_scenario.Folder, _scenario.Record.Evidence!.Path), _scenario.Work.PathOf("other.json"));
-        Directory.Delete(_scenario.Folder, recursive: true);
+        TestFolder.Delete(_scenario.Folder);
         _scenario.During("check", "cp \"$here/other.json\" \"$(ls artifacts/runs/*/evidence.json)\"");
 
         await RequireStop(candidate, "recheck");
@@ -543,7 +543,7 @@ public sealed class AttemptCommandTests : IAsyncLifetime
             Assert.DoesNotContain(_scenario.Record.Reasons, reason => reason.Contains("INJECTED", StringComparison.Ordinal));
             Assert.Contains(Directory.GetFiles(_scenario.Folder, "*.log", SearchOption.AllDirectories),
                 file => File.ReadAllText(file).Contains("INJECTED\nINJECTED", StringComparison.Ordinal));
-            Directory.Delete(_scenario.Folder, recursive: true);
+            TestFolder.Delete(_scenario.Folder);
         }
     }
 

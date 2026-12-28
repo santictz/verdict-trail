@@ -75,6 +75,8 @@ src/verdict-trail-web` starts today, which still works, with the same [review](.
 4. **It takes no options.** Any option is an error with 2. A folder that is not in a Git repository gives 3, as in the other commands.
 5. **It ends** with Ctrl+C or SIGTERM, with 0. The CLI passes on the output as it arrives, has no limit of time, waits for the dashboard to end and leaves no process behind and the port free. If the dashboard ends by itself, the CLI gives 3. If the port is taken or the ASP.NET Core runtime is missing, it ends with 3 and says which.
    When `dotnet verdict-trail` starts it, it also ends when that `dotnet` ends in any way. The one of .NET 11.0.101 ends on SIGTERM without passing it on, and then the exit code is the one of that `dotnet`, 143. With another parent, such as a shell, it goes on when the parent ends.
+   The dashboard knows it by its input, which the CLI keeps open. No other process that the tool starts, such as Git, gets that input: each one has its own, already closed. On Windows, Git does not
+   answer while another process reads the same one.
 6. **Two texts change**, here and in a clone: those of an empty list and of a [comparison](../dashboard/comparison.md) without another run. Today they say to run the demo of this repository. They say
    to run `dotnet verdict-trail verify --criteria <path> --links <path>`, which is how a local tool is called.
 
@@ -117,7 +119,7 @@ On 2026-12-26 nobody had the names `verdict-trail` and `VerdictTrail` on nuget.o
 - **The SDK is the one of the root.** `verify` runs `dotnet` there, whatever `global.json` the current folder has.
 - **`--approval` needs the approved commit** in the clone. A CI checkout with a depth of 1 does not have it. A `NuGet.config` above the repository does not reach its copies.
 - **A later major version of .NET is allowed but not checked.** Neither is a global installation.
-- **Windows is not checked.**
+- **Windows is checked less.** CI installs the package there, runs its tests and opens the dashboard in a browser. The end with Ctrl+C was tried by hand on Windows 11. The end when a parent process is killed was not.
 
 ## Acceptance checks
 
@@ -152,6 +154,7 @@ package that was just built. The packages of the suite come from nuget.org, apar
 19. With `GIT_DIR` and `GIT_INDEX_FILE` pointing somewhere else, `verify`, `check`, `evaluate`, `demo` and the dashboard give the same as without them.
 20. The dashboard uses, and says, the repository of the current folder also when the installed folder is inside another one.
 21. An empty list and a comparison without another run show the `verify` command and not the demo of this repository. An unreadable list shows neither.
+22. With the input of the command open and nothing in it, a program that reads its own input, such as a Git that waits for it to end, does not wait. The installed dashboard lists the runs on Windows, in a browser.
 
 ## Outside this slice
 

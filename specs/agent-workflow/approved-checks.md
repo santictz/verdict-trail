@@ -115,6 +115,11 @@ The first rule that applies decides:
 - **Any other new file blocks**, also a document. The tool cannot know which files the code reads.
 - **Bytes decide.** They are read from the disk and from the approved object, not from `git status` or `git diff`. The mode is also the one on
   disk: a link, an executable file or an ordinary one. A rename is a deletion and a new file.
+- **One conversion is not a change.** Git for Windows writes CRLF on checkout where the commit has LF. A file is also as approved when it is exactly the
+  approved one with every LF as CRLF, and the approved one has no CR and no NUL byte. Santiago decided it on 2026-12-27. One line that is not converted, or any other byte, is a
+  change. The rule is the same on every system and does not read the settings of Git, which the agent can change. The approved copy has the approved bytes of
+  every check, also when the one on disk is converted.
+- **Windows has no permission to execute.** There, an approved executable file and an ordinary one are the same.
 
 ### A specification that grows
 
@@ -144,7 +149,7 @@ Two new folders in the temporary folder that only this user can open, deleted at
 | Copy | Has |
 | --- | --- |
 | Current | Every visible file, with the bytes and the mode that it has on disk. A file whose name is not valid UTF-8 is in neither copy, and always blocks |
-| Approved | Every approved check, as it is in the approved revision, and the code that is on disk now, also the new files. A file of code that was deleted on disk is not there |
+| Approved | Every approved check, with the bytes of the approved revision, and the code that is on disk now, also the new files. A file of code that was deleted on disk is not there |
 
 So both have the same code, and the only other difference that can be ready for review is a new test or a specification that grew. Neither has
 ignored files, earlier build output or `.git`.
@@ -225,7 +230,7 @@ And in the commands:
 - **Evidence without an approval stays in version 2**, byte for byte.
 - **`check`** evaluates both reports again, each one from its own files. So a result of the approved run that was rewritten is found also after the
   current criteria or links change. It compares the approved criteria and links with the current ones, so that a `specification`
-  that did not only grow is found. A file in `approved/` that is missing or changed gives `evidence-tampered-or-corrupt`, never
+  that did not only grow is found. A file with only the [converted line endings](#what-changed) is the approved one here too. A file in `approved/` that is missing or changed gives `evidence-tampered-or-corrupt`, never
   `evidence-stale`. It does not need the approval or the approved revision. It gives Git the root of the repository as its work tree, for both
   versions, so that `core.worktree` cannot hide a file that was added after the run. No Git command that reads the state of the code starts a
   file system monitor or uses the cache of untracked files, which could hide one too.
@@ -263,8 +268,10 @@ And in the commands:
 - **Files above the repository** do not reach the copies. The person's own settings do, such as those of NuGet, as in
   [attempts](attempts.md#limits).
 - **It takes longer.** Both copies are restored and built from nothing.
-- **Line endings.** Where Git converts them on checkout, unchanged files look changed. It blocks, and never hides a change.
-- **Windows is not checked.**
+- **Line endings.** A conversion of a whole file from LF to CRLF is not reported. The current tests can see it, for example in a text of several lines. In the
+  approved run, the checks have the approved line endings, and the code has those of the disk, as in the current one. Any other conversion looks like a change and blocks, such as a commit with CRLF that Git writes with LF.
+- **On Windows, a file that became executable is not reported.** Git there does not see it either. A link that Git wrote as a file, because Windows did not allow it, looks changed.
+- **Most tests of this contract do not run on Windows**, because a shell script stands in for the SDK. CI runs there the ones that do not need it.
 
 ## Acceptance checks
 
@@ -318,6 +325,9 @@ those of `attempt`. One test repeats 1, 2, 3, 6 and 7 with the real SDK and a sm
     new reasons.
 20. The rules that classify the differences and decide are in Core, without Git, files or processes. The dashboard cannot reach the new Git
     commands.
+21. A clean clone whose files all have CRLF, where the commit has LF, exits with 0 without differences, and `check` accepts its evidence. The approved copy has LF. These exit with 1 and
+    `checks-changed:<path>`: a file with one line that is not converted, one with a CR more, one whose approved version already had a CR, one with a NUL byte, and a
+    converted test that also has an edit.
 
 ## Outside this slice
 

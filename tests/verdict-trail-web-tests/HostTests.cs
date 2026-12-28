@@ -23,7 +23,7 @@ public sealed class HostTests : IAsyncLifetime
         client.Dispose();
         await app.StopAsync(Token);
         await app.DisposeAsync();
-        Directory.Delete(shown, true);
+        TestFolder.Delete(shown);
     }
 
     [Theory]

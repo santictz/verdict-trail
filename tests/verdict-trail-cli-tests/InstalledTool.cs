@@ -35,12 +35,20 @@ public sealed class InstalledTool : IAsyncLifetime, ICollectionFixture<Installed
         ["DOTNET_CLI_TELEMETRY_OPTOUT"] = "1",
         ["DOTNET_GENERATE_ASPNET_CERTIFICATE"] = "false",
         ["DOTNET_CLI_UI_LANGUAGE"] = "en",
+        // Portable judge 9: on Windows, the first "bash" of the PATH is not a shell.
+        ["PATH"] = $"{PathOf("other-programs")}{Path.PathSeparator}{System.Environment.GetEnvironmentVariable("PATH")}",
     };
 
     public string PathOf(string name) => Path.Combine(_folder, name);
 
     public async ValueTask InitializeAsync()
     {
+        Directory.CreateDirectory(PathOf("other-programs"));
+        if (OperatingSystem.IsWindows())
+        {
+            TestFiles.Copy(Path.Combine(System.Environment.SystemDirectory, "whoami.exe"), Path.Combine(PathOf("other-programs"), "bash.exe"));
+        }
+
         // Apart from the build of these tests, which runs from the same sources.
         await RequireAsync(Sources, "pack", "src/verdict-trail-cli", "--configuration", "Release",
             "--artifacts-path", PathOf("build"), "--output", PathOf("packages"));
@@ -56,7 +64,7 @@ public sealed class InstalledTool : IAsyncLifetime, ICollectionFixture<Installed
 
     public ValueTask DisposeAsync()
     {
-        Directory.Delete(_folder, recursive: true);
+        TestFolder.Delete(_folder);
         return ValueTask.CompletedTask;
     }
 

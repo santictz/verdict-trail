@@ -59,12 +59,12 @@ internal sealed class ApprovedRevision
 
     public Task<byte[]> ReadAsync(ComparedFile file) => _git.ApprovedBytesAsync(_repository, "cat-file", "blob", file.Id);
 
-    /// <summary>Every path that is not the same on disk.</summary>
+    /// <summary>Every path that is not as approved on disk.</summary>
     public IEnumerable<TreeChange> Compare(FilesOnDisk disk) =>
         from key in Files.Keys.Union(disk.Files.Keys)
         let before = Files.GetValueOrDefault(key)
         let after = disk.Files.GetValueOrDefault(key)
-        where before is null || after is null || !before.IsSameAs(after)
+        where before is null || after is null || !after.IsAsApproved(before)
         select ChangeOf(before, after);
 
     public static TreeChange ChangeOf(ComparedFile? before, ComparedFile? after) => new(

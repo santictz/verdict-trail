@@ -41,6 +41,11 @@ internal static class AttemptCommand
             approved.RequirePortableVerifier(tools);
         }
 
+        if (OperatingSystem.IsWindows() && tools.Bash == AttemptTools.Installed.Bash)
+        {
+            tools = tools with { Bash = await GitBash.FindAsync(git, judge.Root) };
+        }
+
         var records = await AttemptsFolder.ReadRecordsAsync(setup.Folder, approved.ApprovalSha256, approved.Portable is null ? 1 : 2);
         var limit = new CorrectionLimit(records, approved.ApprovalSha256);
         if (limit.AttemptsLeft == 0)

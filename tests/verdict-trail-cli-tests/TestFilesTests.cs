@@ -7,7 +7,7 @@ public sealed class TestFilesTests : IDisposable
 {
     private readonly string _root = Directory.CreateTempSubdirectory("verdict-trail-test-files-").FullName;
 
-    public void Dispose() => Directory.Delete(_root, recursive: true);
+    public void Dispose() => TestFolder.Delete(_root);
 
     // The tests run at the same time, so one can start a process while another writes its program. Without care, about
     // one start in forty fails with "Text file busy".

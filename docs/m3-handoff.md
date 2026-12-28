@@ -28,8 +28,8 @@ On 2026-12-26 he replaced it with the [five tracks](#five-tracks).
 
 | Owner | Work |
 | --- | --- |
-| Santiago | Try the package on Windows, as the [launch](#launch) says |
-| Claude Code | Correct what fails there, and add Windows to CI |
+| Santiago | Decide the merge of PR #101, which corrects what failed on [Windows](#windows) |
+| Claude Code | Prepare the release candidate, step 3 of the [launch](#launch) |
 | Santiago | Approve the exact version and commit, and upload the package to nuget.org |
 
 ## Launch
@@ -39,7 +39,7 @@ In this order, because the README, the guide and the landing give the command of
 1. **What is public since 2026-12-25.** [Reviewed](public-review.md#before-the-launch) on 2026-12-27 up to `fb0f185`. It found no secrets and no new private data.
    Neon asked for corrections at `38a7714`, and passed it at `0113a07` with one of wording, which this text has.
 2. **Try it on Windows first.** Santiago decided it on 2026-12-27, because a published version cannot be replaced. He runs the demo, the guide with the installed
-   package, the dashboard and the suite on his computer, at `fb0f185`. What fails is corrected before the release, and then CI gets a job on Windows.
+   package, the dashboard and the suite on his computer, at `fb0f185`. He did it, and [three things failed](#windows). PR #101 corrects them and adds a job on Windows to CI.
 3. **Prepare the release candidate**, which is one exact commit of `main`. The guide and the readme inside the package say what was tried on Windows. The
    [review](public-review.md#before-the-launch) covers what changed after `fb0f185`. CI passes on that commit. The demo gives its three scenarios from a clean checkout, and the
    walkthrough of the guide is repeated with the package built from it, in a repository with a suite that is not xUnit v3.
@@ -48,6 +48,31 @@ In this order, because the README, the guide and the landing give the command of
    with its checks: today it asks for the command that clones the repository, and says that `guard` and `attempt` run only here, which M5.5 changed.
 6. **Open the landing** in a subdomain of Santiago's site, `verdict-trail.santiagocortez.com.ar`. He chose it on 2026-12-27. It does not exist yet. The contract and its checks
    also change first, because today they ask for `noindex` in the page and in the header. The public preview is older than `main`.
+
+## Windows
+
+Base `4de041e`. Santiago tried `fb0f185` on 2026-12-27 on Windows 11 Pro, with PowerShell 5.1, Git 2.56.1 and the SDK 10.0.405. The demo, `verify`, `check`, `weak-tests`, folders with spaces and
+accents, and Ctrl+C on the dashboard worked. Of the suite, 401 of 1,927 tests did not pass. Three were of the tool, and the rest were of the tests and that computer.
+
+- **The dashboard listed no run.** Git shared the input that the dashboard reads and did not answer. Now each child process has [its own, already closed](../specs/verify/nuget-tool.md#the-dashboard).
+- **An unchanged clone looked changed**, because Git writes CRLF there. Santiago chose to accept [only that conversion](../specs/agent-workflow/approved-checks.md#what-changed), of a whole file. The approved
+  run and the judge always use the approved bytes.
+- **`attempt` did not find Bash.** It now uses [the one of Git](../specs/agent-workflow/portable-judge.md#commands).
+- The tests deleted folders with the read-only files of Git, which Windows refuses. There is one place to do it, and `ArchitectureTests` refuses any other. It was tried with the original error.
+- The job of CI on Windows runs `scripts/check.sh` and `scripts/installed-dashboard.mjs` with Edge, on clones that Git converted to CRLF. The runner does not convert them by itself, so the first green run, at
+  `2289d7d`, did not prove it. At `5d0dbb7` it passed: 1,946 tests, 1,305 passed and 641 skipped, almost all because a shell script stands in for the SDK or Git. Demo 3 of 3. The browser
+  check did not pass with the shared input back, at `1283f44`.
+- **Astra's first round, on `d0aa11a..83933ac`, did not pass.** Fixed: a Bash above the installation of Git could be used, evidence of `attempt` that was stale at once when the commit asks Git for CRLF, a
+  test that could not see the wrong Bash, and a sentence that promised too much.
+  - Not accepted here: `check` does not see a change in the permission to execute. [ADR-016](decisions.md#adr-016--hash-every-file-that-git-does-not-ignore) decided it, and it is a
+    [limit](../specs/verify/nuget-tool.md#limits). It also does not see a file replaced by a link whose target is the text of that file. That is older than this change, and Santiago decides if it needs a slice.
+- **Astra's second round, on `83933ac..61f3e8e`, did not pass.** It confirmed the other fixes and found one more way to the Bash of another program: a Git with `libexec` one folder higher. It is fixed: the
+  folder has to have a `cmd\git.exe` too. A first fix asked for known names of the folder of the architecture, and the Windows job showed that this version of Git has another.
+- **Astra's third round, on `61f3e8e..4041a80`, which Santiago asked for, did not pass.** That `cmd\git.exe` could be of another Git that has the one in use inside. Now it has to say the same folder of programs.
+  Nobody else has reviewed that last fix.
+- The Windows job also found the wrong Bash when the choice was taken out on purpose, at `81d98cf`: it ran the one of WSL.
+- On macOS, the whole suite passed at `5d0dbb7` in separate groups. Later, the tests of the search for Bash.
+- Not checked: PowerShell 7, the Bash of WSL, the stop hook on Windows, version 1 approvals on Windows, and the tests on a Windows account that cannot create symbolic links, where 16 did not pass.
 
 ## Wide windows on the landing
 

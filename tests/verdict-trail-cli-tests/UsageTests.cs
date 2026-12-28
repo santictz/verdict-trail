@@ -13,7 +13,7 @@ public sealed class UsageTests : IDisposable
     public void Dispose()
     {
         _repository.Dispose();
-        Directory.Delete(_outside, recursive: true);
+        TestFolder.Delete(_outside);
     }
 
     [Theory]

@@ -8,6 +8,8 @@
   <ItemGroup>
     <PackageReference Include="xunit.v3" />
     <Using Include="Xunit" />
+    <Using Include="VerdictTrail.Tests" />
+    <Compile Include="../TestFolder.cs" />
     <ProjectReference Include="../../src/verdict-trail-cli/verdict-trail-cli.csproj" />
     <Content Include="../../fixtures/**/*" LinkBase="fixtures" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="../../specs/**/*" LinkBase="specs" CopyToOutputDirectory="PreserveNewest" />

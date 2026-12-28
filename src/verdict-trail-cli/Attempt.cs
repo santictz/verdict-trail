@@ -228,7 +228,8 @@ internal sealed class Attempt
         {
             var checkout = new Repository(Checkout);
             if (_approved.Portable is { } portable) await portable.RequireReadableScriptAsync(checkout);
-            run = await Verifier.RunAsync(checkout, _files, _tools.Dotnet, prepared: new PreparedSuite(
+            var files = _approved.Portable?.FilesIn(checkout) ?? _files;
+            run = await Verifier.RunAsync(checkout, files, _tools.Dotnet, prepared: new PreparedSuite(
                 _tools.CommandTimeout, _environment, async (directory, exitCode) =>
                 {
                     suite = new AttemptStep(

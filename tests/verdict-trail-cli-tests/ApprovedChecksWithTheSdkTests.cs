@@ -146,7 +146,7 @@ public sealed class ApprovedChecksWithTheSdkTests : IAsyncLifetime
         // The defect is really there for a build in the folder of the repository.
         Assert.Equal(1, await _scenario.RunAsync("verify", "--criteria", Criteria, "--links", Links));
         Assert.Contains("criterion-failed:AC-01", _scenario.Reasons);
-        Directory.Delete(_scenario.InRepository("artifacts"), recursive: true);
+        TestFolder.Delete(_scenario.InRepository("artifacts"));
 
         await ExpectAsync(0);
     }

@@ -45,7 +45,7 @@ public sealed class PackageTests(InstalledTool tool) : IDisposable
         Assert.Matches("'tests/(bin|obj)/", _error);
 
         // Nothing is left of the run before, so this is a first one.
-        foreach (var built in new[] { "tests/bin", "tests/obj", "artifacts" }) Directory.Delete(Path.Combine(_repository.Root, built), recursive: true);
+        foreach (var built in new[] { "tests/bin", "tests/obj", "artifacts" }) TestFolder.Delete(Path.Combine(_repository.Root, built));
         _repository.Write(".gitignore", InTheReadme("text", 0));
         await _repository.CommitAllAsync();
         await ApproveAsync(approval);
@@ -303,7 +303,7 @@ public sealed class PackageTests(InstalledTool tool) : IDisposable
     private async Task CreateRepositoryAsync()
     {
         // Only the files of a person who starts: no fixture and no specification of this repository.
-        foreach (var folder in new[] { "specs", "fixtures" }) Directory.Delete(Path.Combine(_repository.Root, folder), recursive: true);
+        foreach (var folder in new[] { "specs", "fixtures" }) TestFolder.Delete(Path.Combine(_repository.Root, folder));
         File.Delete(Path.Combine(_repository.Root, ".git/info/exclude"));
         tool.AddManifestTo(_repository.Root);
         _repository.Write("specs/criteria.json", InTheReadme("json", 0));

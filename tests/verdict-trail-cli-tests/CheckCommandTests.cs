@@ -294,7 +294,7 @@ public sealed class CheckCommandTests : IDisposable
     {
         // These tests leave only one kind of source file in the ignored folders, and Git shows it.
         var lines = Directory.EnumerateFiles(_repository.Root, "*", SearchOption.AllDirectories)
-            .Select(file => Path.GetRelativePath(_repository.Root, file))
+            .Select(file => Path.GetRelativePath(_repository.Root, file).Replace('\\', '/'))
             .Where(path => !path.StartsWith(".git/", StringComparison.Ordinal)
                 && (!path.StartsWith("artifacts/", StringComparison.Ordinal) || path.EndsWith("Rules.cs", StringComparison.Ordinal)))
             .Order(StringComparer.Ordinal)

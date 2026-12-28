@@ -16,7 +16,7 @@ public class RepositoryTests
 
     [Fact]
     public void ResolvesRelativePathsAgainstTheRoot() =>
-        Assert.Equal("/repository/specs/links..json", new Repository("/repository").Resolve("specs/links..json"));
+        Assert.Equal(Path.GetFullPath("/repository/specs/links..json"), new Repository("/repository").Resolve("specs/links..json"));
 
     [Fact]
     public void RefusesToReuseARunDirectory()

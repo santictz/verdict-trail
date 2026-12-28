@@ -9,7 +9,10 @@ namespace VerdictTrail.Cli;
 /// <param name="Path">The bytes that Git gave.</param>
 /// <param name="Name">The same path as text, or null when it is not valid UTF-8 and this program cannot open it.</param>
 /// <param name="Id">The one that Git gives to the content. Empty when it could not be read, so it equals no other.</param>
-internal sealed record ComparedFile(byte[] Path, string? Name, string Mode, string Id)
+/// <param name="OriginalId">
+/// The id that the content had before <see cref="ConvertedText">Git converted</see> its line endings, or null when it is not converted.
+/// </param>
+internal sealed record ComparedFile(byte[] Path, string? Name, string Mode, string Id, string? OriginalId = null)
 {
     public const string LinkMode = "120000";
     public const string ExecutableMode = "100755";
@@ -42,7 +45,17 @@ internal sealed record ComparedFile(byte[] Path, string? Name, string Mode, stri
         }
     }
 
+    /// <summary>Whether both have the same bytes and mode.</summary>
     public bool IsSameAs(ComparedFile other) => Mode == other.Mode && Id == other.Id && Id.Length > 0;
+
+    /// <summary>Whether this file of the disk is an approved one, also with the line endings that Git for Windows writes.</summary>
+    public bool IsAsApproved(ComparedFile approved) =>
+        IsSameAs(approved with { Mode = ModeOnDisk(approved.Mode) })
+        || (Mode == ModeOnDisk(approved.Mode) && !IsLink && OriginalId == approved.Id);
+
+    // Windows has no permission to execute, so nobody can read it there.
+    private static string ModeOnDisk(string mode) =>
+        OperatingSystem.IsWindows() && mode == ExecutableMode ? TreeChange.RegularFileMode : mode;
 }
 
 /// <summary>The files that Git shows on disk: tracked wherever they are, and new ones that are not ignored.</summary>
@@ -169,18 +182,35 @@ internal sealed class FilesOnDisk
         }
 
         using var content = file.OpenRead();
+        var (id, originalId) = IdsOf(content);
         var isExecutable = !OperatingSystem.IsWindows() && file.UnixFileMode.HasFlag(UnixFileMode.UserExecute);
         return new ComparedFile(
-            path, name, isExecutable ? ComparedFile.ExecutableMode : TreeChange.RegularFileMode, IdOf(content));
+            path, name, isExecutable ? ComparedFile.ExecutableMode : TreeChange.RegularFileMode, id, originalId);
+    }
+
+    /// <summary>The id of the content as it is, and the one before its line endings were converted, if they were.</summary>
+    internal static (string Id, string? OriginalId) IdsOf(Stream content)
+    {
+        var id = IdOf(content);
+        content.Position = 0;
+        if (!ConvertedText.IsConverted(content, out var length)) return (id, null);
+
+        content.Position = 0;
+        return (id, HashOf(length, hash => ConvertedText.AppendOriginal(hash, content)));
     }
 
     // As "git hash-object --no-filters". Git chose SHA-1, and only full SHA-1 revisions can be approved.
-    private static string IdOf(Stream content)
+    private static string IdOf(Stream content) => HashOf(content.Length, hash =>
     {
-        using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA1);
-        hash.AppendData(Encoding.ASCII.GetBytes($"blob {content.Length}\0"));
         var buffer = new byte[81920];
         while (content.Read(buffer) is var count and > 0) hash.AppendData(buffer, 0, count);
+    });
+
+    private static string HashOf(long length, Action<IncrementalHash> append)
+    {
+        using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA1);
+        hash.AppendData(Encoding.ASCII.GetBytes($"blob {length}\0"));
+        append(hash);
         return Convert.ToHexStringLower(hash.GetHashAndReset());
     }
 }

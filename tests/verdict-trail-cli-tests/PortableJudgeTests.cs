@@ -7,10 +7,10 @@ namespace VerdictTrail.Cli.Tests;
 public sealed class PortableJudgeTests
 {
     private const string Pin = "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb";
-    private const string Script = "ci/run.sh";
+    internal const string Script = "ci/run.sh";
     private const string Suite = "samples/Reservations.Api.Tests/Reservations.Api.Tests.csproj";
 
-    private static async Task<AttemptScenario> Create(params (string Path, string Content)[] more)
+    internal static async Task<AttemptScenario> Create(params (string Path, string Content)[] more)
     {
         var s = await AttemptScenario.CreateAsync([
             (Script, """
@@ -34,7 +34,7 @@ public sealed class PortableJudgeTests
         File.WriteAllText(s.Work.Approval, approval.ToJsonString());
     }
 
-    private static Task<int> Guard(AttemptScenario s, string candidate) =>
+    internal static Task<int> Guard(AttemptScenario s, string candidate) =>
         s.Work.InJudge(s.Tools, "guard", "--revision", candidate, "--approval", s.Work.Approval, "--bundle", s.Work.Bundle);
 
     [Fact]

@@ -167,7 +167,7 @@ left open: a criteria or links path that is absolute, leaves the repository, is 
   nothing was verified.
 - **In print mode the person does not see the message.** The record is what counts.
 - **It follows the hooks of Claude Code as they are today.** The limit, the attempts and the records do not depend on them.
-- **Windows is not checked**, as before.
+- **The stop hook is not checked on Windows.**
 
 ## Acceptance checks
 

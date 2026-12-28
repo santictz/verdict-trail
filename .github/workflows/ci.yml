@@ -48,3 +48,34 @@ jobs:
           name: verdict-trail-runs
           path: artifacts/runs/
           if-no-files-found: ignore
+
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 40
+    steps:
+      # The default of the installer of Git for Windows. The runner does not have it.
+      - name: Convert the line endings of every clone
+        run: git config --global core.autocrlf true
+
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+
+      - name: Check that Git converts the line endings
+        shell: bash
+        run: |
+          git ls-files --eol README.md
+          git ls-files --eol README.md | grep -q 'i/lf *w/crlf'
+
+      - name: Build, test, verify criteria and check the demo
+        shell: bash
+        run: bash scripts/check.sh
+
+      - name: Open the installed dashboard in a browser
+        if: success() || failure()
+        shell: bash
+        run: |
+          npm install --prefix "$RUNNER_TEMP/browser" --ignore-scripts --no-audit --no-fund playwright-core@1.66.0
+          PLAYWRIGHT="$RUNNER_TEMP/browser/node_modules/playwright-core/index.mjs" CHANNEL=msedge node scripts/installed-dashboard.mjs

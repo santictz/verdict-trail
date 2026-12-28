@@ -12,7 +12,7 @@ public abstract class EvidenceFolder : IDisposable
     protected const string Folder = "artifacts/runs/test";
     protected const string Report = Folder + "/results.trx";
 
-    public void Dispose() => Directory.Delete(root, true);
+    public void Dispose() => TestFolder.Delete(root);
 
     // Without maintenance, which "git commit" can leave running while the test deletes the folder.
     protected void Git(params string[] arguments)
