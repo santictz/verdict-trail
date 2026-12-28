@@ -106,9 +106,10 @@ Base `8d0de17`, PR #105. A test of the dashboard failed once in CI, and the revi
   every check and save ended.
 - **Known, not fixed:** the hash of the code does not tell a file from a symbolic link whose target is the same text as the content of the file. If an approved file is replaced by such a link to other code, `check` still accepts the
   evidence. Reproduced on macOS. It is older than this pull request, and `0.3.0-preview.1` has it. Santiago chose to correct it in a pull request of its own, because it changes the hash.
-- **Reviews.** Neon read `8d0de17..a4199e8`, and Astra `a4199e8..05e6e28`, `05e6e28..c21c497` and `c21c497..29e51d2`. None of the four passed. Their findings are corrected, except the one above. The fifth round is by Astra.
-- **Not covered:** the state of the code is not read in one instant, as before. A file that changes its name during a check can be missing from that check, and the next one finds it. The stop when the assembly or a report goes away
-  has no test of its own: only the list above covers it.
+- **Reviews.** Neon read `8d0de17..a4199e8`, and Astra `a4199e8..05e6e28`, `05e6e28..c21c497`, `c21c497..29e51d2` and `29e51d2..583e3eb`. None of the five passed. Their findings are corrected, except the one above.
+  Not reviewed: what came after `583e3eb`. Santiago decided that five rounds are the maximum.
+- **Not covered:** the state of the code is not read in one instant, as before. A file that changes its name during a check can be missing from that check, and the next one finds it. The reading of the reports has a test, but no test
+  makes a report or the assembly go away inside a whole run.
 
 ## End of the dashboard
 

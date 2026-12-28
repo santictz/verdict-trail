@@ -35,7 +35,7 @@ internal static class WeakSetup
         if (manifests.Length == 0) throw new ToolException(install);
         try
         {
-            using var doc = JsonDocument.Parse((repository.TryRead(manifests[0], read).OrDeleted() ?? throw new InvalidInputException($"File '{manifests[0]}' does not exist.")).Text);
+            using var doc = JsonDocument.Parse((repository.TryRead(manifests[0], read).OrStop(manifests[0]) ?? throw new ToolException(install)).Text);
             var tool = doc.RootElement.GetProperty("tools").GetProperty("dotnet-stryker");
             var version = tool.GetProperty("version").GetString();
             if (Version.TryParse(version, out var v) && v.Major == 5 && v.Minor >= 2 && v.Build >= 0
