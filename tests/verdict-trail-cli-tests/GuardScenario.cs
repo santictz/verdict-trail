@@ -108,6 +108,14 @@ public sealed class GuardScenario : IDisposable
         await UpdateIndex($"{mode} {id}\\t{path}");
     }
 
+    /// <summary>Says that a file which is not on disk is not a change.</summary>
+    public async Task SkipInJudge(string path)
+    {
+        var result = await ChildProcess.RunAsync("sh",
+            ["-c", $"printf '{path}\\000' | git update-index -z --skip-worktree --stdin"], Judge, TimeSpan.FromSeconds(30));
+        Assert.Equal(0, result.ExitCode);
+    }
+
     public Task Unstage(string path) => UpdateIndex($"0 {new string('0', 40)}\\t{path}");
 
     public async Task Rename(string from, string to)

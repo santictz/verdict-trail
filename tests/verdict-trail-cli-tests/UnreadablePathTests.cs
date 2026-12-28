@@ -1,0 +1,204 @@
+namespace VerdictTrail.Cli.Tests;
+
+/// <summary>
+/// NuGet tool 28 to 30. The bytes are written as for printf. A Mac refuses a file with such a name, but its Git can still have
+/// one, as with a file that was deleted without staging it. Only Linux runs the cases with the file on disk.
+/// </summary>
+public sealed class UnreadablePathTests : IDisposable
+{
+    private const string Name = @"a\377b";
+    private const string Printed = @"a\xffb";
+    private const string Replaced = "a\uFFFDb";
+
+    // More than the 256 bytes that .NET reads first, with the invalid byte at the end.
+    private static readonly string LongTarget = $"{string.Concat(Enumerable.Repeat("folder/", 60))}x\\377";
+
+    private static readonly string[] Files =
+        ["--criteria", ApprovedChecksScenario.Criteria, "--links", ApprovedChecksScenario.Links];
+
+    private ApprovedChecksScenario? _made;
+
+    private ApprovedChecksScenario Scenario => _made!;
+
+    public void Dispose() => _made?.Dispose();
+
+    // NuGet tool 28
+    [Theory]
+    [InlineData("verify", "tracked")]
+    [InlineData("check", "tracked")]
+    [InlineData("weak-tests", "tracked")]
+    [InlineData("verify", "new")]
+    [InlineData("check", "new")]
+    [InlineData("weak-tests", "new")]
+    public async Task ANameThatCannotBeReadStops(string command, string kind)
+    {
+        Assert.SkipWhen(kind == "new" && OperatingSystem.IsMacOS(), "A Mac refuses to create a name that is not valid UTF-8.");
+        await CreateAsync();
+        // The one that a tolerant reading would take for it.
+        Scenario.Write(Replaced, "another file");
+        if (command == "check") Assert.Equal(1, await Scenario.Verify());
+        ForgetCalls();
+        await (kind == "new" ? Scenario.Shell($"printf new > \"$(printf '{Name}')\"") : StageAsync(Name));
+
+        try
+        {
+            await AssertStopsAsync(command, Printed);
+        }
+        finally
+        {
+            // .NET cannot delete it.
+            if (kind == "new") await Scenario.Shell("rm -f a*b");
+        }
+    }
+
+    // NuGet tool 28
+    [Fact]
+    public async Task AnIgnoredNameThatCannotBeReadChangesNothing()
+    {
+        Assert.SkipWhen(OperatingSystem.IsMacOS(), "A Mac refuses to create a name that is not valid UTF-8.");
+        await CreateAsync();
+        await Scenario.Shell("mkdir -p obj; printf new > \"obj/$(printf 'a\\377b')\"");
+
+        try
+        {
+            Assert.Equal(0, await Scenario.Verify());
+            Assert.Equal(0, await Scenario.Check());
+        }
+        finally
+        {
+            await Scenario.Shell("rm -rf obj");
+        }
+    }
+
+    // NuGet tool 28, approved checks 18
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task WithAnApprovalANameThatCannotBeReadBlocks(bool approved)
+    {
+        await CreateAsync();
+        await StageAsync(Name);
+        if (approved)
+        {
+            await Scenario.Git("commit", "--quiet", "-m", "with the name");
+            Scenario.Approve(await Scenario.Git("rev-parse", "HEAD"));
+            await Scenario.Shell($"printf '{Name}\\000' | git update-index -z --force-remove --stdin");
+        }
+
+        Assert.Equal(1, await Scenario.Verify());
+
+        Assert.Equal([$"checks-changed:{Printed}"], Scenario.Reasons);
+        Assert.Equal([$"{(approved ? "deleted" : "new")} {Printed}"], Scenario.Differences);
+    }
+
+    // NuGet tool 29
+    [Theory]
+    [InlineData("verify", false)]
+    [InlineData("check", false)]
+    [InlineData("weak-tests", false)]
+    [InlineData("approval", false)]
+    [InlineData("verify", true)]
+    [InlineData("check", true)]
+    public async Task ATargetThatCannotBeReadStops(string command, bool isLong)
+    {
+        await CreateAsync();
+        if (command == "check") Assert.Equal(0, await Scenario.Verify());
+        ForgetCalls();
+        await LinkAsync("link", isLong ? LongTarget : Name);
+
+        await AssertStopsAsync(command, "'link'");
+    }
+
+    // NuGet tool 29
+    [Theory]
+    [InlineData("verify")]
+    [InlineData("check")]
+    [InlineData("weak-tests")]
+    [InlineData("approval")]
+    public async Task ATargetThatCannotBeReadStopsAlsoAboveATrackedFile(string command)
+    {
+        await CreateAsync(("folder/inner/code.cs", "code"));
+        if (command == "check") Assert.Equal(0, await Scenario.Verify());
+        ForgetCalls();
+        Scenario.Write(".git/info/exclude", "/folder\n");
+        await Scenario.Shell("rm -r folder");
+        await LinkAsync("folder", Name);
+
+        await AssertStopsAsync(command, "'folder'");
+    }
+
+    // NuGet tool 29
+    [Fact]
+    public async Task ATargetOfTheApprovedRevisionThatCannotBeReadStopsBeforeAnythingRuns()
+    {
+        await CreateAsync();
+        await LinkAsync("link", Name);
+        await Scenario.ApproveNow();
+        Scenario.Delete("link");
+
+        await AssertStopsAsync("approval", "'link'");
+    }
+
+    // NuGet tool 29
+    [Fact]
+    public async Task TheOtherTargetsWorkAsBefore()
+    {
+        await CreateAsync();
+        await LinkAsync("valid", @"a\357\277\275b");
+        await LinkAsync("broken", "nowhere");
+        await LinkAsync("long", string.Concat(Enumerable.Repeat("folder/", 60)));
+        await LinkAsync("ignored.user", Name);
+        await Scenario.ApproveNow();
+
+        Assert.Equal(0, await Scenario.Verify());
+        Assert.Equal(0, await Scenario.Check());
+
+        Assert.Equal(Replaced, new FileInfo(Scenario.Seen(1, "valid")).LinkTarget);
+        Assert.Equal(Replaced, new FileInfo(Scenario.Seen(2, "valid")).LinkTarget);
+    }
+
+    // NuGet tool 30
+    [Fact]
+    public async Task AnApprovalBehindATargetThatCannotBeReadIsNotTheOneOfAnotherFile()
+    {
+        await CreateAsync();
+        TestFiles.Copy(Scenario.Approval, Scenario.PathOf(Replaced));
+        var link = Scenario.PathOf("approval-link.json");
+        await LinkAsync(link, Name);
+
+        Assert.Equal(2, await Scenario.Verify(link));
+
+        Assert.Contains("--approval", Scenario.Error);
+        Assert.Empty(Scenario.Runs);
+    }
+
+    private async Task CreateAsync(params (string Path, string Content)[] more) => _made = await ApprovedChecksScenario.CreateAsync(
+        [
+            ("dotnet-tools.json", """{"version":1,"isRoot":true,"tools":{"dotnet-stryker":{"version":"5.2.0","commands":["dotnet-stryker"]}}}"""),
+            .. more,
+        ]);
+
+    private void ForgetCalls() => File.Delete(Scenario.PathOf("calls"));
+
+    private Task LinkAsync(string path, string target) => Scenario.Shell($"ln -s \"$(printf '{target}')\" '{path}'");
+
+    private Task StageAsync(string name) => Scenario.Shell(
+        $"id=$(printf code | git hash-object -w --stdin); printf \"100644 $id\\t{name}\\000\" | git update-index -z --index-info");
+
+    private async Task AssertStopsAsync(string command, string named)
+    {
+        var runs = Scenario.Runs.Length;
+
+        Assert.Equal(3, command switch
+        {
+            "approval" => await Scenario.Verify(),
+            "check" => await Scenario.Check(),
+            _ => await Scenario.RunAsync([command, .. Files]),
+        });
+
+        Assert.Contains(named, Scenario.Error);
+        Assert.Contains("UTF-8", Scenario.Error);
+        Assert.Equal(runs, Scenario.Runs.Length);
+        Assert.False(File.Exists(Scenario.PathOf("calls")), "Something ran.");
+    }
+}

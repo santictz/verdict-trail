@@ -529,6 +529,26 @@ public sealed class AttemptCommandTests : IAsyncLifetime
         await RequireStop(await _scenario.Export(), "checkout");
     }
 
+    // Attempts 13
+    [Fact]
+    public async Task APathOfTheApprovedRevisionThatIsNotUtf8StopsBeforeTheBuild()
+    {
+        await _scenario.Work.Stage(@"docs/a\377b", "docs");
+        var approved = await _scenario.Export();
+        await _scenario.Work.Git(_scenario.Work.Judge, "fetch", "--quiet", _scenario.Work.Agent, approved);
+        await _scenario.Work.Git(_scenario.Work.Judge, "update-ref", "refs/heads/main", approved);
+        await _scenario.Work.Git(_scenario.Work.Judge, "read-tree", "HEAD");
+        // A Mac cannot have the file, so this says that it is not missing.
+        await _scenario.Work.SkipInJudge(@"docs/a\377b");
+        await _scenario.Work.AdoptJudge();
+        _scenario.Tools = _scenario.Tools with { Revision = approved };
+
+        await RequireStop(await _scenario.AllowedCandidate(), "checkout");
+
+        Assert.Contains(@"docs/a\xffb", _scenario.Work.Output);
+        Assert.Equal(["--version"], _scenario.Calls);
+    }
+
     // Attempts 14
     [Fact]
     public async Task WhatACommandPrintsStaysInItsLog()

@@ -67,6 +67,44 @@ public sealed class HumanReviewTests : EvidenceFolder
     private string[] Hashes() => [.. Directory.GetFiles(Path.Combine(root, "artifacts/runs"), "*", SearchOption.AllDirectories)
         .Order().Select(file => file + Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(file))))];
 
+    // NuGet tool 31
+    [Fact]
+    public async Task ATargetThatCannotBeReadSavesNoDecisionAndNamesTheLink()
+    {
+        LinkToInvalidBytes("link");
+
+        var error = await Assert.ThrowsAsync<ToolException>(reader.LoadAsync);
+        var failed = Assert.IsType<SubmitState.Failed>(await ApproveAsync(ready));
+
+        Assert.Equal("link", error.Subject);
+        Assert.Contains("UTF-8", failed.Message);
+        Assert.Contains("link", failed.Message);
+        Assert.False(File.Exists(Database));
+    }
+
+    // NuGet tool 31
+    [Fact]
+    public async Task ATargetThatCannotBeReadInOneRunLeavesTheOthers()
+    {
+        LinkToInvalidBytes("artifacts/runs/bad");
+        Directory.CreateDirectory(Path.Combine(root, "artifacts/runs/worse"));
+        LinkToInvalidBytes("artifacts/runs/worse/evidence.json");
+
+        var snapshot = await reader.LoadAsync();
+
+        Assert.Equal(ready, Assert.Single(snapshot.Runs).Summary.Key);
+        // .NET does not list a broken link as a folder.
+        Assert.Contains("artifacts/runs/worse/evidence.json", snapshot.Unreadable.Select(run => run.Path));
+    }
+
+    private void LinkToInvalidBytes(string path)
+    {
+        Assert.SkipWhen(OperatingSystem.IsWindows(), "The target of a link is not bytes on Windows.");
+        using var shell = System.Diagnostics.Process.Start("sh", ["-c", $"ln -s \"$(printf 'a\\377b')\" '{Path.Combine(root, path)}'"]);
+        shell.WaitForExit();
+        Assert.Equal(0, shell.ExitCode);
+    }
+
     // Decisions 1
     [Fact]
     public async Task ViewingCreatesNoFile()
