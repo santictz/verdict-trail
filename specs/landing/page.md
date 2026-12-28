@@ -43,9 +43,13 @@ Rules for all of it:
 - Keep third-party scripts, remote fonts and telemetry out of the page. It downloads less than 1.5 MB on its first complete scroll.
 - The icon of the tab is one `.ico` file, `verdict-trail-favicon-<hash>.ico`, with the first 8 characters of its SHA-256. Browsers keep an icon
   by its address, so a new drawing needs a new address.
-- The owner-approved public preview serves only the static landing assets with
-  noindex and no links to private resources. Its only addresses outside are those of the public repository, in the
-  header and in the footer with the GitHub mark, in the link to the user guide and in the command that clones it, and the portfolio of its author in the footer. The M5 launch remains separate.
+- The page is served only by the Worker that `scripts/landing-preview.mjs` writes. It has the static landing assets and nothing else, and no links to
+  private resources. The only addresses outside are those of the public repository, in the
+  header and in the footer with the GitHub mark, in the link to the user guide and in the command that clones it, and the portfolio of its author in the footer.
+- **Search engines.** Every answer of the Worker has `X-Robots-Tag: noindex, nofollow`. The page itself has no robots tag, because the file is the same at
+  every address and the strictest of the two rules wins. Written with `--index`, the Worker leaves the header out of one answer only: the page `/` at
+  `verdict-trail.santiagocortez.com.ar`. The public preview and any other address keep it, so there is one copy to list. Creating the subdomain
+  does not open it to search engines: Santiago approves each of the two, and each publication.
 
 ## The example panel
 
