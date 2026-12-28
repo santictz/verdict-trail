@@ -56,7 +56,8 @@ internal sealed record PortableJudge(SpecificationFiles Files, SourceFile Checks
             {
                 disk = judge.Read(path);
             }
-            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException
+                or ToolException { Failure: ToolFailure.NoAccess })
             {
                 throw new InvalidInputException($"'{path}' cannot be read from the judge.", exception);
             }

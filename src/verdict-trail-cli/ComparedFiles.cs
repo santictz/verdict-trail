@@ -179,7 +179,7 @@ internal sealed class FilesOnDisk
 
         // Read once, so that everything said about the file is of the same bytes.
         // It was there in the line above, so this is not one that was deleted before.
-        var content = (read ?? ExistingFile.Read)(file.FullName).OrDeleted() ?? throw CodeChange.Of(path);
+        var content = new Repository(root).ReadBytes(file.FullName, read).OrDeleted() ?? throw CodeChange.Of(path);
 
         var (id, originalId) = IdsOf(new MemoryStream(content));
         var isExecutable = !OperatingSystem.IsWindows() && file.UnixFileMode.HasFlag(UnixFileMode.UserExecute);

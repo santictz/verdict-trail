@@ -97,13 +97,32 @@ public sealed class Repository(string root)
     /// <param name="root">Written as the path of the link is, so with its own links resolved if that one has them resolved.</param>
     internal static ToolException Unreadable(string root, UnreadableLinkException error)
     {
-        // Not ToRelative, which takes a backslash for a slash also where it is a part of the name.
-        var relative = Path.GetRelativePath(root, error.Path).Replace(Path.DirectorySeparatorChar, '/');
-        var path = PrintedPath.Of(Encoding.UTF8.GetBytes(relative));
+        var path = Printed(root, error.Path);
         return error.IsNotUtf8
             ? CodeState.NotUtf8(path, "is a symbolic link whose target is not valid UTF-8")
-            // It can be any file: the system did not let look at it.
-            : new ToolException($"'{path}' cannot be read. Check its access permissions.", error, ToolFailure.NoAccess, path);
+            : NoAccess(path, error);
+    }
+
+    // Not ToRelative, which takes a backslash for a slash also where it is a part of the name.
+    private static string Printed(string root, string fullPath) =>
+        PrintedPath.Of(Encoding.UTF8.GetBytes(Path.GetRelativePath(root, fullPath).Replace(Path.DirectorySeparatorChar, '/')));
+
+    // It can be any file or link: the system did not let look at it.
+    private static ToolException NoAccess(string path, Exception error) => new(
+        $"'{path}' cannot be read. Check its access permissions and that no other program uses it.", error, ToolFailure.NoAccess, path);
+
+    /// <summary>The content of a file of this repository. A command that only sees another exception would end without saying which file it is.</summary>
+    /// <exception cref="ToolException">It is there and cannot be read.</exception>
+    internal ReadResult<byte[]> ReadBytes(string fullPath, Func<string, ReadResult<byte[]>>? read = null)
+    {
+        try
+        {
+            return (read ?? ExistingFile.Read)(fullPath);
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        {
+            throw NoAccess(Printed(Root, fullPath), error);
+        }
     }
 
     public string ToRelative(string fullPath) => Path.GetRelativePath(Root, fullPath).Replace('\\', '/');
@@ -153,7 +172,7 @@ public sealed class Repository(string root)
         }
 
         // It was there in the question above, so without content it went away.
-        return (read ?? ExistingFile.Read)(file.FullName).OrDeleted() is { } content
+        return ReadBytes(file.FullName, read).OrDeleted() is { } content
             ? new ReadResult<SourceFile>(new SourceFile(relativePath, content))
             : ReadResult<SourceFile>.Gone;
     }

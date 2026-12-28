@@ -93,6 +93,18 @@ public partial class ArchitectureTests
             && called.DeclaringType!.Assembly == typeof(Repository).Assembly;
     }
 
+    // NuGet tool 29: Repository.ReadBytes names the file that cannot be read. The others read the
+    // compiled suite, and the global.json that the SDK read before to build it, which can be above the repository.
+    [Fact]
+    public void AFileOfTheRepositoryIsReadInOnePlace()
+    {
+        Assert.Equal(["Repository.ReadBytes"], Readers(typeof(Repository).Assembly));
+        Assert.Equal(["ApprovedVerifier.HashOf", "TestSuite.CommandFor", "Verifier.RunAsync"], Readers(typeof(Application).Assembly));
+
+        static string[] Readers(Assembly assembly) => CompiledCalls.CallersOf(assembly, called =>
+            called.DeclaringType == typeof(ExistingFile) && called.Name is nameof(ExistingFile.Read) or nameof(ExistingFile.ReadText));
+    }
+
     // NuGet tool 24: a run that reads the code on its own can tie its results to another state. CheckCommand runs no suite.
     // That RunCode stops when it has to is in CodeStateTests and ApprovedChecksTests.
     [Fact]

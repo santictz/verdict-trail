@@ -86,7 +86,6 @@ internal sealed record CodeState(string Commit, bool WorkingTreeDirty, string Tr
     internal static (Dictionary<string, string> Files, List<string> WentAway, List<string> BehindLinks) HashFiles(
         Repository repository, string[] paths, Func<string, ReadResult<byte[]>>? read = null)
     {
-        read ??= ExistingFile.Read;
         var files = new Dictionary<string, string>();
         List<string> wentAway = [], behindLinks = [];
         foreach (var path in paths.Distinct())
@@ -121,7 +120,7 @@ internal sealed record CodeState(string Commit, bool WorkingTreeDirty, string Tr
             }
 
             if (link is not null) files[path] = HashOfLink(link);
-            else if (read(file.FullName).OrDeleted() is { } content) files[path] = HashOfFile(content);
+            else if (repository.ReadBytes(file.FullName, read).OrDeleted() is { } content) files[path] = HashOfFile(content);
             else wentAway.Add(path);
         }
 
