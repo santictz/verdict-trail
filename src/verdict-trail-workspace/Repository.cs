@@ -1,3 +1,4 @@
+using System.Text;
 using VerdictTrail.Core;
 
 namespace VerdictTrail.Workspace;
@@ -23,23 +24,9 @@ public sealed class Repository(string root)
     }
 
     /// <summary>Turns a repository-relative path into a full one, refusing paths that could leave the repository.</summary>
+    /// <exception cref="InvalidInputException">The path is not relative, or a link leaves the repository.</exception>
+    /// <exception cref="ToolException">One of the links cannot be read. For the path of an option, the CLI makes it invalid input.</exception>
     public string Resolve(string relativePath)
-    {
-        try
-        {
-            return Follow(relativePath);
-        }
-        catch (UnreadableLinkException error)
-        {
-            throw new InvalidInputException(
-                $"'{relativePath}' goes through a symbolic link that cannot be read"
-                + $"{(error.IsNotUtf8 ? ", because its target is not valid UTF-8" : "")}.", error);
-        }
-    }
-
-    /// <summary>The same, for a caller that says which link it is.</summary>
-    /// <exception cref="UnreadableLinkException">One of the links cannot be read.</exception>
-    internal string Follow(string relativePath)
     {
         if (string.IsNullOrWhiteSpace(relativePath)
             || Path.IsPathRooted(relativePath)
@@ -65,7 +52,7 @@ public sealed class Repository(string root)
             }
 
             var path = Path.Combine(current, part);
-            var target = SymbolicLink.TargetOf(path);
+            var target = TargetOf(path);
             if (target is null)
             {
                 current = path;
@@ -92,6 +79,27 @@ public sealed class Repository(string root)
         InvalidInputException Escape() => new($"'{relativePath}' contains an unsafe symbolic link.");
     }
 
+    /// <summary>Where a link leads, or null when there is no link there.</summary>
+    /// <param name="fullPath">In this repository.</param>
+    /// <exception cref="ToolException">It cannot be read. The message has the path of the link and not its target.</exception>
+    internal string? TargetOf(string fullPath)
+    {
+        try
+        {
+            return SymbolicLink.TargetOf(fullPath);
+        }
+        catch (UnreadableLinkException error)
+        {
+            // Not ToRelative, which takes a backslash for a slash also where it is a part of the name.
+            var relative = Path.GetRelativePath(Root, fullPath).Replace(Path.DirectorySeparatorChar, '/');
+            var path = PrintedPath.Of(Encoding.UTF8.GetBytes(relative));
+            throw error.IsNotUtf8
+                ? CodeState.NotUtf8(path, "is a symbolic link whose target is not valid UTF-8")
+                // It can be any file: the system did not let look at it.
+                : new ToolException($"'{path}' cannot be read. Check its access permissions.", error, ToolFailure.NoAccess, path);
+        }
+    }
+
     public string ToRelative(string fullPath) => Path.GetRelativePath(Root, fullPath).Replace('\\', '/');
 
     /// <summary>Discover only immediate run folders, checking each before listing its files.</summary>
@@ -108,7 +116,8 @@ public sealed class Repository(string root)
             {
                 files = Directory.GetFiles(Resolve(relative), "evidence*.json");
             }
-            catch (Exception error) when (error is InvalidInputException or IOException or UnauthorizedAccessException)
+            catch (Exception error) when (error is InvalidInputException or IOException or UnauthorizedAccessException
+                or ToolException { Failure: ToolFailure.NotUtf8 or ToolFailure.NoAccess })
             {
                 problem = "Cannot safely read this run folder.";
             }

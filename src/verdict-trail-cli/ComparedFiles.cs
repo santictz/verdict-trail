@@ -115,7 +115,7 @@ internal sealed class FilesOnDisk
         Directory.CreateDirectory(Path.GetDirectoryName(target)!);
         if (file.IsLink)
         {
-            File.CreateSymbolicLink(target, TargetOf(_root, source) ?? throw CodeChange.Of(file.Path));
+            File.CreateSymbolicLink(target, new Repository(_root).TargetOf(source) ?? throw CodeChange.Of(file.Path));
         }
         else
         {
@@ -164,7 +164,7 @@ internal sealed class FilesOnDisk
         if (IsBehindALink(root, name, links)) return null;
 
         var file = new FileInfo(Path.Combine(root, name));
-        if (TargetOf(root, file.FullName) is { } target)
+        if (new Repository(root).TargetOf(file.FullName) is { } target)
         {
             var link = Encoding.UTF8.GetBytes(target);
             return new ComparedFile(path, name, ComparedFile.LinkMode, IdOf(new MemoryStream(link)), TreeHash: CodeState.HashOfLink(target));
@@ -185,19 +185,6 @@ internal sealed class FilesOnDisk
         var isExecutable = !OperatingSystem.IsWindows() && file.UnixFileMode.HasFlag(UnixFileMode.UserExecute);
         return new ComparedFile(
             path, name, isExecutable ? ComparedFile.ExecutableMode : TreeChange.RegularFileMode, id, originalId, CodeState.HashOfFile(content));
-    }
-
-    // The hash of the code already asked for it, so this stops only when the link changed since then.
-    private static string? TargetOf(string root, string path)
-    {
-        try
-        {
-            return SymbolicLink.TargetOf(path);
-        }
-        catch (UnreadableLinkException error)
-        {
-            throw CodeState.Unreadable(new Repository(root), error);
-        }
     }
 
     private static bool IsBehindALink(string root, string name, Dictionary<string, bool> links)

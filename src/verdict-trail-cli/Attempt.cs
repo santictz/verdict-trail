@@ -129,7 +129,7 @@ internal sealed class Attempt
             current = EvidenceChecker.Check(
                 checkout, evidence, await RunCode.ReadStateAsync(checkout, environment: environment));
         }
-        catch (Exception exception) when (IsFailure(exception) && !IsCodeChange(exception))
+        catch (Exception exception) when (IsFailure(exception) && !SaysWhy(exception))
         {
             throw new ToolException("The evidence could not be checked again.", exception);
         }
@@ -243,9 +243,9 @@ internal sealed class Attempt
         }
         catch (Exception exception) when (IsFailure(exception))
         {
-            // The message can repeat what the build or Git said, so only the log has it. That of a change is of this tool.
+            // The message can repeat what the build or Git said, so only the log has it. Some are of this tool.
             _steps.Add(suite ?? new AttemptStep(AttemptSteps.Verify, AttemptStepResult.Failed, ExitCode: null, Log: null));
-            throw Stopped(AttemptSteps.Verify, IsCodeChange(exception)
+            throw Stopped(AttemptSteps.Verify, SaysWhy(exception)
                 ? exception.Message
                 : "The suite did not give a result that can be tied to the candidate.");
         }
@@ -339,7 +339,9 @@ internal sealed class Attempt
     private static bool IsFailure(Exception exception) =>
         exception is ToolException or InvalidInputException or IOException or UnauthorizedAccessException;
 
-    private static bool IsCodeChange(Exception exception) => exception is ToolException { Failure: ToolFailure.CodeChanged };
+    // Written by this tool, with every path escaped.
+    private static bool SaysWhy(Exception exception) =>
+        exception is ToolException { Failure: ToolFailure.CodeChanged or ToolFailure.NotUtf8 or ToolFailure.NoAccess };
 
     private string ToRelative(string path) => Path.GetRelativePath(_folder, path).Replace('\\', '/');
 

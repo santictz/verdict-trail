@@ -1,4 +1,5 @@
 using VerdictTrail.Core;
+using VerdictTrail.Workspace;
 
 namespace VerdictTrail.Cli;
 
@@ -33,4 +34,21 @@ internal sealed class Options
 
     public string Required(string name) =>
         Optional(name) ?? throw new InvalidInputException($"Option '{name}' is required.");
+
+    /// <summary>A path of the repository. A link in it that cannot be read is a mistake in the option, and not of the repository.</summary>
+    public string RequiredIn(Repository repository, string name)
+    {
+        var path = Required(name);
+        try
+        {
+            repository.Resolve(path);
+            return path;
+        }
+        catch (ToolException exception) when (exception.Failure is ToolFailure.NotUtf8 or ToolFailure.NoAccess)
+        {
+            throw new InvalidInputException($"{name}: the path cannot be read.", exception);
+        }
+    }
+
+    public string? OptionalIn(Repository repository, string name) => Optional(name) is null ? null : RequiredIn(repository, name);
 }

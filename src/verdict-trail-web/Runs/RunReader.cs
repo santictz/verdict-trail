@@ -32,7 +32,8 @@ public class RunReader(Repository repository)
                     (runs[file.Sha256], inputs[file.Sha256]) = ReadRun(file, checker);
                 }
             }
-            catch (InvalidInputException error)
+            catch (Exception error) when (error is InvalidInputException
+                or ToolException { Failure: ToolFailure.NotUtf8 or ToolFailure.NoAccess })
             {
                 unreadable.Add(new(path, Excerpt(error.Message, repository.Root)));
             }

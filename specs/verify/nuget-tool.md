@@ -103,7 +103,7 @@ src/verdict-trail-web` starts today, which still works, with the same [review](.
     ([ADR-020](../../docs/decisions.md#adr-020--refuse-names-and-targets-that-are-not-valid-utf-8)). `verify`, `check`, `weak-tests` and the last step of `attempt` stop with 3 and name the path, with each invalid byte as `\xff`, when Git shows
     a name that is not valid UTF-8, also of a file deleted without staging it, or a link whose target is not, or that cannot be read. So they do when a folder above a file that Git shows is such a link, also an ignored one. The dashboard says it
     in its [failure](../dashboard/run-review.md#functional-rules). With `--approval`, a name [blocks](../agent-workflow/approved-checks.md#the-two-copies) with 1 as before, and a target stops with 3, also one of the approved revision, before anything runs.
-    An ignored file or link that none of this needs changes nothing. The character U+FFFD is valid. An option whose path goes through such a link is invalid and ends with 2. In the dashboard, such a link in one run makes only that run unreadable.
+    An ignored file or link that none of this needs changes nothing. The character U+FFFD is valid. An option whose path goes through such a link is invalid and ends with 2, before anything runs. A file that the tool looks for on its own, such as the suite or the manifest of the tools, is not an option, so it stops with 3. In the dashboard, such a link in one run makes only that run unreadable.
     This is about names that Git gives. It does not look for them in the folders of the tool.
 
 With `--approval`, the lines of rule 1 and the tool manifest have to be in the approved revision. Otherwise they are [changed checks](../agent-workflow/approved-checks.md#what-changed), and that rule does not change.
@@ -178,8 +178,8 @@ package that was just built. The packages of the suite come from nuget.org, apar
 27. Evidence with the hash of the version before rule 9 gives `evidence-stale`, also when nothing changed and when the repository has no links.
 28. With a name that is not valid UTF-8, new or tracked, also next to the file whose name has U+FFFD in its place, `verify`, `check` and `weak-tests` stop with 3 and print the bytes, and nothing runs. An ignored one changes nothing. With `--approval` it blocks with 1.
 29. With a link whose target is not valid UTF-8, also when the invalid byte is the last one of a long target, the same commands and `verify --approval` stop with 3 and name the link. So they do when the link is an ignored folder above a tracked file, and when only the
-    approved revision has it. A target with U+FFFD, a broken link with a valid target and an ignored link that is above nothing work as any other. A tracked path in a folder that the person may not open stops with 3 too.
-30. An `--approval` whose path goes through such a link ends with 2, also when a file with U+FFFD in its place has a valid approval.
+    approved revision has it. A target with U+FFFD, a broken link with a valid target and an ignored link that is above nothing work as any other. A tracked path in a folder that the person may not open stops with 3 too, and is not called a link.
+30. Each option of the help that takes a path ends with 2 when the path goes through such a link, and nothing runs. `stop-hook` says it in its answer. So does an `--approval` when a file with U+FFFD in its place has a valid approval.
 31. The dashboard names the path of rule 10 without its target. When the link is in one run, the others are still shown. A decision is not saved while the code cannot be read.
 
 ## Outside this slice

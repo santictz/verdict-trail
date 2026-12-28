@@ -9,12 +9,11 @@ internal static class WeakCommand
     public static async Task<int> RunAsync(string[] args, Repository repo, TextWriter output, AttemptTools tools)
     {
         var options = new Options(args, "--criteria", "--links", "--project");
-        var files = SpecificationFiles.Read(repo, options.Required("--criteria"), options.Required("--links"));
+        var files = SpecificationFiles.Read(repo, options.RequiredIn(repo, "--criteria"), options.RequiredIn(repo, "--links"));
         var suite = files.Specification.Suite;
         TestSuite.RequireOneProject(suite);
         if (!File.Exists(repo.Resolve(suite))) throw new InvalidInputException($"Missing suite {suite}.");
-        var requested = options.Optional("--project");
-        if (requested != null) repo.Resolve(requested);
+        var requested = options.OptionalIn(repo, "--project");
         try
         {
             var version = WeakSetup.Manifest(repo, suite);

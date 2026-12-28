@@ -86,28 +86,6 @@ internal sealed record CodeState(string Commit, bool WorkingTreeDirty, string Tr
     internal static (Dictionary<string, string> Files, List<string> WentAway, List<string> BehindLinks) HashFiles(
         Repository repository, string[] paths, Func<string, ReadResult<byte[]>>? read = null)
     {
-        try
-        {
-            return ReadFiles(repository, paths, read);
-        }
-        catch (UnreadableLinkException error)
-        {
-            throw Unreadable(repository, error);
-        }
-    }
-
-    /// <summary>Names the link and not its target.</summary>
-    internal static ToolException Unreadable(Repository repository, UnreadableLinkException error)
-    {
-        var path = PrintedPath.Of(Encoding.UTF8.GetBytes(repository.ToRelative(error.Path)));
-        return error.IsNotUtf8
-            ? NotUtf8(path, "is a symbolic link whose target is not valid UTF-8")
-            : new ToolException($"'{path}' is a symbolic link that cannot be read.", error);
-    }
-
-    private static (Dictionary<string, string> Files, List<string> WentAway, List<string> BehindLinks) ReadFiles(
-        Repository repository, string[] paths, Func<string, ReadResult<byte[]>>? read)
-    {
         read ??= ExistingFile.Read;
         var files = new Dictionary<string, string>();
         List<string> wentAway = [], behindLinks = [];
@@ -127,10 +105,10 @@ internal sealed record CodeState(string Commit, bool WorkingTreeDirty, string Tr
 
             // Keep hashing the link itself, but never traverse an unchecked parent.
             var parent = Path.GetDirectoryName(path);
-            var directory = string.IsNullOrEmpty(parent) ? repository.Root : repository.Follow(parent);
+            var directory = string.IsNullOrEmpty(parent) ? repository.Root : repository.Resolve(parent);
             if (!string.IsNullOrEmpty(parent) && directory != Path.Combine(repository.Root, parent)) behindLinks.Add(path);
             var file = new FileInfo(Path.Combine(directory, Path.GetFileName(path)));
-            var link = SymbolicLink.TargetOf(file.FullName);
+            var link = repository.TargetOf(file.FullName);
             if (link is null && !file.Exists)
             {
                 if (Directory.Exists(file.FullName))

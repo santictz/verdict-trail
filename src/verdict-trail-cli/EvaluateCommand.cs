@@ -10,10 +10,13 @@ internal static class EvaluateCommand
     public static async Task<int> RunAsync(string[] args, Repository repository, TextWriter output)
     {
         var options = new Options(args, "--criteria", "--links", "--trx", "--observations", "--exit-code", "--summary-file");
-        var files = SpecificationFiles.Read(repository, options.Required("--criteria"), options.Required("--links"));
+        // Before anything runs, and not when the report is ready.
+        var summary = options.Optional("--summary-file");
+        if (summary is not null) RealPath.OfOption(options, "--summary-file");
+        var files = SpecificationFiles.Read(repository, options.RequiredIn(repository, "--criteria"), options.RequiredIn(repository, "--links"));
         var report = new TestReport(
-            repository.Read(options.Required("--trx")),
-            options.Optional("--observations") is { } path ? repository.Read(path) : null,
+            repository.Read(options.RequiredIn(repository, "--trx")),
+            options.OptionalIn(repository, "--observations") is { } path ? repository.Read(path) : null,
             options.Optional("--exit-code") is { } exitCode ? ParseExitCode(exitCode) : null);
 
         await RunsFolder.RequireReadyAsync(repository);
@@ -23,7 +26,7 @@ internal static class EvaluateCommand
 
         SummaryPrinter.Print(evidence, files.Specification, output);
         await output.WriteLineAsync($"  Saved to:  {repository.ToRelative(run.File("evidence.json"))}");
-        await run.AppendReportAsync(options.Optional("--summary-file"));
+        await run.AppendReportAsync(summary);
         return ExitCodes.For(evidence.Decision);
     }
 
