@@ -94,7 +94,8 @@ Base `cd77fa2`. When Santiago added the landing to LinkedIn, the site had to gue
 - Neon's first round, on `cd77fa2..f7bd0e7`, passed with three low findings about the check, all fixed. It left out the addresses inside the tags, took `name` for `property`, and looked for the picture only
   in the page and not in its styles and scripts. Four faults, one or two for each, passed before and fail now. Then `main` was merged, with PR #105. On macOS only the checks of the scripts ran again.
 - Published on 2026-12-28 from `fe0362a`, with `--index` and the approval of Santiago. The version of the Worker is `522094b6-9fd1-4a2f-821a-83ea6e2fe2ea`. The one before, to go back, is
-  `245e9edb-13a6-49cd-afc2-8e3e376abf74`. The public files were the same as in `main`, `scripts/landing-browser.js` passed there in Chrome, and LinkedIn drew the card with the title and the picture.
+  `245e9edb-13a6-49cd-afc2-8e3e376abf74`. On both addresses the files were the same as in `fe0362a`. The final page came without `X-Robots-Tag`. The same page with a query, `/index.html`, the picture and the
+  first page of the preview came with `noindex, nofollow`. On the final address `scripts/landing-browser.js` passed in Chrome, and LinkedIn drew the card with the title and the picture.
 - Not checked: how other sites draw the card.
 
 ## Files that go away
