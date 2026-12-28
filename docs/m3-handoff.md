@@ -28,8 +28,8 @@ On 2026-12-26 he replaced it with the [five tracks](#five-tracks).
 
 | Owner | Work |
 | --- | --- |
-| Claude Code | Step 6 of the [launch](#launch): the contract and the checks of `noindex`, when Santiago approves it |
-| Santiago | Approve the merge of step 5, accept how the landing looks, and approve each public step of step 6 |
+| Claude Code | Step 6 of the [launch](#launch): each public step, when Santiago approves it |
+| Santiago | Approve the merge of the contract of step 6, accept how the landing looks, and approve each public step of step 6 |
 
 ## Launch
 
@@ -56,7 +56,7 @@ In this order, because the README, the guide and the landing give the command of
    - **Done on 2026-12-28.** He approved `0.3.0-preview.1` from `8d75f61`, and uploaded it. It is on [nuget.org](https://www.nuget.org/packages/verdict-trail/0.3.0-preview.1).
    - The 67 files of the published package are the same as those of the approved file. nuget.org added its signature, so the SHA-256 of the whole file is another.
    - It was installed from nuget.org with the command of its readme, on macOS, in a new folder with its own caches. The walkthrough of the guide gave the same results. It was not installed from there on Windows or Linux.
-5. **After it is on nuget.org:** the badge, and the command to install it in the README, the guide and the landing. PR #104, on base `8d0de17`.
+5. **After it is on nuget.org:** the badge, and the command to install it in the README, the guide and the landing. PR #104, on base `8d0de17`, merged at `c2ea0ea`.
    The [contract of the landing](../specs/landing/page.md) and its checks changed first.
    - One check compares the commands of the three with those of the readme of the package. It failed before the change.
    - The button that said "Run the demo" says "Try it", because that section now installs the package first and then shows the demo.
@@ -66,8 +66,11 @@ In this order, because the README, the guide and the landing give the command of
      the local tool without `dotnet`, the contract did not name the link to the guide, and two links were grey. The check failed with the first and the third error. After the fixes, `UsageTests`, the checks of
      the scripts and `scripts/landing-browser.js` passed, and the last section was looked at in 3440 px.
    - Not checked: the PowerShell command that reads `toolRevision`, and the whole walkthrough with the new text. The public preview does not have this change.
-6. **Open the landing** in a subdomain of Santiago's site, `verdict-trail.santiagocortez.com.ar`. He chose it on 2026-12-27. It does not exist yet. The contract and its checks
-   also change first, because today they ask for `noindex` in the page and in the header. The public preview is older than `main`.
+6. **Open the landing** in a subdomain of Santiago's site, `verdict-trail.santiagocortez.com.ar`. He chose it on 2026-12-27. It does not exist yet. The public preview is older than `main`.
+   - The [contract](../specs/landing/page.md) and its checks changed first, on base `c2ea0ea`. The page has no robots tag. The Worker sends `noindex` in every answer, and only the one written with
+     `node scripts/landing-preview.mjs --index` leaves it out, for the page `/` at the final address. Nothing was published with this change.
+   - Then, each with its own approval from Santiago: update the public preview, create the subdomain with a Worker written without `--index`, look at it there, and publish the one written with `--index`.
+   - The new check and the one that changed failed before the change. Each of three deliberate faults made one of them fail: every path open, open without the option, and a robots tag in the page.
 
 ## End of the dashboard
 
@@ -446,7 +449,7 @@ Start `dotnet run --project src/verdict-trail-web`, open http://127.0.0.1:5188/ 
 
 The [landing preview](https://verdict-trail-demo.sanfctz.workers.dev/) is a manual snapshot. Santiago approved
 publishing the landing only, and automatic updates from `main` are not approved. Never publish the viewer, Git files
-or evidence. Keep the allowlist of `scripts/landing-preview.mjs` and the noindex header. Details are in the [history](m3-history.md#review-order).
+or evidence. Keep the allowlist of `scripts/landing-preview.mjs` and the noindex header, which only `--index` leaves out, for the final address. Details are in the [history](m3-history.md#review-order).
 
 ## Cases to preserve
 
