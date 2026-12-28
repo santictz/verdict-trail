@@ -79,7 +79,7 @@ test("public preview is noindex and serves only the standalone landing", async (
       assert.doesNotMatch(body, /data-design/);
       const outside = [...body.matchAll(/(?:https?:)?\/\/[^"\s<]+/g)].map((m) => m[0]);
       const repository = "https://github.com/santictz/verdict-trail";
-      assert.deepEqual([...new Set(outside)], ["", "#readme", "/issues", "/blob/main/LICENSE"].map((part) => repository + part)
+      assert.deepEqual([...new Set(outside)], ["", "/blob/main/docs/user-guide.md", "#readme", "/issues", "/blob/main/LICENSE"].map((part) => repository + part)
         .concat("https://santiagocortez.com.ar/"));
     }
   }
@@ -132,16 +132,31 @@ test("every element of the landing is closed where it was opened", () => {
   assert.deepEqual(open, []);
 });
 
-test("the commands of the landing are those of the README and run in a clone", () => {
-  const read = (path) => readFileSync(new URL("../" + path, import.meta.url), "utf8");
-  const plain = (text) => text.replace(/\\\n/g, " ").replace(/[ \t]+/g, " ");
-  const readme = plain(read("README.md"));
-  const commands = plain(read("landing/index.html")).match(/dotnet run [^\n<]+/g);
-  assert.equal(commands.length, 2);
-  for (const command of commands) {
-    assert.ok(readme.split("\n").includes(command.trim()), command + " is not in the README");
-    for (const [path] of command.matchAll(/[a-z-]+\/[^ ]+/g)) assert.ok(existsSync(new URL("../" + path, import.meta.url)), path + " does not exist");
+const text = (path) => readFileSync(new URL("../" + path, import.meta.url), "utf8").replaceAll("\r\n", "\n");
+
+test("the demo of the landing is the one of the README, and the command for the agent is the one of the guide", () => {
+  const plain = (path) => text(path).replace(/\\\n/g, " ").replace(/[ \t]+/g, " ");
+  const page = plain("landing/index.html");
+  const commands = (pattern) => [...page.matchAll(pattern)].map(([command]) => command.trim());
+  const demo = commands(/dotnet run [^\n<]+/g);
+  assert.equal(demo.length, 1);
+  assert.ok(plain("README.md").split("\n").includes(demo[0]), demo[0] + " is not in the README");
+  for (const [path] of demo[0].matchAll(/[a-z-]+\/[^ ]+/g)) assert.ok(existsSync(new URL("../" + path, import.meta.url)), path + " does not exist");
+  const agent = commands(/dotnet verdict-trail [^\n<]+/g);
+  assert.equal(agent.length, 1);
+  assert.ok(plain("docs/user-guide.md").split("\n").includes(agent[0]), agent[0] + " is not in the guide");
+});
+
+// NuGet tool 11 of specs/verify/nuget-tool.md.
+test("the README, the guide and the landing install the published package as its readme does", () => {
+  const [install] = /^dotnet new tool-manifest\ndotnet tool install [^\n]+$/m.exec(text("src/verdict-trail-cli/package-readme.md"));
+  for (const path of ["README.md", "docs/user-guide.md", "landing/index.html"]) {
+    const page = text(path);
+    assert.ok(page.includes(install), path + " does not have the commands of the readme of the package");
+    assert.equal(page.match(/dotnet tool install verdict-trail/g).length, 1, path + " installs it in more than one way");
+    assert.doesNotMatch(page, /no package|not (?:published|on nuget\.org)|verdict-trail-package|-local\.\d/i, path);
   }
+  assert.match(text("README.md"), /\[!\[NuGet\]\([^)]+\)\]\(https:\/\/www\.nuget\.org\/packages\/verdict-trail\)/);
 });
 
 test("the icon of the tab is the current mark, at an address that changes with the drawing", () => {
