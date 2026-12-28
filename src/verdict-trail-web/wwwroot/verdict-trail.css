@@ -209,8 +209,9 @@ select { cursor: pointer; }
 .lost code { display: block; margin-top: 12px; padding: 10px 13px; border-radius: 7px; background: var(--soft); }
 .lost .btn { margin-top: 16px; }
 .lost :is(.trying, .wait, .stopped, .replaced) { display: none; }
+.lost.components-reconnect-rejected { position: fixed; inset: auto 0 16px; z-index: 1; }
 .lost.components-reconnect-rejected .start { display: none; }
-.lost.components-reconnect-show .trying { display: block; }
+.lost:is(.components-reconnect-show, .components-reconnect-retrying) .trying { display: block; }
 .lost.components-reconnect-retrying .wait { display: inline; }
 .lost.components-reconnect-failed p.stopped, .lost.components-reconnect-rejected p.replaced { display: block; }
 .lost.components-reconnect-failed .btn.stopped, .lost.components-reconnect-rejected .btn.replaced { display: inline-flex; }

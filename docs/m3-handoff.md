@@ -142,15 +142,18 @@ Base `48a3dde`. `0.3.0-preview.2` takes the corrections made after `8d75f61` to 
 
 ## Notice of a lost connection
 
-Base `1caff83`. When the dashboard stopped with the page open, the page showed the notice of Blazor, with another font and always light. Santiago asked to change it on 2026-12-28.
+Base `329b447`, PR #117. When the dashboard stopped with the page open, the page showed the notice of Blazor, with another font and always light. Santiago asked to change it on 2026-12-28.
 
 - **What it does:** the page has its own notice, in its type and theme, with the command that starts the dashboard. The [contract](../specs/dashboard/run-review.md#states-to-cover) has what it says in each moment. Blazor still decides when to try.
-- **Esc:** a browser lets a page refuse it once, not twice. The first version went away with the second one and left a page that did nothing. Now it opens again.
-- **Control:** `scripts/installed-dashboard.mjs` stops the dashboard with the page open, looks at the notice in both themes, presses Esc three times, starts the dashboard and waits for the page. It did not pass with the notice of Blazor. The job of CI on Windows runs it.
-- **Tried by hand** on macOS, in Chrome, Firefox and WebKit, with a real dashboard: with an unsent reason, the browser asks before the reload, and the text is still there if the person stays. Try again keeps the notice without the dashboard and connects with it. The state in
-  which Blazor stopped trying was set by the test, without waiting the minutes that it takes.
-- **Checks:** `scripts/check.sh` passed on macOS before the rebase on `329b447`, with 2,125 tests, 2,111 passed and 14 skipped, and the demo 3 of 3.
-- **Not checked:** a screen reader and forced colors.
+- **Review:** Neon's first round, on `329b447..0529791`, asked for changes with seven findings. The high one is not accepted: it said that the countdown never shows, and it shows in Chrome, Firefox and WebKit, because Blazor keeps the first class when it adds the second.
+  The control now looks for it. The others are corrected. After Try again found another dashboard, a person who stayed to keep an unsent reason saw the wrong text and was asked again at each return to the tab. In Chrome, Try again lost the focus. The notice covered the
+  reason, so it could not be copied: now it lets the page be used once the dashboard is back.
+- **Control:** `scripts/installed-dashboard.mjs` stops the dashboard with the page open and looks at the text, the countdown, both themes and Esc. Then it starts the dashboard and uses the page. Last, it tries again by hand with an unsent reason. It did not pass with the notice
+  of Blazor, nor with each of the two errors of Try again. It passes on macOS in Chrome, and the job of CI on Windows runs it with Edge.
+- **Tried by hand** on macOS, in Chrome, Firefox and WebKit, with a real dashboard: the countdown, Esc, the return of the focus, Try again with and without the dashboard, and an unsent reason. The state in which Blazor stopped trying was set by the test, without waiting the
+  minutes that it takes.
+- **Checks:** the results of `scripts/check.sh` and of CI are in the pull request.
+- **Not checked:** a screen reader, forced colors, and the return to the tab with a real change of tab.
 
 ## Links in the hash
 
