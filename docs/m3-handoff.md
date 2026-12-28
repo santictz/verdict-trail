@@ -101,9 +101,12 @@ Base `cd77fa2`. When Santiago added the landing to LinkedIn, the site had to gue
 
 ## Second preview
 
-Base `48a3dde`. `0.3.0-preview.2` takes the corrections made after `8d75f61` to the users: [links in the hash](#links-in-the-hash) and the sections after it. Evidence of the first preview is stale with it.
+Base `48a3dde`. `0.3.0-preview.2` takes the corrections made after `8d75f61` to the users: [links in the hash](#links-in-the-hash), [names that are not UTF-8](#names-that-are-not-utf-8),
+[files that go away](#files-that-go-away) and [decisions saved at the same time](#decisions-saved-at-the-same-time). Evidence of the first preview is stale with it.
 
-- **In this part:** the number, and notes in the package of what changed. `SaysWhatItIs` checks that the notes start with the number of the version, so they do not stay in the next one. It failed without the notes.
+- **In this part:** the number, and notes in the package of what changed. `SaysWhatItIs` checks that the notes start with the number of the version, so they do not stay in the next one. It failed without the notes, and with notes that start with the number before.
+- **Review:** Neon's first round, on `48a3dde..225f349`, asked for changes with six findings, all accepted. Two notes said more than the tool does: the dashboard gives two possible causes and not the cause, and a name that is not UTF-8 does
+  not always end with 3. The notes are written again from the contracts. The others were about precision, `toolRevision` after an update, and this handoff.
 - **Not yet:** the candidate is the merge of this part. Then the steps 2 to 4 of the [launch](#launch) are repeated with it: the demo, the walkthrough of the guide with the installed package, the [review](public-review.md) of what
   changed after `8d75f61`, and Windows. Nothing is published without the approval of Santiago.
 - **After it is on nuget.org:** the version in the two commands of the [guide](user-guide.md) that read `toolRevision`, and the sentence of the README about the published version.
@@ -332,7 +335,7 @@ file, and the unusable values are first tried with Git.
 
 The second part, merged with PR #88, is [the package](../specs/verify/nuget-tool.md#the-package) with the CLI, and its `--version` and `--help`. Nothing is published.
 
-- `dotnet pack` built `verdict-trail` `0.3.0-preview.1` then. New evidence has that version. `ToolVersion` is the only place that reads it.
+- `dotnet pack` built `verdict-trail` `0.3.0-preview.1` then. New evidence has the version of the package. `ToolVersion` is the only place that reads it.
 - `PackageTests` packs these sources, installs the package from its folder only, with an empty cache, and uses it in a new repository with an NUnit suite. The files of
   that repository are the examples of the readme of the package.
 - A build in Release has no path of the computer, also when it writes outside the repository. That is in `Directory.Build.props`.
