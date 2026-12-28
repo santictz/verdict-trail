@@ -75,7 +75,8 @@ internal sealed record CodeState(string Commit, bool WorkingTreeDirty, string Tr
                 continue; // Deleted but still tracked: its absence already changes the hash.
             }
 
-            var content = file.LinkTarget is { } link ? Encoding.UTF8.GetBytes(link) : File.ReadAllBytes(file.FullName);
+            var content = file.LinkTarget is { } link ? Encoding.UTF8.GetBytes(link) : ExistingFile.Read(file.FullName);
+            if (content is null) continue; // Deleted since the question above, which is the same.
             files[path] = Convert.ToHexStringLower(SHA256.HashData(content));
         }
 

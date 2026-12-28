@@ -99,22 +99,22 @@ internal static class TestSuite
         for (var current = new DirectoryInfo(folder); current is not null; current = current.Parent)
         {
             var file = Path.Combine(current.FullName, "global.json");
-            if (File.Exists(file))
+            if (File.Exists(file) && ExistingFile.ReadText(file) is { } settings)
             {
-                return TestingPlatform.Equals(ReadRunner(file), StringComparison.OrdinalIgnoreCase);
+                return TestingPlatform.Equals(ReadRunner(settings), StringComparison.OrdinalIgnoreCase);
             }
         }
 
         return false;
     }
 
-    private static string? ReadRunner(string file)
+    private static string? ReadRunner(string settings)
     {
         try
         {
             // As text, because the file can start with a byte order mark.
             using var json = JsonDocument.Parse(
-                File.ReadAllText(file), new JsonDocumentOptions { AllowTrailingCommas = true, CommentHandling = JsonCommentHandling.Skip });
+                settings, new JsonDocumentOptions { AllowTrailingCommas = true, CommentHandling = JsonCommentHandling.Skip });
             return json.RootElement is { ValueKind: JsonValueKind.Object } root
                 && root.TryGetProperty("test", out var test) && test.ValueKind == JsonValueKind.Object
                 && test.TryGetProperty("runner", out var runner) && runner.ValueKind == JsonValueKind.String

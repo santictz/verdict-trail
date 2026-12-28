@@ -117,7 +117,7 @@ internal sealed class FilesOnDisk
         }
         else
         {
-            File.Copy(source, target);
+            if (!ExistingFile.Copy(source, target)) throw CodeChange.Of(file.Path);
             SetMode(target, file.Mode);
         }
 
@@ -181,7 +181,9 @@ internal sealed class FilesOnDisk
                 : null;
         }
 
-        using var content = file.OpenRead();
+        using var content = ExistingFile.Open(file.FullName);
+        if (content is null) return null;
+
         var (id, originalId) = IdsOf(content);
         var isExecutable = !OperatingSystem.IsWindows() && file.UnixFileMode.HasFlag(UnixFileMode.UserExecute);
         return new ComparedFile(

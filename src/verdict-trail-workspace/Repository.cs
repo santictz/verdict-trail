@@ -113,8 +113,11 @@ public sealed class Repository(string root)
             return null;
         }
 
-        return file.Length <= MaxFileMebibytes * 1024 * 1024
-            ? new SourceFile(relativePath, File.ReadAllBytes(file.FullName))
-            : throw new InvalidInputException($"File '{relativePath}' is larger than {MaxFileMebibytes} MiB.");
+        if (file.Length > MaxFileMebibytes * 1024 * 1024)
+        {
+            throw new InvalidInputException($"File '{relativePath}' is larger than {MaxFileMebibytes} MiB.");
+        }
+
+        return ExistingFile.Read(file.FullName) is { } content ? new SourceFile(relativePath, content) : null;
     }
 }

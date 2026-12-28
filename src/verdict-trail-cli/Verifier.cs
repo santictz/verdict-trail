@@ -110,7 +110,7 @@ internal static class Verifier
             sdkVersion,
             ToolVersion.Current,
             files.Specification.Suite,
-            File.Exists(assembly) ? Convert.ToHexStringLower(SHA256.HashData(File.ReadAllBytes(assembly))) : null);
+            ExistingFile.Read(assembly) is { } built ? Convert.ToHexStringLower(SHA256.HashData(built)) : null);
         var evidence = EvidenceComposer.Compose(run.RunId, run.CreatedAtUtc, subject, execution, files, report);
         await run.SaveAsync(evidence, files.Specification);
         return new VerifiedRun(run, report, evidence);

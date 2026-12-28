@@ -87,7 +87,7 @@ internal sealed class ApprovedVerifier
             var (report, assembly, _) = await _suite.RunSuiteAsync(copy, _files.Specification.Suite, run.FullPath)
                 ?? throw new ToolException($"The code does not compile. See {_repository.ToRelative(run.File("build.log"))}.");
             current = new CurrentRun(
-                report, DateTimeOffset.UtcNow, await SdkVersionAsync(copy), await HashAsync(assembly));
+                report, DateTimeOffset.UtcNow, await SdkVersionAsync(copy), HashOf(assembly));
         }
 
         TestReport? approvedReport;
@@ -162,8 +162,8 @@ internal sealed class ApprovedVerifier
 
     private async Task<string> SdkVersionAsync(SuiteCopy copy) => await _suite.QueryAsync(copy, "--version");
 
-    private static async Task<string?> HashAsync(string assembly) =>
-        File.Exists(assembly) ? Convert.ToHexStringLower(SHA256.HashData(await File.ReadAllBytesAsync(assembly))) : null;
+    private static string? HashOf(string assembly) =>
+        ExistingFile.Read(assembly) is { } built ? Convert.ToHexStringLower(SHA256.HashData(built)) : null;
 
     private async Task<SourceFile> KeepAsync(SourceFile file, string folder, string name)
     {

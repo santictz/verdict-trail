@@ -50,8 +50,8 @@ public partial class ArchitectureTests
         static string ThisFile([CallerFilePath] string path = "") => path;
     }
 
-    // NuGet tool 23: asking first whether a file is there leaves a moment in which it can go away. It was in five places.
-    // The ones below handle the error, or read what the tool itself has just written.
+    // NuGet tool 23: asking first whether a file is there leaves a moment in which it can go away. It was in several places.
+    // The ones below handle the error, or read what the tool or its suite has just written in a folder of the tool.
     [Fact]
     public void FilesThatCanGoAwayAreReadInOnePlace()
     {
@@ -65,15 +65,15 @@ public partial class ArchitectureTests
 
         Assert.Equal(
             [
-                "ApprovedWork.cs", "Attempt.cs", "AttemptsFolder.cs", "RecordingFolder.cs", "RegularFile.cs", "RunDirectory.cs",
-                "Stryker.cs", "Stryker.cs",
+                "ApprovedWork.cs", "Attempt.cs", "Attempt.cs", "AttemptsFolder.cs", "CandidateRepository.cs", "HandedInBundle.cs",
+                "RecordingFolder.cs", "RegularFile.cs", "RunDirectory.cs", "Stryker.cs", "Stryker.cs", "SuiteCopy.cs",
             ],
             found.Order(StringComparer.Ordinal));
 
         static string ThisFile([CallerFilePath] string path = "") => path;
     }
 
-    [GeneratedRegex(@"\bFile\.(Read\w+|OpenRead|OpenText|OpenHandle|Copy)\(|\bfile\.Open(Read|Text)?\(|new FileStream\((?!.*CreateNew)|new StreamReader\(\s*(path|file)\b")]
+    [GeneratedRegex(@"\bFile\.(Read\w+|OpenRead|OpenText|OpenHandle|Copy)\(|\bFile\.Open\((?!.*Append)|\bfile\.(Open(Read|Text)?|CopyTo)\(|new FileStream\((?!.*CreateNew)|new StreamReader\((?!new MemoryStream)")]
     private static partial Regex FileRead();
 
     // Windows does not delete what Git marks as read-only. Three classes had already solved it, each on its own, and many others had not.
