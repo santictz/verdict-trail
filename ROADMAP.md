@@ -10,7 +10,7 @@ The dashboard lets a reviewer investigate that decision in Blazor.
 | [M3 · Blazor review](#m3-blazor-review) | Complete | Compare runs and check whether an approval still applies. |
 | [M4 · Agent workflow](#m4-agent-workflow) | Complete | [Replay a recorded session](README.md#replay-a-recorded-session) locally without an AI subscription. |
 | [M4.1 · Loose ends of M4](docs/m4-1-plan.md) | Complete | Read what M4 announced and did not do, and what Santiago decided about each item. |
-| [M5 · Public release](#m5-public-release) | In progress | Install the tool in another .NET repository, and see that a changed test cannot hide a defect. |
+| [M5 · Public release](#m5-public-release) | Complete | Install the tool in another .NET repository, and see that a changed test cannot hide a defect. |
 
 ## M3 Blazor review
 

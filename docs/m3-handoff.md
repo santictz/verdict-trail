@@ -5,19 +5,20 @@
 
 ## Current state
 
-M3, M4 and M4.1 are complete. [M5](../ROADMAP.md#m5-public-release) is in progress. Its first slice, the
+M3, M4, M4.1 and [M5](../ROADMAP.md#m5-public-release) are complete. The first slice of M5, the
 [approved checks](#approved-checks), was merged with PR #82 (`af398b6`). The second one, the
 [other test frameworks](#other-test-frameworks), was merged with PR #83 (`e6c6efb`) and PR #84 (`2a54ff4`). The contract of the third one, the
 [NuGet tool](#nuget-tool), was merged with PR #86 (`320676e`), and its code with PR #87 (`95023c5`), PR #88 (`0c1e44a`) and PR #89 (`3978c9b`).
 The [weak tests](#weak-tests) landed in PR #91 and PR #95 (`56ade64`).
 [Guard and attempt in other repositories](#guard-and-attempt-in-other-repositories) was merged with PR #96 (`f750d43`) on 2026-12-27.
-The [user guide](#user-guide) was merged with PR #98 (`fb0f185`). The [launch](#launch) is in progress.
+The [user guide](#user-guide) was merged with PR #98 (`fb0f185`). The [launch](#launch) ended on 2026-12-28.
 
 | Milestone | Closed by Santiago | Main | Record |
 | --- | --- | --- | --- |
 | M3 | 2026-12-23 | `6152e30` | [History](m3-history.md#close-of-m3) |
 | M4 | 2026-12-25 | `e32a96c` | Its five checks and [a recorded session](../recordings/adjacent-booking/recording.json) that can be replayed without a model |
 | M4.1 | With the merge of PR #76 | PR #71 to #76 | Its [plan](m4-1-plan.md), the [review of what is public](public-review.md) and the [skills and the agent](../specs/agent-workflow/roles.md#first-use) |
+| M5 | 2026-12-28 | `ee80977` | The six steps of the [launch](#launch), with the package on [nuget.org](https://www.nuget.org/packages/verdict-trail) and the [landing](https://verdict-trail.santiagocortez.com.ar/) |
 
 Santiago accepted the design of the dashboard on 2026-12-21, and confirmed it on 2026-12-25. The change to the
 [comparison choice](m3-history.md#after-closing-m3) was accepted on 2026-12-23. On 2026-12-25 Santiago chose the
@@ -28,7 +29,7 @@ On 2026-12-26 he replaced it with the [five tracks](#five-tracks).
 
 | Owner | Work |
 | --- | --- |
-| Santiago | Decide if M5 is complete, now that the six steps of the [launch](#launch) are done |
+| Santiago | Choose what comes [after M5](../ROADMAP.md#after-m5). Nothing is planned yet |
 
 ## Launch
 
@@ -488,4 +489,4 @@ or evidence. Keep the allowlist of `scripts/landing-preview.mjs` and the noindex
 - Verify repository boundaries, including symbolic links, before exposing file selection.
 - Run `bash scripts/check.sh` for functional changes. Confirm all three demo outcomes.
   Record skipped checks and reasons. Keep screenshots free of personal paths and data.
-- Defer publication to M5.
+- Publish only what Santiago approves, each time: a version of the package, or the landing.
