@@ -141,6 +141,18 @@ Base `8d0de17`, PR #105. A test of the dashboard failed once in CI, and the revi
 - **Not covered:** the state of the code is not read in one instant, as before. A file that changes its name during a check can be missing from that check, and the next one finds it. The reading of the reports has a test, but no test
   makes a report or the assembly go away inside a whole run.
 
+## Decisions saved at the same time
+
+Base `3e0290a`. `FirstDecisionsAtTheSameTimeAreAllKept` failed in 5 runs of CI, only on Windows, with "database is locked".
+
+- **Cause.** Only the library waited, and it tries again each 150 ms, so those that wait together try together and about one gets in each time. On macOS the slowest of 8 saves needed 1.1 seconds of the 2 that
+  [the contract](../specs/dashboard/decisions.md#storage) gives, and with 16 or 32 some were lost. The time on Windows was not measured.
+- **Correction.** `DecisionStore.Open`, the only place that opens the database, sets the `busy_timeout` of SQLite to the same 2 seconds. On macOS, in 12 rounds each, the slowest of 8 saves needed 89 ms, of 16 needed 450 ms and of 32 needed
+  1.6 seconds, and none was lost. A database that stays locked is still reported after 2 seconds. The contract does not change.
+- **Tests.** Astra criticized the plan before the code: 32 saves in CI could be another intermittent test. So `SqliteItselfWaitsForALockedDatabase` asks for the setting, and failed before the correction. Two more cover a lock that ends and one that does not, and the
+  second one failed with a wait of 1 second.
+- **Next owner:** Astra reviews it, and Santiago decides the merge.
+
 ## End of the dashboard
 
 Base `9a1f0ad`, PR #102, merged at `8d75f61`. Santiago tried the package of `9a1f0ad` on Windows 11 on 2026-12-27, with PowerShell 5.1, Git 2.56.1 and the SDK 10.0.405. The ten checks gave what was expected: the
