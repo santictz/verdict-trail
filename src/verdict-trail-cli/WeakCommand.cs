@@ -20,9 +20,7 @@ internal static class WeakCommand
             var version = WeakSetup.Manifest(repo, suite);
             var (id, time) = RunDirectory.NewId();
             await WeakSetup.RequireFolderAsync(repo, tools.Git, id);
-            var git = new GitRunner(tools.Git);
-            var before = await State();
-            var disk = await FilesOnDisk.ReadAsync(repo, git);
+            var (before, disk) = await RunCode.ReadAsync(repo, tools.Git);
             using var copy = await SuiteCopy.OfDiskAsync(disk);
             var copied = new Repository(copy.Code);
             if (WeakSetup.Manifest(copied, suite) != version) throw new ToolException("The Stryker version changed.");
@@ -39,8 +37,8 @@ internal static class WeakCommand
                 var nunit = mtp && File.Exists(Path.Combine(Path.GetDirectoryName(run.Assembly)!, "nunit.framework.dll"));
                 var methods = LinkedMethods(files.Specification, run.Report, out var aliases);
                 var (result, raw) = await Stryker.RunAsync(tools, copy, folder, suite, project, methods, mtp, nunit, nunit ? aliases : []);
-                var after = await State();
-                var changes = disk.PathsChangedIn(await FilesOnDisk.ReadAsync(repo, git)).ToArray();
+                var (after, diskAfter) = await RunCode.ReadAsync(repo, tools.Git);
+                var changes = disk.PathsChangedIn(diskAfter).ToArray();
                 if (before != after || changes.Length != 0) throw CodeChange.Between(before, after, changes);
 
                 var prefix = Path.GetDirectoryName(project)?.Replace('\\','/') is { Length: > 0 } parent ? parent + "/" : "";
@@ -75,8 +73,6 @@ internal static class WeakCommand
             {
                 throw new ToolException(ex.Message, ex);
             }
-
-            Task<CodeState> State() => CodeState.ReadAsync(repo, tools.Git, environment: GitRunner.ForApprovedChecks);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException or InvalidOperationException or KeyNotFoundException)
         {

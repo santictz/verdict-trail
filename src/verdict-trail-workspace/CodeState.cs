@@ -15,7 +15,15 @@ internal sealed record CodeState(string Commit, bool WorkingTreeDirty, string Tr
         ["status", "--porcelain", "--untracked-files=all", "--ignore-submodules=none"];
 
     /// <summary>The SHA-256 of each file, by its path. The hash of the tree already says whether they are the same.</summary>
-    private IReadOnlyDictionary<string, string> Files { get; init; } = new Dictionary<string, string>();
+    public IReadOnlyDictionary<string, string> Files { get; private init; } = new Dictionary<string, string>();
+
+    /// <summary>
+    /// Files that were there and went away before they were read. The hash counts them as deleted, which is true at that moment.
+    /// </summary>
+    public IReadOnlyList<string> WentAway { get; init; } = [];
+
+    /// <summary>Paths in a folder that is now a link to another one of the repository, there or not.</summary>
+    public IReadOnlyList<string> BehindLinks { get; private init; } = [];
 
     /// <param name="git">The Git executable. Tests stand in for it to make Git fail.</param>
     /// <param name="timeout">How long each Git query may take. Defaults to 30 seconds.</param>
@@ -24,14 +32,15 @@ internal sealed record CodeState(string Commit, bool WorkingTreeDirty, string Tr
         Repository repository,
         string git = "git",
         TimeSpan? timeout = null,
-        IReadOnlyDictionary<string, string?>? environment = null)
+        IReadOnlyDictionary<string, string?>? environment = null,
+        Func<string, ReadResult<byte[]>>? read = null)
     {
         var queries = new RepositoryGit(repository, git, timeout, environment);
         var commit = await queries.HeadAsync();
         var status = await queries.QueryAsync(["--no-optional-locks", .. StatusArguments]);
         var paths = await queries.QueryAsync("ls-files", "--cached", "--others", "--exclude-standard", "-z");
-        var files = HashFiles(repository, paths.Split('\0', StringSplitOptions.RemoveEmptyEntries));
-        return new CodeState(commit, status.Length > 0, HashTree(files)) { Files = files };
+        var (files, wentAway, behindLinks) = HashFiles(repository, paths.Split('\0', StringSplitOptions.RemoveEmptyEntries), read);
+        return new CodeState(commit, status.Length > 0, HashTree(files)) { Files = files, WentAway = wentAway, BehindLinks = behindLinks };
     }
 
     /// <summary>The files that are new, changed or gone in another state of the same repository.</summary>
@@ -43,9 +52,12 @@ internal sealed record CodeState(string Commit, bool WorkingTreeDirty, string Tr
 
     public override int GetHashCode() => (Commit, WorkingTreeDirty, TreeSha256).GetHashCode();
 
-    private static Dictionary<string, string> HashFiles(Repository repository, string[] paths)
+    internal static (Dictionary<string, string> Files, List<string> WentAway, List<string> BehindLinks) HashFiles(
+        Repository repository, string[] paths, Func<string, ReadResult<byte[]>>? read = null)
     {
+        read ??= ExistingFile.Read;
         var files = new Dictionary<string, string>();
+        List<string> wentAway = [], behindLinks = [];
         foreach (var path in paths.Distinct())
         {
             // Git lists a separate repository inside the tree, such as a worktree or a clone, as one folder
@@ -63,6 +75,7 @@ internal sealed record CodeState(string Commit, bool WorkingTreeDirty, string Tr
             // Keep hashing the link itself, but never traverse an unchecked parent.
             var parent = Path.GetDirectoryName(path);
             var directory = string.IsNullOrEmpty(parent) ? repository.Root : repository.Resolve(parent);
+            if (!string.IsNullOrEmpty(parent) && directory != Path.Combine(repository.Root, parent)) behindLinks.Add(path);
             var file = new FileInfo(Path.Combine(directory, Path.GetFileName(path)));
             if (file.LinkTarget is null && !file.Exists)
             {
@@ -75,11 +88,17 @@ internal sealed record CodeState(string Commit, bool WorkingTreeDirty, string Tr
                 continue; // Deleted but still tracked: its absence already changes the hash.
             }
 
-            var content = file.LinkTarget is { } link ? Encoding.UTF8.GetBytes(link) : File.ReadAllBytes(file.FullName);
+            var content = file.LinkTarget is { } link ? Encoding.UTF8.GetBytes(link) : read(file.FullName).OrDeleted();
+            if (content is null)
+            {
+                wentAway.Add(path);
+                continue;
+            }
+
             files[path] = Convert.ToHexStringLower(SHA256.HashData(content));
         }
 
-        return files;
+        return (files, wentAway, behindLinks);
     }
 
     private static string HashTree(Dictionary<string, string> files)

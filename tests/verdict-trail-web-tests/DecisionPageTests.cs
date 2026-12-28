@@ -14,6 +14,7 @@ namespace VerdictTrail.Web.Tests;
 public sealed partial class DecisionPageTests : EvidenceFolder, IAsyncLifetime
 {
     private static readonly TimeSpan Patience = TimeSpan.FromSeconds(10);
+    private TimeSpan closing = Patience;
     private readonly BunitContext context = new();
     private readonly HeldReader reader;
     private readonly DecisionStore store;
@@ -39,10 +40,90 @@ public sealed partial class DecisionPageTests : EvidenceFolder, IAsyncLifetime
     }
 
     public ValueTask InitializeAsync() => ValueTask.CompletedTask;
-    public ValueTask DisposeAsync()
+    public async ValueTask DisposeAsync()
     {
+        try
+        {
+            // Without screens, no result starts another check.
+            await context.DisposeComponentsAsync();
+            reader.End();
+            await Until(() => Task.FromResult(reader.Given == reader.Loads && !Review.IsSaving(ready) && !Review.IsSaving(blocked)), closing);
+        }
+        finally
+        {
+            await context.DisposeAsync();
+        }
+
+        // Only here, because after a wait that ran out of time a check can still use the folder.
         Dispose();
-        return context.DisposeAsync();
+    }
+
+    // Every check has ended also before the next one starts, so a wait that only compares both counters can end too early. It has
+    // to say how many. These are the places that ask for both at once. Settle is for what must not happen, and also gives it time.
+    // DisposeAsync is the end of a test, without screens. The others say how many. This looks at who asks, not at what they compare:
+    // the next test does it for Ended, which all the others use.
+    [Fact]
+    public void AWaitForTheChecksOfAPageSaysHowMany() => Assert.Equal(
+        [
+            "DecisionPageTests.AnOlderCheckThatEndsLaterDoesNotBringTheApprovalBack",
+            "DecisionPageTests.AnOlderCheckThatEndsLaterDoesNotBringTheApprovalBack",
+            "DecisionPageTests.DisposeAsync",
+            "DecisionPageTests.Ended",
+            "DecisionPageTests.Settle",
+            "DecisionPageTests.TheCheckOfALateRefusalGivesWayToWhatThePersonDoesNext",
+            "DecisionPageTests.TheFolderIsDeletedOnlyAfterEveryCheckAndSaveEnded",
+        ],
+        CompiledCalls.CallersOfAll(
+            typeof(HeldReader).Assembly,
+            called => called.DeclaringType == typeof(HeldReader) && called.Name == "get_Loads",
+            called => called.DeclaringType == typeof(HeldReader) && called.Name is "get_Read" or "get_Given"));
+
+    // The control of Ended itself: with one check that ended, a wait for two goes on.
+    [Fact]
+    public async Task AWaitForTwoChecksDoesNotEndWithOne()
+    {
+        await reader.LoadAsync();
+        var two = Ended(2);
+        await Task.Delay(100, Xunit.TestContext.Current.CancellationToken);
+        Assert.False(two.IsCompleted);
+
+        await reader.LoadAsync();
+        await two;
+    }
+
+    // A check that does not end can still read the folder, so the test says so and leaves it.
+    [Fact]
+    public async Task AFolderThatACheckStillUsesIsNotDeleted()
+    {
+        var other = new DecisionPageTests { closing = TimeSpan.FromMilliseconds(200) };
+        other.reader.StartOneThatDoesNotEnd();
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(async () => await other.DisposeAsync());
+
+        Assert.True(Directory.Exists(other.root));
+        other.Dispose();
+    }
+
+    // The control of what this class shares: a check that still runs would read a folder that is half deleted, or write in it.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task TheFolderIsDeletedOnlyAfterEveryCheckAndSaveEnded(bool afterReading)
+    {
+        var other = new DecisionPageTests();
+        var page = other.Open(other.ready);
+        // Waiting to read its files, or with its result still held.
+        if (afterReading) other.reader.HoldAfter(0);
+        else other.reader.Hold();
+        Decide(page, "approve", "Still running");
+        page.WaitForAssertion(() => Assert.True(Saving(page)), Patience);
+        var (review, loads) = (other.Review, other.reader.Loads);
+
+        await other.DisposeAsync();
+
+        Assert.Equal((loads, loads), (other.reader.Loads, other.reader.Given));
+        Assert.False(review.IsSaving(other.ready));
+        Assert.False(Directory.Exists(other.root));
     }
 
     private string Database => Path.Combine(root, "artifacts/decisions.db");
@@ -366,11 +447,14 @@ public sealed partial class DecisionPageTests : EvidenceFolder, IAsyncLifetime
     private IEnumerable<(HumanOutcome, string)> Rows(string key) => store.Read(key).Select(row => (row.Outcome, row.Reason));
 
     /// <summary>For what no render announces.</summary>
-    private static async Task Until(Func<Task<bool>> done)
+    private static async Task Until(Func<Task<bool>> done, TimeSpan? limit = null)
     {
-        using var patience = new CancellationTokenSource(Patience);
+        using var patience = new CancellationTokenSource(limit ?? Patience);
         while (!await done()) await Task.Delay(20, patience.Token);
     }
+
+    /// <summary>Waits until this many checks have started, counting from the first one, and all of them have ended.</summary>
+    private Task Ended(int loads) => Until(() => Task.FromResult(reader.Loads == loads && reader.Given == loads));
 
     // What a click would raise, without the button that could stop it.
     private static Task Raise(IRenderedComponent<RunPage> page, HumanOutcome outcome, string reason) => page.InvokeAsync(() =>
@@ -493,6 +577,7 @@ public sealed partial class DecisionPageTests : EvidenceFolder, IAsyncLifetime
         var focused = context.JSInterop.Invocations.Count;
         var code = Path.Combine(root, "code.txt");
         File.WriteAllText(code, "edited");
+        var loads = reader.Loads;
 
         // The edit stays, and nobody presses Refresh.
         reader.ReleaseAll();
@@ -513,6 +598,8 @@ public sealed partial class DecisionPageTests : EvidenceFolder, IAsyncLifetime
         Assert.NotNull(page.Find("[data-unsent]"));
         Assert.Equal(focused, context.JSInterop.Invocations.Count);
 
+        // The result asks for one more check. It fails if the file goes away while it reads, and then the notice has to wait again.
+        await Ended(loads + 1);
         File.Delete(code);
         page.Find(".refresh").Click();
         page.WaitForAssertion(() => Assert.False(page.Find("button.approve").HasAttribute("aria-disabled")), Patience);
@@ -731,12 +818,15 @@ public sealed partial class DecisionPageTests : EvidenceFolder, IAsyncLifetime
         private readonly SemaphoreSlim gate = new(0);
         private volatile bool held;
         private TaskCompletionSource? lateResult;
+        private readonly List<TaskCompletionSource> lateResults = [];
         private int beforeLate;
+        // Loads can overlap in several threads.
+        private int loads, read, given;
 
         /// <summary>How many more loads work before every load fails.</summary>
         public int? FailAfter { get; set; }
 
-        public int Loads { get; private set; }
+        public int Loads => Volatile.Read(ref loads);
 
         public void Hold() => held = true;
         /// <summary>Loads that start from now on do not wait. The ones that already wait still do.</summary>
@@ -754,8 +844,18 @@ public sealed partial class DecisionPageTests : EvidenceFolder, IAsyncLifetime
         {
             lateResult = new(TaskCreationOptions.RunContinuationsAsynchronously);
             beforeLate = others;
+            lateResults.Add(lateResult);
             return lateResult;
         }
+
+        /// <summary>Nothing waits any more, also when a test stopped before it gave a late result.</summary>
+        public void End()
+        {
+            foreach (var late in lateResults) late.TrySetResult();
+            ReleaseAll();
+        }
+
+        public void StartOneThatDoesNotEnd() => Interlocked.Increment(ref loads);
 
         /// <summary>Forgets the releases that nobody used, so the next Hold holds.</summary>
         public void Drain()
@@ -764,19 +864,19 @@ public sealed partial class DecisionPageTests : EvidenceFolder, IAsyncLifetime
         }
 
         /// <summary>Loads that read the files, and loads that ended.</summary>
-        public int Read { get; private set; }
-        public int Given { get; private set; }
+        public int Read => Volatile.Read(ref read);
+        public int Given => Volatile.Read(ref given);
 
         public override async Task<RunSnapshot> LoadAsync()
         {
-            Loads++;
+            Interlocked.Increment(ref loads);
             try
             {
                 return await ReadAsync();
             }
             finally
             {
-                Given++;
+                Interlocked.Increment(ref given);
             }
         }
 
@@ -792,7 +892,7 @@ public sealed partial class DecisionPageTests : EvidenceFolder, IAsyncLifetime
             var late = lateResult is not null && Interlocked.Decrement(ref beforeLate) < 0
                 ? Interlocked.Exchange(ref lateResult, null) : null;
             var result = await base.LoadAsync();
-            Read++;
+            Interlocked.Increment(ref read);
             if (late is not null) await late.Task;
             return result;
         }

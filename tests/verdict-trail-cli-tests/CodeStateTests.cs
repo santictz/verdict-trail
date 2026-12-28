@@ -176,6 +176,142 @@ public sealed class CodeStateTests : IDisposable
         Assert.Contains("did not finish", error.Message);
     }
 
+    // NuGet tool 23 and 24: the moment between the question and the opening. The file goes away in it, alone or with its folder.
+    private static ReadResult<byte[]> GoesAway(string path) => ExistingFile.Try(path, file =>
+    {
+        File.Delete(file);
+        return File.ReadAllBytes(file);
+    });
+
+    [Fact]
+    public void AReadingTellsAFileThatWentAwayFromOneThatWasNotThere()
+    {
+        var folder = Path.Combine(_root, "folder");
+        Directory.CreateDirectory(folder);
+        var path = Path.Combine(folder, "file.txt");
+        File.WriteAllText(path, "content");
+
+        Assert.Equal("content"u8.ToArray(), ExistingFile.Read(path).OrDeleted());
+        var gone = GoesAway(path);
+        Assert.True(gone.WentAway);
+        Assert.Null(gone.OrDeleted());
+        var absent = ExistingFile.Read(path);
+        Assert.False(absent.WentAway);
+        Assert.Null(absent.OrDeleted());
+
+        File.WriteAllText(path, "content");
+        Assert.True(ExistingFile.Try(path, file =>
+        {
+            TestFolder.Delete(folder);
+            return File.ReadAllBytes(file);
+        }).WentAway);
+    }
+
+    // NuGet tool 23
+    [Fact]
+    public async Task AFileThatGoesAwayWhileItIsHashedCountsAsDeleted()
+    {
+        await CommitOneFile();
+        var path = Path.Combine(_root, "extra");
+        File.WriteAllText(path, "extra");
+
+        var (files, wentAway, _) = CodeState.HashFiles(
+            new Repository(_root), ["tracked.txt", "extra"], file => file == path ? GoesAway(file) : ExistingFile.Read(file));
+
+        Assert.Equal("tracked.txt", Assert.Single(files).Key);
+        Assert.Equal("extra", Assert.Single(wentAway));
+    }
+
+    // NuGet tool 24: both readings of a run.
+    [Theory]
+    [InlineData("hash")]
+    [InlineData("comparison")]
+    public async Task ARunStopsWhenAFileGoesAwayWhileItIsRead(string reading)
+    {
+        await CommitOneFile();
+        var repository = new Repository(_root);
+
+        var error = await Assert.ThrowsAsync<ToolException>(async () =>
+        {
+            if (reading == "hash") await RunCode.ReadStateAsync(repository, read: GoesAway);
+            else await FilesOnDisk.ReadAsync(repository, new GitRunner(), GoesAway);
+        });
+
+        Assert.Contains("'tracked.txt'", error.Message);
+        Assert.Equal(ToolFailure.CodeChanged, error.Failure);
+    }
+
+    // NuGet tool 24: what the reports of a run are read with.
+    [Fact]
+    public void AFileOfTheRepositoryThatGoesAwayIsNotOneThatWasNotThere()
+    {
+        File.WriteAllText(Path.Combine(_root, "report"), "content");
+        var repository = new Repository(_root);
+
+        Assert.True(repository.TryRead("report", GoesAway).WentAway);
+        Assert.False(repository.TryRead("report").WentAway);
+        var error = Assert.Throws<ToolException>(() => ReadResult<SourceFile>.Gone.OrStop("report"));
+        Assert.Contains("'report'", error.Message);
+    }
+
+    // Weak tests 9 and NuGet tool 24: a problem of the manifest is never one of the options.
+    [Fact]
+    public void WeakTestsStopWhenTheirManifestGoesAwayWhileItIsRead()
+    {
+        File.WriteAllText(Path.Combine(_root, "dotnet-tools.json"), "{}");
+
+        var error = Assert.Throws<ToolException>(() => WeakSetup.Manifest(new Repository(_root), "suite/suite.csproj", GoesAway));
+
+        Assert.Contains("'dotnet-tools.json'", error.Message);
+    }
+
+    // NuGet tool 24: without the file, the suite would run in another way.
+    [Fact]
+    public void ARunStopsWhenTheSettingsOfTheSdkGoAwayWhileTheyAreRead()
+    {
+        File.WriteAllText(Path.Combine(_root, "global.json"), "{}");
+
+        var error = Assert.Throws<ToolException>(() => TestSuite.CommandFor("suite.csproj", "suite.dll", _root, "results", path =>
+            ExistingFile.Try(path, file =>
+            {
+                File.Delete(file);
+                return File.ReadAllText(file);
+            })));
+
+        Assert.Contains("'global.json'", error.Message);
+        Assert.Equal(ToolFailure.CodeChanged, error.Failure);
+    }
+
+    // NuGet tool 25
+    [Fact]
+    public void OneNameNeverLooksLikeTwo()
+    {
+        Assert.NotEqual(CodeChange.Of(["a", "b.cs"]).Message, CodeChange.Of(["a', 'b.cs"]).Message);
+        // Nor like the text of its own escape.
+        Assert.NotEqual(CodeChange.Of(["a'b"]).Message, CodeChange.Of([@"a\u0027b"]).Message);
+    }
+
+    // NuGet tool 24
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task AFileThatGoesAwayBeforeItsCopyIsAChange(bool link)
+    {
+        if (link) Assert.SkipWhen(OperatingSystem.IsWindows(), "Windows asks for a permission to create links.");
+        await CommitOneFile();
+        var path = Path.Combine(_root, "extra");
+        if (link) File.CreateSymbolicLink(path, "tracked.txt");
+        else File.WriteAllText(path, "extra");
+        var disk = await FilesOnDisk.ReadAsync(new Repository(_root), new GitRunner());
+        File.Delete(path);
+        using var target = new TemporaryRepository();
+
+        var error = Assert.Throws<ToolException>(() => { disk.CopyTo(target.Root, disk.Files["extra"]); });
+
+        Assert.Contains("'extra'", error.Message);
+        Assert.DoesNotContain(_root, error.Message);
+    }
+
     private string FakeGit(string body) =>
         TestFiles.WriteProgram(Path.Combine(_root, "fake-git.sh"), $"#!/bin/sh\n{body}\n");
 

@@ -11,7 +11,8 @@ internal static class WeakSetup
     private static readonly string[] Manifests = ["dotnet-tools.json", ".config/dotnet-tools.json"];
     public const string Folder = "artifacts/weak-tests";
 
-    public static string Manifest(Repository repository, string suite)
+    /// <param name="read">What reads the manifest. Tests stand in for it to make it go away.</param>
+    public static string Manifest(Repository repository, string suite, Func<string, ReadResult<byte[]>>? read = null)
     {
         AttemptsFolder.RequirePlainTemporaryFolder();
         for (var dir = new DirectoryInfo(RealPath.Of(Path.GetTempPath())); dir != null; dir = dir.Parent)
@@ -34,7 +35,7 @@ internal static class WeakSetup
         if (manifests.Length == 0) throw new ToolException(install);
         try
         {
-            using var doc = JsonDocument.Parse(repository.Read(manifests[0]).Text);
+            using var doc = JsonDocument.Parse((repository.TryRead(manifests[0], read).OrStop(manifests[0]) ?? throw new ToolException(install)).Text);
             var tool = doc.RootElement.GetProperty("tools").GetProperty("dotnet-stryker");
             var version = tool.GetProperty("version").GetString();
             if (Version.TryParse(version, out var v) && v.Major == 5 && v.Minor >= 2 && v.Build >= 0

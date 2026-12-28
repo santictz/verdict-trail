@@ -50,7 +50,7 @@ internal sealed class CopiedSuite(Repository repository, AttemptTools tools)
         ToolException Failed(string step, ProcessResult result, string log) => new(
             $"'dotnet {step}' {(result.TimedOut ? "did not finish in time" : $"failed with exit code {result.ExitCode}")}. See {Relative(log)}.");
 
-        SourceFile? Find(string name) => repository.ReadIfExists(Relative(name));
+        SourceFile? Find(string name) => repository.TryRead(Relative(name)).OrStop(Relative(name));
 
         string Relative(string name) => repository.ToRelative(Path.Combine(folder, name));
     }

@@ -58,7 +58,7 @@ internal static class Verifier
             await RunsFolder.RequireReadyAsync(repository);
         }
 
-        var code = await CodeState.ReadAsync(repository, environment: environment);
+        var code = await RunCode.ReadStateAsync(repository, environment: environment);
         var sdkVersion = await DotnetAsync("--version");
         var run = RunDirectory.Create(repository);
 
@@ -93,7 +93,7 @@ internal static class Verifier
             throw command.WithoutReport(report.ExitCode, repository.ToRelative(run.File("test-output.log")));
         }
 
-        var codeAfter = await CodeState.ReadAsync(repository, environment: environment);
+        var codeAfter = await RunCode.ReadStateAsync(repository, environment: environment);
         if (codeAfter != code)
         {
             throw CodeChange.Between(code, codeAfter);
@@ -110,7 +110,7 @@ internal static class Verifier
             sdkVersion,
             ToolVersion.Current,
             files.Specification.Suite,
-            File.Exists(assembly) ? Convert.ToHexStringLower(SHA256.HashData(File.ReadAllBytes(assembly))) : null);
+            ExistingFile.Read(assembly).OrStop(Path.GetFileName(assembly)) is { } built ? Convert.ToHexStringLower(SHA256.HashData(built)) : null);
         var evidence = EvidenceComposer.Compose(run.RunId, run.CreatedAtUtc, subject, execution, files, report);
         await run.SaveAsync(evidence, files.Specification);
         return new VerifiedRun(run, report, evidence);
@@ -137,5 +137,5 @@ internal static class Verifier
     }
 
     private static SourceFile? ReadIfExists(Repository repository, string fullPath) =>
-        repository.ReadIfExists(repository.ToRelative(fullPath));
+        repository.TryRead(repository.ToRelative(fullPath)).OrStop(repository.ToRelative(fullPath));
 }

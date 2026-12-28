@@ -69,11 +69,13 @@ internal static class TestSuite
 
     /// <param name="folder">Where <c>dotnet test</c> will run.</param>
     /// <param name="results">The folder where the suite leaves its report.</param>
+    /// <param name="read">What reads <c>global.json</c>. Tests stand in for it to make it go away.</param>
     /// <exception cref="ToolException">Nothing in the suite can write the report.</exception>
-    public static TestCommand CommandFor(string project, string assembly, string folder, string results)
+    public static TestCommand CommandFor(string project, string assembly, string folder, string results,
+        Func<string, ReadResult<string>>? read = null)
     {
         string[] common = ["--results-directory", results];
-        if (!UsesTestingPlatform(folder))
+        if (!UsesTestingPlatform(folder, read ?? ExistingFile.ReadText))
         {
             return new TestCommand(VsTest, ["test", "--no-build", project, .. common, "--logger", "trx;LogFileName=results.trx"]);
         }
@@ -94,27 +96,27 @@ internal static class TestSuite
     }
 
     /// <summary>As the SDK does: only the nearest file counts, also when it does not choose.</summary>
-    private static bool UsesTestingPlatform(string folder)
+    private static bool UsesTestingPlatform(string folder, Func<string, ReadResult<string>> read)
     {
         for (var current = new DirectoryInfo(folder); current is not null; current = current.Parent)
         {
             var file = Path.Combine(current.FullName, "global.json");
-            if (File.Exists(file))
+            if (read(file).OrStop(Path.GetRelativePath(folder, file).Replace('\\', '/')) is { } settings)
             {
-                return TestingPlatform.Equals(ReadRunner(file), StringComparison.OrdinalIgnoreCase);
+                return TestingPlatform.Equals(ReadRunner(settings), StringComparison.OrdinalIgnoreCase);
             }
         }
 
         return false;
     }
 
-    private static string? ReadRunner(string file)
+    private static string? ReadRunner(string settings)
     {
         try
         {
             // As text, because the file can start with a byte order mark.
             using var json = JsonDocument.Parse(
-                File.ReadAllText(file), new JsonDocumentOptions { AllowTrailingCommas = true, CommentHandling = JsonCommentHandling.Skip });
+                settings, new JsonDocumentOptions { AllowTrailingCommas = true, CommentHandling = JsonCommentHandling.Skip });
             return json.RootElement is { ValueKind: JsonValueKind.Object } root
                 && root.TryGetProperty("test", out var test) && test.ValueKind == JsonValueKind.Object
                 && test.TryGetProperty("runner", out var runner) && runner.ValueKind == JsonValueKind.String

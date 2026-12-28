@@ -1,5 +1,7 @@
+using System.Reflection;
 using System.Runtime.CompilerServices;
 using System.Text.RegularExpressions;
+using VerdictTrail.Core;
 using VerdictTrail.Workspace;
 
 namespace VerdictTrail.Cli.Tests;
@@ -49,6 +51,58 @@ public partial class ArchitectureTests
 
         static string ThisFile([CallerFilePath] string path = "") => path;
     }
+
+    // NuGet tool 23: asking first whether a file is there leaves a moment in which it can go away. It was in several places.
+    // The ones below handle the error, only write, or read what the tool or its suite has just written in a folder of the tool.
+    // This looks at who reads. It does not know whether one of them stops handling the error, nor sees a library that reads.
+    [Fact]
+    public void FilesThatCanGoAwayAreReadInOnePlace()
+    {
+        Assert.Empty(CompiledCalls.FileReadsIn(typeof(Evidence).Assembly));
+        Assert.Equal(["ExistingFile.Copy", "ExistingFile.Read", "ExistingFile.ReadText"], CompiledCalls.FileReadsIn(typeof(Repository).Assembly));
+        Assert.Equal(
+            [
+                "Approval.ReadFileAsync", "Attempt.HashAsync", "Attempt.StartAsync", "AttemptsFolder.ReadRecordsAsync",
+                "CandidateRepository.ReadAsync", "HandedInBundle.CopyFromAsync", "RecordingFolder.RequireFileAsync", "RegularFile.Read",
+                "RegularFile.ReplaceAsync", "RunDirectory.AppendReportAsync", "Stryker.RunAsync", "Stryker.RunAsync", "Stryker.RunAsync",
+                "SuiteCopy.Keep", "SuiteCopy.Write",
+            ],
+            CompiledCalls.FileReadsIn(typeof(Application).Assembly));
+    }
+
+    // NuGet tool 24: only these take a file that went away for a deleted one. A run stops instead, and asks for that with OrStop.
+    // CodeState says which ones went away, and RunCode stops with them. EvidenceChecker is check and the dashboard,
+    // and the last step of attempt, which stops because the decision is another one.
+    // For the rest, a file without content is an error or a change.
+    [Fact]
+    public void OnlyTheseTakeAFileThatWentAwayForADeletedOne()
+    {
+        Assert.Equal(
+            [
+                "CodeState.HashFiles", "EvidenceChecker.Read", "ExistingFile.Copy", "Repository.Read", "Repository.ReadIfExists",
+                "Repository.TryRead",
+            ],
+            CompiledCalls.CallersOf(typeof(Repository).Assembly, IsLenient).Distinct());
+        Assert.Equal(
+            ["Approval.ReadAsync", "FilesOnDisk.Read", "RunReading.OrStop"],
+            CompiledCalls.CallersOf(typeof(Application).Assembly, IsLenient));
+
+        static bool IsLenient(MethodBase called) =>
+            called.Name is "OrDeleted" or nameof(Repository.ReadIfExists)
+            && called.DeclaringType!.Assembly == typeof(Repository).Assembly;
+    }
+
+    // NuGet tool 24: a run that reads the code on its own can tie its results to another state. CheckCommand runs no suite.
+    // That RunCode stops when it has to is in CodeStateTests and ApprovedChecksTests.
+    [Fact]
+    public void TheCodeOfARunIsReadInOnePlace() =>
+        Assert.Equal(
+            ["CheckCommand.RunAsync", "RunCode.ReadAsync", "RunCode.ReadStateAsync"],
+            CompiledCalls.CallersOf(typeof(Application).Assembly, called =>
+                called is MethodInfo { ReturnType.IsGenericType: true } method
+                && method.ReturnType.GetGenericTypeDefinition() == typeof(Task<>)
+                && (called.DeclaringType == typeof(CodeState) || called.DeclaringType == typeof(FilesOnDisk)
+                    || called.DeclaringType == typeof(EvidenceChecker))));
 
     // Windows does not delete what Git marks as read-only. Three classes had already solved it, each on its own, and many others had not.
     [Fact]
