@@ -28,7 +28,8 @@ public static class LoadFailure
         ToolException { Failure: ToolFailure.Submodule, Subject: { } folder } =>
             $"{Safe(folder)} is a submodule, and submodules are not supported. Remove it, then retry.",
         ToolException { Failure: ToolFailure.NotUtf8, Subject: { } path } =>
-            $"The name of {Whole(path)}, or the target of that link, is not valid UTF-8. "
+            // Whole, because the byte to correct can be the last one. Workspace escaped it.
+            $"The name of {path}, or the target of that link, is not valid UTF-8. "
             + "Rename or replace it, and stage the change if Git follows it, then retry.",
         InvalidInputException =>
             "A path in the repository was refused for safety, such as a symbolic link that leaves it. Fix it, then retry.",
@@ -39,11 +40,4 @@ public static class LoadFailure
 
     // Escapes control characters and keeps the length bounded.
     private static string Safe(string subject) => RunReader.Excerpt(subject, "");
-
-    /// <summary>
-    /// The byte to correct can be the last one. Linux opens paths of up to 4,096 bytes, and Workspace escapes one with 6 characters at most.
-    /// </summary>
-    internal const int LongestPath = 4096 * 6;
-
-    private static string Whole(string path) => path.Length <= LongestPath ? path : Safe(path);
 }

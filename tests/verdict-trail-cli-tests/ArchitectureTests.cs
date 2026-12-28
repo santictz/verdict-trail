@@ -159,6 +159,7 @@ public partial class ArchitectureTests
     {
         Assert.Equal(
             [
+                "Approval.ReadFileAsync", // the content of the approval
                 "ApprovedRevision.Parse", // the mode and the id, in ASCII
                 "ApprovedRevision.ReadAsync", // the type of an object
                 "ApprovedRevision.ReadAsync", // whether the clone is shallow
@@ -174,8 +175,8 @@ public partial class ArchitectureTests
                 "Verifier.RunAsync", // its error
             ],
             Decoders(typeof(Application).Assembly));
-        // The answer of Git and its error, and the strict one.
-        Assert.Equal(["RepositoryGit.TextOf", "RepositoryGit.TextOf", "SymbolicLink.TextOf"], Decoders(typeof(Repository).Assembly));
+        // The answer of Git and its error, the content of a file, and the strict one.
+        Assert.Equal(["RepositoryGit.TextOf", "RepositoryGit.TextOf", "SourceFile.get_Text", "SymbolicLink.TextOf"], Decoders(typeof(Repository).Assembly));
 
         // These give the answer of Git as text, so none of them can be a list of paths. That of "status" is only empty or not.
         Assert.Equal(["GitBash.FindAsync", "GitBash.FindAsync", "GitRunner.VersionAsync"], TextFromGit(typeof(Application).Assembly));
@@ -186,7 +187,8 @@ public partial class ArchitectureTests
             called.Name is nameof(Encoding.GetString) or nameof(Encoding.GetChars) or nameof(Encoding.GetDecoder)
                 && typeof(Encoding).IsAssignableFrom(called.DeclaringType)
             || called.DeclaringType == typeof(Decoder) || called.DeclaringType == typeof(EncodingExtensions)
-            || called.DeclaringType == typeof(System.Text.Unicode.Utf8))];
+            || called.DeclaringType == typeof(System.Text.Unicode.Utf8)
+            || called.IsConstructor && (called.DeclaringType == typeof(StreamReader) || called.DeclaringType == typeof(BinaryReader)))];
 
         static string[] TextFromGit(Assembly assembly) => [.. CompiledCalls.CallersOf(assembly, called =>
             called.Name == nameof(RepositoryGit.QueryAsync) && called.DeclaringType == typeof(RepositoryGit)

@@ -45,10 +45,41 @@ internal static class ExistingFile
         }
     }
 
+    /// <summary>Whether there is a file, for a caller that does not read it.</summary>
+    /// <param name="name">What the message calls it, safe to print.</param>
+    /// <exception cref="ToolException">Nobody knows, because the system does not let look.</exception>
+    public static bool IsThere(string path, string name)
+    {
+        try
+        {
+            return IsThere(path);
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        {
+            throw NoAccess(name, error);
+        }
+    }
+
+    // File.Exists also says no when the folder is closed. Asking for the attributes tells one from the other.
+    private static bool IsThere(string path)
+    {
+        if (File.Exists(path)) return true;
+        try
+        {
+            File.GetAttributes(path);
+        }
+        catch (Exception exception) when (exception is FileNotFoundException or DirectoryNotFoundException)
+        {
+            // There is nothing.
+        }
+
+        return false;
+    }
+
     /// <param name="read">What opens the file. A test can delete the file in it, so that nothing depends on who is faster.</param>
     internal static ReadResult<T> Try<T>(string path, Func<string, T> read) where T : class
     {
-        if (!File.Exists(path)) return ReadResult<T>.Absent;
+        if (!IsThere(path)) return ReadResult<T>.Absent;
         try
         {
             return new ReadResult<T>(read(path));

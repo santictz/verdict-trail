@@ -80,7 +80,7 @@ internal static class TestSuite
             return new TestCommand(VsTest, ["test", "--no-build", project, .. common, "--logger", "trx;LogFileName=results.trx"]);
         }
 
-        if (!File.Exists(assembly))
+        if (!ExistingFile.IsThere(assembly, Path.GetFileName(assembly)))
         {
             throw new ToolException($"The build did not leave the suite in '{assembly}'.");
         }

@@ -34,8 +34,8 @@ public class RunReader(Repository repository)
             }
             catch (ToolException error) when (error.Failure is ToolFailure.NotUtf8 or ToolFailure.NoAccess)
             {
-                // Its path can be of another file than the evidence, so without the end nobody knows what to correct.
-                unreadable.Add(new(path, Excerpt(error.Message, repository.Root, LoadFailure.LongestPath + MaxExcerptLength)));
+                // Workspace wrote it with a path of the repository, escaped. It can be of another file than the evidence, so it is shown as it is.
+                unreadable.Add(new(path, error.Message));
             }
             catch (InvalidInputException error)
             {
@@ -103,11 +103,11 @@ public class RunReader(Repository repository)
         return Home.Length > 1 ? text.Replace(Home, "~", StringComparison.Ordinal) : text;
     }
 
-    public static string Excerpt(string text, string root, int maxLength = MaxExcerptLength)
+    public static string Excerpt(string text, string root)
     {
         // Core already cut long messages, perhaps in the middle of one of those paths. The root goes
         // first, because shortening the home folder would hide the start of a root inside it.
-        var cut = text.Length > maxLength - LongestEscape;
+        var cut = text.Length > MaxExcerptLength - LongestEscape;
         if (cut) text = HideCutPath(text, root, ".");
         text = HidePaths(text, root);
         if (cut) text = HideCutPath(text, Home, "~");
@@ -116,7 +116,7 @@ public class RunReader(Repository repository)
         foreach (var rune in text.EnumerateRunes())
         {
             var value = Rune.IsControl(rune) && rune.Value != '\n' ? $"\\u{rune.Value:X4}" : rune.ToString();
-            if (result.Length + value.Length > maxLength) break;
+            if (result.Length + value.Length > MaxExcerptLength) break;
             result.Append(value);
         }
         return result.ToString();
