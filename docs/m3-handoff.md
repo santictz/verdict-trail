@@ -28,9 +28,8 @@ On 2026-12-26 he replaced it with the [five tracks](#five-tracks).
 
 | Owner | Work |
 | --- | --- |
-| Santiago | Decide the merge of PR #101, which corrects what failed on [Windows](#windows) |
-| Claude Code | Prepare the release candidate, step 3 of the [launch](#launch) |
-| Santiago | Approve the exact version and commit, and upload the package to nuget.org |
+| Santiago | Approve `0.3.0-preview.1` from `9a1f0ad`, and upload the package to nuget.org, step 4 of the [launch](#launch) |
+| Claude Code | Step 5 of the launch, once the package is on nuget.org |
 
 ## Launch
 
@@ -39,10 +38,16 @@ In this order, because the README, the guide and the landing give the command of
 1. **What is public since 2026-12-25.** [Reviewed](public-review.md#before-the-launch) on 2026-12-27 up to `fb0f185`. It found no secrets and no new private data.
    Neon asked for corrections at `38a7714`, and passed it at `0113a07` with one of wording, which this text has.
 2. **Try it on Windows first.** Santiago decided it on 2026-12-27, because a published version cannot be replaced. He runs the demo, the guide with the installed
-   package, the dashboard and the suite on his computer, at `fb0f185`. He did it, and [three things failed](#windows). PR #101 corrects them and adds a job on Windows to CI.
+   package, the dashboard and the suite on his computer, at `fb0f185`. He did it, and [three things failed](#windows). PR #101 corrected them and added a job on Windows to CI.
 3. **Prepare the release candidate**, which is one exact commit of `main`. The guide and the readme inside the package say what was tried on Windows. The
    [review](public-review.md#before-the-launch) covers what changed after `fb0f185`. CI passes on that commit. The demo gives its three scenarios from a clean checkout, and the
    walkthrough of the guide is repeated with the package built from it, in a repository with a suite that is not xUnit v3.
+   - **Done on 2026-12-27 for `9a1f0ad`**, the merge of PR #101. CI passed on Linux and Windows. The demo gave 3 of 3 from a clean clone, on macOS. The commit in the package is the same.
+   - The walkthrough used NUnit on VSTest, on macOS: `verify`, `check`, `verify --approval`, `guard` and `attempt`, with good code, with a defect, with a changed test and outside the scope. The results were
+     those of the guide. The dashboard listed those runs in Chrome, without errors in the page, and ended with Ctrl+C. No decision was saved in it.
+   - The file is `verdict-trail.0.3.0-preview.1.nupkg`, SHA-256 `69d3bfb4bfe0867d75cffae8cd5d1fb4bb13f377a400d4a39eebd8b2ebd5a0ee`.
+   - **A computer that already had a local `0.3.0-preview.1` can run the old one.** It happened in the first walkthrough, which does not count: .NET keeps the place of each version in
+     `~/.dotnet/toolResolverCache`. The second one used its own folders.
 4. **Publish the package.** Santiago approves the exact version and commit, and uploads the file on the page of nuget.org, so no key is kept anywhere.
 5. **After it is on nuget.org:** the badge, and the command to install it in the README, the guide and the landing. The [contract of the landing](../specs/landing/page.md) changes first,
    with its checks: today it asks for the command that clones the repository, and says that `guard` and `attempt` run only here, which M5.5 changed.
@@ -69,7 +74,8 @@ accents, and Ctrl+C on the dashboard worked. Of the suite, 401 of 1,927 tests di
 - **Astra's second round, on `83933ac..61f3e8e`, did not pass.** It confirmed the other fixes and found one more way to the Bash of another program: a Git with `libexec` one folder higher. It is fixed: the
   folder has to have a `cmd\git.exe` too. A first fix asked for known names of the folder of the architecture, and the Windows job showed that this version of Git has another.
 - **Astra's third round, on `61f3e8e..4041a80`, which Santiago asked for, did not pass.** That `cmd\git.exe` could be of another Git that has the one in use inside. Now it has to say the same folder of programs.
-  Nobody else has reviewed that last fix.
+- **Astra's fourth round, on `4041a80..8ccfa83`, which Santiago asked for, did not pass.** Two folders of programs that differ only in case, where Windows distinguishes it, count as the same. It is not fixed: it also
+  needs one Git inside the other, and an exact comparison could stop `attempt` in a normal installation, which was not tried. Santiago accepted the risk for `8ccfa83`, and PR #101 is merged.
 - The Windows job also found the wrong Bash when the choice was taken out on purpose, at `81d98cf`: it ran the one of WSL.
 - On macOS, the whole suite passed at `5d0dbb7` in separate groups. Later, the tests of the search for Bash.
 - Not checked: PowerShell 7, the Bash of WSL, the stop hook on Windows, version 1 approvals on Windows, and the tests on a Windows account that cannot create symbolic links, where 16 did not pass.
