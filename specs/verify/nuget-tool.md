@@ -35,7 +35,7 @@ one NUnit suite on VSTest and nothing else.
 1. **One package, `verdict-trail`**, with the command `verdict-trail`. It has the CLI, `Core`, `Workspace` and, in a folder of its own, the
    [dashboard](#the-dashboard) as it is published. Only that folder has third-party libraries: Dapper, SQLite and what they need. The sample and the recordings are not in the package.
 2. **It needs the .NET 10 SDK or a later one**, as `verify` does. The tool and the dashboard allow a later major version of .NET when 10 is not installed. The dashboard also needs the ASP.NET Core runtime, which comes with the SDK of Microsoft. Some systems install it apart.
-3. **Its page** has a description, the license expression `Apache-2.0 AND MIT AND OFL-1.1`, the [landing](../landing/page.md) as its website, the address of this repository, the commit that it was built from, notes of what changed since the version before, which start with the number of theirs, and a readme of its own. That
+3. **Its page** has a description, the license expression `Apache-2.0 AND MIT AND OFL-1.1`, the [landing](../landing/page.md) as its website, the address of this repository, the commit that it was built from, notes of what changed since the version before, which start with the number of theirs and say what each update needs (a new run, `approvedRevision` and `toolRevision`), and a readme of its own. That
    readme says what it is, how to install it, the two files with a complete example, the exit codes and what it does not protect against. Its links are absolute, because
    nuget.org does not follow relative ones.
 4. **SQLite is included only for** Windows, macOS and Linux, with glibc and with musl, on x64 and arm64.
