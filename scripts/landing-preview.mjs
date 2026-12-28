@@ -1,5 +1,9 @@
 // Emit a self-contained Cloudflare Worker to stdout. Never walk the checkout.
+// With --index, search engines can list the final address. Without it, nothing can be listed.
 import { readFileSync } from "node:fs";
+const options = process.argv.slice(2).join(" ");
+if (options && options !== "--index") throw new Error("Unknown option: " + options);
+const listed = options ? "https://verdict-trail.santiagocortez.com.ar/" : null;
 const files = {};
 for (const [name, type] of Object.entries({
   "index.html": "text/html",
@@ -35,7 +39,7 @@ function serve(request) {
     status: !allowed ? 405 : file ? 200 : 404,
     headers: {
       "Content-Type": type,
-      "X-Robots-Tag": "noindex, nofollow",
+      ...(!(allowed && request.url === listed) && { "X-Robots-Tag": "noindex, nofollow" }),
       "X-Content-Type-Options": "nosniff",
       "Cache-Control": "no-cache",
       ...(!allowed && { Allow: "GET, HEAD" }),
@@ -45,6 +49,8 @@ function serve(request) {
 console.log(
   "const files = " +
     JSON.stringify(files) +
+    ";\nconst listed = " +
+    JSON.stringify(listed) +
     ";\nexport default {fetch: " +
     serve.toString() +
     "};",

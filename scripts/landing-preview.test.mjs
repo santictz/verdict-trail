@@ -16,17 +16,17 @@ const types = {
   webp: "image/webp",
   woff2: "font/woff2",
 };
-async function preview() {
+async function preview(...options) {
   const builder = fileURLToPath(
     new URL("./landing-preview.mjs", import.meta.url),
   );
-  const code = execFileSync(process.execPath, [builder], {
+  const code = execFileSync(process.execPath, [builder, ...options], {
     maxBuffer: 16 * 1024 * 1024,
   });
   const { default: worker } = await import(
     "data:text/javascript;base64," + code.toString("base64")
   );
-  return (path) => worker.fetch(new Request("https://example.org" + path));
+  return (address, method = "GET") => worker.fetch(new Request(new URL(address, "https://example.org"), { method }));
 }
 
 test("public preview is noindex and serves only the standalone landing", async () => {
@@ -75,13 +75,42 @@ test("public preview is noindex and serves only the standalone landing", async (
     );
     if (path === "/") {
       const body = bytes.toString("utf8");
-      assert.match(body, /name="robots" content="noindex/);
+      // The header decides. A tag in the page would also close the address that is open to search engines.
+      assert.doesNotMatch(body, /<meta[^>]*\b(?:robots|googlebot|bingbot)\b/i);
       assert.doesNotMatch(body, /data-design/);
       const outside = [...body.matchAll(/(?:https?:)?\/\/[^"\s<]+/g)].map((m) => m[0]);
       const repository = "https://github.com/santictz/verdict-trail";
       assert.deepEqual([...new Set(outside)], ["", "/blob/main/docs/user-guide.md", "#readme", "/issues", "/blob/main/LICENSE"].map((part) => repository + part)
         .concat("https://santiagocortez.com.ar/"));
     }
+  }
+});
+
+test("only the final address can be listed by search engines, and only when it is asked for", async () => {
+  const host = "verdict-trail.santiagocortez.com.ar";
+  const final = "https://" + host + "/";
+  const addresses = [
+    final,
+    ...["?", "?run=1", "?utm_source=x", "index.html", "verdict-trail.css", "verdict-trail-ready.webp", "runs", "/"].map((rest) => final + rest),
+    "http://" + host + "/",
+    "https://" + host + ":8443/",
+    ...["verdict-trail-demo.example.workers.dev", "santiagocortez.com.ar", "www." + host, host + ".example.org", "x" + host].map((other) => "https://" + other + "/"),
+  ];
+  for (const options of [[], ["--index"]]) {
+    const get = await preview(...options);
+    for (const address of addresses) {
+      for (const method of ["GET", "HEAD", "POST"]) {
+        const listed = options.length === 1 && address === final && method !== "POST";
+        const { headers } = await get(address, method);
+        assert.equal(headers.get("X-Robots-Tag"), listed ? null : "noindex, nofollow", [method, address, ...options].join(" "));
+      }
+    }
+  }
+});
+
+test("an option that the Worker does not know is an error", async () => {
+  for (const options of [["--indxe"], ["--index=true"], ["--index", "--other"]]) {
+    await assert.rejects(preview(...options), /Unknown option/, options.join(" "));
   }
 });
 
