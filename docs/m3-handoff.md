@@ -28,8 +28,9 @@ On 2026-12-26 he replaced it with the [five tracks](#five-tracks).
 
 | Owner | Work |
 | --- | --- |
-| Santiago | Approve `0.3.0-preview.1` from `9a1f0ad`, and upload the package to nuget.org, step 4 of the [launch](#launch) |
-| Claude Code | Step 5 of the launch, once the package is on nuget.org |
+| Santiago | Decide the merge of `fix/dashboard-stop`, which corrects the [end of the dashboard](#end-of-the-dashboard) |
+| Claude Code | Prepare a new release candidate, step 3 of the [launch](#launch) |
+| Santiago | Try Ctrl+C on Windows with that package, approve the exact version and commit, and upload it to nuget.org |
 
 ## Launch
 
@@ -42,7 +43,7 @@ In this order, because the README, the guide and the landing give the command of
 3. **Prepare the release candidate**, which is one exact commit of `main`. The guide and the readme inside the package say what was tried on Windows. The
    [review](public-review.md#before-the-launch) covers what changed after `fb0f185`. CI passes on that commit. The demo gives its three scenarios from a clean checkout, and the
    walkthrough of the guide is repeated with the package built from it, in a repository with a suite that is not xUnit v3.
-   - **Done on 2026-12-27 for `9a1f0ad`**, the merge of PR #101. CI passed on Linux and Windows. The demo gave 3 of 3 from a clean clone, on macOS. The commit in the package is the same.
+   - **Done on 2026-12-27 for `9a1f0ad`**, the merge of PR #101. That candidate is not published: Santiago chose to correct the end of the dashboard first, so this step is repeated. CI passed on Linux and Windows. The demo gave 3 of 3 from a clean clone, on macOS. The commit in the package is the same.
    - The walkthrough used NUnit on VSTest, on macOS: `verify`, `check`, `verify --approval`, `guard` and `attempt`, with good code, with a defect, with a changed test and outside the scope. The results were
      those of the guide. The dashboard listed those runs in Chrome, without errors in the page, and ended with Ctrl+C. No decision was saved in it.
    - The file is `verdict-trail.0.3.0-preview.1.nupkg`, SHA-256 `69d3bfb4bfe0867d75cffae8cd5d1fb4bb13f377a400d4a39eebd8b2ebd5a0ee`.
@@ -53,6 +54,18 @@ In this order, because the README, the guide and the landing give the command of
    with its checks: today it asks for the command that clones the repository, and says that `guard` and `attempt` run only here, which M5.5 changed.
 6. **Open the landing** in a subdomain of Santiago's site, `verdict-trail.santiagocortez.com.ar`. He chose it on 2026-12-27. It does not exist yet. The contract and its checks
    also change first, because today they ask for `noindex` in the page and in the header. The public preview is older than `main`.
+
+## End of the dashboard
+
+Base `9a1f0ad`, branch `fix/dashboard-stop`. Santiago tried the package of that commit on Windows 11 on 2026-12-27, with PowerShell 5.1, Git 2.56.1 and the SDK 10.0.405. The ten checks gave what was expected: the
+guide with an NUnit suite, the dashboard without runs, and `attempt` with a judge in CRLF and no `bash` in the PATH. PowerShell 7 is not on that computer.
+
+- **Ctrl+C took 30 seconds with a page open**, also on macOS. The dashboard closes the connection of the page, and the page connects again before the port closes. Now it refuses those connections while it ends.
+  - It depends on who is faster. In Chrome on macOS, with the limit lowered to 3 seconds, 7 of 12 ends reached it before the fix and none of 12 after it, which took at most 0.04 seconds.
+  - A decision that was being saved while another program held the file was saved whole before the end, 2 of 2 times. One whose click came with the end was not saved, and the page did not say that it was.
+  - `scripts/installed-dashboard.mjs` now asks for less than 5 seconds, but it also passed once without the fix. The test that always finds the error is `ShutdownTests`.
+- **The tests added a folder to the PATH of the user on Windows** each time that they used another home of the SDK. They no longer do, and `ArchitectureTests` looks for it in every test and script.
+- Not checked: the fix on Windows with Ctrl+C.
 
 ## Windows
 
