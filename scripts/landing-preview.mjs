@@ -19,6 +19,7 @@ for (const [name, type] of Object.entries({
   "verdict-trail-empty.webp": "image/webp",
   "verdict-trail-run.webp": "image/webp",
   "verdict-trail-ready.webp": "image/webp",
+  "verdict-trail-share.jpg": "image/jpeg",
   "verdict-trail-fonts-license.txt": "text/plain",
 })) {
   files["/" + name] = [
