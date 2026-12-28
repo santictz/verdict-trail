@@ -29,7 +29,7 @@ On 2026-12-26 he replaced it with the [five tracks](#five-tracks).
 
 | Owner | Work |
 | --- | --- |
-| Santiago | Try the candidate of the [second preview](#second-preview) on Windows, approve its exact version and commit, and upload it |
+| Santiago | Decide when the next preview takes the changes made after `7752d4d`: the [list of reasons](#list-of-reasons-in-the-dashboard) and the [website of the package](#website-of-the-package) |
 | Santiago | Choose what comes [after M5](../ROADMAP.md#after-m5). Nothing is planned yet |
 
 ## Launch
@@ -101,15 +101,18 @@ Base `cd77fa2`. When Santiago added the landing to LinkedIn, the site had to gue
 
 ## List of reasons in the dashboard
 
-Base `7752d4d`. Santiago saw on Windows that the arrow of the list of blocking reasons touched its border, and asked to look at every control.
+Base `7752d4d`, PR #115, merged at `1caff83`. Santiago saw on Windows that the arrow of the list of blocking reasons touched its border, and asked to look at every control.
 
-- **Two defects, both in that list.** Chrome and Edge put the arrow at the border and the text further in than in the search. Safari ignored the height, so the list had 23 px beside the 39 of the search.
+- **Two defects, both in that list.** Chrome put the arrow at the border, as in the picture that Santiago took on Windows, and the text further in than in the search. Safari ignored the height, so the list had 23 px beside the 39 of the search.
 - **Correction.** The page draws the arrow, as its other icons, and the list has the height and the inner space of the search. It is still the list of the browser, with its keyboard and its options.
 - **Looked at and not changed**, in Chrome, Firefox and WebKit, in both themes, at 360 and 1440 px: the verdict filters, the search, the unreadable files, Refresh, the theme, the reason of a decision with and without its error, Approve and
-  Reject. Only in Chrome: the cross of the search, the pages and the choice of a run to compare.
+  Reject. After the merge, also Swap, Clear filters, Clear search and Retry. Only in Chrome: the cross of the search, the pages and the choice of a run to compare. The corrected list was looked at in the three browsers.
 - **Control:** `scripts/verdict-trail-visual.js` compares the list with the search at 360, 1024 and 1440 px. It failed in Chrome and WebKit before the correction, and passes in both. It is run by hand, not in CI.
 - **Not changed:** the notice of a lost connection is the one of Blazor, with its own font and always light.
-- **Not in** the candidate of the second preview, `7752d4d`.
+- **Checks:** `scripts/check.sh` passed on macOS at `a1cbfeb`, with 2,125 tests, 2,111 passed and 14 skipped, and the demo 3 of 3. Neon's first round, on `7752d4d..a1cbfeb`, passed with three low findings. What this text left out is now here. The visual
+  check does not see a change of the vertical space, an arrow without size or that takes the click, or a list wider than the window. That stays open.
+- **Not checked:** the correction in Edge and on Windows, forced colors, a screen reader, and the visual check in Firefox.
+- **Not in** the second preview, `7752d4d`.
 
 ## Website of the package
 
