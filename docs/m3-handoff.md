@@ -96,7 +96,7 @@ Base `8d0de17`, PR #105. A test of the dashboard failed once in CI, and the revi
   code that never ran. `0.3.0-preview.1` has this too, and the first correction made it easier to happen. Both readings now have to see the same files with the same content. If not, or if a file goes away
   while any command that runs a suite reads it, the command stops with 3 and names the file. `RunCode` is the only place that reads the code for a run.
   The same holds for `global.json`, the assembly of the suite and its reports, which counted as missing if they went away in that moment.
-- **`attempt`** names the file in its problem when the code changes while the suite runs. In its last step it does so only when a file goes away while it is read, which has no test there. When Git finds the change first, the problem says that the
+- **`attempt`** names the file in its problem when the code changes while the suite runs. In its last step it does so only when a file goes away while the hash is read, which has no test there. It does not name a report that goes away. When Git finds the change first, the problem says that the
   checkout is not exactly the candidate. The evidence that an earlier step saved stays, as its contract says, and the result is `stopped`.
 - **In the message of a change**, a quotation mark in a name is escaped. One file named `a', 'b.cs` looked like two.
 - **Controls**, each seen to fail with the original error. Three look at the compiled program, so names and spaces change nothing: the only places that may read a file directly, the only place that reads the code
