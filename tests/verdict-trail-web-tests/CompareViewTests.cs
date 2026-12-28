@@ -76,6 +76,21 @@ public class CompareViewTests : BunitContext
         Assert.Contains("Code: Same", view.Markup);
     }
 
+    // Comparison 16
+    [Fact]
+    public void ADifferentHashDoesNotMeanThatTheCodeChanged()
+    {
+        const string Notice = "The code changed, or the runs are from versions with another hash.";
+        var view = Show(ComparisonExamples.StaleSide);
+        Assert.Contains("Code: Different", view.Markup);
+        Assert.Contains(view.FindAll(".banner"), banner => banner.TextContent.Contains(Notice));
+
+        foreach (var other in new[] { ComparisonExamples.FixedDefect, ComparisonExamples.ImportedSide })
+        {
+            Assert.DoesNotContain(Notice, Show(other).Markup);
+        }
+    }
+
     // Comparison 3
     [Fact]
     public void MissingLinkIsTheSameReportWithAnotherMappingAndStaysBlocked()

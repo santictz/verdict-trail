@@ -53,7 +53,7 @@ A local tool is the way that the documents teach, because its manifest fixes the
 2. **`--help`**, `-h` and `help` print the usage to the standard output and end with 0, also outside a repository. Without a command, or with an unknown one, the
    usage is an error with 2, also outside a repository, where today it is 3. After `--version`, `--help`, `-h` or `help`, anything else is an error with 2, and so is `--help` after a command.
 3. **`toolVersion`** in new evidence is the version of the package, such as `0.3.0-preview.1`, without the commit. The commit stays in the assembly, where `attempt` reads it. The version is a text that no rule
-   reads, so the `schemaVersion` does not change and old evidence is still valid.
+   reads, so the `schemaVersion` does not change and old evidence can still be read. If it is stale is for [rule 9](#files-and-the-first-run) to say, and not for this version.
 4. **`verify`, `check` and `evaluate`** work in any Git repository with a commit, with every rule of their contracts and under the [limits](#limits).
 5. **`dashboard`** opens the review of the repository where it is called, as the [next section](#the-dashboard) says.
 6. **`demo`** needs the sample of this repository. In another one it ends with 2 and says so, with the address where the demo is.

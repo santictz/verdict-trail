@@ -92,7 +92,8 @@ Base `90012f0`. In the hash of the code, a symbolic link was equal to a file who
   The first plan kept the hash of the repositories without links. Astra's critique of that plan found that old evidence of a link would then be equal to a new file.
 - **Checks 26 and 27** of the [NuGet tool](../specs/verify/nuget-tool.md#files-and-the-first-run) failed before the correction. They also fail without the mark, with the mark in only one of the two readings, and without the version.
 - **Review.** Astra's first round, on `90012f0..5056305`, did not pass. The hash was right, but the dashboard, its contract, the README and the guide said that a stale run means changed code, which is false after an update of the tool. Check 6 had the same
-  mistake. Corrected in the five places.
+  mistake. Corrected in the five places. The second one, on `90012f0..2dac213`, did not pass either: the comparison of two runs said the same with other words, one rule still called old evidence valid, and the README named the earlier hash by
+  a version that a build of this branch also has. Santiago asked for a third round.
 - **Without a test of its own:** a whole `verify` while a link and a file change places, and a saved approval of a link that becomes a file. The parts of both have tests.
 - **Not covered:** names and targets that are not valid UTF-8, in the hash and in the copy of the approved suite. Read in the code, not reproduced. It needs Linux for the names, and its own pull request. The tests with links are skipped on
   Windows, and the kind of a Windows link, to a file or to a folder, is not in the hash.

@@ -35,7 +35,9 @@ shows its current decision.
 A criterion is `Changed` when its status, linked tests, outcomes, expected or observed values or unlisted
 cases differ. The failure message does not count: it can carry timings. Neither does the order of the tests or
 cases. When the criteria differ, the
-screen says that the same ID may stand for different rules.
+screen says that the same ID may stand for different rules. When the tree hashes differ, it says that the code
+changed or the runs are from versions with another hash
+([ADR-019](../../docs/decisions.md#adr-019--tell-a-link-from-a-file-in-the-hash)), because the hashes cannot tell which.
 
 A side with `evidence-tampered-or-corrupt` stays visible, with a warning that its recorded values cannot be
 trusted. The comparison adds no verdict of its own.
@@ -165,3 +167,4 @@ Tests cite these as `Comparison N`.
     another selected run starts without it.
 14. With 12 other runs or fewer there is no search, total or page control.
 15. After Previous, Next and Clear search, focus is where [Choosing the other run](#choosing-the-other-run) says.
+16. `Code: Different` comes with a notice of its two possible causes. `Same` and `Unknown` come without it.
