@@ -516,7 +516,7 @@ That evidence is now stale: run `verify` again, and approve the new run. Its `to
 
 It includes every file that Git does not ignore, tracked or not, wherever it is. What Git ignores is the only thing
 left out, so ignore what a build and VerdictTrail write: `/artifacts/`, `bin/` and `obj/`. Submodules are
-not supported. Neither is a Git worktree or clone inside the tree: Git treats it as a separate repository, so `check` stops and names the folder. Keep it outside the
+not supported. Neither is a name, or the target of a link, that is not valid UTF-8: the command stops and names it. Neither is a Git worktree or clone inside the tree: Git treats it as a separate repository, so `check` stops and names the folder. Keep it outside the
 repository or list it in `.gitignore`, which leaves it out of the hash like any ignored file.
 
 The commit is informative: committing the same content does not make the evidence stale.

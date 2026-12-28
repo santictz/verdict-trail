@@ -98,8 +98,13 @@ src/verdict-trail-web` starts today, which still works, with the same [review](.
 7. **A repository without commits** stops with 3, and the message asks for a first commit.
 8. **No command writes a `.gitignore`.** `verify`, `demo` and `evaluate` write only in `artifacts/runs/`, besides the file of `--summary-file` and what the build and the suite write.
 9. **A link is not a file.** The hash marks each symbolic link, so a link and a file whose content is the text of its target are different ([ADR-019](../../docs/decisions.md#adr-019--tell-a-link-from-a-file-in-the-hash)). The hash
-   also starts with its own version. Evidence of a run made before this rule is `evidence-stale` in `check` and the dashboard, even without a change, because it could be about either of the two. It can still be read. Bytes that are
-   not valid UTF-8 in a name or a target are not covered yet.
+   also starts with its own version. Evidence of a run made before this rule is `evidence-stale` in `check` and the dashboard, even without a change, because it could be about either of the two. It can still be read.
+10. **What cannot be read exactly is refused.** On Linux and macOS a name and the target of a link are bytes, and reading invalid UTF-8 as text gives another name or another target
+    ([ADR-020](../../docs/decisions.md#adr-020--refuse-names-and-targets-that-are-not-valid-utf-8)). `verify`, `check`, `weak-tests` and the last step of `attempt` stop with 3 and name the path, with each invalid byte as `\xff`, when Git shows
+    a name that is not valid UTF-8, also of a file deleted without staging it, or a link whose target is not, or that cannot be read. So they do when a folder above a file that Git shows is such a link, also an ignored one. The dashboard says it
+    in its [failure](../dashboard/run-review.md#functional-rules). With `--approval`, a name [blocks](../agent-workflow/approved-checks.md#the-two-copies) with 1 as before, and a target stops with 3, also one of the approved revision, before anything runs.
+    An ignored file or link that none of this needs changes nothing. The character U+FFFD is valid. An option whose path goes through such a link is invalid and ends with 2. In the dashboard, such a link in one run makes only that run unreadable.
+    This is about names that Git gives. It does not look for them in the folders of the tool.
 
 With `--approval`, the lines of rule 1 and the tool manifest have to be in the approved revision. Otherwise they are [changed checks](../agent-workflow/approved-checks.md#what-changed), and that rule does not change.
 
@@ -171,6 +176,11 @@ package that was just built. The packages of the suite come from nuget.org, apar
 25. In the message of a change, a quotation mark in the name of a file is escaped, so one name never looks like two.
 26. After a run, a link is replaced by a file whose content is the text of its target, or the other way round. `check` ends with 1 and `evidence-stale`. If it happens between the two readings of a run, it stops with 3 and names the file.
 27. Evidence with the hash of the version before rule 9 gives `evidence-stale`, also when nothing changed and when the repository has no links.
+28. With a name that is not valid UTF-8, new or tracked, also next to the file whose name has U+FFFD in its place, `verify`, `check` and `weak-tests` stop with 3 and print the bytes, and nothing runs. An ignored one changes nothing. With `--approval` it blocks with 1.
+29. With a link whose target is not valid UTF-8, also when the invalid byte is the last one of a long target, the same commands and `verify --approval` stop with 3 and name the link. So they do when the link is an ignored folder above a tracked file, and when only the
+    approved revision has it. A target with U+FFFD, a broken link with a valid target and an ignored link that is above nothing work as any other.
+30. An `--approval` whose path goes through such a link ends with 2, also when a file with U+FFFD in its place has a valid approval.
+31. The dashboard names the path of rule 10 without its target. When the link is in one run, the others are still shown. A decision is not saved while the code cannot be read.
 
 ## Outside this slice
 

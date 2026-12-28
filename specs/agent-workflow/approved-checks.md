@@ -148,7 +148,7 @@ Two new folders in the temporary folder that only this user can open, deleted at
 
 | Copy | Has |
 | --- | --- |
-| Current | Every visible file, with the bytes and the mode that it has on disk. A file whose name is not valid UTF-8 is in neither copy, and always blocks |
+| Current | Every visible file, with the bytes and the mode that it has on disk. A file whose name is not valid UTF-8 is in neither copy, and always blocks. A link whose target is not stops the run with 3 ([rule 10](../verify/nuget-tool.md#files-and-the-first-run)) |
 | Approved | Every approved check, with the bytes of the approved revision, and the code that is on disk now, also the new files. A file of code that was deleted on disk is not there |
 
 So both have the same code, and the only other difference that can be ready for review is a new test or a specification that grew. Neither has

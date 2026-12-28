@@ -61,7 +61,7 @@ The names in bold are the ones used in the record and in `attempt-stopped:<step>
 5. **`checkout`**. Create the checkout from the same objects that were compared, at the exact candidate. Its `HEAD` must be
    the candidate and it must have no changes. Two paths, of files or folders, that differ only in case or in the Unicode
    form of an accent stop here, on every system. The list of paths comes from Git, because on macOS two such files with the same
-   content leave one file and a clean `git status`.
+   content leave one file and a clean `git status`. A path that is not valid UTF-8 stops here too, also when the candidate did not change it.
 6. **`restore`**, then **`build`**: `dotnet restore` and `dotnet build --no-restore` for the whole solution. A failed
    restore stops, because the agent cannot change packages. A failed build gives `build-failed`.
 7. **`verify`**. Verify the binaries of step 6, without building again, with the running verifier: the judge's, never the
@@ -200,6 +200,7 @@ read the record: its outcome, its reasons and its steps.
     from the user's Git settings runs, also during the shared checks.
 13. Two files that differ only in case, with the same content, exit with 3 and `attempt-stopped:checkout` on every system. So
     do two that differ only in the Unicode form of an accent, two folders that differ only in case, and a file and a folder.
+    A path of the approved revision that is not valid UTF-8 does too, and nothing is restored or built.
 14. Text that a build, a suite or the shared checks print never appears in the reasons or in the output. The path of the
     log does.
 15. Core refuses a record that is malformed or has an unknown property, another `schemaVersion` or a combination that cannot
