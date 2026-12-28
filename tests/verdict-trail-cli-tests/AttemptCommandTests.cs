@@ -460,12 +460,30 @@ public sealed class AttemptCommandTests : IAsyncLifetime
     [InlineData("echo x >> \"$here/judge/scripts/check.sh\"")]
     [InlineData("sed -i.old 's/\"runId\": \"[^\"]*\"/\"runId\": \"other\"/' artifacts/runs/*/evidence.json")]
     [InlineData("echo x >> \"$(ls artifacts/runs/*/results.trx)\"")]
+    // The same bytes, where "check" does not read them.
+    [InlineData("file=$(ls artifacts/runs/*/evidence.json); mv \"$file\" \"$here/moved.json\"; ln -s \"$here/moved.json\" \"$file\"")]
     public async Task AChangeDuringTheSharedChecksIsFound(string shell)
     {
         _scenario.During("check", shell);
 
         await RequireStop(await _scenario.AllowedCandidate(), "recheck");
         Assert.Equal(AttemptStepResult.Passed, _scenario.Record.Steps[^2].Result);
+    }
+
+    // Attempts 9, NuGet tool 29: the same bytes, behind a link that "check" refuses.
+    [Fact]
+    public async Task EvidenceBehindATargetThatIsNotUtf8IsFound()
+    {
+        Assert.SkipUnless(OperatingSystem.IsLinux(), "Only Linux has a file with such a name.");
+        _scenario.During("check", """
+            file=$(ls artifacts/runs/*/evidence.json); name=$(printf 'a\377b')
+            mv "$file" "$(dirname "$file")/$name"; ln -s "$name" "$file"
+            """);
+
+        await RequireStop(await _scenario.AllowedCandidate(), "recheck");
+
+        Assert.Contains("evidence.json'", _scenario.Work.Output);
+        Assert.Contains("UTF-8", _scenario.Work.Output);
     }
 
     // Attempts 10

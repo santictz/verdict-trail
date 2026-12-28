@@ -205,6 +205,69 @@ public sealed class UnreadablePathTests : IDisposable
         }
     }
 
+    // NuGet tool 29: nobody may look in the folder, so not even whether the file is a link.
+    [Theory]
+    [InlineData("verify", "specs/reservations", "criteria.json")]
+    [InlineData("weak-tests", "specs/reservations", "criteria.json")]
+    [InlineData("approval", "specs/reservations", "criteria.json")]
+    [InlineData("check", "{run}", "evidence.json")]
+    [InlineData("evaluate", "{run}", "results.trx")]
+    public async Task AnOptionInAClosedFolderIsNamed(string command, string folder, string file)
+    {
+        await CreateAsync();
+        if (command is "check" or "evaluate") Assert.Equal(0, await Scenario.Verify());
+        if (folder == "{run}") folder = $"artifacts/runs/{Path.GetFileName(Scenario.Run)}";
+        ForgetCalls();
+        await Scenario.Shell($"chmod 000 '{folder}'");
+
+        try
+        {
+            string[] arguments = command switch
+            {
+                "approval" => ["verify", .. Files, "--approval", Scenario.Approval],
+                "check" => ["check", "--evidence", $"{folder}/{file}"],
+                "evaluate" => ["evaluate", .. Files, "--trx", $"{folder}/{file}"],
+                _ => [command, .. Files],
+            };
+
+            Assert.Equal(3, await Scenario.RunAsync(arguments));
+
+            Assert.Contains($"'{folder}/{file}' cannot be read.", Scenario.Error);
+            Assert.False(File.Exists(Scenario.PathOf("calls")), "Something ran.");
+        }
+        finally
+        {
+            await Scenario.Shell($"chmod 700 '{folder}'");
+        }
+    }
+
+    // NuGet tool 29: these are read after the build, so the reading of the code did not find them closed.
+    [Theory]
+    [InlineData("verify", "global.json")]
+    [InlineData("verify", "suite.dll")]
+    [InlineData("approval", "global.json")]
+    [InlineData("approval", "suite.dll")]
+    public async Task AFileThatIsClosedDuringTheBuildIsNamed(string command, string file)
+    {
+        await CreateAsync(("global.json", "{}"));
+        await File.WriteAllTextAsync(Scenario.PathOf("suite.dll"), "built", TestContext.Current.CancellationToken);
+        Scenario.Builds(Scenario.PathOf("suite.dll"));
+        Scenario.During("build", file == "global.json" ? "chmod 000 global.json" : $"chmod 000 '{Scenario.PathOf(file)}'");
+
+        try
+        {
+            Assert.Equal(3, await Scenario.RunAsync(
+                command == "approval" ? ["verify", .. Files, "--approval", Scenario.Approval] : ["verify", .. Files]));
+
+            Assert.Contains($"'{file}' cannot be read.", Scenario.Error);
+            Assert.DoesNotContain(Scenario.PathOf(""), Scenario.Error);
+        }
+        finally
+        {
+            await Scenario.Shell("chmod 600 global.json");
+        }
+    }
+
     // NuGet tool 29
     [Fact]
     public async Task ATargetOfTheApprovedRevisionThatCannotBeReadStopsBeforeAnythingRuns()

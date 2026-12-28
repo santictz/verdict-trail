@@ -98,6 +98,21 @@ public sealed class HumanReviewTests : EvidenceFolder
         Assert.Contains("artifacts/runs/worse/evidence.json", snapshot.Unreadable.Select(run => run.Path));
     }
 
+    // NuGet tool 31: the link is an input of the run, so its path is only in the message.
+    [Fact]
+    public async Task ALongPathInOneRunIsShownWhole()
+    {
+        var report = $"artifacts/{string.Join('/', Enumerable.Repeat(new string('a', 200), 3))}/link";
+        Directory.CreateDirectory(Path.Combine(root, Path.GetDirectoryName(report)!));
+        LinkToInvalidBytes(report);
+        Save("evidence-other", evidence with { RunId = "other", Inputs = evidence.Inputs with { TrxPath = report } });
+
+        var snapshot = await reader.LoadAsync();
+
+        Assert.Equal(ready, Assert.Single(snapshot.Runs).Summary.Key);
+        Assert.Contains($"'{report}'", Assert.Single(snapshot.Unreadable).Problem);
+    }
+
     // NuGet tool 31
     [Fact]
     public async Task AFolderOfRunsBehindSuchALinkIsNamed()
