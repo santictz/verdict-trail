@@ -29,6 +29,10 @@
         <li data-match="@inputs.Mapping">Mapping: @inputs.Mapping</li>
         <li data-match="@inputs.Report">Report: @inputs.Report</li>
       </ul>
+      @if (inputs.Code == Likeness.Different)
+      {
+        <p class="banner warn">The code changed, or the runs are from versions with another hash.</p>
+      }
       @if (inputs.Criteria == Likeness.Different)
       {
         <p class="banner warn">The criteria files differ. The same ID may stand for different rules.</p>
