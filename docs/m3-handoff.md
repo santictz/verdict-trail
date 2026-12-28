@@ -28,8 +28,8 @@ On 2026-12-26 he replaced it with the [five tracks](#five-tracks).
 
 | Owner | Work |
 | --- | --- |
-| Santiago | Approve `0.3.0-preview.1` from `8d75f61`, and upload the package to nuget.org, step 4 of the [launch](#launch) |
-| Claude Code | Step 5 of the launch, once the package is on nuget.org |
+| Claude Code | Step 5 of the [launch](#launch): the badge and the command to install the package |
+| Santiago | Approve each public step of the landing, step 6 of the launch |
 
 ## Launch
 
@@ -51,8 +51,11 @@ In this order, because the README, the guide and the landing give the command of
    - **Repeated on 2026-12-28 for `8d75f61`**, the merge of PR #102, with the same demo and walkthrough on macOS and the same results. CI passed on Linux and Windows. The installed dashboard ended with
      Ctrl+C in less than 0.1 seconds, six times of six with a page open in Chrome.
    - Santiago tried that same file on [Windows](#end-of-the-dashboard), and it passed.
-   - The file to publish has SHA-256 `90990202d7b2b200706d549fd68aed5825cdce1f9d626bf2bf94c38b82cafc4d`. It has the same name and number as the first one.
+   - The approved file has SHA-256 `90990202d7b2b200706d549fd68aed5825cdce1f9d626bf2bf94c38b82cafc4d`. It has the same name and number as the first one.
 4. **Publish the package.** Santiago approves the exact version and commit, and uploads the file on the page of nuget.org, so no key is kept anywhere.
+   - **Done on 2026-12-28.** He approved `0.3.0-preview.1` from `8d75f61`, and uploaded it. It is on [nuget.org](https://www.nuget.org/packages/verdict-trail/0.3.0-preview.1).
+   - The 67 files of the published package are the same as those of the approved file. nuget.org added its signature, so the SHA-256 of the whole file is another.
+   - It was installed from nuget.org with the command of its readme, on macOS, in a new folder with its own caches. The walkthrough of the guide gave the same results. It was not installed from there on Windows or Linux.
 5. **After it is on nuget.org:** the badge, and the command to install it in the README, the guide and the landing. The [contract of the landing](../specs/landing/page.md) changes first,
    with its checks: today it asks for the command that clones the repository, and says that `guard` and `attempt` run only here, which M5.5 changed.
 6. **Open the landing** in a subdomain of Santiago's site, `verdict-trail.santiagocortez.com.ar`. He chose it on 2026-12-27. It does not exist yet. The contract and its checks
