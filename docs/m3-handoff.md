@@ -460,7 +460,7 @@ Start `dotnet run --project src/verdict-trail-web`, open http://127.0.0.1:5188/ 
 
 The [landing](https://verdict-trail.santiagocortez.com.ar/) and its [preview](https://verdict-trail-demo.sanfctz.workers.dev/) are the same Worker and a manual snapshot. Write it with `--index`, or the landing
 is closed to search engines again. Santiago approves each publication. He approved publishing the landing only, and automatic updates from `main` are not approved. Never publish the viewer, Git files
-or evidence. Keep the allowlist of `scripts/landing-preview.mjs` and the noindex header, which only `--index` leaves out, for the final address. Details are in the [history](m3-history.md#review-order).
+or evidence. Keep the allowlist of `scripts/landing-preview.mjs` and the noindex header, which only `--index` leaves out, for the final address. The rules are in the [contract](../specs/landing/page.md#content).
 
 ## Cases to preserve
 
