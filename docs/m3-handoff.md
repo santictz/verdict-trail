@@ -114,6 +114,20 @@ Base `90012f0`. In the hash of the code, a symbolic link was equal to a file who
 - **Not covered:** names and targets that are not valid UTF-8, in the hash and in the copy of the approved suite. Read in the code, not reproduced. It needs Linux for the names, and its own pull request. The tests with links are skipped on
   Windows, and the kind of a Windows link, to a file or to a folder, is not in the hash.
 
+## Names that are not UTF-8
+
+Base `3e0290a`. .NET gives a name or the target of a link as text, with U+FFFD in the place of each byte that is not valid UTF-8. An edit of a file with such a name left the hash as it was, two links to different places could have the same hash, and
+an `--approval` through such a link was read from another file. `0.3.0-preview.1` has it.
+
+- **The correction** is [ADR-020](decisions.md#adr-020--refuse-names-and-targets-that-are-not-valid-utf-8): the tool stops and names the path. Astra's critique of the plan added `attempt`, `weak-tests` and the paths of the options, and kept the contract of `--approval`.
+  The version of the hash stays at 2, because no published package makes it.
+- **`SymbolicLink`** in Workspace is the only reader of a target. `RunCode.ReadToCompareAsync` is the only reading that keeps such names, for `ApprovedVerifier`, which blocks on them.
+- **Checks 28 to 31** of the [NuGet tool](../specs/verify/nuget-tool.md#acceptance-checks) and 13 of the [attempts](../specs/agent-workflow/attempts.md) failed before the correction. The part of 31 about one run and the valid targets of 29 passed before it.
+- **Control.** `NoNameOrTargetIsReadWithReplacedBytes` finds any other reading of a target, and any list of paths from Git that is read as text. `OnlyARunWithAnApprovalKeepsNamesThatCannotBeRead` keeps the other reading in one place. Four deliberate faults
+  (the paths of `attempt`, the options, the approved revision and `weak-tests`) each made a test fail.
+- **Only on Linux:** the cases with such a file on disk, because a Mac refuses to create it. CI runs them. On a Mac the same names come from the index of Git.
+- **Not covered:** names found by listing the folders of the tool, and the two scripts that read the names of the documents of this repository.
+
 ## Files that go away
 
 Base `8d0de17`, PR #105. A test of the dashboard failed once in CI, and the review of its correction found a defect of the tool behind it. `0.3.0-preview.1` has it. The correction reaches users only with another version.
@@ -267,7 +281,7 @@ The first part of the code is [Files and the first run](../specs/verify/nuget-to
 - `CodeChange` names the files that changed during a run. `attempt` still keeps its own message, without names.
 - `scripts/check.sh` passed on Linux: 1,750 tests, 2 skipped, demo 3 of 3. Only this file changed after it. Fifteen deliberate faults in the new code each made a test
   of its rule fail. The six classes with the new tests passed on a Mac at `405502d`. Not checked: Windows, and the rest of the suite on a Mac.
-- A file whose name is not valid UTF-8 is still not in the hash, because .NET cannot open it. `verify --approval` reports it as a change.
+- A file whose name is not valid UTF-8 was not in the hash, because .NET cannot open it. Since [names that are not UTF-8](#names-that-are-not-utf-8), the commands stop there.
 
 Neon's first round, at `405502d`, did not pass, with one medium and two low findings, all accepted. The medium one: a test of the `GIT_` variables gave Git a file of
 the index that does not exist, which Git reads as an empty one, so it could not fail. A similar error was found in PR #84. Now the helper of those tests refuses such a
