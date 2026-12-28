@@ -63,6 +63,19 @@ public sealed class WeakCommandTests
         return s;
     }
 
+    // NuGet tool 24
+    [Fact]
+    public async Task TheHashAndTheCopyHaveToSeeTheSameCode()
+    {
+        using var s = await Scenario("A.csproj");
+        s.SeenByTurns("Directory.Build.targets", "new", null);
+
+        Assert.Equal(3, await s.RunAsync(Args));
+
+        Assert.Contains("'Directory.Build.targets'", s.Error);
+        Assert.False(File.Exists(s.PathOf("calls")));
+    }
+
     // Weak tests 9, 10, 14
     [Theory]
     [InlineData("", null, 2)]

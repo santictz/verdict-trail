@@ -45,6 +45,10 @@ public sealed class HostTests : IAsyncLifetime
     public void UsesTheRepositoryThatItReceives() =>
         Assert.Equal(shown, app.Services.GetRequiredService<Repository>().Root);
 
+    // NuGet tool 23: the dashboard reads the files of the repository only through Workspace.
+    [Fact]
+    public void ReadsNoFileOnItsOwn() => Assert.Empty(CompiledCalls.FileReadsIn(typeof(DashboardHost).Assembly));
+
     // NuGet tool 15
     [Fact]
     public void DoesNotReferenceTheCli() =>

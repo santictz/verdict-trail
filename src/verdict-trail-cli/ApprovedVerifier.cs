@@ -73,8 +73,7 @@ internal sealed class ApprovedVerifier
         TestSuite.RequireOneProject(_files.Specification.Suite);
         TestSuite.RequireOneProject(specification.Suite);
         var checks = new ApprovedChecks(scope, criteria.RelativePath, links.RelativePath, specification.Suite);
-        var code = await ReadCodeAsync();
-        var disk = await FilesOnDisk.ReadAsync(_repository, _git);
+        var (code, disk) = await RunCode.ReadAsync(_repository, _tools.Git);
         var differences = checks.Classify(
             approved.Compare(disk), ApprovedChecks.OnlyGrew(specification, _files.Specification));
 
@@ -87,7 +86,7 @@ internal sealed class ApprovedVerifier
             var (report, assembly, _) = await _suite.RunSuiteAsync(copy, _files.Specification.Suite, run.FullPath)
                 ?? throw new ToolException($"The code does not compile. See {_repository.ToRelative(run.File("build.log"))}.");
             current = new CurrentRun(
-                report, DateTimeOffset.UtcNow, await SdkVersionAsync(copy), await HashAsync(assembly));
+                report, DateTimeOffset.UtcNow, await SdkVersionAsync(copy), HashOf(assembly));
         }
 
         TestReport? approvedReport;
@@ -96,8 +95,8 @@ internal sealed class ApprovedVerifier
             approvedReport = (await _suite.RunSuiteAsync(copy, specification.Suite, folder))?.Report;
         }
 
-        var codeAfter = await ReadCodeAsync();
-        byte[][] changed = [.. disk.PathsChangedIn(await FilesOnDisk.ReadAsync(_repository, _git))];
+        var (codeAfter, diskAfter) = await RunCode.ReadAsync(_repository, _tools.Git);
+        byte[][] changed = [.. disk.PathsChangedIn(diskAfter)];
         if (codeAfter != code || changed.Length > 0)
         {
             throw CodeChange.Between(code, codeAfter, changed);
@@ -157,13 +156,10 @@ internal sealed class ApprovedVerifier
             ? new SourceFile(path, await approved.ReadAsync(file))
             : throw new InvalidInputException($"File '{path}' does not exist in the approved revision.");
 
-    private Task<CodeState> ReadCodeAsync() =>
-        CodeState.ReadAsync(_repository, _tools.Git, environment: GitRunner.ForApprovedChecks);
-
     private async Task<string> SdkVersionAsync(SuiteCopy copy) => await _suite.QueryAsync(copy, "--version");
 
-    private static async Task<string?> HashAsync(string assembly) =>
-        File.Exists(assembly) ? Convert.ToHexStringLower(SHA256.HashData(await File.ReadAllBytesAsync(assembly))) : null;
+    private static string? HashOf(string assembly) =>
+        ExistingFile.Read(assembly).OrStop(Path.GetFileName(assembly)) is { } built ? Convert.ToHexStringLower(SHA256.HashData(built)) : null;
 
     private async Task<SourceFile> KeepAsync(SourceFile file, string folder, string name)
     {

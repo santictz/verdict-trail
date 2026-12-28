@@ -65,7 +65,8 @@ The names in bold are the ones used in the record and in `attempt-stopped:<step>
 6. **`restore`**, then **`build`**: `dotnet restore` and `dotnet build --no-restore` for the whole solution. A failed
    restore stops, because the agent cannot change packages. A failed build gives `build-failed`.
 7. **`verify`**. Verify the binaries of step 6, without building again, with the running verifier: the judge's, never the
-   one in the candidate's checkout. The evidence is ordinary evidence. Without a report, or out of time, it stops.
+   one in the candidate's checkout. The evidence is ordinary evidence. Without a report, out of time, or when the code changes, it stops. The
+   message then names the files that changed.
 8. **`shared-checks`**. Only if the evidence is `READY FOR REVIEW`, run `bash scripts/check.sh` in the checkout. Its demo
    includes failures on purpose, so only its exit code counts, and its runs are never taken for the evidence of step 7.
    An exit code other than 0 gives `shared-checks-failed`. Out of time, or if `bash` cannot start, it is

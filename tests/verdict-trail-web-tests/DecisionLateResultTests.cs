@@ -634,7 +634,7 @@ public sealed partial class DecisionPageTests
 
         reader.ReleaseAll();
         page.WaitForAssertion(() => Assert.Contains(Reasons.Stale, page.Find(".causes").TextContent), Patience);
-        await Until(() => Task.FromResult(reader.Read == reader.Loads));
+        await Ended(loads + 1);
         await page.InvokeAsync(() => { });
         AssertBlocked();
         Assert.Equal([(HumanOutcome.Approved, "Earlier approval")], Rows(ready));
@@ -664,11 +664,12 @@ public sealed partial class DecisionPageTests
         var page = await ReturnWhileSaving(HumanOutcome.Approved, "Second approval");
         page.Find("textarea").Input("My next reason");
         var saved = File.ReadAllBytes(Database);
+        var loads = reader.Loads;
         Apply(Change.Blocked);
         if (damaged) File.WriteAllText(Database, new string('x', 5000));
         reader.ReleaseAll();
         page.WaitForAssertion(() => Assert.Contains(Reasons.Stale, page.Find(".causes").TextContent), Patience);
-        await Until(() => Task.FromResult(reader.Read == reader.Loads));
+        await Ended(loads + 1);
         await page.InvokeAsync(() => { });
         Assert.Contains("The earlier decision was not saved.", Notice(page));
         if (!damaged)

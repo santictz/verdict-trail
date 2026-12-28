@@ -144,6 +144,29 @@ internal sealed class ApprovedChecksScenario : IDisposable
     /// <summary>Shell commands to run during a command of the SDK. $run is 1 or 2, and $here the folder of the scenario.</summary>
     public void During(string command, string shell) => File.WriteAllText(PathOf($"on-{command}.sh"), $"{shell}\n");
 
+    /// <summary>
+    /// Changes one file each time that the tool lists the code. It does so first for the hash and then to compare and copy.
+    /// </summary>
+    /// <param name="hashed">What the file has for the hash. Null when it is not there.</param>
+    /// <param name="compared">The same for the comparison.</param>
+    public void SeenByTurns(string path, string? hashed, string? compared)
+    {
+        var (file, turn) = (InRepository(path), PathOf("turn"));
+        Tools = Tools with
+        {
+            Git = TestFiles.WriteProgram(PathOf("git-by-turns"), $"""
+                #!/bin/sh
+                case "$*" in
+                  *'ls-files --cached --others'*)
+                    if [ -e '{turn}' ]; then rm '{turn}'; {State(compared)}; else : > '{turn}'; {State(hashed)}; fi;;
+                esac
+                exec git "$@"
+                """),
+        };
+
+        string State(string? content) => content is null ? $"rm -f '{file}'" : $"printf %s '{content}' > '{file}'";
+    }
+
     /// <summary>What MSBuild says about every suite.</summary>
     public void Builds(string assembly, string frameworks = "") => File.WriteAllText(PathOf("properties"), $$"""
         { "Properties": { "TargetPath": "{{assembly}}", "TargetFrameworks": "{{frameworks}}" } }

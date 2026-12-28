@@ -91,7 +91,37 @@ Base `cd77fa2`. When Santiago added the landing to LinkedIn, the site had to gue
 - The new check and the one that lists the served files failed before the change. Each of four deliberate faults made the new one fail: a relative address, another title, a size that is not the one of the
   file, and a file of another size.
 - On macOS, `scripts/check.sh` passed at `d2d9e05`: 1,952 tests, 1,943 passed and 9 skipped, and the demo 3 of 3. `node --test scripts/*.test.mjs` passed 49 of 49, and `scripts/landing-browser.js` passed in Chrome.
+- Neon's first round, on `cd77fa2..f7bd0e7`, passed with three low findings about the check, all fixed. It left out the addresses inside the tags, took `name` for `property`, and looked for the picture only
+  in the page and not in its styles and scripts. Four faults, one or two for each, passed before and fail now. Then `main` was merged, with PR #105. On macOS only the checks of the scripts ran again.
 - Not checked: how LinkedIn or another site draws the card, because they read it only from the published page. Publishing it needs the approval of Santiago.
+
+## Files that go away
+
+Base `8d0de17`, PR #105. A test of the dashboard failed once in CI, and the review of its correction found a defect of the tool behind it. `0.3.0-preview.1` has it. The correction reaches users only with another version.
+
+- **The defect.** The tool asked whether a file was there and read it afterwards. If another program deleted it in between, `check` ended with an unhandled error, and the dashboard said that access permissions were the
+  problem. In both, the file now counts as deleted, as when it is missing a moment before. The contract is rule 2 and checks 23 and 24 of the [NuGet tool](../specs/verify/nuget-tool.md#files-and-the-first-run).
+- **Measured with `check` on macOS**, while two programs wrote and deleted 80 files without pause: before, 9 of 306 runs ended with the error. After, none of 491. The others ended with 0 or 1.
+- **The test** deleted its file while the last check still read it, so the notice came back. It now waits for that check. Two other waits could end before the last check started: with that start delayed on
+  purpose, the old wait ended one check too early.
+- **A run uses one state of the code.** `verify --approval` and `weak-tests` read the code twice, for the hash and to compare and copy it. A file that was there only for one of the two gave evidence ready for review of
+  code that never ran. `0.3.0-preview.1` has this too, and the first correction made it easier to happen. Both readings now have to see the same files with the same content. If not, or if a file goes away
+  while any command that runs a suite reads it, the command stops with 3 and names the file. `RunCode` is the only place that reads the code for a run.
+  The same holds for `global.json`, the assembly of the suite and its reports, which counted as missing if they went away in that moment.
+- **`attempt`** names the file in its problem when the code changes while the suite runs. In its last step it does so only when a file goes away while the hash is read, which has no test there. It does not name a report that goes away. When Git finds the change first, the problem says that the
+  checkout is not exactly the candidate. The evidence that an earlier step saved stays, as its contract says, and the result is `stopped`.
+- **In the message of a change**, a quotation mark in a name is escaped. One file named `a', 'b.cs` looked like two.
+- **Controls**, each seen to fail with the original error. Three look at the compiled program, so names and spaces change nothing: the only places that may read a file directly, the only place that reads the code
+  for a run, and the only tests that compare both counters of a page. They look at who calls, not at what is done with the result: they do not see a place that stops handling its error, nor a library that reads files.
+  For what they do not see, tests delete a file in the exact moment and ask each reading of the code to stop, without a race, and another asks that a wait for two checks does not end with one.
+  Also, a reading now gives a result that has to say what a file that went away means, and a list has the only places that take it for a deleted one. The end of a dashboard test deletes its folder only when
+  every check and save ended.
+- **Known, not fixed:** the hash of the code does not tell a file from a symbolic link whose target is the same text as the content of the file. If an approved file is replaced by such a link to other code, `check` still accepts the
+  evidence. Reproduced on macOS. It is older than this pull request, and `0.3.0-preview.1` has it. Santiago chose to correct it in a pull request of its own, because it changes the hash.
+- **Reviews.** Neon read `8d0de17..a4199e8`, and Astra `a4199e8..05e6e28`, `05e6e28..c21c497`, `c21c497..29e51d2` and `29e51d2..583e3eb`. None of the five passed. Their findings are corrected, except the one above.
+  Not reviewed: what came after `583e3eb`. Santiago decided that five rounds are the maximum.
+- **Not covered:** the state of the code is not read in one instant, as before. A file that changes its name during a check can be missing from that check, and the next one finds it. The reading of the reports has a test, but no test
+  makes a report or the assembly go away inside a whole run.
 
 ## End of the dashboard
 
@@ -437,8 +467,7 @@ Checked in Chromium, on Linux: 56 scenarios of `scripts/late-decisions.mjs`, 354
 
 Closing a milestone does not mean that everything was checked.
 
-- **A test failed once on Windows in CI**, at `8d0de17`, and passed when the job ran again: `AnEditFoundAfterReturningUpdatesTheRunAndTheEarlierApproval` with `samePage: True`. It found the notice of
-  the earlier decision after the button was enabled. The test does not wait for the notice to go, which can be the cause. Nobody has confirmed it.
+- **A test failed once on Windows in CI**, at `8d0de17`, and passed when the job ran again. [Its cause was reproduced on macOS](#files-that-go-away). That Windows had exactly the same one is not confirmed.
 - **Merged without a review, with the risk accepted:** the last fix of `guard`, only for Windows, and `31ca0e5..284f59f` in the
   contract of the recorded session.
 - **The recorded session** has no correction and used no hook, and nothing prevented its reviewer from using tools or the
@@ -452,8 +481,8 @@ Closing a milestone does not mean that everything was checked.
 - **Known, not fixed:**
   - `scripts/verdict-trail-visual.js` presses the theme button and does not wait for the new colors. That is the likely cause of its
     one failure under load.
-  - `AResultThatArrivesAfterLeaving...`, a dashboard test, failed once because its folder was not empty when it deleted it. The
-    cause is not known. Writing files there during its loads did not repeat it.
+  - `AResultThatArrivesAfterLeaving...`, a dashboard test, failed once because its folder was not empty when it deleted it. Its class now waits for
+    every check and save before it deletes the folder, which is the likely cause. That failure was never repeated, so it is not confirmed.
   - The comparison does not follow late results, so its verdicts can be out of date until Refresh.
   - If a press of Refresh never reaches the server, that one and the next ones keep the focus on the button, also when a save ends,
     until the person uses something else. See [URL and focus](../specs/dashboard/run-review.md#url-and-focus).
