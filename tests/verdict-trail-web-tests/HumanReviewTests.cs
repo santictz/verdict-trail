@@ -1,3 +1,4 @@
+using System.Reflection;
 using System.Security.Cryptography;
 using Dapper;
 using Microsoft.Data.Sqlite;
@@ -477,9 +478,94 @@ public sealed class HumanReviewTests : EvidenceFolder
     public async Task FirstDecisionsAtTheSameTimeAreAllKept()
     {
         var store = new DecisionStore(new Repository(root), TimeProvider.System);
-        await Task.WhenAll(Enumerable.Range(0, 8).Select(index =>
+        var saved = await Task.WhenAll(Enumerable.Range(0, 8).Select(index =>
             Task.Run(() => store.Add(ready, "id", HumanOutcome.Rejected, $"Reason {index}"))));
-        Assert.Equal(Enumerable.Range(1, 8).Reverse().Select(id => (long)id), store.Read(ready).Select(row => row.Id));
+
+        Assert.Equal(Enumerable.Range(1, 8).Select(id => (long)id), saved.Select(row => row.Id).Order());
+        Assert.Equal(Enumerable.Range(0, 8).Select(index => $"Reason {index}"), saved.Select(row => row.Reason).Order());
+        Assert.Equal(saved.OrderByDescending(row => row.Id), store.Read(ready));
+    }
+
+    // Storage. The library alone tries again each 150 ms, so those that wait together try together and one gets in each time.
+    // SQLite tries again sooner. It asks for the setting because a test of the speed would depend on the computer.
+    [Theory]
+    [InlineData(SqliteOpenMode.ReadWriteCreate)]
+    [InlineData(SqliteOpenMode.ReadWrite)]
+    public void SqliteItselfWaitsForALockedDatabase(SqliteOpenMode mode)
+    {
+        // To read, it has to be there.
+        new DecisionStore(new Repository(root), TimeProvider.System).Add(ready, "id", HumanOutcome.Rejected, "Before");
+        var open = typeof(DecisionStore).GetMethod("Open", BindingFlags.NonPublic | BindingFlags.Static)!;
+        using var connection = (SqliteConnection)open.Invoke(null, [Database, mode])!;
+
+        Assert.Equal(2000, connection.ExecuteScalar<long>("PRAGMA busy_timeout"));
+    }
+
+    // Storage. It uses its own thread, because with a busy pool the save could start late, or the lock could stay too long.
+    [Fact]
+    public void ASaveWaitsForADatabaseThatIsLockedForAMoment()
+    {
+        new DecisionStore(new Repository(root), TimeProvider.System).Add(ready, "id", HumanOutcome.Rejected, "Before");
+        using var started = new ManualResetEventSlim();
+        SavedDecision? saved = null;
+        Exception? error = null;
+        var save = new Thread(() =>
+        {
+            try
+            {
+                saved = new DecisionStore(new Repository(root), new SignallingClock(started))
+                    .Add(ready, "id", HumanOutcome.Rejected, "Meanwhile");
+            }
+            catch (Exception exception)
+            {
+                error = exception;
+            }
+        });
+        using (var holder = Open())
+        {
+            holder.Execute("BEGIN EXCLUSIVE");
+            save.Start();
+            Assert.True(started.Wait(TimeSpan.FromSeconds(30), Xunit.TestContext.Current.CancellationToken));
+            // It is about to open the database. It ends here only if it does not wait.
+            Assert.False(save.Join(TimeSpan.FromMilliseconds(300)), $"It did not wait: {error?.Message}");
+        }
+
+        save.Join();
+        Assert.Null(error);
+        Assert.Equal(2, saved!.Id);
+    }
+
+    /// <summary>A save asks for the time right before it opens the database.</summary>
+    private sealed class SignallingClock(ManualResetEventSlim asked) : TimeProvider
+    {
+        public override DateTimeOffset GetUtcNow()
+        {
+            asked.Set();
+            return base.GetUtcNow();
+        }
+    }
+
+    // Storage: "retried for 2 seconds and then reported". The limits are wide, because a computer can be slow.
+    [Fact]
+    public void ADatabaseThatStaysLockedIsReportedAfterTheWait()
+    {
+        var store = new DecisionStore(new Repository(root), TimeProvider.System);
+        store.Add(ready, "id", HumanOutcome.Rejected, "Before");
+        using (var holder = Open())
+        {
+            holder.Execute("BEGIN EXCLUSIVE");
+            AssertWaits(() => store.Read(ready));
+            AssertWaits(() => store.Add(ready, "id", HumanOutcome.Rejected, "Never"));
+        }
+
+        Assert.Equal("Before", Assert.Single(store.Read(ready)).Reason);
+
+        static void AssertWaits(Action action)
+        {
+            var clock = System.Diagnostics.Stopwatch.StartNew();
+            Assert.Contains("in use by another program", Assert.Throws<DecisionStoreException>(action).Message);
+            Assert.InRange(clock.Elapsed, TimeSpan.FromSeconds(1.5), TimeSpan.FromSeconds(10));
+        }
     }
 
     private void AssertSafe(string message)

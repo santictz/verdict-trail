@@ -119,6 +119,8 @@ public sealed class DecisionStore(Repository repository, TimeProvider clock)
         try
         {
             connection.Open();
+            // Without this, only the library waits. It tries again each 150 ms, so eight saves at the same time need a second.
+            connection.Execute($"PRAGMA busy_timeout = {BusyTimeoutSeconds * 1000}");
             return connection;
         }
         catch
