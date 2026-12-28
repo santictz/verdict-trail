@@ -331,7 +331,7 @@ cause, equal ranks keep the supplied order, and the detail lists all of them in 
 | 10 | `test-exit-code-unknown` | The test process exit code is unknown |
 | 11 | `test-process-exit-code:<n>` | The test process exited with code `<n>` |
 | 12 | `evidence-not-bound-to-code` | The report is not bound to this code |
-| 13 | `evidence-stale` | Code or specification inputs changed after the run |
+| 13 | `evidence-stale` | Code or specification changed, or the run is from an earlier version |
 | 14 | Any other | The code itself, verbatim |
 
 Any other `approved-checks:<reason>` has the rank of its reason, and its text followed by "with the approved tests". An unknown reason is shown

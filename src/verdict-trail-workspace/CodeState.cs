@@ -5,8 +5,9 @@ namespace VerdictTrail.Workspace;
 
 /// <summary>Identifies the code in the working tree, committed or not.</summary>
 /// <param name="TreeSha256">
-/// SHA-256 over one line per file, in ordinal path order: the path, a NUL, the SHA-256 of its content and a
-/// line feed. It covers every file that Git does not ignore, tracked or not, wherever it is (ADR-016).
+/// SHA-256 over a line with the version of this format and one line per file, in ordinal path order: the path, a NUL, what
+/// <see cref="HashOfFile"/> or <see cref="HashOfLink"/> gives and a line feed. It covers every file that Git does not ignore,
+/// tracked or not, wherever it is (ADR-016, ADR-019).
 /// </param>
 internal sealed record CodeState(string Commit, bool WorkingTreeDirty, string TreeSha256)
 {
@@ -14,7 +15,10 @@ internal sealed record CodeState(string Commit, bool WorkingTreeDirty, string Tr
     public static readonly string[] StatusArguments =
         ["status", "--porcelain", "--untracked-files=all", "--ignore-submodules=none"];
 
-    /// <summary>The SHA-256 of each file, by its path. The hash of the tree already says whether they are the same.</summary>
+    // After the first NUL, a line of the format without a version has a SHA-256, so no old hash is equal to a new one.
+    private const string Version = "verdict-trail-tree\u00002\n";
+
+    /// <summary>The hash of each file or link, by its path. The hash of the tree already says whether they are the same.</summary>
     public IReadOnlyDictionary<string, string> Files { get; private init; } = new Dictionary<string, string>();
 
     /// <summary>
@@ -88,22 +92,23 @@ internal sealed record CodeState(string Commit, bool WorkingTreeDirty, string Tr
                 continue; // Deleted but still tracked: its absence already changes the hash.
             }
 
-            var content = file.LinkTarget is { } link ? Encoding.UTF8.GetBytes(link) : read(file.FullName).OrDeleted();
-            if (content is null)
-            {
-                wentAway.Add(path);
-                continue;
-            }
-
-            files[path] = Convert.ToHexStringLower(SHA256.HashData(content));
+            if (file.LinkTarget is { } link) files[path] = HashOfLink(link);
+            else if (read(file.FullName).OrDeleted() is { } content) files[path] = HashOfFile(content);
+            else wentAway.Add(path);
         }
 
         return (files, wentAway, behindLinks);
     }
 
+    internal static string HashOfFile(byte[] content) => Convert.ToHexStringLower(SHA256.HashData(content));
+
+    /// <summary>The mark is not hexadecimal, so no file has the hash of a link, whatever its content is.</summary>
+    internal static string HashOfLink(string target) => $"link {HashOfFile(Encoding.UTF8.GetBytes(target))}";
+
     private static string HashTree(Dictionary<string, string> files)
     {
         using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
+        hash.AppendData(Encoding.UTF8.GetBytes(Version));
         foreach (var (path, sha256) in files.OrderBy(file => file.Key, StringComparer.Ordinal))
         {
             hash.AppendData(Encoding.UTF8.GetBytes($"{path}\0{sha256}\n"));

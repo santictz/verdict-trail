@@ -75,7 +75,8 @@ public abstract class EvidenceFolder : IDisposable
         var spec = Specification.Parse(criteria.Text, links.Text);
         var items = CriterionEvaluator.Evaluate(spec, results, ObservationsReader.Read(observations?.Text ?? ""));
         return new("same-id", DateTimeOffset.UnixEpoch, EvidenceSource.Generated,
-            new("abc123", false, Convert.ToHexStringLower(SHA256.HashData(Array.Empty<byte>())), variant),
+            new("abc123", false, // A tree without files: only the version of the format, as the README says.
+                Convert.ToHexStringLower(SHA256.HashData("verdict-trail-tree\u00002\n"u8)), variant),
             new(DateTimeOffset.UnixEpoch, DateTimeOffset.UnixEpoch, "10", "1", "demo", null),
             new(spec.SpecVersion, criteria.RelativePath, criteria.Sha256, links.RelativePath, links.Sha256,
                 report.RelativePath, report.Sha256, observations?.RelativePath, observations?.Sha256, exitCode), items,

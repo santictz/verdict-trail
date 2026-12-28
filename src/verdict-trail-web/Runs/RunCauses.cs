@@ -40,7 +40,7 @@ public static class RunCauses
             "test-exit-code-unknown" => (10, "The test process exit code is unknown"),
             "test-process-exit-code:" when detail != "" => (11, $"The test process exited with code {detail}"),
             Reasons.NotBoundToCode => (12, "The report is not bound to this code"),
-            Reasons.Stale => (13, "Code or specification inputs changed after the run"),
+            Reasons.Stale => (13, "Code or specification changed, or the run is from an earlier version"),
             _ => (Unknown, code),
         };
     }

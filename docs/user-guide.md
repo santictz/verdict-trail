@@ -134,7 +134,7 @@ These are the reasons that you will see most. The README has [all of them](../RE
 | `criterion-unverified:<id>` | Look for a skipped test, a wrong name in the links or a missing test |
 | `criterion-ambiguous:<id>` | A case ran and is not in the links. Add it |
 | `test-process-exit-code:<n>` | The suite failed. If every criterion passed, a test without a link is the one that failed |
-| `evidence-stale` | Something changed after the run. Run `verify` again |
+| `evidence-stale` | Something changed after the run, or an earlier version of VerdictTrail made it. Run `verify` again |
 
 Each run has its own folder in `artifacts/runs/`, with `report.md` for people and `evidence.json` for programs. In CI,
 `--summary-file <path>` adds the report to another file, such as `$GITHUB_STEP_SUMMARY`.

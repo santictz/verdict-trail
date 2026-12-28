@@ -53,7 +53,7 @@ A local tool is the way that the documents teach, because its manifest fixes the
 2. **`--help`**, `-h` and `help` print the usage to the standard output and end with 0, also outside a repository. Without a command, or with an unknown one, the
    usage is an error with 2, also outside a repository, where today it is 3. After `--version`, `--help`, `-h` or `help`, anything else is an error with 2, and so is `--help` after a command.
 3. **`toolVersion`** in new evidence is the version of the package, such as `0.3.0-preview.1`, without the commit. The commit stays in the assembly, where `attempt` reads it. The version is a text that no rule
-   reads, so the `schemaVersion` does not change and old evidence is still valid.
+   reads, so the `schemaVersion` does not change and old evidence can still be read. If it is stale is for [rule 9](#files-and-the-first-run) to say, and not for this version.
 4. **`verify`, `check` and `evaluate`** work in any Git repository with a commit, with every rule of their contracts and under the [limits](#limits).
 5. **`dashboard`** opens the review of the repository where it is called, as the [next section](#the-dashboard) says.
 6. **`demo`** needs the sample of this repository. In another one it ends with 2 and says so, with the address where the demo is.
@@ -97,6 +97,9 @@ src/verdict-trail-web` starts today, which still works, with the same [review](.
 6. **The repository is the one of the folder.** The Git queries of every command that works in any repository, of `demo` and of the dashboard do not inherit the `GIT_` variables, such as `GIT_DIR` and `GIT_INDEX_FILE`. They could point to another repository or list other files.
 7. **A repository without commits** stops with 3, and the message asks for a first commit.
 8. **No command writes a `.gitignore`.** `verify`, `demo` and `evaluate` write only in `artifacts/runs/`, besides the file of `--summary-file` and what the build and the suite write.
+9. **A link is not a file.** The hash marks each symbolic link, so a link and a file whose content is the text of its target are different ([ADR-019](../../docs/decisions.md#adr-019--tell-a-link-from-a-file-in-the-hash)). The hash
+   also starts with its own version. Evidence of a run made before this rule is `evidence-stale` in `check` and the dashboard, even without a change, because it could be about either of the two. It can still be read. Bytes that are
+   not valid UTF-8 in a name or a target are not covered yet.
 
 With `--approval`, the lines of rule 1 and the tool manifest have to be in the approved revision. Otherwise they are [changed checks](../agent-workflow/approved-checks.md#what-changed), and that rule does not change.
 
@@ -135,7 +138,8 @@ package that was just built. The packages of the suite come from nuget.org, apar
 3. A broken requirement in that repository gives 1 with `criterion-failed`.
 4. The package has only the files of [The package](#the-package), its readme and its license, the metadata of rule 3, SQLite only for the systems of rule 4, the licenses of rule 5 and, in the files that this repository builds, no local path. It has no executable for one system. The links of its readme are absolute.
 5. `--version` and `--help` end with 0 outside a repository. No command, an unknown one and an extra argument end with 2, inside and outside.
-6. New evidence of `verify`, with and without `--approval`, has the version that `--version` prints. Evidence with a `toolVersion` of `0.2.0.0` still passes `check`, and the recordings still pass `replay`.
+6. New evidence of `verify`, with and without `--approval`, has the version that `--version` prints. `check` accepts any text there, such as `0.2.0.0`, and can still read the evidence that this version made, which is stale by rule 9. The
+   recordings still pass `replay`.
 7. During a run, these stop it, with a clean tree and with one that already had changes: a file in `bin/`, `obj/` or a folder named `artifacts` that is not in the root, which Git does not ignore and which is new, changed or deleted. So does a change in a
    file that was already new before the run, and one that Git follows. The message names it.
 8. A source file that changes during the run still stops with 3.
@@ -165,6 +169,8 @@ package that was just built. The packages of the suite come from nuget.org, apar
     `stopped`. A file that is not there the first time that a reading asks for it is deleted, as always. The last step of `attempt` stops
     too, but names only a file that goes away while the hash is read. The criteria and the links are read before anything runs, and end with 2 when they are not there. When the tool manifest of `weak-tests` goes away, it ends with 3.
 25. In the message of a change, a quotation mark in the name of a file is escaped, so one name never looks like two.
+26. After a run, a link is replaced by a file whose content is the text of its target, or the other way round. `check` ends with 1 and `evidence-stale`. If it happens between the two readings of a run, it stops with 3 and names the file.
+27. Evidence with the hash of the version before rule 9 gives `evidence-stale`, also when nothing changed and when the repository has no links.
 
 ## Outside this slice
 

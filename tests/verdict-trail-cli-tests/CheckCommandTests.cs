@@ -42,6 +42,42 @@ public sealed class CheckCommandTests : IDisposable
         await AssertCheckAsync(0);
     }
 
+    // NuGet tool 26
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task ReportsStaleEvidenceWhenALinkAndAFileWithItsTargetTakeEachOthersPlace(bool linkFirst)
+    {
+        Assert.SkipWhen(OperatingSystem.IsWindows(), "Windows asks for a permission to create links.");
+        var path = Path.Combine(_repository.Root, "Rule.cs");
+        Put(linkFirst);
+        await WriteEvidenceAsync();
+        await AssertCheckAsync(0);
+
+        File.Delete(path);
+        Put(!linkFirst);
+
+        await AssertCheckAsync(1, "evidence-stale");
+
+        void Put(bool link)
+        {
+            if (link) File.CreateSymbolicLink(path, "Other.cs");
+            else File.WriteAllText(path, "Other.cs");
+        }
+    }
+
+    // NuGet tool 27
+    [Fact]
+    public async Task ReportsStaleEvidenceWithTheHashOfAnEarlierVersion()
+    {
+        await WriteEvidenceAsync();
+        await AssertCheckAsync(0);
+
+        await RefreshEvidenceAsync(beforeRule9: true);
+
+        await AssertCheckAsync(1, "evidence-stale");
+    }
+
     // NuGet tool 17
     [Theory]
     [InlineData("bin/Rules.cs")]
@@ -272,6 +308,7 @@ public sealed class CheckCommandTests : IDisposable
             ["startedAtUtc"] = "2030-01-01T00:00:00+00:00",
             ["finishedAtUtc"] = "2030-01-01T00:00:01+00:00",
             ["sdkVersion"] = "10.0.404",
+            // Only a text. Real evidence of this version has the earlier hash, as in ReportsStaleEvidenceWithTheHashOfAnEarlierVersion.
             ["toolVersion"] = "0.2.0.0",
             ["suitePath"] = "samples/Reservations.Api.Tests/Reservations.Api.Tests.csproj",
             ["suiteAssemblySha256"] = null,
@@ -282,15 +319,16 @@ public sealed class CheckCommandTests : IDisposable
     }
 
     /// <summary>The same evidence for the files that are there now.</summary>
-    private async Task RefreshEvidenceAsync()
+    private async Task RefreshEvidenceAsync(bool beforeRule9 = false)
     {
         var evidence = JsonNode.Parse(await File.ReadAllTextAsync(Path.Combine(_repository.Root, EvidencePath)))!;
-        evidence["subject"]!["treeSha256"] = ComputeTreeSha256();
+        evidence["subject"]!["treeSha256"] = ComputeTreeSha256(beforeRule9);
         _repository.Write(EvidencePath, evidence.ToJsonString());
     }
 
     /// <summary>The rule documented in the README, written again here so the test does not trust the code it checks.</summary>
-    private string ComputeTreeSha256()
+    /// <param name="beforeRule9">As the versions up to 0.3.0-preview.1 did it.</param>
+    private string ComputeTreeSha256(bool beforeRule9 = false)
     {
         // These tests leave only one kind of source file in the ignored folders, and Git shows it.
         var lines = Directory.EnumerateFiles(_repository.Root, "*", SearchOption.AllDirectories)
@@ -298,8 +336,12 @@ public sealed class CheckCommandTests : IDisposable
             .Where(path => !path.StartsWith(".git/", StringComparison.Ordinal)
                 && (!path.StartsWith("artifacts/", StringComparison.Ordinal) || path.EndsWith("Rules.cs", StringComparison.Ordinal)))
             .Order(StringComparer.Ordinal)
-            .Select(path => $"{path}\0{Hash(File.ReadAllBytes(Path.Combine(_repository.Root, path)))}\n");
-        return Hash(Encoding.UTF8.GetBytes(string.Concat(lines)));
+            .Select(path => $"{path}\0{ValueOf(new FileInfo(Path.Combine(_repository.Root, path)))}\n");
+        return Hash(Encoding.UTF8.GetBytes((beforeRule9 ? "" : "verdict-trail-tree\u00002\n") + string.Concat(lines)));
+
+        string ValueOf(FileInfo file) => file.LinkTarget is { } target
+            ? (beforeRule9 ? "" : "link ") + Hash(Encoding.UTF8.GetBytes(target))
+            : Hash(File.ReadAllBytes(file.FullName));
     }
 
     private static string Hash(byte[] content) => Convert.ToHexStringLower(SHA256.HashData(content));

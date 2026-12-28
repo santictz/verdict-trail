@@ -491,7 +491,7 @@ absent from the mapping also blocks review with `criterion-ambiguous:<id>`.
 | `test-exit-code-unknown` | Nobody provided the exit code of the test process |
 | `tool-timeout` | The suite ran for more than five minutes |
 | `evidence-not-bound-to-code` | The report was imported |
-| `evidence-stale` | The code, the criteria or the links changed after the run |
+| `evidence-stale` | The code, the criteria or the links changed after the run, or an earlier version with [another hash](#how-a-run-is-tied-to-the-code) made it |
 | `build-failed` | The candidate of an `attempt` does not compile |
 | `shared-checks-failed` | The criteria of an `attempt` passed, but `scripts/check.sh` failed |
 | `attempt-stopped:<step>` | An `attempt` could not complete that step |
@@ -502,16 +502,21 @@ absent from the mapping also blocks review with `criterion-ambiguous:<id>`.
 ## How a run is tied to the code
 
 The evidence records the commit and a hash of the whole tree, so it also covers changes that are
-not committed. The hash is a SHA-256 over one line per file, sorted by path in ordinal order:
+not committed. The hash is a SHA-256 over a first line with its version and one line per file, sorted by path in
+ordinal order. A symbolic link has a mark and the hash of its target path, so it is never equal to a file:
 
 ```text
+verdict-trail-tree NUL 2 LF
 <path> NUL <SHA-256 of the content, lowercase hex> LF
+<path of a link> NUL link <SHA-256 of the target path, lowercase hex> LF
 ```
 
+Until 2026-12-28 the hash had neither the first line nor the mark, also in the `0.3.0-preview.1` that is on nuget.org.
+That evidence is now stale: run `verify` again, and approve the new run. Its `toolVersion` does not say which hash it has.
+
 It includes every file that Git does not ignore, tracked or not, wherever it is. What Git ignores is the only thing
-left out, so ignore what a build and VerdictTrail write: `/artifacts/`, `bin/` and `obj/`. A symbolic link
-counts as its target path. Submodules are not supported. Neither is a Git worktree or clone inside the
-tree: Git treats it as a separate repository, so `check` stops and names the folder. Keep it outside the
+left out, so ignore what a build and VerdictTrail write: `/artifacts/`, `bin/` and `obj/`. Submodules are
+not supported. Neither is a Git worktree or clone inside the tree: Git treats it as a separate repository, so `check` stops and names the folder. Keep it outside the
 repository or list it in `.gitignore`, which leaves it out of the hash like any ignored file.
 
 The commit is informative: committing the same content does not make the evidence stale.

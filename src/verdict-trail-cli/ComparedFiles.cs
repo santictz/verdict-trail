@@ -12,9 +12,9 @@ namespace VerdictTrail.Cli;
 /// <param name="OriginalId">
 /// The id that the content had before <see cref="ConvertedText">Git converted</see> its line endings, or null when it is not converted.
 /// </param>
-/// <param name="Sha256">Of the same bytes as the id, as the hash of the code has it. Null when it was not read from the disk.</param>
+/// <param name="TreeHash">Of the same bytes as the id, as the hash of the code has it. Null when it was not read from the disk.</param>
 internal sealed record ComparedFile(
-    byte[] Path, string? Name, string Mode, string Id, string? OriginalId = null, string? Sha256 = null)
+    byte[] Path, string? Name, string Mode, string Id, string? OriginalId = null, string? TreeHash = null)
 {
     public const string LinkMode = "120000";
     public const string ExecutableMode = "100755";
@@ -177,7 +177,7 @@ internal sealed class FilesOnDisk
         if (file.LinkTarget is { } target)
         {
             var link = Encoding.UTF8.GetBytes(target);
-            return new ComparedFile(path, name, ComparedFile.LinkMode, IdOf(new MemoryStream(link)), Sha256: Sha256Of(link));
+            return new ComparedFile(path, name, ComparedFile.LinkMode, IdOf(new MemoryStream(link)), TreeHash: CodeState.HashOfLink(target));
         }
 
         if (!file.Exists)
@@ -194,7 +194,7 @@ internal sealed class FilesOnDisk
         var (id, originalId) = IdsOf(new MemoryStream(content));
         var isExecutable = !OperatingSystem.IsWindows() && file.UnixFileMode.HasFlag(UnixFileMode.UserExecute);
         return new ComparedFile(
-            path, name, isExecutable ? ComparedFile.ExecutableMode : TreeChange.RegularFileMode, id, originalId, Sha256Of(content));
+            path, name, isExecutable ? ComparedFile.ExecutableMode : TreeChange.RegularFileMode, id, originalId, CodeState.HashOfFile(content));
     }
 
     private static bool IsBehindALink(string root, string name, Dictionary<string, bool> links)
@@ -212,8 +212,6 @@ internal sealed class FilesOnDisk
 
         return false;
     }
-
-    private static string Sha256Of(byte[] content) => Convert.ToHexStringLower(SHA256.HashData(content));
 
     /// <summary>The id of the content as it is, and the one before its line endings were converted, if they were.</summary>
     internal static (string Id, string? OriginalId) IdsOf(Stream content)
