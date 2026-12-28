@@ -140,6 +140,9 @@ an `--approval` through such a link was read from another file. `0.3.0-preview.1
   The case was wider than the review said: a link to a file outside the repository did it too, and that one also runs on macOS. The others: an option in a closed folder gave 2 without the path, `global.json` could end with an unhandled exception, the dashboard cut a long path of one run, and the control did not know `GetDecoder`.
 - **Why one was missing.** The compiled suite had the same defect as `global.json`. `ExistingFile` now asks for the name of the file in each reading and gives the 3 itself, so a caller cannot forget it. `FilesThatCanGoAwayAreReadInOnePlace` lists those that open a file in another way, and `TheseHashAFileWithoutLookingForLinks`
   those that may follow any link. Neither knows whether one of the listed methods stops handling its errors.
+- **Fourth review.** Astra read `0d2d36f..bb76fbf` and asked for changes, with four findings. All are corrected. The medium one was there before this change: `File.Exists` says no when the folder is closed, so `verify` ended with 0 and evidence without the hash of the compiled suite. `ExistingFile` now asks for the attributes
+  to tell a file that is not there from one that nobody may look at. The dashboard shows a path as Workspace wrote it, without a limit and without replacing a part that is equal to the path of the repository. The control of text made from bytes now knows `StreamReader` and `BinaryReader`. It is a list of ways, so one that is not in it is not found.
+- **Base.** The branch started at `3e0290a` and has `main` at `0d2d36f` since the third review.
 - **Only on Linux:** the cases with such a file on disk, because a Mac refuses to create it. CI runs them. On a Mac the same names come from the index of Git.
 - **Not covered:** names found by listing the folders of the tool, and the two scripts that read the names of the documents of this repository.
 
