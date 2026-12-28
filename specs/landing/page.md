@@ -53,7 +53,8 @@ Rules for all of it:
   the final address and the picture for shared links, 1200 × 630, with its size and a text alternative. They name the final address in full, because those
   sites do not complete a relative one, so a link to the preview or to a run also shows the card of the final page. The page itself never downloads that picture.
   It shows the opening, with its mark and its identifiers. Its file is `verdict-trail-share-<hash>.jpg`, with the first 8 characters of its SHA-256, because
-  other sites also keep a picture by its address. The first address, `verdict-trail-share.jpg`, keeps its picture for the cards that already name it.
+  other sites also keep a picture by its address. The first address, `verdict-trail-share.jpg`, is another name of that file in the Worker, so whoever asks for it gets
+  the current picture. It is not a second file or a second copy.
 - **Search engines.** Every answer of the Worker has `X-Robots-Tag: noindex, nofollow`. The page itself has no robots tag, because the file is the same at
   every address and the strictest of the two rules wins. Written with `--index`, the Worker leaves the header out of one answer only: the address
   `https://verdict-trail.santiagocortez.com.ar/`, exactly. The public preview and any other address keep it, also the same page with a run in the address,
@@ -101,7 +102,8 @@ Rules for all of it:
   and hides them from assistive technology.
 - The last picture is as wide as the one of the opening from 1346 px, and at least as wide as the window below that. Its tracks do not touch the text or the commands of its section.
 - They are renders of one scene of our own, made with Blender. [The scene](../../docs/design/tracks/scene.py) is in the repository. The files carry no text, people or brands.
-- The README image and the image for shared links set the name and the text on a plain part of the picture. The name reads at 320 px wide.
+- The README image, 1920 × 660, and the image for shared links are captures of the opening, with its mark and its five identifiers. When the opening changes, draw both again.
+  They set the name and the text on a plain part of the picture. The name reads at 320 px wide.
 - The opening and the section of the tracks show the same render, so a window that needs more than 2000 px gets the 3840 px file of the tracks, and nothing is downloaded twice.
 - Serve them from the page's own folder, with their size in the markup, and load the ones below the opening lazily or with the script that uses them.
 
