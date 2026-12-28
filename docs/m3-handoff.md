@@ -29,7 +29,7 @@ On 2026-12-26 he replaced it with the [five tracks](#five-tracks).
 | Owner | Work |
 | --- | --- |
 | Claude Code | Step 6 of the [launch](#launch): each public step, when Santiago approves it |
-| Santiago | Approve the merge of the contract of step 6, accept how the landing looks, and approve each public step of step 6 |
+| Santiago | Approve the merge of PR #106, accept how the landing looks, and approve each public step of step 6 |
 
 ## Launch
 
@@ -67,10 +67,14 @@ In this order, because the README, the guide and the landing give the command of
      the scripts and `scripts/landing-browser.js` passed, and the last section was looked at in 3440 px.
    - Not checked: the PowerShell command that reads `toolRevision`, and the whole walkthrough with the new text. The public preview does not have this change.
 6. **Open the landing** in a subdomain of Santiago's site, `verdict-trail.santiagocortez.com.ar`. He chose it on 2026-12-27. It does not exist yet. The public preview is older than `main`.
-   - The [contract](../specs/landing/page.md) and its checks changed first, on base `c2ea0ea`. The page has no robots tag. The Worker sends `noindex` in every answer, and only the one written with
-     `node scripts/landing-preview.mjs --index` leaves it out, for the page `/` at the final address. Nothing was published with this change.
+   - The [contract](../specs/landing/page.md) and its checks changed first, in PR #106 on base `c2ea0ea`. The page has no robots tag. The Worker sends `noindex` in every answer, and only the one written with
+     `node scripts/landing-preview.mjs --index` leaves it out, for `https://verdict-trail.santiagocortez.com.ar/` exactly. Nothing was published with this change.
    - Then, each with its own approval from Santiago: update the public preview, create the subdomain with a Worker written without `--index`, look at it there, and publish the one written with `--index`.
    - The new check and the one that changed failed before the change. Each of three deliberate faults made one of them fail: every path open, open without the option, and a robots tag in the page.
+   - On macOS, `scripts/check.sh` passed at `480f569`: 1,952 tests, 1,943 passed and 9 skipped, and the demo 3 of 3. It was not run again after the fixes of the review.
+   - Neon's first round, on `c2ea0ea..480f569`, did not pass, with two medium findings and two low ones, all fixed. With `--index`, a run in the address, `http` and other ports could also be listed. A misspelled option was
+     ignored, and this text did not say which checks ran. The Worker now compares the whole address. The checks of those cases failed before the fix, and `node --test scripts/*.test.mjs` passed after it, 48 of 48.
+   - Not run: `scripts/landing-browser.js`, because the only change in the page is the tag. Not checked: the header on Cloudflare, because nothing was deployed.
 
 ## End of the dashboard
 
