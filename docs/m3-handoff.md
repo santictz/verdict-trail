@@ -83,6 +83,18 @@ In this order, because the README, the guide and the landing give the command of
    - Cloudflare adds a `robots.txt` that the Worker does not have. It has only comments and closes nothing.
    - Not checked: a real phone, Safari, Firefox, and whether a search engine already lists the page.
 
+## Card for shared links
+
+Base `cd77fa2`. When Santiago added the landing to LinkedIn, the site had to guess the title and the picture, and found no description, because the page had no tags for shared links. The
+[contract](../specs/landing/page.md#content) changed first. The page now has them, with the picture made for this on 2026-12-26, which moved from `docs/design` to `landing`.
+
+- The new check and the one that lists the served files failed before the change. Each of four deliberate faults made the new one fail: a relative address, another title, a size that is not the one of the
+  file, and a file of another size.
+- On macOS, `scripts/check.sh` passed at `d2d9e05`: 1,952 tests, 1,943 passed and 9 skipped, and the demo 3 of 3. `node --test scripts/*.test.mjs` passed 49 of 49, and `scripts/landing-browser.js` passed in Chrome.
+- Neon's first round, on `cd77fa2..f7bd0e7`, passed with three low findings about the check, all fixed. It left out the addresses inside the tags, took `name` for `property`, and looked for the picture only
+  in the page and not in its styles and scripts. Four faults, one or two for each, passed before and fail now. Then `main` was merged, with PR #105. On macOS only the checks of the scripts ran again.
+- Not checked: how LinkedIn or another site draws the card, because they read it only from the published page. Publishing it needs the approval of Santiago.
+
 ## Links in the hash
 
 Base `90012f0`. In the hash of the code, a symbolic link was equal to a file whose content is its target. If an approved file was replaced by such a link to other code, `check` still accepted the evidence.

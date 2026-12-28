@@ -12,17 +12,20 @@ Pull request: $ARGUMENTS. The rules are in [REVIEW.md](../../../REVIEW.md#verdic
    one, use that one.
 2. **Check that a round is due.**
    - Only documentation after a `PASS` needs none. Say so in the pull request and stop.
-   - After two rounds, stop. Write `Not reviewed: X..Y` and the open findings in the pull request, and ask Santiago.
+   - After two rounds, stop. Write `Not reviewed: X..Y` and the open findings in the pull request, and ask Santiago with the
+     recommendation that [REVIEW.md](../../../REVIEW.md#verdict) says.
 3. **Fix the range.** `HEAD` is the full SHA of the last commit on GitHub. If the change is not there yet, push it only if Santiago
    allowed that branch or pull request. If not, ask him and stop. The first round starts at the merge base with
-   `main`, and the next one at the SHA of the last verdict.
+   `main`, and the next one at the SHA of the last verdict, or at the merge base again when REVIEW.md says so.
 4. **Prepare a new clone** at `HEAD`, not the working checkout. In its root, write from Git, without selecting or summarizing:
    `change.diff` (`git diff X Y`), `history.txt` (`git log --format='%h %ad %s' --stat X..Y`, without emails) and `files.txt`
-   (`git ls-files`). For a second round add `round1.md`, the first answer.
+   (`git ls-files`). For another round add every earlier answer: `round1.md`, `round2.md`
+   and so on.
 5. **Ask.** The reviewer only reads. Give it no permission to write or run, and change none of its settings. The prompt has:
    - What the change is for, its contract, and what is out of scope. Do not suggest the result.
    - The two files to read first: `REVIEW.md` and `AGENTS.md`.
    - For each finding: file and line, criterion, consequence and severity. Also what was checked and what could not be.
+   - The table of the places of an error, if the pull request has one, as information and not as the scope.
    - The two last lines, with the full SHA.
 
    Neon runs on Santiago's Mac:
@@ -34,8 +37,8 @@ Pull request: $ARGUMENTS. The rules are in [REVIEW.md](../../../REVIEW.md#verdic
 7. **Publish the whole answer** as a comment, only in a pull request that Santiago allowed to open. Before the text say who
    reviewed, which range and which round. Remove local paths and say that you did. If the text moved between computers, compare
    its SHA-256.
-8. **Work on the findings.** Reproduce each one before fixing it, and say which ones you do not accept and why. Update the
-   Review section of the pull request.
+8. **Work on the findings**, with the [method](../../../AGENTS.md#method) of corrections. Reproduce each one before fixing it, and say
+   which ones you do not accept and why. Update the Review section of the pull request.
 
 Never write `RISK-ACCEPTED`: only Santiago does. Do not use the words "verdict", "veredicto" or "fail", or their plurals, in other
 comments, because [`review-verdict`](../../../specs/agent-workflow/review-verdict.md) reads them as a broken one. A `PASS` is not an approval, and it does

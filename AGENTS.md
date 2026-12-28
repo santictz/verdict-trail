@@ -69,6 +69,13 @@ so use it only then.
 - Add that control only if the task allows every file that it changes. Under the
   [frozen checks](specs/agent-workflow/frozen-checks.md#rules), an allowed path opens only its `.cs` and `.sql` files.
   Otherwise do not touch those files, not even to try the control. Propose it to Santiago in the report.
+- Before correcting an error that can be in other places, search the code for all of them. Put a table in the pull request: each place,
+  what its contract asks for and the test that covers it.
+- A correction stops when it began only in tests and reaches `src/`, or when it has to change what a contract asks for. This includes the
+  corrections of a review and the control for a repeated error. Tell Santiago what grew and propose a plan. He decides whether the
+  contract changes and whether the work gets a pull request of its own. After his yes, Astra reviews the plan before the code is written.
+- A new "all", "any", "always" or "only" in a specification or in the handoff has its cases and their tests before its review. If one is
+  missing, add it or say that it is not covered. Only Santiago makes an accepted requirement narrower.
 - Atomic commits with conventional messages, such as `feat(core): ...`.
 - Significant architectural decisions are discussed with the owner before implementation.
 - Code, tests and public documentation are written in English.
