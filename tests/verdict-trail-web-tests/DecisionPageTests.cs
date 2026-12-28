@@ -39,10 +39,20 @@ public sealed partial class DecisionPageTests : EvidenceFolder, IAsyncLifetime
     }
 
     public ValueTask InitializeAsync() => ValueTask.CompletedTask;
-    public ValueTask DisposeAsync()
+    public async ValueTask DisposeAsync()
     {
-        Dispose();
-        return context.DisposeAsync();
+        try
+        {
+            // Without screens, no result starts another check.
+            await context.DisposeComponentsAsync();
+            reader.ReleaseAll();
+            await Until(() => Task.FromResult(reader.Given == reader.Loads && !Review.IsSaving(ready) && !Review.IsSaving(blocked)));
+        }
+        finally
+        {
+            await context.DisposeAsync();
+            Dispose();
+        }
     }
 
     // The control of what this class shares: a check that still runs would read a folder that is half deleted, or write in it.
@@ -390,6 +400,9 @@ public sealed partial class DecisionPageTests : EvidenceFolder, IAsyncLifetime
         while (!await done()) await Task.Delay(20, patience.Token);
     }
 
+    /// <summary>Waits until this many checks have started, counting from the first one, and all of them have ended.</summary>
+    private Task Ended(int loads) => Until(() => Task.FromResult(reader.Loads == loads && reader.Given == loads));
+
     // What a click would raise, without the button that could stop it.
     private static Task Raise(IRenderedComponent<RunPage> page, HumanOutcome outcome, string reason) => page.InvokeAsync(() =>
         page.FindComponent<DecisionPanel>().Instance.OnDecide.InvokeAsync(new DecisionRequest(outcome, reason)));
@@ -533,7 +546,7 @@ public sealed partial class DecisionPageTests : EvidenceFolder, IAsyncLifetime
         Assert.Equal(focused, context.JSInterop.Invocations.Count);
 
         // The result asks for one more check. It fails if the file goes away while it reads, and then the notice has to wait again.
-        await Until(() => Task.FromResult(reader.Loads == loads + 1 && reader.Given == reader.Loads));
+        await Ended(loads + 1);
         File.Delete(code);
         page.Find(".refresh").Click();
         page.WaitForAssertion(() => Assert.False(page.Find("button.approve").HasAttribute("aria-disabled")), Patience);
@@ -753,11 +766,13 @@ public sealed partial class DecisionPageTests : EvidenceFolder, IAsyncLifetime
         private volatile bool held;
         private TaskCompletionSource? lateResult;
         private int beforeLate;
+        // Loads can overlap in several threads.
+        private int loads, read, given;
 
         /// <summary>How many more loads work before every load fails.</summary>
         public int? FailAfter { get; set; }
 
-        public int Loads { get; private set; }
+        public int Loads => Volatile.Read(ref loads);
 
         public void Hold() => held = true;
         /// <summary>Loads that start from now on do not wait. The ones that already wait still do.</summary>
@@ -785,19 +800,19 @@ public sealed partial class DecisionPageTests : EvidenceFolder, IAsyncLifetime
         }
 
         /// <summary>Loads that read the files, and loads that ended.</summary>
-        public int Read { get; private set; }
-        public int Given { get; private set; }
+        public int Read => Volatile.Read(ref read);
+        public int Given => Volatile.Read(ref given);
 
         public override async Task<RunSnapshot> LoadAsync()
         {
-            Loads++;
+            Interlocked.Increment(ref loads);
             try
             {
                 return await ReadAsync();
             }
             finally
             {
-                Given++;
+                Interlocked.Increment(ref given);
             }
         }
 
@@ -813,7 +828,7 @@ public sealed partial class DecisionPageTests : EvidenceFolder, IAsyncLifetime
             var late = lateResult is not null && Interlocked.Decrement(ref beforeLate) < 0
                 ? Interlocked.Exchange(ref lateResult, null) : null;
             var result = await base.LoadAsync();
-            Read++;
+            Interlocked.Increment(ref read);
             if (late is not null) await late.Task;
             return result;
         }
