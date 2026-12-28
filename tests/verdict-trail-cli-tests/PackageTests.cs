@@ -139,6 +139,8 @@ public sealed class PackageTests(InstalledTool tool) : IDisposable
         Assert.Equal("verdict-trail", Value("id"));
         Assert.Equal("Apache-2.0 AND MIT AND OFL-1.1", Value("license"));
         Assert.Equal("README.md", Value("readme"));
+        // With the number, so the notes of one version do not stay in the next.
+        Assert.StartsWith($"{Value("version")}: ", Value("releaseNotes"));
         Assert.DoesNotContain("Package Description", Value("description"));
         Assert.Equal("https://github.com/santictz/verdict-trail", Element("repository").Attribute("url")!.Value);
         Assert.Matches("^[0-9a-f]{40}$", Element("repository").Attribute("commit")!.Value);
