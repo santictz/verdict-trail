@@ -70,6 +70,22 @@ public sealed class CodeStateTests : IDisposable
         }
     }
 
+    // NuGet tool 29: not the same as what the person may not look at. Windows has no file with the last name.
+    [Theory]
+    [InlineData("missing")]
+    [InlineData("missing/file.txt")]
+    [InlineData("folder")]
+    [InlineData("folder/file.txt")]
+    [InlineData("folder/file.txt/below")]
+    [InlineData("a<b")]
+    public void WhereThereIsNoLinkThereIsNoTarget(string path)
+    {
+        Directory.CreateDirectory(Path.Combine(_root, "folder"));
+        Write("folder/file.txt", "one");
+
+        Assert.Null(SymbolicLink.TargetOf(Path.Combine(_root, path)));
+    }
+
     // Run review 16
     [Fact]
     public async Task NamesANestedWorktreeInsteadOfCallingItASubmodule()

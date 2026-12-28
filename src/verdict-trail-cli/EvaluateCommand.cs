@@ -11,8 +11,7 @@ internal static class EvaluateCommand
     {
         var options = new Options(args, "--criteria", "--links", "--trx", "--observations", "--exit-code", "--summary-file");
         // Before anything runs, and not when the report is ready.
-        var summary = options.Optional("--summary-file");
-        if (summary is not null) RealPath.OfOption(options, "--summary-file");
+        var summary = RealPath.OfWritten(options, "--summary-file");
         var files = SpecificationFiles.Read(repository, options.RequiredIn(repository, "--criteria"), options.RequiredIn(repository, "--links"));
         var report = new TestReport(
             repository.Read(options.RequiredIn(repository, "--trx")),

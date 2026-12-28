@@ -90,14 +90,20 @@ public sealed class Repository(string root)
         }
         catch (UnreadableLinkException error)
         {
-            // Not ToRelative, which takes a backslash for a slash also where it is a part of the name.
-            var relative = Path.GetRelativePath(Root, fullPath).Replace(Path.DirectorySeparatorChar, '/');
-            var path = PrintedPath.Of(Encoding.UTF8.GetBytes(relative));
-            throw error.IsNotUtf8
-                ? CodeState.NotUtf8(path, "is a symbolic link whose target is not valid UTF-8")
-                // It can be any file: the system did not let look at it.
-                : new ToolException($"'{path}' cannot be read. Check its access permissions.", error, ToolFailure.NoAccess, path);
+            throw Unreadable(Root, error);
         }
+    }
+
+    /// <param name="root">Written as the path of the link is, so with its own links resolved if that one has them resolved.</param>
+    internal static ToolException Unreadable(string root, UnreadableLinkException error)
+    {
+        // Not ToRelative, which takes a backslash for a slash also where it is a part of the name.
+        var relative = Path.GetRelativePath(root, error.Path).Replace(Path.DirectorySeparatorChar, '/');
+        var path = PrintedPath.Of(Encoding.UTF8.GetBytes(relative));
+        return error.IsNotUtf8
+            ? CodeState.NotUtf8(path, "is a symbolic link whose target is not valid UTF-8")
+            // It can be any file: the system did not let look at it.
+            : new ToolException($"'{path}' cannot be read. Check its access permissions.", error, ToolFailure.NoAccess, path);
     }
 
     public string ToRelative(string fullPath) => Path.GetRelativePath(Root, fullPath).Replace('\\', '/');

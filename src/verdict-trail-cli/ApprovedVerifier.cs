@@ -148,7 +148,7 @@ internal sealed class ApprovedVerifier
             }
         }
 
-        string Real(string path) => Path.TrimEndingDirectorySeparator(RealPath.Of(Path.Combine(_repository.Root, path)));
+        string Real(string path) => Path.TrimEndingDirectorySeparator(RealPath.In(_repository, path));
     }
 
     private static async Task<SourceFile> ReadApprovedAsync(ApprovedRevision approved, string path) =>

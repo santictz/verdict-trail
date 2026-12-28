@@ -16,6 +16,8 @@ internal static partial class CompiledCalls
     /// <summary>The methods that open or copy a file by its path, as "Type.Method", once for each call.</summary>
     public static string[] FileReadsIn(Assembly assembly) => CallersOf(assembly, IsFileRead);
 
+    public static bool ReadsALink(MethodBase called) => called.Name is "get_LinkTarget" or "ResolveLinkTarget";
+
     public static string[] CallersOf(Assembly assembly, Func<MethodBase, bool> isWanted) =>
     [
         .. from type in assembly.GetTypes()

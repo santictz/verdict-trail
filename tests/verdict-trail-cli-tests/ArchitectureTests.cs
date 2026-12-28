@@ -129,6 +129,22 @@ public partial class ArchitectureTests
             .Where(file => TolerantTarget().IsMatch(File.ReadAllText(file))).Select(Path.GetFileName));
     }
 
+    // NuGet tool 29: the compiled program, because a pattern reads a target without ".LinkTarget". These ask if there is a link.
+    [Fact]
+    public void TheseLookForALink()
+    {
+        Assert.Equal(
+            [
+                "Approval.ReadAsync", "FilesOnDisk.IsBehindALink", "PortableJudge.RequireNoLinks", "PortableJudge.RequireRegularIfEmptyAsync",
+                "RecordingFolder.FindFiles", "RecordingFolder.ReadAsync", "RunsFolder.RequireNoLink", "SuiteCopy.Keep",
+            ],
+            Readers(typeof(Application).Assembly));
+        // The only one that says where it leads.
+        Assert.Equal(["SymbolicLink.TargetOf"], Readers(typeof(Repository).Assembly));
+
+        static string[] Readers(Assembly assembly) => CompiledCalls.CallersOf(assembly, CompiledCalls.ReadsALink);
+    }
+
     // NuGet tool 28 and 29: every place that makes text from bytes. A new one has to say here that they are not a name or a target,
     // or use SymbolicLink.TextOf.
     [Fact]
