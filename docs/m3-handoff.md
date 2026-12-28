@@ -29,7 +29,7 @@ On 2026-12-26 he replaced it with the [five tracks](#five-tracks).
 
 | Owner | Work |
 | --- | --- |
-| Santiago | Try the candidate of the [second preview](#second-preview) on Windows, approve its exact version and commit, and upload it |
+| Santiago | Decide when the next preview takes the changes made after `7752d4d`: the [list of reasons](#list-of-reasons-in-the-dashboard) and the [website of the package](#website-of-the-package) |
 | Santiago | Choose what comes [after M5](../ROADMAP.md#after-m5). Nothing is planned yet |
 
 ## Launch
@@ -101,15 +101,22 @@ Base `cd77fa2`. When Santiago added the landing to LinkedIn, the site had to gue
 
 ## List of reasons in the dashboard
 
-Base `7752d4d`. Santiago saw on Windows that the arrow of the list of blocking reasons touched its border, and asked to look at every control.
+Base `7752d4d`, PR #115, merged at `1caff83`. Santiago saw on Windows that the arrow of the list of blocking reasons touched its border, and asked to look at every control.
 
-- **Two defects, both in that list.** Chrome and Edge put the arrow at the border and the text further in than in the search. Safari ignored the height, so the list had 23 px beside the 39 of the search.
+- **Two defects, both in that list.** Chrome put the arrow at the border, as in the picture that Santiago took on Windows, and the text further in than in the search. Safari ignored the height, so the list had 23 px beside the 39 of the search.
 - **Correction.** The page draws the arrow, as its other icons, and the list has the height and the inner space of the search. It is still the list of the browser, with its keyboard and its options.
 - **Looked at and not changed**, in Chrome, Firefox and WebKit, in both themes, at 360 and 1440 px: the verdict filters, the search, the unreadable files, Refresh, the theme, the reason of a decision with and without its error, Approve and
-  Reject. Only in Chrome: the cross of the search, the pages and the choice of a run to compare.
+  Reject. After the merge, also Swap, Clear filters, Clear search and Retry. Only in Chrome: the cross of the search, the pages and the choice of a run to compare. The corrected list was looked at in the three browsers.
 - **Control:** `scripts/verdict-trail-visual.js` compares the list with the search at 360, 1024 and 1440 px. It failed in Chrome and WebKit before the correction, and passes in both. It is run by hand, not in CI.
 - **Not changed:** the notice of a lost connection is the one of Blazor, with its own font and always light.
-- **Not in** the candidate of the second preview, `7752d4d`.
+- **Checks:** `scripts/check.sh` passed on macOS at `a1cbfeb`, with 2,125 tests, 2,111 passed and 14 skipped, and the demo 3 of 3. Neon's first round, on `7752d4d..a1cbfeb`, passed with three low findings. What this text left out is now here. The visual
+  check does not see a change of the vertical space, an arrow without size or that takes the click, or a list wider than the window. That stays open.
+- **Not checked:** the correction in Edge and on Windows, forced colors, a screen reader, and the visual check in Firefox.
+- **Not in** the second preview, `7752d4d`.
+
+## Website of the package
+
+Base `7752d4d`. On nuget.org, "Project website" of `0.3.0-preview.1` opens this repository, which has its own link there, "Source repository". It is now the landing, for the next version. `0.3.0-preview.2` was packed before, and a published version cannot be changed.
 
 ## Second preview
 
@@ -119,9 +126,15 @@ Base `48a3dde`. `0.3.0-preview.2` takes the corrections made after `8d75f61` to 
 - **In this part:** the number, and notes in the package of what changed. `SaysWhatItIs` checks that the notes start with the number of the version, so they do not stay in the next one. It failed without the notes, and with notes that start with the number before.
 - **Review:** Neon's first round, on `48a3dde..225f349`, asked for changes with six findings, all accepted. Two notes said more than the tool does: the dashboard gives two possible causes and not the cause, and a name that is not UTF-8 does
   not always end with 3. The notes are written again from the contracts. The others were about precision, `toolRevision` after an update, and this handoff.
-- **Not yet:** the candidate is the merge of this part. Then the steps 2 to 4 of the [launch](#launch) are repeated with it: the demo, the walkthrough of the guide with the installed package, the [review](public-review.md) of what
-  changed after `8d75f61`, and Windows. Nothing is published without the approval of Santiago.
-- **After it is on nuget.org:** the version in the two commands of the [guide](user-guide.md) that read `toolRevision`, and the sentence of the README about the published version.
+  The second round passed with three low findings. Two notes stayed slightly imprecise with the agreement of Santiago: `attempt` and links, and the general message of the dashboard, which does not name the file.
+- **Checks of the part**, PR #114, merged at `7752d4d`: `scripts/check.sh` passed on macOS at `53a4366`, with 2,125 tests, 2,111 passed and 14 skipped, and the demo 3 of 3. CI passed on Linux and Windows.
+- **The candidate is `7752d4d`**, SHA-256 `bba19e5f8af2190dee9f6f1e6fd981fefa18c138a318fa00cb95c4bfc9161648`. On macOS, the demo gave 3 of 3 and the walkthrough of the guide what it says. The dashboard ended 6 of 6 times with 0, in 55 to 106 ms.
+  Evidence of the published `0.3.0-preview.1` was `evidence-stale` after the update, and a new run was ready for review. The [review](public-review.md) of what changed after `8d75f61` found nothing private.
+- **On Windows 11**, Santiago's ten checks gave what was expected, with PowerShell 5.1, Git 2.56.1 and the SDK 10.0.405. Three ends with Ctrl+C and a page open took from 0.05 to 0.06 seconds. They did not force the page to connect again. Seen once and not investigated:
+  just after "Decision saved." the panel still said "Human approval pending", and a few seconds later it was right.
+- **Published on 2026-12-28.** Santiago approved `0.3.0-preview.2` from `7752d4d` and uploaded it. It is on [nuget.org](https://www.nuget.org/packages/verdict-trail/0.3.0-preview.2). Its 67 files are the ones of the approved package, and nuget.org added its signature.
+  Installed from there on macOS with an empty cache, the walkthrough gave what the guide says. For some minutes after the file could be downloaded, `--prerelease` still installed the version before.
+- **After it:** the version in the two commands of the [guide](user-guide.md) that read `toolRevision`, and the sentence of the README about the published version.
 
 ## Links in the hash
 

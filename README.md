@@ -511,8 +511,8 @@ verdict-trail-tree NUL 2 LF
 <path of a link> NUL link <SHA-256 of the target path, lowercase hex> LF
 ```
 
-Until 2026-12-28 the hash had neither the first line nor the mark, also in the `0.3.0-preview.1` that is on nuget.org.
-That evidence is now stale: run `verify` again, and approve the new run. Its `toolVersion` does not say which hash it has.
+Until 2026-12-28 the hash had neither the first line nor the mark, also in `0.3.0-preview.1`. `0.3.0-preview.2` has both.
+Evidence without them is now stale: run `verify` again, and approve the new run. Its `toolVersion` does not say which hash it has.
 
 It includes every file that Git does not ignore, tracked or not, wherever it is. What Git ignores is the only thing
 left out, so ignore what a build and VerdictTrail write: `/artifacts/`, `bin/` and `obj/`. Submodules are

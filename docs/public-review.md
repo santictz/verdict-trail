@@ -67,3 +67,6 @@ license, image or test report changed, and all the commits have Santiago as thei
 releases, tags or forks, and the name was still free on nuget.org. The logs of CI, the licenses of the restored packages and the public preview were not looked at again.
 
 That commit is the one of `0.3.0-preview.1`, published on 2026-12-28. What changes after it is reviewed again before the next version.
+
+**After `8d75f61`.** On 2026-12-28, Claude Code repeated the search for the 101 commits up to `7752d4d`, which is the commit of `0.3.0-preview.2`, and for pull requests #103 to #114. It found nothing private. The package has the same list of
+files as the one before, and local paths only in the files of SQLite. The share image of the landing has no metadata. There were no releases or forks.

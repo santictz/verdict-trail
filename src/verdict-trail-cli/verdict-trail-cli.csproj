@@ -28,7 +28,7 @@
     <PackageTags>testing verification acceptance-criteria code-review ai-agents</PackageTags>
     <PackageLicenseExpression>Apache-2.0 AND MIT AND OFL-1.1</PackageLicenseExpression>
     <PackageReadmeFile>README.md</PackageReadmeFile>
-    <PackageProjectUrl>https://github.com/santictz/verdict-trail</PackageProjectUrl>
+    <PackageProjectUrl>https://verdict-trail.santiagocortez.com.ar/</PackageProjectUrl>
     <RepositoryUrl>https://github.com/santictz/verdict-trail</RepositoryUrl>
     <RepositoryType>git</RepositoryType>
   </PropertyGroup>
