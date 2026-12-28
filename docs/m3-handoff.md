@@ -132,6 +132,7 @@ Base `5a4feea`. `0.3.0-preview.3` takes the changes made after `7752d4d` to the 
   `evidence-stale`, because `dotnet-tools.json` changed. The notes say so.
 - **Review:** Neon's first round, on `5a4feea..101f47a`, asked for changes with four findings, all accepted. The notes did not name `toolRevision`, as the first notes of the second preview, and were not precise about the approval. They are written
   again, and `SaysWhatItIs` now asks every version for what an update needs. It failed with the notes before. The others were about this handoff.
+  The second round, on `101f47a..b830431`, passed with one low finding: the notes said to run `verify` before `approvedRevision` is written. Santiago asked to correct the order.
 - **Checks of the part:** the results of `scripts/check.sh` and of CI are in the pull request. Not tried: an update of a repository that uses `--approval`, `guard` or `attempt`.
 - **Not yet:** the candidate is the merge of this part. Then come the demo, the walkthrough of the guide with the installed package, the [review](public-review.md) of what changed after `7752d4d`, and Windows. Nothing is published without the approval of Santiago.
 - **After it is on nuget.org:** the version in the two commands of the [guide](user-guide.md) that read `toolRevision` and in the [contract of the package](../specs/verify/nuget-tool.md).
