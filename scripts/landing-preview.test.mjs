@@ -17,6 +17,8 @@ const types = {
   webp: "image/webp",
   woff2: "font/woff2",
 };
+// The picture for shared links, by the name that the page gives it.
+const [, shared] = /property="og:image" content="https:\/\/[^/]+\/([^"]+)"/.exec(readFileSync(new URL("../landing/index.html", import.meta.url), "utf8"));
 async function preview(...options) {
   const builder = fileURLToPath(
     new URL("./landing-preview.mjs", import.meta.url),
@@ -38,7 +40,6 @@ test("public preview is noindex and serves only the standalone landing", async (
     "/verdict-trail.js",
     "/verdict-trail-tracks.js",
     "/verdict-trail-mark.svg",
-    "/verdict-trail-mark-dark.svg",
     "/verdict-trail-favicon-40719cc1.ico",
     "/verdict-trail-sans.woff2",
     "/verdict-trail-mono.woff2",
@@ -46,7 +47,10 @@ test("public preview is noindex and serves only the standalone landing", async (
     "/verdict-trail-empty.webp",
     "/verdict-trail-run.webp",
     "/verdict-trail-ready.webp",
+    "/verdict-trail-mark-cut.svg",
+    "/verdict-trail-mark-cut-dark.svg",
     "/verdict-trail-share.jpg",
+    "/" + shared,
     "/verdict-trail-fonts-license.txt",
     "/verdict-trail-switchback.svg",
     "/runs",
@@ -83,7 +87,7 @@ test("public preview is noindex and serves only the standalone landing", async (
       const outside = [...body.matchAll(/(?:https?:)?\/\/[^"\s<]+/g)].map((m) => m[0]);
       const repository = "https://github.com/santictz/verdict-trail";
       const final = "https://verdict-trail.santiagocortez.com.ar/";
-      assert.deepEqual([...new Set(outside)], [final, final + "verdict-trail-share.jpg"].concat(["", "/blob/main/docs/user-guide.md", "#readme", "/issues", "/blob/main/LICENSE"].map((part) => repository + part),
+      assert.deepEqual([...new Set(outside)], [final, final + shared].concat(["", "/blob/main/docs/user-guide.md", "#readme", "/issues", "/blob/main/LICENSE"].map((part) => repository + part),
         "https://santiagocortez.com.ar/"));
     }
   }
@@ -158,14 +162,13 @@ test("a shared link shows the title, the text and the picture of the final page"
   const { "og:image:alt": alternative, ...card } = Object.fromEntries(tags);
   assert.equal(new Set(tags.map(([name]) => name)).size, tags.length, "A tag is repeated");
   const final = "https://verdict-trail.santiagocortez.com.ar/";
-  const picture = "verdict-trail-share.jpg";
   assert.deepEqual(card, {
     "og:type": "website",
     "og:site_name": "VerdictTrail",
     "og:title": /<title>([^<]+)<\/title>/.exec(page)[1],
     "og:description": /<meta name="description" content="([^"]+)">/.exec(page)[1],
     "og:url": final,
-    "og:image": final + picture,
+    "og:image": final + shared,
     "og:image:width": "1200",
     "og:image:height": "630",
     "twitter:card": "summary_large_image",
@@ -173,7 +176,12 @@ test("a shared link shows the title, the text and the picture of the final page"
   assert.ok(alternative);
   // The size that the tags give is the one of the file: the first SOF segment of a JPEG has it.
   const bytes = Buffer.from(await (await (await preview("--index"))(card["og:image"])).arrayBuffer());
-  assert.equal(bytes.readUInt16BE(0), 0xffd8, picture + " is not a JPEG");
+  assert.equal(bytes.readUInt16BE(0), 0xffd8, shared + " is not a JPEG");
+  // Other sites keep the picture by its address, so a new one has a new name. The first address still answers with the first picture.
+  const hash = (content) => createHash("sha256").update(content).digest("hex");
+  assert.equal(shared, "verdict-trail-share-" + hash(bytes).slice(0, 8) + ".jpg");
+  const first = Buffer.from(await (await (await preview("--index"))(final + "verdict-trail-share.jpg")).arrayBuffer());
+  assert.equal(hash(first), "e9c2ac0ea5a3e74fa58a91d91f1eb8c622d20ac074471f1c5a21085dd1b30e9a");
   let at = 2;
   while (![0xffc0, 0xffc1, 0xffc2].includes(bytes.readUInt16BE(at))) at += 2 + bytes.readUInt16BE(at + 2);
   assert.deepEqual([bytes.readUInt16BE(at + 7), bytes.readUInt16BE(at + 5)], [1200, 630]);
@@ -244,5 +252,14 @@ test("the icon of the tab is the current mark, at an address that changes with t
     const bytes = read(icon);
     const sizes = Array.from({ length: bytes.readUInt16LE(4) }, (_, i) => bytes[6 + 16 * i]);
     assert.deepEqual(sizes, [16, 32, 48], icon);
+  }
+});
+
+test("the mark with the cut is the mark, with one more line", () => {
+  const paths = (path) => [...text(path).matchAll(/<path d="([^"]+)" stroke="([^"]+)"( stroke-width="2")?\/>/g)].map(([, line, color, thin]) => [line, color, Boolean(thin)]);
+  for (const [name, cut] of [["", "#FFFFFF"], ["-dark", "#0B1220"]]) {
+    const mark = paths("docs/design/verdict-trail-mark" + name + ".svg");
+    assert.equal(mark.length, 4);
+    assert.deepEqual(paths("landing/verdict-trail-mark-cut" + name + ".svg"), [...mark, ["M8 6L13 34", cut, true]]);
   }
 });

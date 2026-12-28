@@ -239,7 +239,8 @@ async (page) => {
     const past = (window.beyond ?? []).map(([x, y]) => [left + x * width, top + y * height])
       .filter(([x, y]) => x > 0 && y > 0 && x < canvas.width && y < canvas.height).map(([x, y]) => {
         const at = (Math.floor(y) * canvas.width + Math.floor(x)) * 4;
-        return data[at + 2] - data[at] > 40;
+        // The dashed line of the claim is grey, and it can be there.
+        return data[at + 2] - data[at] > 70;
       });
     let blue = 0;
     let black = 0;
@@ -281,7 +282,7 @@ async (page) => {
     const seen = [];
     for (let i = 0; i <= 50; i++) seen.push(await place(i / 50));
     const at = " at " + width;
-    check(seen.slice(0, 14).every(({ blue, black }) => blue < 0.001 && black < 0.001), "A track fills before VerdictTrail runs the tests" + at);
+    check(seen.slice(0, 21).every(({ blue, black }) => blue < 0.001 && black < 0.002), "A track fills before VerdictTrail runs the tests" + at);
     check(seen[50].past.length && !seen.some(({ past }) => past.includes(true)),
       "AC-01 is proven beyond its block" + at + ", in the steps " + seen.flatMap(({ past }, i) => past.includes(true) ? [i] : []));
     check(seen[50].blue > 0.08 && seen[50].black > 0.0008, "The tracks do not end full with a black block" + at + ": " + JSON.stringify(seen[50]));
@@ -290,16 +291,16 @@ async (page) => {
     check(await page.locator(".journey .stop").evaluate(el => el.checkVisibility({ opacityProperty: true }) &&
       el.getBoundingClientRect().right <= innerWidth), "The label of the block is not in view" + at);
     // The movement takes the third step, neither less nor more: a scroll that changes nothing looks broken.
-    check(seen[42].blue - seen[36].blue > 0.001 && seen[16].blue > 0.002, "The tracks start late or end early" + at + ": " + [16, 36, 42].map(i => seen[i].blue.toFixed(4)));
+    check(seen[42].blue - seen[36].blue > 0.001 && seen[23].blue > 0.002, "The tracks start late or end early" + at + ": " + [23, 36, 42].map(i => seen[i].blue.toFixed(4)));
     const jump = Math.max(...seen.slice(1).map(({ blue }, i) => Math.abs(blue - seen[i].blue)));
     check(jump < seen[50].blue / 6, "The drawing jumps " + jump.toFixed(3) + at);
     // Text is measured over the tracks as they move too.
-    for (const part of [0, 0.2, 0.4, 0.6, 0.75, 1]) {
+    for (const part of [0, 0.3, 0.45, 0.6, 0.75, 1]) {
       await place(part);
       await page.waitForTimeout(350);
       for (const [name, ratio] of await behind(".journey")) check(ratio >= 4.5, name + " has contrast " + ratio.toFixed(2) + " with the scroll at " + part + at);
     }
-    check((await place(0.2)).blue < 0.001, "Scrolling back keeps the tracks full" + at);
+    check((await place(0.3)).blue < 0.001, "Scrolling back keeps the tracks full" + at);
   }
   // At the end the four other tracks are blue beyond the point where AC-01 stops, and AC-01 is grey there.
   const beyond = await (async () => {
@@ -378,7 +379,7 @@ async (page) => {
     const at = " at " + width + " × " + height;
     check(await page.locator(".journey.live").count() === Number(moves), "The tracks " + (moves ? "do not move" : "move") + at);
     if (!moves) await still(page, "A low window");
-    for (const part of moves ? [0, 0.4, 0.68, 0.76, 1] : ["h2", "li:nth-child(1)", "li:nth-child(2)", "li:nth-child(3)", "li:nth-child(4)"]) {
+    for (const part of moves ? [0, 0.38, 0.5, 0.68, 0.76, 1] : ["h2", "li:nth-child(1)", "li:nth-child(2)", "li:nth-child(3)", "li:nth-child(4)"]) {
       if (moves) await place(part);
       else await page.locator(".journey " + part).evaluate(el => el.scrollIntoView({ block: "center", behavior: "instant" }));
       await page.waitForTimeout(moves ? 350 : 50);
@@ -409,7 +410,7 @@ async (page) => {
     await page.goto(root);
     await page.waitForSelector(".journey.live");
     // The link of the header leaves the section a fraction of a pixel below the top. The last places are the edges and just outside them.
-    for (const [step, part] of [[0, 0.06], [1, 0.2], [2, 0.64], [2, 0.78], [3, 0.95], [0, "link"], [0, -0.2], [3, 1], [3, 1.2]]) {
+    for (const [step, part] of [[0, 0.06], [1, 0.3], [2, 0.64], [2, 0.78], [3, 0.95], [0, "link"], [0, -0.2], [3, 1], [3, 1.2]]) {
       if (part === "link") {
         await page.evaluate(() => {
           window.moved = true;
@@ -437,7 +438,7 @@ async (page) => {
   await page.emulateMedia({ reducedMotion: "no-preference" });
   await page.setViewportSize({ width: 1440, height: 900 });
   // Firefox restores the place before the script runs, when the section is still low. Here the script waits for that.
-  for (const [step, part] of [[0, 0.06], [1, 0.2], [2, 0.64], [3, 0.95]]) {
+  for (const [step, part] of [[0, 0.06], [1, 0.3], [2, 0.64], [3, 0.95]]) {
     await page.goto(root);
     await page.waitForSelector(".journey.live");
     await place(part);
