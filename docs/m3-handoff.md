@@ -83,7 +83,7 @@ Base `8d0de17`, PR #105. A test of the dashboard failed once in CI, and the revi
   while any command that runs a suite reads it, the command stops with 3 and names the file. `RunCode` is the only place that reads the code for a run.
 - **Four controls**, each seen to fail with the original error. Three look at the compiled program, so names and spaces change nothing: the only places that may read a file directly, the only place that reads the code
   for a run, and the only tests that compare both counters of a page. The fourth asks that every check and save ends before the folder is deleted. The first one does not know whether a listed place still handles its error.
-- **Reviews.** Neon passed `8d0de17..a4199e8`. Astra did not pass `a4199e8..05e6e28`: the two states of the code, two unhandled errors that the first correction added, and controls that were easy to get past. All are corrected.
+- **Reviews.** None has passed yet. Neon read `8d0de17..a4199e8` and found three problems in the tests of the dashboard. Astra read `a4199e8..05e6e28`: the two states of the code, two unhandled errors that the first correction added, and controls that were easy to get past. All are corrected.
 - **Not covered:** the state of the code is not read in one instant, as before. A file that changes its name during a check can be missing from that check, and the next one finds it. On Windows the test of the crossing is skipped, because
   a file that is being read cannot be deleted there in the same way.
 
