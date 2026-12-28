@@ -74,11 +74,8 @@ test("public preview is noindex and serves only the standalone landing", async (
       path,
     );
     const bytes = Buffer.from(await response.arrayBuffer());
-    assert.deepEqual(
-      bytes,
-      readFileSync(new URL("../landing" + file, import.meta.url)),
-      path,
-    );
+    const source = path === "/verdict-trail-share.jpg" ? "/" + shared : file;
+    assert.ok(bytes.equals(readFileSync(new URL("../landing" + source, import.meta.url))), path + " is not its file");
     if (path === "/") {
       const body = bytes.toString("utf8");
       // The header decides. A tag in the page would also close the address that is open to search engines.
@@ -177,19 +174,49 @@ test("a shared link shows the title, the text and the picture of the final page"
   // The size that the tags give is the one of the file: the first SOF segment of a JPEG has it.
   const bytes = Buffer.from(await (await (await preview("--index"))(card["og:image"])).arrayBuffer());
   assert.equal(bytes.readUInt16BE(0), 0xffd8, shared + " is not a JPEG");
-  // Other sites keep the picture by its address, so a new one has a new name. The first address still answers with the first picture.
+  // Other sites keep the picture by its address, so a new one has a new name.
   const hash = (content) => createHash("sha256").update(content).digest("hex");
   assert.equal(shared, "verdict-trail-share-" + hash(bytes).slice(0, 8) + ".jpg");
-  const first = Buffer.from(await (await (await preview("--index"))(final + "verdict-trail-share.jpg")).arrayBuffer());
-  assert.equal(hash(first), "e9c2ac0ea5a3e74fa58a91d91f1eb8c622d20ac074471f1c5a21085dd1b30e9a");
-  let at = 2;
-  while (![0xffc0, 0xffc1, 0xffc2].includes(bytes.readUInt16BE(at))) at += 2 + bytes.readUInt16BE(at + 2);
-  assert.deepEqual([bytes.readUInt16BE(at + 7), bytes.readUInt16BE(at + 5)], [1200, 630]);
   // Only other sites ask for it: no other tag, style sheet or script names it.
   const landing = new URL("../landing/", import.meta.url);
   const names = readdirSync(landing).filter((name) => /\.(?:html|css|js|svg)$/.test(name))
     .flatMap((name) => Array(readFileSync(new URL(name, landing), "utf8").split("verdict-trail-share").length - 1).fill(name));
   assert.deepEqual(names, ["index.html"]);
+});
+
+test("the first address of the picture gives the current one, which the Worker has only once", async () => {
+  for (const options of [[], ["--index"]]) {
+    const get = await preview(...options);
+    for (const method of ["GET", "HEAD", "POST"]) {
+      const [first, current] = await Promise.all(["/verdict-trail-share.jpg", "/" + shared].map((path) => get(path, method)));
+      assert.equal(first.status, method === "POST" ? 405 : 200);
+      assert.equal(first.status, current.status);
+      assert.deepEqual([...first.headers], [...current.headers]);
+      const [one, other] = await Promise.all([first, current].map(async (answer) => Buffer.from(await answer.arrayBuffer())));
+      // Not deepEqual, which takes minutes to describe two pictures that differ.
+      assert.ok(one.equals(other), "The first address does not give the current picture");
+      if (method === "GET") assert.ok(one.equals(readFileSync(new URL("../landing/" + shared, import.meta.url))));
+    }
+  }
+  const code = execFileSync(process.execPath, [fileURLToPath(new URL("./landing-preview.mjs", import.meta.url))], { maxBuffer: 16 * 1024 * 1024 }).toString();
+  assert.equal(code.split(readFileSync(new URL("../landing/" + shared, import.meta.url), "base64")).length - 1, 1);
+  assert.deepEqual(readdirSync(new URL("../landing/", import.meta.url)).filter((name) => name.includes("share")), [shared]);
+});
+
+test("the picture of the README and the one for shared links are drawn from the current opening", () => {
+  const read = (path) => readFileSync(new URL("../" + path, import.meta.url));
+  const hash = (...parts) => parts.reduce((all, part) => all.update(part), createHash("sha256")).digest("hex");
+  // A capture cannot be compared with a page. When the opening changes, run scripts/landing-share.js and write the hashes here.
+  const drawn = {
+    opening: "a5c8c3064e45d4d7161387001dc8c9f33e65346cc2e417a0e312f29fc1bb5b4f",
+    readme: "f71b98055f10539ab2f9ff38498879a5c8734c6b8cae00a96406a1b059aefd88",
+    card: "66c9183e645c28dda1c209db5130f7c0a0f2100e596862504fa49ce4932707f5",
+  };
+  const page = text("landing/index.html");
+  const opening = [/<h1>.*<\/h1>/, /<g id="ids">[^]*?\n    <\/g>/].map((part) => part.exec(page)[0]);
+  assert.equal(hash(...opening, ...["mark-cut.svg", "blocked.webp", "run.webp"].map((name) => read("landing/verdict-trail-" + name))), drawn.opening);
+  assert.equal(hash(read("docs/design/verdict-trail-readme.jpg")), drawn.readme);
+  assert.equal(hash(read("landing/" + shared)), drawn.card);
 });
 
 test("every element of the landing is closed where it was opened", () => {
