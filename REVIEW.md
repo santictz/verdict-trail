@@ -27,9 +27,12 @@ HEAD: <full SHA of the reviewed commit>
 Use `FAIL` when at least one finding is a demonstrated defect that should stop the merge. `PASS` means that no such
 defect was found in that commit. It is not an approval: Santiago decides the merge.
 
-- A later commit makes the verdict out of date. The next round reviews only the difference from the last reviewed SHA.
+- A later commit makes the verdict out of date. The next round reviews only the difference from the last reviewed SHA. If the pull
+  request reached files or contracts that the first round did not see, the second round reviews all of it against `main`.
 - After two rounds, stop. If code is still unreviewed, the pull request says `Not reviewed: X..Y` and lists the open
   findings. Santiago accepts that risk or asks for another round.
+- Claude Code proposes another round only for a high finding, or for a medium one that changes the result of a command. It corrects the
+  others with their tests, and Santiago decides on the risk. Five rounds are the maximum for a pull request.
 - If only documentation changed after a `PASS`, the pull request says so. No new round is needed. Documentation is
   `README.md`, `ROADMAP.md` and the `.md` files in `docs/`.
 

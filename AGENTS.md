@@ -69,6 +69,8 @@ so use it only then.
 - Add that control only if the task allows every file that it changes. Under the
   [frozen checks](specs/agent-workflow/frozen-checks.md#rules), an allowed path opens only its `.cs` and `.sql` files.
   Otherwise do not touch those files, not even to try the control. Propose it to Santiago in the report.
+- A correction that grows stops: one that began in tests and reaches `src/`, or one that has to change a contract. It gets a pull request
+  of its own, and Astra reviews its plan before the code is written. No check can tell when a correction grew, so this is an instruction.
 - Atomic commits with conventional messages, such as `feat(core): ...`.
 - Significant architectural decisions are discussed with the owner before implementation.
 - Code, tests and public documentation are written in English.
