@@ -480,10 +480,18 @@ public sealed class AttemptCommandTests : IAsyncLifetime
             mv "$file" "$(dirname "$file")/$name"; ln -s "$name" "$file"
             """);
 
-        await RequireStop(await _scenario.AllowedCandidate(), "recheck");
+        try
+        {
+            await RequireStop(await _scenario.AllowedCandidate(), "recheck");
 
-        Assert.Contains("evidence.json'", _scenario.Work.Output);
-        Assert.Contains("UTF-8", _scenario.Work.Output);
+            Assert.Contains("evidence.json'", _scenario.Work.Output);
+            Assert.Contains("UTF-8", _scenario.Work.Output);
+        }
+        finally
+        {
+            // .NET cannot delete it.
+            await ChildProcess.RunAsync("sh", ["-c", "rm -rf attempts/*/checkout/artifacts"], _scenario.Work.PathOf(""), TimeSpan.FromSeconds(30));
+        }
     }
 
     // Attempts 10
