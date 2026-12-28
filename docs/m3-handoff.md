@@ -63,7 +63,7 @@ In this order, because the README, the guide and the landing give the command of
 
 ## End of the dashboard
 
-Base `9a1f0ad`, PR #102, merged at `8d75f61`. Santiago tried the package of that commit on Windows 11 on 2026-12-27, with PowerShell 5.1, Git 2.56.1 and the SDK 10.0.405. The ten checks gave what was expected: the
+Base `9a1f0ad`, PR #102, merged at `8d75f61`. Santiago tried the package of `9a1f0ad` on Windows 11 on 2026-12-27, with PowerShell 5.1, Git 2.56.1 and the SDK 10.0.405. The ten checks gave what was expected: the
 guide with an NUnit suite, the dashboard without runs, and `attempt` with a judge in CRLF and no `bash` in the PATH. PowerShell 7 is not on that computer.
 
 - **Ctrl+C took 30 seconds with a page open**, also on macOS. The dashboard closes the connection of the page, and the page connects again before the port closes. Now it refuses those connections while it ends.
