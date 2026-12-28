@@ -14,6 +14,7 @@ namespace VerdictTrail.Web.Tests;
 public sealed partial class DecisionPageTests : EvidenceFolder, IAsyncLifetime
 {
     private static readonly TimeSpan Patience = TimeSpan.FromSeconds(10);
+    private TimeSpan closing = Patience;
     private readonly BunitContext context = new();
     private readonly HeldReader reader;
     private readonly DecisionStore store;
@@ -46,7 +47,7 @@ public sealed partial class DecisionPageTests : EvidenceFolder, IAsyncLifetime
             // Without screens, no result starts another check.
             await context.DisposeComponentsAsync();
             reader.End();
-            await Until(() => Task.FromResult(reader.Given == reader.Loads && !Review.IsSaving(ready) && !Review.IsSaving(blocked)));
+            await Until(() => Task.FromResult(reader.Given == reader.Loads && !Review.IsSaving(ready) && !Review.IsSaving(blocked)), closing);
         }
         finally
         {
@@ -73,6 +74,32 @@ public sealed partial class DecisionPageTests : EvidenceFolder, IAsyncLifetime
             typeof(HeldReader).Assembly,
             called => called.DeclaringType == typeof(HeldReader) && called.Name == "get_Loads",
             called => called.DeclaringType == typeof(HeldReader) && called.Name is "get_Read" or "get_Given"));
+
+    // The control of Ended itself: with one check that ended, a wait for two goes on.
+    [Fact]
+    public async Task AWaitForTwoChecksDoesNotEndWithOne()
+    {
+        await reader.LoadAsync();
+        var two = Ended(2);
+        await Task.Delay(100, Xunit.TestContext.Current.CancellationToken);
+        Assert.False(two.IsCompleted);
+
+        await reader.LoadAsync();
+        await two;
+    }
+
+    // A check that does not end can still read the folder, so the test says so and leaves it.
+    [Fact]
+    public async Task AFolderThatACheckStillUsesIsNotDeleted()
+    {
+        var other = new DecisionPageTests { closing = TimeSpan.FromMilliseconds(200) };
+        other.reader.StartOneThatDoesNotEnd();
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(async () => await other.DisposeAsync());
+
+        Assert.True(Directory.Exists(other.root));
+        other.Dispose();
+    }
 
     // The control of what this class shares: a check that still runs would read a folder that is half deleted, or write in it.
     [Theory]
@@ -417,9 +444,9 @@ public sealed partial class DecisionPageTests : EvidenceFolder, IAsyncLifetime
     private IEnumerable<(HumanOutcome, string)> Rows(string key) => store.Read(key).Select(row => (row.Outcome, row.Reason));
 
     /// <summary>For what no render announces.</summary>
-    private static async Task Until(Func<Task<bool>> done)
+    private static async Task Until(Func<Task<bool>> done, TimeSpan? limit = null)
     {
-        using var patience = new CancellationTokenSource(Patience);
+        using var patience = new CancellationTokenSource(limit ?? Patience);
         while (!await done()) await Task.Delay(20, patience.Token);
     }
 
@@ -824,6 +851,8 @@ public sealed partial class DecisionPageTests : EvidenceFolder, IAsyncLifetime
             foreach (var late in lateResults) late.TrySetResult();
             ReleaseAll();
         }
+
+        public void StartOneThatDoesNotEnd() => Interlocked.Increment(ref loads);
 
         /// <summary>Forgets the releases that nobody used, so the next Hold holds.</summary>
         public void Drain()

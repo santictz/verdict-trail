@@ -413,6 +413,8 @@ public sealed class AttemptCommandTests : IAsyncLifetime
 
         await RequireStop(await _scenario.AllowedCandidate(), "verify");
 
+        // NuGet tool 24
+        Assert.Contains("'samples/Reservations.Api/Program.cs'", _scenario.Work.Output);
         Assert.Null(_scenario.Record.Evidence);
         Assert.Equal(0, _scenario.Record.Steps[^1].ExitCode);
         Assert.NotNull(_scenario.Record.Steps[^1].Log);

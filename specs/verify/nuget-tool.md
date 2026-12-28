@@ -159,8 +159,9 @@ package that was just built. The packages of the suite come from nuget.org, apar
 22. With the input of the command open and nothing in it, a program that reads its own input, such as a Git that waits for it to end, does not wait. The installed dashboard lists the runs on Windows, in a browser.
 23. A file that is written and deleted without pause while the tool reads never ends in an error: it has its content or it is not there. This covers `check`, the dashboard and the files that the evidence names.
     Reading a file in `src/` goes through one place, except where the caller handles the error.
-24. `verify`, with and without `--approval`, `attempt` and `weak-tests` stop with 3 when a file goes away while they read the code. `verify --approval` and `weak-tests` read it twice, for the hash and to compare and copy it. They stop with 3
-    and name the file when both do not see the same files with the same content. So do they when a file or a link goes away before its copy. In none of these cases is there evidence.
+24. `verify`, with and without `--approval`, `attempt` and `weak-tests` stop with 3 and name the file when one was there and goes away before they read it, in any of their readings of the code. `verify --approval` and `weak-tests`
+    read it twice, for the hash and to compare and copy it. They also stop when both do not see the same files with the same content, and when a file or a link goes away before its copy. The reading that stops leaves no
+    evidence. `attempt` keeps the evidence that an earlier step saved, and its result is still `stopped`. A file that is not there the first time that a reading asks for it is deleted, as always.
 
 ## Outside this slice
 

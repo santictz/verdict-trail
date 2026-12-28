@@ -232,7 +232,57 @@ public sealed class CodeStateTests : IDisposable
         if (hash) Assert.True(wentAway > 0, "No read said that the file went away.");
     }
 
-    // NuGet tool 24: the test above shows when a state has one.
+    // NuGet tool 24: every reading of a run, as the commands use it. The folder that comes and goes has many files, so that a
+    // reading soon finds one that is there and cannot be opened.
+    [Theory]
+    [InlineData("hash")]
+    [InlineData("comparison")]
+    public async Task ARunStopsWhenAFileGoesAwayWhileItIsRead(string reading)
+    {
+        Assert.SkipWhen(OperatingSystem.IsWindows(), "Windows does not delete or rename a file that is being read.");
+        var (folder, aside) = (Path.Combine(_root, "comes-and-goes"), Path.Combine(_root, ".git", "aside"));
+        Directory.CreateDirectory(folder);
+        for (var i = 0; i < 200; i++) File.WriteAllText(Path.Combine(folder, $"{i}.txt"), "content");
+        await CommitOneFile();
+        var repository = new Repository(_root);
+        using var end = new CancellationTokenSource();
+        var toggling = Task.Run(() =>
+        {
+            while (!end.IsCancellationRequested)
+            {
+                Directory.Move(folder, aside);
+                Directory.Move(aside, folder);
+            }
+        }, TestContext.Current.CancellationToken);
+
+        ToolException? stop = null;
+        var clock = Stopwatch.StartNew();
+        try
+        {
+            while (stop is null && clock.Elapsed < TimeSpan.FromSeconds(30))
+            {
+                try
+                {
+                    if (reading == "hash") await RunCode.ReadStateAsync(repository);
+                    else await FilesOnDisk.ReadAsync(repository, new GitRunner());
+                }
+                catch (ToolException exception)
+                {
+                    stop = exception;
+                }
+            }
+        }
+        finally
+        {
+            await end.CancelAsync();
+            await toggling;
+        }
+
+        Assert.NotNull(stop);
+        Assert.Contains("'comes-and-goes/", stop.Message);
+    }
+
+    // NuGet tool 24: the tests above show when a state has one.
     [Fact]
     public async Task ARunDoesNotUseAStateWithAFileThatWentAway()
     {
