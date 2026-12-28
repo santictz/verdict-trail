@@ -111,7 +111,7 @@ public class RuleTests { [NUnit.Framework.Test] public void EighteenIsAnAdult() 
   // With the page still open, which keeps a connection. Node cannot send Ctrl+C on Windows, so there only the list and the review are checked.
   if (windows) {
     stop();
-    console.log("Passed. The end with Ctrl+C is not checked on Windows.");
+    console.log("The end with Ctrl+C is not checked on Windows.");
   } else {
     const before = Date.now();
     const exit = new Promise(done => dashboard.once("exit", (code, signal) => done(code ?? signal)));
@@ -120,8 +120,24 @@ public class RuleTests { [NUnit.Framework.Test] public void EighteenIsAnAdult() 
     await assert.rejects(fetch(home), "The port is still in use.");
     const took = Date.now() - before;
     assert(took < 5_000, `It took ${took} ms to end with the page open.`);
-    console.log(`Passed. It ended in ${took} ms with the page open.`);
+    console.log(`It ended in ${took} ms with the page open.`);
   }
+
+  // specs/dashboard/run-review.md, "Not connected". The page is still open.
+  const notice = page.getByRole("dialog", { name: "The dashboard is not connected" });
+  await notice.waitFor();
+  await notice.getByText("dotnet verdict-trail dashboard", { exact: true }).waitFor();
+  const look = () => page.evaluate(() => {
+    const [notice, shell] = [document.querySelector("dialog"), document.querySelector(".shell")].map(el => getComputedStyle(el));
+    return ["fontFamily", "color", "backgroundColor"].filter(name => notice[name] !== shell[name]);
+  });
+  assert.deepEqual(await look(), [], "The notice does not look like the page.");
+  await page.evaluate(() => document.querySelector(".shell").classList.add("dark"));
+  assert.deepEqual(await look(), [], "The notice does not follow the dark theme.");
+  await start();
+  await notice.waitFor({ state: "hidden", timeout: 60_000 });
+  await page.getByText("no longer applies").first().waitFor();
+  console.log("Passed. The page said that it was not connected, and came back on its own.");
 } finally {
   stop();
   await browser?.close();

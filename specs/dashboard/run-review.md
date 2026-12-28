@@ -92,10 +92,22 @@ behaves as none.
 | Imported | `evaluate` output | Its origin and `evidence-not-bound-to-code` |
 | Stale | A file edited after the run | `evidence-stale`, with the recorded decision still visible |
 | Unreadable | Evidence with schema version 1 | Path and problem, without hiding the other runs |
+| Not connected | The dashboard stopped with the page open | A notice over the page, in its type and theme, with the command that starts the dashboard and what the page does to connect again |
 | Unavailable text | The criteria changed after the run | The criterion ID and why its text is missing |
 
 Every status has text and an icon. Color only reinforces it: Passed is blue, Failed is red, Unverified is amber and Blocked is black, or white in the
 dark theme. The color of Blocked does not change with its causes.
+
+**Not connected.** Without the dashboard nothing on the page works, so the notice covers it and takes the focus. Blazor decides when to try and when to stop,
+and the notice only says it:
+
+| Blazor | The notice says | Button |
+| --- | --- | --- |
+| Tries on its own, for about six minutes | That the page connects on its own, and the seconds to the next attempt when there is a wait | |
+| Stopped trying | That it stopped | Try again, disabled while it tries. Coming back to the tab tries too |
+| The dashboard is back and does not know this visit | The page reloads. If the person keeps it because of an unsent reason, that it has to be reloaded | Reload |
+
+When it connects again the notice goes away and the focus returns to where it was.
 
 ## Functional rules
 
