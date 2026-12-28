@@ -95,11 +95,19 @@ picture at every address that shows a preview. The [contract](../specs/landing/p
 - **Last picture:** the same render of a complete run, now as wide as the opening from 1346 px. It was not rendered again, because Blender was not at hand. Its identifiers come from the edges of the default camera
   of the scene, computed apart and compared with the picture.
 - **Previews:** `scripts/landing-share.js` draws the card and the README picture from the page. Two runs gave the same bytes. The card has a new address, and the first one is another name of it in the Worker.
-- **Controls:** `scripts/landing-identifiers.js`, by hand, in 40 seconds. It failed before the change and with five deliberate faults: a claim that goes back early, the other claims that go back too, no white identifiers, one out
+- **Controls:** `scripts/landing-identifiers.js`, by hand, in one or two minutes. It failed before the change and with five deliberate faults: a claim that goes back early, the other claims that go back too, no white identifiers, one out
   of its track, and a smaller last picture. The first version of the check missed the early claim. A test fails if the opening changes and its captures do not.
-- **Checked on macOS:** `scripts/landing-identifiers.js` in Chrome and WebKit, before the README picture and the alias, which do not change the page, and `scripts/landing-preview.test.mjs`. In `scripts/landing-browser.js` the
-  limit between two steps at 360 px was corrected, and only that part ran again.
-- **Not checked here:** the complete `scripts/landing-browser.js`, `scripts/check.sh`, Firefox, a real phone and the cost of each frame. The dashboard, its mark and the icons did not change.
+- **First review**, on `329b447..10ff9e8`: it asked for changes with three high findings and a medium one. All were reproduced and accepted.
+  - The identifiers of the still tracks were dark blue in Chrome and Firefox. In WebKit they were white, and the check read the style of the opening and not what is seen. It now reads the pixels, also without JavaScript.
+  - The check of the 1200 × 630 pixels of the card was lost with another one. It is back, and the README picture has its own. A card of 2400 × 1260 makes it fail.
+  - In wide windows AC-01 was cut, and the note of the agent was over the tracks there and in almost square ones. A wide window now looks at the tracks from the left and lower, and an almost square one has the view of a phone. The view
+    of 1440 × 900 and 390 × 844 is the approved one. Only the note moves a little at 1440 × 900, because its corner was over the track.
+  - The last picture was wider than the opening in low windows.
+  - The new checks also found a step over a track in windows from 1.15 to 2.5 times as wide as high, and in the still tracks from 1001 to 1024 px. Both are corrected.
+  - "AGENT" stays in capitals, as in the prototype that Santiago approved.
+- **Checked on macOS after the corrections:** every part of `scripts/landing-identifiers.js` in Chrome, and in WebKit the pictures and the 21 windows, in parts and not in one run. Also `scripts/landing-preview.test.mjs`, and in
+  Chrome the scroll at 360 and 1440 px of `scripts/landing-browser.js`, without its contrast. In Firefox the white letters were only looked at in a capture without JavaScript, because the script did not end there.
+- **Not checked here:** the complete `scripts/landing-browser.js`, `scripts/check.sh`, a real phone and the cost of each frame. The dashboard, its mark and the icons did not change.
 
 ## Card for shared links
 

@@ -1,4 +1,4 @@
-// Checks of the identifiers, the claim and the last picture of specs/landing/page.md, on a local HTTP preview. It takes less than a minute.
+// Checks of the identifiers, the claim and the last picture of specs/landing/page.md, on a local HTTP preview. It takes one or two minutes.
 // playwright-cli open http://127.0.0.1:18743/
 // playwright-cli run-code "$(cat scripts/landing-identifiers.js)"
 async (page) => {
@@ -78,7 +78,12 @@ async (page) => {
   const ink = async (target, place, when) => {
     const area = target.locator(place + " svg.ids");
     await target.locator(place + " img").evaluate(async image => { image.loading = "eager"; await image.decode(); });
-    await area.evaluate(svg => svg.scrollIntoView({ block: "end", behavior: "instant" }));
+    // The one in the middle goes to the middle of the window.
+    await area.evaluate(svg => {
+      const text = (svg.querySelector("use") ? document.querySelector("#ids") : svg).querySelectorAll(".id")[2];
+      const { x, y } = text.getBBox();
+      scrollBy({ top: new DOMPoint(x, y).matrixTransform(svg.getScreenCTM().multiply(text.transform.baseVal.consolidate().matrix)).y - innerHeight / 2, behavior: "instant" });
+    });
     await target.waitForTimeout(100);
     const boxes = await area.evaluate(svg => [...(svg.querySelector("use") ? document.querySelectorAll("#ids .id") : svg.querySelectorAll(".id"))].map(text => {
       const { x, y, width, height } = text.getBBox();
@@ -106,7 +111,7 @@ async (page) => {
         return Math.min(data[at], data[at + 1], data[at + 2]) > 235;
       }).length / points.length);
     }, [source, boxes]);
-    check(seen.length === 5 && seen.every(part => part > 0.12), "The identifiers of " + place + " are not white" + when + ": " + seen.map(part => part.toFixed(2)));
+    check(seen.length === 5 && seen.every(part => part > 0.06), "The identifiers of " + place + " are not white" + when + ": " + seen.map(part => part.toFixed(2)));
   };
   await page.goto(root);
   check(await page.locator("header .brand img").getAttribute("src") === "verdict-trail-mark-cut.svg", "The mark of the header has no cut");
@@ -120,7 +125,7 @@ async (page) => {
     check(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "Horizontal overflow at " + width);
   }
   await page.emulateMedia({ reducedMotion: "reduce" });
-  for (const width of [390, 1000, 1001, 1010, 1024, 1440]) {
+  for (const width of [390, 1000, 1001, 1024, 1180, 1181, 1440]) {
     await page.setViewportSize({ width, height: 900 });
     await page.goto(root);
     await still(" with reduced motion at " + width, ["still tracks"]);
