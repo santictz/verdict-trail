@@ -11,7 +11,8 @@ for (const [name, type] of Object.entries({
   "verdict-trail.js": "text/javascript",
   "verdict-trail-tracks.js": "text/javascript",
   "verdict-trail-mark.svg": "image/svg+xml",
-  "verdict-trail-mark-dark.svg": "image/svg+xml",
+  "verdict-trail-mark-cut.svg": "image/svg+xml",
+  "verdict-trail-mark-cut-dark.svg": "image/svg+xml",
   "verdict-trail-favicon-40719cc1.ico": "image/x-icon",
   "verdict-trail-sans.woff2": "font/woff2",
   "verdict-trail-mono.woff2": "font/woff2",
@@ -19,6 +20,8 @@ for (const [name, type] of Object.entries({
   "verdict-trail-empty.webp": "image/webp",
   "verdict-trail-run.webp": "image/webp",
   "verdict-trail-ready.webp": "image/webp",
+  "verdict-trail-share-66c9183e.jpg": "image/jpeg",
+  // Cards made before keep asking for the first picture.
   "verdict-trail-share.jpg": "image/jpeg",
   "verdict-trail-fonts-license.txt": "text/plain",
 })) {

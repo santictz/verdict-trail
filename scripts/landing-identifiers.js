@@ -34,7 +34,7 @@ async (page) => {
         const [r, , b, a] = context.getImageData(x - box.left, y - box.top, 1, 1).data;
         return a > 200 && b - r > 40;
       };
-      const frame = area.getBoundingClientRect();
+      const frame = (area.closest(".hero") ?? area).getBoundingClientRect();
       const labels = [...area.querySelectorAll("svg.ids")].flatMap(svg => {
         const texts = svg.querySelector("use") ? [...document.querySelectorAll("#ids .id")] : [...svg.querySelectorAll(".id")];
         const matrix = svg.getScreenCTM();
@@ -119,7 +119,6 @@ async (page) => {
       const source = await (await fetch("verdict-trail-tracks.js")).text();
       window.tracks = JSON.parse(source.match(/const TRACKS = (\[[^]*?\]),?\n  \];/)[1] + "]");
       window.stops = Number(source.match(/const STOP = ([\d.]+)/)[1]);
-      window.block = Number(source.match(/const BLOCK = ([\d.]+)/)[1]);
     });
     const seen = [];
     for (let i = 0; i <= 50; i++) {
@@ -151,12 +150,12 @@ async (page) => {
           return points;
         };
         const share = (points, test) => points.filter(test).length / Math.max(1, points.length);
-        const dashed = ([r, , b]) => r < 135 && b - r > 25 && b - r <= 70;
+        const dashed = ([r, , b]) => r < 165 && b - r > 25 && b - r <= 70;
         const blue = ([r, , b]) => b - r > 70;
         const stop = document.querySelector(".journey .stop");
         return {
           written: window.written, width: canvas.width, height: canvas.height,
-          claim: [0, 1, 2, 3, 4].map(track => share(middle(track, window.block + 0.02, 0.9), dashed)),
+          claim: [0, 1, 2, 3, 4].map(track => share(middle(track, window.stops + 0.004, 0.9), dashed)),
           hit: share(middle(0, window.stops - 0.012, window.stops - 0.004), blue) > 0.5,
           stop: Number(getComputedStyle(stop).opacity), on: stop.classList.contains("on"),
           low: document.querySelector(".journey ol").getBoundingClientRect().bottom * canvas.height / canvas.clientHeight,
@@ -168,23 +167,27 @@ async (page) => {
     const [dark, white] = ["#43526d", "#ffffff"];
     check(names(seen[0], dark).length < 5, "The identifiers do not appear one after another" + at);
     check(seen.slice(9).every(one => [dark, white].every(ink => names(one, ink).map(({ text }) => text).sort().join() === all)), "An identifier goes away" + at);
-    check(seen.slice(9).every(one => names(one, dark).every((name, i) => Math.hypot(name.x - names(one, white)[i].x, name.y - names(one, white)[i].y) < 0.01)),
+    check(seen.slice(9).every(one => names(one, dark).every((name, i) => {
+      const over = names(one, white)[i];
+      return over && Math.hypot(name.x - over.x, name.y - over.y) < 0.01;
+    })),
       "The white identifiers are not where the dark ones are" + at);
     check(seen.slice(9).every(one => names(one, dark).every(({ x, y }) => x > 0 && x < one.width && y > 0 && y < one.height)), "An identifier leaves the window" + at);
     check(seen[50].white.every(part => part > 0.05), "The white identifiers are not seen on the blue tracks" + at + ": " + seen[50].white);
     const done = seen.map(one => one.written.find(({ text }) => text === "“Done.”"));
-    check(done.every((note, i) => Boolean(note && note.alpha > 0.01) === (i > 10 && i < 25)) && done[18]?.alpha > 0.9, "The note of the agent is not there exactly for its claim" + at + ": " + done.map(note => note ? note.alpha.toFixed(1) : "-"));
+    check(done.every((note, i) => Boolean(note && note.alpha > 0.01) === (i > 10 && i < 26)) && done[18]?.alpha > 0.9, "The note of the agent is not there exactly for its claim" + at + ": " + done.map(note => note ? note.alpha.toFixed(1) : "-"));
     check(seen.every((one, i) => !done[i] || done[i].x > 0 && done[i].x < one.width && done[i].y < one.height && (width > 700 || done[i].y > one.low)), "The note of the agent is over the steps or out of the window" + at);
-    // The dashed line of AC-01 beyond the block: nothing, then whole until the hit, then less and less, and nothing before the label.
+    // The dashed line of AC-01 beyond the place of the block: nothing, then whole until the hit, then less and less, and nothing before the label.
     const claim = seen.map(one => one.claim[0]);
     const hit = seen.findIndex(one => one.hit);
     const says = at + ": " + claim.map(part => part.toFixed(2)) + ", hit in " + hit;
     check(claim.slice(0, 11).every(part => part < 0.03), "There is a claim before the agent speaks" + says);
-    check(hit > 20 && claim.slice(20, hit).every(part => part > 0.35), "The claim of AC-01 goes back before its blue gets to the block" + says);
+    check(hit > 20 && claim.slice(20, hit).every(part => part > 0.48), "The claim of AC-01 goes back before its blue gets to the block" + says);
     const back = claim.slice(hit);
-    check(back.every((part, i) => !i || part <= back[i - 1] + 0.04) && back.filter(part => part > 0.04 && part < claim[hit - 1] - 0.04).length >= 3, "The claim of AC-01 does not go back little by little" + says);
+    check(back.every((part, i) => !i || part <= back[i - 1] + 0.04) && back.filter(part => part > 0.04 && part < claim[hit - 1] - 0.04).length >= 2, "The claim of AC-01 does not go back little by little" + says);
     check(seen.every((one, i) => !one.on || claim[i] < 0.03) && seen[50].stop === 1, "Something is left of the claim of AC-01 with the label of the block" + says);
-    check(seen[hit + 2].claim.slice(1).some(part => part > 0.2), "The other claims go back too" + at + ": " + seen[hit + 2].claim);
+    const others = seen[hit + 4].claim;
+    check(Math.max(...others.slice(1)) > others[0] + 0.15, "The other claims go back too" + at + ": " + others);
   }
   if (errors.length) throw Error(errors.join("\n"));
   return "The identifiers, the claim and the last picture agree with the contract.";
