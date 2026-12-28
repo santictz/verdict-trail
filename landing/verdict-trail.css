@@ -156,7 +156,8 @@ del,ins{text-decoration:none;display:inline-block;width:calc(100% + 48px);margin
 .start{position:relative;overflow:hidden;background:linear-gradient(180deg,#f1f5fd,#fff);padding:80px 0 max(220px,17vw)}
 .start>img{position:absolute;bottom:min(-90px,-10vw);left:50%;translate:-50% 0;width:max(100%,1300px);height:auto}
 .start .wrap{position:relative}
-.cmd{position:relative;margin-top:34px;max-width:660px}
+.start h3{margin-top:44px}.start h3+.cmd{margin-top:16px}
+.cmd{position:relative;margin-top:34px;max-width:660px}.whole{white-space:nowrap}
 .cmd pre{background:var(--ink);color:#fff;padding:24px 110px 24px 26px;border-radius:10px;font-size:15.5px;line-height:1.75;overflow:auto}
 .cmd :focus-visible{outline-color:#7fa6ff}.cmd pre:focus-visible{outline-offset:-7px}
 .note{color:var(--muted);font-size:16px;margin-top:14px;max-width:29em}
@@ -209,6 +210,7 @@ footer :focus-visible,.green :focus-visible{outline-color:#7fa6ff}
  .values{grid-column:1/-1;gap:40px}.values small{display:block}.criteria li>.lane{grid-column:1/-1;grid-row:auto;margin:8px 0 6px}
  .diffs{grid-template-columns:minmax(0,1fr);gap:40px}.diffs pre{font-size:14px;padding:18px}del,ins{width:calc(100% + 36px);margin-inline:-18px;padding-inline:18px}
  .agents pre{font-size:12px;padding:16px 12px;white-space:pre-wrap;overflow-wrap:anywhere}.agents .paste pre{padding-top:66px}.enforce dl div{grid-template-columns:1fr;gap:6px}
+ .agents li p a,.note a{display:inline-flex;align-items:center;min-height:44px}
  .cmd{background:#1c2740;border-radius:10px;padding-top:50px}.cmd pre{font-size:13.5px;padding:18px;white-space:pre-wrap;overflow-wrap:anywhere;border-radius:0 0 10px 10px}.cmd .copy{top:6px;right:6px}
  .start{padding:56px 0 280px}.start>img{left:50%;width:760px;translate:-64% 0;bottom:-90px}
 }

@@ -42,12 +42,12 @@ On 2026-12-25 Santiago decided that M5 also solves two limits before the launch:
    [Contract](specs/agent-workflow/approved-checks.md), implemented.
 2. **Other test frameworks.** NUnit, MSTest, xUnit v2 and TUnit.
    [Contract](specs/verify/test-frameworks.md), implemented.
-3. **A NuGet tool** with the dashboard, installed with `dotnet tool install`. Santiago decides when it is published.
+3. **A NuGet tool** with the dashboard, installed with `dotnet tool install`. Published on [nuget.org](https://www.nuget.org/packages/verdict-trail) on 2026-12-28. Santiago approves each version.
    [Contract](specs/verify/nuget-tool.md), accepted on 2026-12-26.
 4. **Weak tests.** Find approved tests that would not notice a defect.
    [Contract](specs/verify/weak-tests.md), accepted.
 5. **`guard` and `attempt` in other repositories.** [Contract](specs/agent-workflow/portable-judge.md), implemented.
-6. **The user guide and the launch**, below. The [guide](docs/user-guide.md) is written. The launch is not done.
+6. **The user guide and the launch**, below. The [guide](docs/user-guide.md) is written and the package is published. The landing is not open yet.
 
 The [standalone product page](landing/index.html) has a public preview that search engines are asked not to list. Its launch is part of M5. See [page criteria](specs/landing/page.md).
 
@@ -57,7 +57,7 @@ The [user guide](docs/user-guide.md) is in `docs/`, reviewed with the code and w
 
 **Exit criteria.** Use the installed tool in a repository that is not this one, with a suite that is not xUnit v3. Reproduce all three scenarios from a clean checkout, confirm CI passes on the release candidate, and review what changed in the repository history, sample data, public documentation and license since the [review of 2026-12-25](docs/public-review.md). The repository is already public.
 
-Once the package is published on nuget.org, add a NuGet version badge next to CI in the [README](README.md) and link it to the package page.
+The [README](README.md) has the version on nuget.org next to CI.
 
 ## After M5
 

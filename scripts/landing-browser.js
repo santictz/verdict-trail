@@ -45,8 +45,9 @@ async (page) => {
   await says(".pitch, .what", ["coding agent", "requirement", "command-line tool", "No AI decides", "One gap blocks", ".NET 10 SDK", "xUnit, NUnit, MSTest or TUnit"]);
   await says("#how", ["You agree on what it must do", "Your agent says it is done", "VerdictTrail runs the tests", "You decide"]);
   await says("#example .story", ["10:00 to 11:00", "11:00 to 12:00", "should accept it", "AC-01", "The bug", "409", "201"]);
-  await says("#agents", ["AGENTS.md", "dotnet run --project src/verdict-trail-cli", "Exit code 0", "Exit code 1", "Exit code 2 or 3", "Stop after two attempts",
-    "There is no package yet", "only in the VerdictTrail repository", "weak-tests", "which faults your tests miss"]);
+  await says("#agents", ["AGENTS.md", "dotnet verdict-trail verify", "Exit code 0", "Exit code 1", "Exit code 2 or 3", "Stop after two attempts",
+    "First, install the package", "also run in your repository", "runs only in the VerdictTrail one", "weak-tests", "which faults your tests miss"]);
+  await says("#start", ["Install it in your repository", "dotnet tool install verdict-trail --prerelease", "user guide", "git clone", "3/3 scenarios"]);
   await says(".results", ["No test is linked", "did not run", "leaves out a case"]);
   const lines = await page.locator(".diffs pre").allTextContents();
   check(lines.join("\n") === ["BookingTests.cs", "- Assert.Equal(201, status);", "+ Assert.Equal(409, status);",

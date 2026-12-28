@@ -151,7 +151,7 @@ test("the demo of the landing is the one of the README, and the command for the 
 test("the README, the guide and the landing install the published package as its readme does", () => {
   const [install] = /^dotnet new tool-manifest\ndotnet tool install [^\n]+$/m.exec(text("src/verdict-trail-cli/package-readme.md"));
   for (const path of ["README.md", "docs/user-guide.md", "landing/index.html"]) {
-    const page = text(path);
+    const page = text(path).replace(/<\/?span[^>]*>/g, "");
     assert.ok(page.includes(install), path + " does not have the commands of the readme of the package");
     assert.equal(page.match(/dotnet tool install verdict-trail/g).length, 1, path + " installs it in more than one way");
     assert.doesNotMatch(page, /no package|not (?:published|on nuget\.org)|verdict-trail-package|-local\.\d/i, path);
