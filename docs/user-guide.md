@@ -26,26 +26,17 @@ The rules are fixed and no AI takes part in the verdict. It works with .NET proj
 You need Git and the .NET 10 SDK or a later one. On Windows, use [Git for Windows](https://gitforwindows.org/), which has the Bash that `attempt` needs. The commands of this guide are
 the same in Bash and in PowerShell, except where it says so.
 
-**The package is not on nuget.org yet.** Until it is, build it from a clone, next to your repository:
-
-```bash
-git clone https://github.com/santictz/verdict-trail.git
-cd verdict-trail
-dotnet pack src/verdict-trail-cli -c Release -p:Version=0.3.0-local.1 -o ../verdict-trail-package
-```
-
-This step needs the SDK that the clone pins in its [`global.json`](../global.json). Then, in the root of your repository:
+The package is on [nuget.org](https://www.nuget.org/packages/verdict-trail). In the root of your repository:
 
 ```bash
 dotnet new tool-manifest
-dotnet tool install verdict-trail --prerelease --source ../verdict-trail-package
+dotnet tool install verdict-trail --prerelease
 dotnet verdict-trail --version
 ```
 
 - **Skip the first line** if your repository already has a `dotnet-tools.json`.
-- **Use another number each time that you build it**, such as `0.3.0-local.2`. .NET keeps the packages that it installed, and with a repeated number it can
-  run the old one without saying so.
-- **Commit `dotnet-tools.json`.** It fixes the version for everyone. While the package is not published, each person also needs its folder.
+- **It is a preview**, so the second line needs `--prerelease`, and the options of the tool can still change.
+- **Commit `dotnet-tools.json`.** It fixes the version for everyone. Whoever clones the repository installs that version with `dotnet tool restore`.
 
 Add these lines to `.gitignore` and commit them. Without them, what a build and a run write would count as a change in the code:
 
@@ -259,23 +250,25 @@ Both run from a clean clone that the agent does not touch, the **judge**.
    }
    ```
 
-   `toolRevision` is in the package that you installed:
+   On a computer or container where the tool is not installed, run this in `judge` first:
 
    ```bash
-   unzip -p ../verdict-trail-package/verdict-trail.0.3.0-local.1.nupkg '*.nuspec' | grep -o 'commit="[^"]*"'
+   dotnet tool restore
+   ```
+
+   `toolRevision` is in the package that you installed, which .NET keeps in your user folder. Write the version that your `dotnet-tools.json` has:
+
+   ```bash
+   grep -o 'commit="[^"]*"' ~/.nuget/packages/verdict-trail/0.3.0-preview.1/verdict-trail.nuspec
    ```
 
    In PowerShell:
 
    ```powershell
-   tar -xOf ../verdict-trail-package/verdict-trail.0.3.0-local.1.nupkg *.nuspec | Select-String 'commit="[^"]*"' | ForEach-Object { $_.Matches.Value }
+   Select-String 'commit="[^"]*"' "$HOME/.nuget/packages/verdict-trail/0.3.0-preview.1/verdict-trail.nuspec" | ForEach-Object { $_.Matches.Value }
    ```
 
-   On a computer or container where the tool is not installed, run this in `judge`, with the folder of the package:
-
-   ```bash
-   dotnet tool restore --add-source ../verdict-trail-package
-   ```
+   If that folder is not there, `dotnet nuget locals global-packages --list` says which one it is.
 
 3. **The agent commits its work** and hands over a bundle, so its repository is never opened:
 

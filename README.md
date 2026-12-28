@@ -3,6 +3,7 @@
 ![VerdictTrail: know what your coding agent really finished. Five blue tracks climb, one for each requirement. The nearest one stops at a black block.](docs/design/verdict-trail-readme.jpg)
 
 [![CI](https://github.com/santictz/verdict-trail/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/santictz/verdict-trail/actions/workflows/ci.yml)
+[![NuGet](https://img.shields.io/nuget/vpre/verdict-trail)](https://www.nuget.org/packages/verdict-trail)
 [![License: Apache 2.0](https://img.shields.io/badge/license-Apache%202.0-blue)](LICENSE)
 
 **Your coding agent says it is done. Check that against the requirements you agreed on.**
@@ -23,9 +24,9 @@ that can run a shell command can use it, and the final approval is always yours.
 
 **Built with** C#, .NET 10, Blazor, SQLite, Dapper, xUnit, bUnit and GitHub Actions.
 
-**Status:** it runs from a clone of this repository. A NuGet package is built and tested, but not published yet. The [user guide](docs/user-guide.md) says how to build it and use it in your repository. The [roadmap](ROADMAP.md#m5-public-release) shows what is left.
+**Status:** a preview, published on [nuget.org](https://www.nuget.org/packages/verdict-trail). Its options can still change. The [roadmap](ROADMAP.md#m5-public-release) shows what is left.
 
-[User guide](docs/user-guide.md) · [Use it with an agent](#use-it-with-a-coding-agent) · [Run the demo](#run-the-demo) · [Local review](#local-review) · [How it was built](#how-it-was-built-with-agents) · [Architecture decisions](docs/decisions.md) · [Roadmap](ROADMAP.md)
+[Install it](#install-it) · [User guide](docs/user-guide.md) · [Use it with an agent](#use-it-with-a-coding-agent) · [Run the demo](#run-the-demo) · [Local review](#local-review) · [How it was built](#how-it-was-built-with-agents) · [Architecture decisions](docs/decisions.md) · [Roadmap](ROADMAP.md)
 
 ## What it catches
 
@@ -41,6 +42,20 @@ that can run a shell command can use it, and the final approval is always yours.
 The last row is why a person still reviews the diff, the tests and the links.
 [`guard`](#keep-the-agreed-checks-out-of-the-agents-reach) finds changes to the agreed checks, and [`attempt`](#verify-exactly-what-the-agent-handed-over)
 verifies that same commit. A [recorded session](#replay-a-recorded-session) shows the whole workflow.
+
+## Install it
+
+You need Git and the .NET 10 SDK or a later one. In the root of your repository:
+
+```bash
+dotnet new tool-manifest
+dotnet tool install verdict-trail --prerelease
+```
+
+Skip the first line if you already have a `dotnet-tools.json`. The [user guide](docs/user-guide.md#install-it) continues from here: the lines for
+`.gitignore`, how to link your criteria to your tests, and the first run.
+
+The commands in the rest of this page run in a clone of this repository, with its sample, except where they say so.
 
 ## Use it with a coding agent
 
@@ -88,7 +103,7 @@ When a run is blocked, the agent sees which criterion failed and why:
 `evidence.json` holds the same verdicts and [reason codes](#reasons) in a versioned format, together with
 the commit and a [hash of the working tree](#how-a-run-is-tied-to-the-code).
 
-The criteria and links in this repository cover only its sample API. `verify`, `check`, `evaluate` and the dashboard work in any Git
+The criteria and links in this repository cover only its sample API. `verify`, `check`, `evaluate`, `weak-tests` and the dashboard work in any Git
 repository with a commit, and your suite can use another framework. For `guard` and `attempt` in another repository,
 use a [version 2 approval](specs/agent-workflow/portable-judge.md). The Stop hook, review commands and replay still use version 1.
 
@@ -165,8 +180,8 @@ element for `toolRevision`. Give the agent neither the judge nor its attempts fo
 because a build can run arbitrary code. After the agent sends a full bundle, run from the judge:
 
 ```bash
-verdict-trail guard --approval ../approval.json --bundle ../candidate.bundle --revision "$candidate"
-verdict-trail attempt --approval ../approval.json --bundle ../candidate.bundle --revision "$candidate" \
+dotnet verdict-trail guard --approval ../approval.json --bundle ../candidate.bundle --revision "$candidate"
+dotnet verdict-trail attempt --approval ../approval.json --bundle ../candidate.bundle --revision "$candidate" \
   --criteria acceptance/criteria.json --links acceptance/links.json --attempts ../attempts
 ```
 

@@ -104,7 +104,8 @@ With `--approval`, the lines of rule 1 and the tool manifest have to be in the a
 This slice does **not** publish anything. CI builds the package and tries it, and keeps no key. Publishing on nuget.org cannot be undone: a version can be
 hidden, never deleted or replaced. It is a separate step that Santiago approves each time, with the exact version and commit.
 
-On 2026-12-26 nobody had the names `verdict-trail` and `VerdictTrail` on nuget.org.
+On 2026-12-26 nobody had the names `verdict-trail` and `VerdictTrail` on nuget.org. Santiago published the first version, `0.3.0-preview.1`, on
+[2026-12-28](../../docs/m3-handoff.md#launch).
 
 ## Limits
 
@@ -139,7 +140,7 @@ package that was just built. The packages of the suite come from nuget.org, apar
 8. A source file that changes during the run still stops with 3.
 9. A repository without commits stops with 3 and asks for one. `demo` in another repository ends with 2 and names this one.
 10. `guard` and `attempt` still refuse a judge checkout with a new file in `bin/` that is not ignored.
-11. The README and the landing give the command of the package only once it is published. Until then they say that there is none.
+11. The README, the user guide and the landing give the command of the package only once it is published. It is since 2026-12-28, so they give the two commands of its readme and do not say that there is no package.
 12. The installed `dashboard`, started from a folder inside another repository, passes `scripts/check-dashboard.sh`, lists the run of that repository, opens it and saves an approval in its
     `artifacts/decisions.db`. This check uses a browser. After an edit the approval says that it no longer applies.
 13. In that repository, in its root and in the folder where the dashboard is started, an `appsettings.json` and an `appsettings.Production.json` that are not valid JSON do not stop the dashboard. With valid ones, other addresses, allowed hosts and log levels change
