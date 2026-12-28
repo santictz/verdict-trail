@@ -47,8 +47,9 @@ Rules for all of it:
   private resources. The only addresses outside are those of the public repository, in the
   header and in the footer with the GitHub mark, in the link to the user guide and in the command that clones it, and the portfolio of its author in the footer.
 - **Search engines.** Every answer of the Worker has `X-Robots-Tag: noindex, nofollow`. The page itself has no robots tag, because the file is the same at
-  every address and the strictest of the two rules wins. Written with `--index`, the Worker leaves the header out of one answer only: the page `/` at
-  `verdict-trail.santiagocortez.com.ar`. The public preview and any other address keep it, so there is one copy to list. Creating the subdomain
+  every address and the strictest of the two rules wins. Written with `--index`, the Worker leaves the header out of one answer only: the address
+  `https://verdict-trail.santiagocortez.com.ar/`, exactly. The public preview and any other address keep it, also the same page with a run in the address,
+  over `http` or at another port, so there is one copy to list. Any other option is an error. Creating the subdomain
   does not open it to search engines: Santiago approves each of the two, and each publication.
 
 ## The example panel
