@@ -53,7 +53,7 @@ Neon reviewed this record, but nobody else has repeated the searches.
 names and folders. The licenses of the test frameworks that some tests restore apart, and of Blender, NumPy and Pillow, which made the images and are not copied here.
 A search finds only the forms that it looks for. Nobody else has repeated it.
 
-**After `fb0f185`.** On the same day, Claude Code repeated part of it for the 35 commits up to `9a1f0ad`, which is the release candidate, and the pull requests from #99 to #101:
+**After `fb0f185`.** On the same day, Claude Code repeated part of it for the 35 commits up to `9a1f0ad`, which was the first release candidate, and the pull requests from #99 to #101:
 
 - The search of the lines added, of the messages, and of the descriptions and comments of those pull requests found nothing private. It found only the text of this review.
 - No package, license or test report changed. Four images of the landing did. They show only the tracks, and a search for the names of the common metadata found none.

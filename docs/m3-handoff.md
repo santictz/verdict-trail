@@ -65,6 +65,7 @@ guide with an NUnit suite, the dashboard without runs, and `attempt` with a judg
   - A decision that was being saved while another program held the file was saved whole before the end, 2 of 2 times. One whose click came with the end was not saved, and the page did not say that it was.
   - `scripts/installed-dashboard.mjs` now asks for less than 5 seconds, but it also passed once without the fix. The test that always finds the error is `ShutdownTests`.
 - **The tests added a folder to the PATH of the user on Windows** each time that they used another home of the SDK. They no longer do, and `ArchitectureTests` looks for it in every test and script.
+- `bash scripts/check.sh` passed on macOS at `ee99293`: 1,952 tests, 1,943 passed and 9 skipped, and the demo 3 of 3.
 - Not checked: the fix on Windows with Ctrl+C.
 
 ## Windows
