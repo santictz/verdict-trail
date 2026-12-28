@@ -40,7 +40,7 @@ internal static class RunCode
         var behindLinks = state.BehindLinks.Intersect(disk.BehindLinks).ToHashSet();
         var hashed = state.Files.Where(file => !behindLinks.Contains(file.Key)).ToDictionary();
         // One without a name cannot be opened. It always blocks, and the hash does not have it.
-        var compared = disk.Files.Values.Where(file => file.Name is not null).ToDictionary(file => file.Name!, file => file.Sha256);
+        var compared = disk.Files.Values.Where(file => file.Name is not null).ToDictionary(file => file.Name!, file => file.TreeHash);
         string[] different =
             [.. hashed.Keys.Union(compared.Keys).Where(path => hashed.GetValueOrDefault(path) != compared.GetValueOrDefault(path))];
         if (different.Length > 0) throw CodeChange.Of(different);
