@@ -110,7 +110,7 @@ internal static class Verifier
             sdkVersion,
             ToolVersion.Current,
             files.Specification.Suite,
-            ExistingFile.Read(assembly).OrDeleted() is { } built ? Convert.ToHexStringLower(SHA256.HashData(built)) : null);
+            ExistingFile.Read(assembly).OrStop(Path.GetFileName(assembly)) is { } built ? Convert.ToHexStringLower(SHA256.HashData(built)) : null);
         var evidence = EvidenceComposer.Compose(run.RunId, run.CreatedAtUtc, subject, execution, files, report);
         await run.SaveAsync(evidence, files.Specification);
         return new VerifiedRun(run, report, evidence);
@@ -137,5 +137,5 @@ internal static class Verifier
     }
 
     private static SourceFile? ReadIfExists(Repository repository, string fullPath) =>
-        repository.ReadIfExists(repository.ToRelative(fullPath));
+        repository.TryRead(repository.ToRelative(fullPath)).OrStop(repository.ToRelative(fullPath));
 }

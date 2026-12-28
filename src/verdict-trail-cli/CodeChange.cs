@@ -29,8 +29,11 @@ internal static class CodeChange
         var hint = names.Any(IsBuildOutput)
             ? $" If the build writes there, add these lines to .gitignore: '{RunsFolder.BuildLines[0]}' and '{RunsFolder.BuildLines[1]}'."
             : "";
-        return Because($"{Message} Changed: {string.Join(", ", names.Take(MaxPaths).Select(name => $"'{name}'"))}{total}.{hint}");
+        return Because($"{Message} Changed: {string.Join(", ", names.Take(MaxPaths).Select(Quoted))}{total}.{hint}");
     }
+
+    // The quotation mark ends the name. PrintedPath escapes the backslash, so the text of this escape is no other name.
+    private static string Quoted(string name) => $"'{name.Replace("'", @"\u0027", StringComparison.Ordinal)}'";
 
     private static ToolException Because(string message) => new(message, failure: ToolFailure.CodeChanged);
 

@@ -159,7 +159,7 @@ internal sealed class ApprovedVerifier
     private async Task<string> SdkVersionAsync(SuiteCopy copy) => await _suite.QueryAsync(copy, "--version");
 
     private static string? HashOf(string assembly) =>
-        ExistingFile.Read(assembly).OrDeleted() is { } built ? Convert.ToHexStringLower(SHA256.HashData(built)) : null;
+        ExistingFile.Read(assembly).OrStop(Path.GetFileName(assembly)) is { } built ? Convert.ToHexStringLower(SHA256.HashData(built)) : null;
 
     private async Task<SourceFile> KeepAsync(SourceFile file, string folder, string name)
     {

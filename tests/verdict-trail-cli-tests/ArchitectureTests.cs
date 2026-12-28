@@ -71,15 +71,19 @@ public partial class ArchitectureTests
     }
 
     // NuGet tool 24: only these take a file that went away for a deleted one. A run stops instead, and asks for that with OrStop.
-    // CodeState says which ones went away, and RunCode stops with them. The rest have no other meaning for a file without content.
+    // CodeState says which ones went away, and RunCode stops with them. EvidenceChecker is check and the dashboard.
+    // For the rest, a file without content is an error or a change.
     [Fact]
     public void OnlyTheseTakeAFileThatWentAwayForADeletedOne()
     {
         Assert.Equal(
-            ["CodeState.HashFiles", "ExistingFile.Copy", "Repository.ReadIfExists", "Repository.TryRead"],
-            CompiledCalls.CallersOf(typeof(Repository).Assembly, IsLenient));
+            [
+                "CodeState.HashFiles", "EvidenceChecker.Read", "ExistingFile.Copy", "Repository.Read", "Repository.ReadIfExists",
+                "Repository.TryRead",
+            ],
+            CompiledCalls.CallersOf(typeof(Repository).Assembly, IsLenient).Distinct());
         Assert.Equal(
-            ["ApprovedWork.ReadAsync", "FilesOnDisk.Read", "RunReading.OrStop"],
+            ["Approval.ReadAsync", "FilesOnDisk.Read", "RunReading.OrStop"],
             CompiledCalls.CallersOf(typeof(Application).Assembly, IsLenient));
 
         static bool IsLenient(MethodBase called) =>

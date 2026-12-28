@@ -101,7 +101,7 @@ internal static class TestSuite
         for (var current = new DirectoryInfo(folder); current is not null; current = current.Parent)
         {
             var file = Path.Combine(current.FullName, "global.json");
-            if (read(file).OrDeleted() is { } settings)
+            if (read(file).OrStop(Path.GetRelativePath(folder, file).Replace('\\', '/')) is { } settings)
             {
                 return TestingPlatform.Equals(ReadRunner(settings), StringComparison.OrdinalIgnoreCase);
             }
