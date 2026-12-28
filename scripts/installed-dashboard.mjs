@@ -117,7 +117,9 @@ public class RuleTests { [NUnit.Framework.Test] public void EighteenIsAnAdult() 
     dashboard.kill("SIGTERM");
     assert.equal(await exit, 0);
     await assert.rejects(fetch(home), "The port is still in use.");
-    console.log(`Passed. It ended in ${Date.now() - before} ms with the page open.`);
+    const took = Date.now() - before;
+    assert(took < 5_000, `It took ${took} ms to end with the page open.`);
+    console.log(`Passed. It ended in ${took} ms with the page open.`);
   }
 } finally {
   stop();

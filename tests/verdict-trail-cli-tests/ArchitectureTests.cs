@@ -69,6 +69,22 @@ public partial class ArchitectureTests
     [GeneratedRegex(@"\bDirectory\.Delete\(.*\btrue\)|\.Delete\((recursive: )?true\)")]
     private static partial Regex RecursiveDelete();
 
+    // On Windows, a new home of the SDK adds its folder of tools to the PATH of the user, and nothing takes it out.
+    [Fact]
+    public void AnotherHomeOfTheSdkDoesNotChangeThePathOfTheUser()
+    {
+        var root = InstalledTool.Sources;
+        var found = new[] { "tests", "scripts", ".github" }
+            .SelectMany(folder => Directory.GetFiles(Path.Combine(root, folder), "*", SearchOption.AllDirectories))
+            .Where(file => Path.GetExtension(file) is ".cs" or ".mjs" or ".js" or ".sh" or ".py" or ".yml")
+            .Where(file => !Path.GetRelativePath(root, file).Split(Path.DirectorySeparatorChar).Any(part => part is "bin" or "obj" or "node_modules"))
+            .Where(file => Path.GetFileName(file) != "ArchitectureTests.cs" && File.ReadAllText(file).Contains("DOTNET_CLI_HOME"))
+            .ToArray();
+
+        Assert.NotEmpty(found);
+        Assert.All(found, file => Assert.Contains("DOTNET_ADD_GLOBAL_TOOLS_TO_PATH", File.ReadAllText(file)));
+    }
+
     // Frozen checks 14: a new public type could give the dashboard what only the CLI may do.
     [Fact]
     public void WorkspaceOffersOnlyWhatTheDashboardMayUse()
