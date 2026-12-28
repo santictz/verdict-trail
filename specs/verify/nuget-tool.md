@@ -162,7 +162,8 @@ package that was just built. The packages of the suite come from nuget.org, apar
 24. `verify`, with and without `--approval`, `attempt` and `weak-tests` stop with 3 and name the file when one was there and goes away before they read it. This covers the hash of the code, its comparison and its copies, the
     `global.json` that chooses how the suite runs, the assembly of the suite and its reports. `verify --approval` and `weak-tests` read the code twice, for the hash and to compare and copy it. They also stop when both do not
     see the same files with the same content, and when a file or a link goes away before its copy. The reading that stops leaves no evidence. `attempt` keeps the evidence that an earlier step saved, and its result is still
-    `stopped`. A file that is not there the first time that a reading asks for it is deleted, as always. What is read before anything runs, such as the criteria and the links, ends with 2 when it is not there.
+    `stopped`. A file that is not there the first time that a reading asks for it is deleted, as always. The last step of `attempt` stops
+    too, but names only a file that goes away while the hash is read. The criteria and the links are read before anything runs, and end with 2 when they are not there. When the tool manifest of `weak-tests` goes away, it ends with 3.
 25. In the message of a change, a quotation mark in the name of a file is escaped, so one name never looks like two.
 
 ## Outside this slice

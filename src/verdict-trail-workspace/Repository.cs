@@ -108,7 +108,7 @@ public sealed class Repository(string root)
     /// <returns>Null when there is no file by now.</returns>
     public SourceFile? ReadIfExists(string relativePath) => TryRead(relativePath).OrDeleted();
 
-    internal ReadResult<SourceFile> TryRead(string relativePath)
+    internal ReadResult<SourceFile> TryRead(string relativePath, Func<string, ReadResult<byte[]>>? read = null)
     {
         var file = new FileInfo(Resolve(relativePath));
         if (!file.Exists)
@@ -122,7 +122,7 @@ public sealed class Repository(string root)
         }
 
         // It was there in the question above, so without content it went away.
-        return ExistingFile.Read(file.FullName).OrDeleted() is { } content
+        return (read ?? ExistingFile.Read)(file.FullName).OrDeleted() is { } content
             ? new ReadResult<SourceFile>(new SourceFile(relativePath, content))
             : ReadResult<SourceFile>.Gone;
     }

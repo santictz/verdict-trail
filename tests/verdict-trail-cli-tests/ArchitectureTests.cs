@@ -71,7 +71,8 @@ public partial class ArchitectureTests
     }
 
     // NuGet tool 24: only these take a file that went away for a deleted one. A run stops instead, and asks for that with OrStop.
-    // CodeState says which ones went away, and RunCode stops with them. EvidenceChecker is check and the dashboard.
+    // CodeState says which ones went away, and RunCode stops with them. EvidenceChecker is check and the dashboard,
+    // and the last step of attempt, which stops because the decision is another one.
     // For the rest, a file without content is an error or a change.
     [Fact]
     public void OnlyTheseTakeAFileThatWentAwayForADeletedOne()

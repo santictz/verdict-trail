@@ -241,6 +241,30 @@ public sealed class CodeStateTests : IDisposable
         Assert.Equal(ToolFailure.CodeChanged, error.Failure);
     }
 
+    // NuGet tool 24: what the reports of a run are read with.
+    [Fact]
+    public void AFileOfTheRepositoryThatGoesAwayIsNotOneThatWasNotThere()
+    {
+        File.WriteAllText(Path.Combine(_root, "report"), "content");
+        var repository = new Repository(_root);
+
+        Assert.True(repository.TryRead("report", GoesAway).WentAway);
+        Assert.False(repository.TryRead("report").WentAway);
+        var error = Assert.Throws<ToolException>(() => ReadResult<SourceFile>.Gone.OrStop("report"));
+        Assert.Contains("'report'", error.Message);
+    }
+
+    // Weak tests 9 and NuGet tool 24: a problem of the manifest is never one of the options.
+    [Fact]
+    public void WeakTestsStopWhenTheirManifestGoesAwayWhileItIsRead()
+    {
+        File.WriteAllText(Path.Combine(_root, "dotnet-tools.json"), "{}");
+
+        var error = Assert.Throws<ToolException>(() => WeakSetup.Manifest(new Repository(_root), "suite/suite.csproj", GoesAway));
+
+        Assert.Contains("'dotnet-tools.json'", error.Message);
+    }
+
     // NuGet tool 24: without the file, the suite would run in another way.
     [Fact]
     public void ARunStopsWhenTheSettingsOfTheSdkGoAwayWhileTheyAreRead()
