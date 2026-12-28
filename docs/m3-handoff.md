@@ -74,12 +74,16 @@ In this order, because the README, the guide and the landing give the command of
 Base `8d0de17`, PR #105. A test of the dashboard failed once in CI, and the review of its correction found a defect of the tool behind it. `0.3.0-preview.1` has it. The correction reaches users only with another version.
 
 - **The defect.** The tool asked whether a file was there and read it afterwards. If another program deleted it in between, `check` ended with an unhandled error, and the dashboard said that access permissions were the
-  problem. Now the file counts as deleted, as when it is missing a moment before. The contract is rule 2 and check 23 of the [NuGet tool](../specs/verify/nuget-tool.md#files-and-the-first-run).
+  problem. In both, the file now counts as deleted, as when it is missing a moment before. The contract is rule 2 and checks 23 and 24 of the [NuGet tool](../specs/verify/nuget-tool.md#files-and-the-first-run).
 - **Measured with `check` on macOS**, while two programs wrote and deleted 80 files without pause: before, 9 of 306 runs ended with the error. After, none of 491. The others ended with 0 or 1.
 - **The test** deleted its file while the last check still read it, so the notice came back. It now waits for that check. Two other waits could end before the last check started: with that start delayed on
   purpose, the old wait ended one check too early.
-- **Three controls**, each seen to fail with the original error. `ArchitectureTests` lists the only places of `src/` that may read a file directly, and finds a wait for the checks of a page that does not say how many.
-  A test of `DecisionPageTests` asks that every check and save ends before the folder is deleted.
+- **A run uses one state of the code.** `verify --approval` and `weak-tests` read the code twice, for the hash and to compare and copy it. A file that was there only for one of the two gave evidence ready for review of
+  code that never ran. `0.3.0-preview.1` has this too, and the first correction made it easier to happen. Both readings now have to see the same files with the same content. If not, or if a file goes away
+  while any command that runs a suite reads it, the command stops with 3 and names the file. `RunCode` is the only place that reads the code for a run.
+- **Four controls**, each seen to fail with the original error. Three look at the compiled program, so names and spaces change nothing: the only places that may read a file directly, the only place that reads the code
+  for a run, and the only tests that compare both counters of a page. The fourth asks that every check and save ends before the folder is deleted. The first one does not know whether a listed place still handles its error.
+- **Reviews.** Neon passed `8d0de17..a4199e8`. Astra did not pass `a4199e8..05e6e28`: the two states of the code, two unhandled errors that the first correction added, and controls that were easy to get past. All are corrected.
 - **Not covered:** the state of the code is not read in one instant, as before. A file that changes its name during a check can be missing from that check, and the next one finds it. On Windows the test of the crossing is skipped, because
   a file that is being read cannot be deleted there in the same way.
 

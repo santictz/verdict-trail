@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using VerdictTrail.Core;
 using VerdictTrail.Workspace;
 
@@ -196,14 +197,26 @@ public sealed class CodeStateTests : IDisposable
             }
         }, TestContext.Current.CancellationToken);
 
-        var (there, gone) = (0, 0);
+        var (there, gone, wentAway) = (0, 0, 0);
+        var clock = Stopwatch.StartNew();
         try
         {
-            for (var i = 0; i < 20_000; i++)
+            // The hash also has to say which file went away, so it goes on until that was seen.
+            for (var i = 0; i < 20_000 || (hash && wentAway == 0 && clock.Elapsed < TimeSpan.FromSeconds(60)); i++)
             {
-                var isThere = hash
-                    ? CodeState.HashFiles(repository, ["comes-and-goes.txt"]).Count > 0
-                    : repository.ReadIfExists("comes-and-goes.txt") is not null;
+                bool isThere;
+                if (hash)
+                {
+                    var read = CodeState.HashFiles(repository, ["comes-and-goes.txt"]);
+                    isThere = read.Files.Count > 0;
+                    wentAway += read.WentAway.Count;
+                    Assert.False(isThere && read.WentAway.Count > 0);
+                }
+                else
+                {
+                    isThere = repository.ReadIfExists("comes-and-goes.txt") is not null;
+                }
+
                 if (isThere) there++;
                 else gone++;
             }
@@ -216,6 +229,20 @@ public sealed class CodeStateTests : IDisposable
 
         // Otherwise nothing came and went, and the test shows nothing.
         Assert.True(there > 0 && gone > 0, $"There {there} times, gone {gone}.");
+        if (hash) Assert.True(wentAway > 0, "No read said that the file went away.");
+    }
+
+    // NuGet tool 24: the test above shows when a state has one.
+    [Fact]
+    public async Task ARunDoesNotUseAStateWithAFileThatWentAway()
+    {
+        await CommitOneFile();
+        var state = await Read();
+        RunCode.RequireWhole(state);
+
+        var error = Assert.Throws<ToolException>(() => RunCode.RequireWhole(state with { WentAway = ["gone.txt"] }));
+
+        Assert.Contains("'gone.txt'", error.Message);
     }
 
     // NuGet tool 24

@@ -1,0 +1,46 @@
+using VerdictTrail.Workspace;
+
+namespace VerdictTrail.Cli;
+
+/// <summary>
+/// The code that a run uses. Its evidence has the hash of one state, so every reading has to see that same state. What
+/// <c>check</c> can count as deleted stops a run.
+/// </summary>
+internal static class RunCode
+{
+    /// <exception cref="ToolException">Git failed, or a file went away while it was read.</exception>
+    public static async Task<CodeState> ReadStateAsync(
+        Repository repository, string git = "git", IReadOnlyDictionary<string, string?>? environment = null)
+    {
+        var state = await CodeState.ReadAsync(repository, git, environment: environment);
+        RequireWhole(state);
+        return state;
+    }
+
+    /// <summary>The state that the evidence names, and the files to compare and copy.</summary>
+    /// <exception cref="ToolException">They are not the same files with the same content.</exception>
+    public static async Task<(CodeState State, FilesOnDisk Disk)> ReadAsync(Repository repository, string git)
+    {
+        var state = await ReadStateAsync(repository, git, GitRunner.ForApprovedChecks);
+        var disk = await FilesOnDisk.ReadAsync(repository, new GitRunner(git));
+        RequireSame(state, disk);
+        return (state, disk);
+    }
+
+    internal static void RequireWhole(CodeState state)
+    {
+        if (state.WentAway.Count > 0) throw CodeChange.Of(state.WentAway);
+    }
+
+    internal static void RequireSame(CodeState state, FilesOnDisk disk)
+    {
+        // The hash follows a folder that is now a link to another one of the repository. Git, and so the comparison, does not.
+        var behindLinks = state.BehindLinks.Intersect(disk.BehindLinks).ToHashSet();
+        var hashed = state.Files.Where(file => !behindLinks.Contains(file.Key)).ToDictionary();
+        // One without a name cannot be opened. It always blocks, and the hash does not have it.
+        var compared = disk.Files.Values.Where(file => file.Name is not null).ToDictionary(file => file.Name!, file => file.Sha256);
+        string[] different =
+            [.. hashed.Keys.Union(compared.Keys).Where(path => hashed.GetValueOrDefault(path) != compared.GetValueOrDefault(path))];
+        if (different.Length > 0) throw CodeChange.Of(different);
+    }
+}

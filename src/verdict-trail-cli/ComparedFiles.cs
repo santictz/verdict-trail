@@ -12,7 +12,9 @@ namespace VerdictTrail.Cli;
 /// <param name="OriginalId">
 /// The id that the content had before <see cref="ConvertedText">Git converted</see> its line endings, or null when it is not converted.
 /// </param>
-internal sealed record ComparedFile(byte[] Path, string? Name, string Mode, string Id, string? OriginalId = null)
+/// <param name="Sha256">Of the same bytes as the id, as the hash of the code has it. Null when it was not read from the disk.</param>
+internal sealed record ComparedFile(
+    byte[] Path, string? Name, string Mode, string Id, string? OriginalId = null, string? Sha256 = null)
 {
     public const string LinkMode = "120000";
     public const string ExecutableMode = "100755";
@@ -63,20 +65,25 @@ internal sealed class FilesOnDisk
 {
     private readonly string _root;
 
-    private FilesOnDisk(string root, IReadOnlyDictionary<string, ComparedFile> files)
+    private FilesOnDisk(string root, IReadOnlyDictionary<string, ComparedFile> files, IReadOnlyList<string> behindLinks)
     {
         _root = root;
         Files = files;
+        BehindLinks = behindLinks;
     }
 
     /// <summary>By <see cref="ComparedFile.Key"/>.</summary>
     public IReadOnlyDictionary<string, ComparedFile> Files { get; }
+
+    /// <summary>Paths that Git lists in a folder that is now a link. They are not in <see cref="Files"/>.</summary>
+    public IReadOnlyList<string> BehindLinks { get; }
 
     /// <exception cref="ToolException">Git failed, or a path cannot be compared.</exception>
     public static async Task<FilesOnDisk> ReadAsync(Repository repository, GitRunner git)
     {
         var files = new Dictionary<string, ComparedFile>();
         var links = new Dictionary<string, bool>();
+        var behindLinks = new List<string>();
         var output = await git.ApprovedBytesAsync(repository, "ls-files", "--cached", "--others", "--exclude-standard", "-z");
         foreach (var path in SplitPaths(output))
         {
@@ -90,9 +97,13 @@ internal sealed class FilesOnDisk
             {
                 files[file.Key] = file;
             }
+            else if (ComparedFile.NameOf(path) is { } name && IsBehindALink(repository.Root, name, links))
+            {
+                behindLinks.Add(name);
+            }
         }
 
-        return new FilesOnDisk(repository.Root, files);
+        return new FilesOnDisk(repository.Root, files, behindLinks);
     }
 
     /// <summary>The paths of the files that are new, changed or gone in another moment of the same disk.</summary>
@@ -113,7 +124,7 @@ internal sealed class FilesOnDisk
         Directory.CreateDirectory(Path.GetDirectoryName(target)!);
         if (file.IsLink)
         {
-            File.CreateSymbolicLink(target, new FileInfo(source).LinkTarget ?? "");
+            File.CreateSymbolicLink(target, new FileInfo(source).LinkTarget ?? throw CodeChange.Of(file.Path));
         }
         else
         {
@@ -157,21 +168,13 @@ internal sealed class FilesOnDisk
             return new ComparedFile(path, Name: null, TreeChange.RegularFileMode, Id: "");
         }
 
-        for (var slash = name.IndexOf('/'); slash >= 0; slash = name.IndexOf('/', slash + 1))
-        {
-            var parent = name[..slash];
-            if (!links.TryGetValue(parent, out var isLink))
-            {
-                links[parent] = isLink = new FileInfo(Path.Combine(root, parent)).LinkTarget is not null;
-            }
-
-            if (isLink) return null;
-        }
+        if (IsBehindALink(root, name, links)) return null;
 
         var file = new FileInfo(Path.Combine(root, name));
         if (file.LinkTarget is { } target)
         {
-            return new ComparedFile(path, name, ComparedFile.LinkMode, IdOf(new MemoryStream(Encoding.UTF8.GetBytes(target))));
+            var link = Encoding.UTF8.GetBytes(target);
+            return new ComparedFile(path, name, ComparedFile.LinkMode, IdOf(new MemoryStream(link)), Sha256: Sha256Of(link));
         }
 
         if (!file.Exists)
@@ -181,14 +184,32 @@ internal sealed class FilesOnDisk
                 : null;
         }
 
-        using var content = ExistingFile.Open(file.FullName);
-        if (content is null) return null;
+        // Read once, so that everything said about the file is of the same bytes.
+        if (ExistingFile.Read(file.FullName) is not { } content) return null;
 
-        var (id, originalId) = IdsOf(content);
+        var (id, originalId) = IdsOf(new MemoryStream(content));
         var isExecutable = !OperatingSystem.IsWindows() && file.UnixFileMode.HasFlag(UnixFileMode.UserExecute);
         return new ComparedFile(
-            path, name, isExecutable ? ComparedFile.ExecutableMode : TreeChange.RegularFileMode, id, originalId);
+            path, name, isExecutable ? ComparedFile.ExecutableMode : TreeChange.RegularFileMode, id, originalId, Sha256Of(content));
     }
+
+    private static bool IsBehindALink(string root, string name, Dictionary<string, bool> links)
+    {
+        for (var slash = name.IndexOf('/'); slash >= 0; slash = name.IndexOf('/', slash + 1))
+        {
+            var parent = name[..slash];
+            if (!links.TryGetValue(parent, out var isLink))
+            {
+                links[parent] = isLink = new FileInfo(Path.Combine(root, parent)).LinkTarget is not null;
+            }
+
+            if (isLink) return true;
+        }
+
+        return false;
+    }
+
+    private static string Sha256Of(byte[] content) => Convert.ToHexStringLower(SHA256.HashData(content));
 
     /// <summary>The id of the content as it is, and the one before its line endings were converted, if they were.</summary>
     internal static (string Id, string? OriginalId) IdsOf(Stream content)

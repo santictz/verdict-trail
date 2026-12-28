@@ -73,8 +73,7 @@ internal sealed class ApprovedVerifier
         TestSuite.RequireOneProject(_files.Specification.Suite);
         TestSuite.RequireOneProject(specification.Suite);
         var checks = new ApprovedChecks(scope, criteria.RelativePath, links.RelativePath, specification.Suite);
-        var code = await ReadCodeAsync();
-        var disk = await FilesOnDisk.ReadAsync(_repository, _git);
+        var (code, disk) = await RunCode.ReadAsync(_repository, _tools.Git);
         var differences = checks.Classify(
             approved.Compare(disk), ApprovedChecks.OnlyGrew(specification, _files.Specification));
 
@@ -96,8 +95,8 @@ internal sealed class ApprovedVerifier
             approvedReport = (await _suite.RunSuiteAsync(copy, specification.Suite, folder))?.Report;
         }
 
-        var codeAfter = await ReadCodeAsync();
-        byte[][] changed = [.. disk.PathsChangedIn(await FilesOnDisk.ReadAsync(_repository, _git))];
+        var (codeAfter, diskAfter) = await RunCode.ReadAsync(_repository, _tools.Git);
+        byte[][] changed = [.. disk.PathsChangedIn(diskAfter)];
         if (codeAfter != code || changed.Length > 0)
         {
             throw CodeChange.Between(code, codeAfter, changed);
@@ -156,9 +155,6 @@ internal sealed class ApprovedVerifier
         approved.Find(path) is { } file
             ? new SourceFile(path, await approved.ReadAsync(file))
             : throw new InvalidInputException($"File '{path}' does not exist in the approved revision.");
-
-    private Task<CodeState> ReadCodeAsync() =>
-        CodeState.ReadAsync(_repository, _tools.Git, environment: GitRunner.ForApprovedChecks);
 
     private async Task<string> SdkVersionAsync(SuiteCopy copy) => await _suite.QueryAsync(copy, "--version");
 

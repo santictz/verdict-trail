@@ -62,7 +62,7 @@ public sealed class ApprovedChecksTests : IAsyncLifetime
     [Fact]
     public async Task AFolderThatIsNowALinkIsNotAnotherState()
     {
-        await _scenario.Shell("mv docs elsewhere 2>/dev/null || mkdir elsewhere; mkdir -p docs; echo one > docs/one.md");
+        await _scenario.Shell("mkdir elsewhere docs; echo one > docs/one.md");
         await _scenario.ApproveNow();
         await _scenario.Shell("mv docs/one.md elsewhere/one.md; rmdir docs; ln -s elsewhere docs");
 

@@ -99,7 +99,7 @@ internal static class TestSuite
         for (var current = new DirectoryInfo(folder); current is not null; current = current.Parent)
         {
             var file = Path.Combine(current.FullName, "global.json");
-            if (File.Exists(file) && ExistingFile.ReadText(file) is { } settings)
+            if (ExistingFile.ReadText(file) is { } settings)
             {
                 return TestingPlatform.Equals(ReadRunner(settings), StringComparison.OrdinalIgnoreCase);
             }

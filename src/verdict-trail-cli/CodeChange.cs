@@ -20,6 +20,8 @@ internal static class CodeChange
             : $"{Message} The files are the same, but 'git status' is not.");
     }
 
+    public static ToolException Of(IEnumerable<string> paths) => Of([.. paths.Select(Encoding.UTF8.GetBytes)]);
+
     public static ToolException Of(params byte[][] paths)
     {
         string[] names = [.. paths.OrderBy(path => path, PrintedPath.ByBytes).Select(path => PrintedPath.Of(path)).Distinct()];

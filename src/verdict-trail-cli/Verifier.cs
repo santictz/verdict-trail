@@ -58,7 +58,7 @@ internal static class Verifier
             await RunsFolder.RequireReadyAsync(repository);
         }
 
-        var code = await CodeState.ReadAsync(repository, environment: environment);
+        var code = await RunCode.ReadStateAsync(repository, environment: environment);
         var sdkVersion = await DotnetAsync("--version");
         var run = RunDirectory.Create(repository);
 
@@ -93,7 +93,7 @@ internal static class Verifier
             throw command.WithoutReport(report.ExitCode, repository.ToRelative(run.File("test-output.log")));
         }
 
-        var codeAfter = await CodeState.ReadAsync(repository, environment: environment);
+        var codeAfter = await RunCode.ReadStateAsync(repository, environment: environment);
         if (codeAfter != code)
         {
             throw CodeChange.Between(code, codeAfter);

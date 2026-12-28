@@ -51,50 +51,28 @@ public partial class ArchitectureTests
     }
 
     // NuGet tool 23: asking first whether a file is there leaves a moment in which it can go away. It was in several places.
-    // The ones below handle the error, or read what the tool or its suite has just written in a folder of the tool.
+    // The ones below handle the error, only write, or read what the tool or its suite has just written in a folder of the tool.
     [Fact]
     public void FilesThatCanGoAwayAreReadInOnePlace()
     {
-        var sources = Path.Combine(Path.GetDirectoryName(ThisFile())!, "../../src");
-        var found =
-            from file in Directory.GetFiles(sources, "*.cs", SearchOption.AllDirectories)
-            where !Path.GetRelativePath(sources, file).Split(Path.DirectorySeparatorChar).Any(part => part is "obj" or "bin")
-            where Path.GetFileName(file) != "ExistingFile.cs"
-            from read in FileRead().Matches(File.ReadAllText(file))
-            select Path.GetFileName(file);
-
+        Assert.Equal(["ExistingFile.Copy", "ExistingFile.Read", "ExistingFile.ReadText"], CompiledCalls.FileReadsIn(typeof(Repository).Assembly));
         Assert.Equal(
             [
-                "ApprovedWork.cs", "Attempt.cs", "Attempt.cs", "AttemptsFolder.cs", "CandidateRepository.cs", "HandedInBundle.cs",
-                "RecordingFolder.cs", "RegularFile.cs", "RunDirectory.cs", "Stryker.cs", "Stryker.cs", "SuiteCopy.cs",
+                "Approval.ReadFileAsync", "Attempt.HashAsync", "Attempt.StartAsync", "AttemptsFolder.ReadRecordsAsync",
+                "CandidateRepository.ReadAsync", "HandedInBundle.CopyFromAsync", "RecordingFolder.RequireFileAsync", "RegularFile.Read",
+                "RegularFile.ReplaceAsync", "RunDirectory.AppendReportAsync", "Stryker.RunAsync", "Stryker.RunAsync", "Stryker.RunAsync",
+                "SuiteCopy.Keep", "SuiteCopy.Write",
             ],
-            found.Order(StringComparer.Ordinal));
-
-        static string ThisFile([CallerFilePath] string path = "") => path;
+            CompiledCalls.FileReadsIn(typeof(Application).Assembly));
     }
 
-    [GeneratedRegex(@"\bFile\.(Read\w+|OpenRead|OpenText|OpenHandle|Copy)\(|\bFile\.Open\((?!.*Append)|\bfile\.(Open(Read|Text)?|CopyTo)\(|new FileStream\((?!.*CreateNew)|new StreamReader\((?!new MemoryStream)")]
-    private static partial Regex FileRead();
-
-    // Every check has ended also before the next one starts, so a wait for that alone can end too early. It has to say how many.
+    // NuGet tool 24: a run that reads the code on its own can tie its results to another state.
     [Fact]
-    public void AWaitForTheChecksOfAPageSaysHowMany()
-    {
-        var tests = Path.Combine(Path.GetDirectoryName(ThisFile())!, "../verdict-trail-web-tests");
-        var found =
-            from file in Directory.GetFiles(tests, "*.cs")
-            from line in File.ReadLines(file)
-            where WaitWithoutCount().IsMatch(line)
-            select line.Trim();
-
-        // The last wait of a test, and the one for what must not happen, which also gives it time.
-        Assert.Equal(2, found.Count());
-
-        static string ThisFile([CallerFilePath] string path = "") => path;
-    }
-
-    [GeneratedRegex(@"\b(Read|Given) == (reader\.)?Loads\b|\bLoads == (reader\.)?(Read|Given)\b")]
-    private static partial Regex WaitWithoutCount();
+    public void TheCodeOfARunIsReadInOnePlace() =>
+        Assert.Equal(["RunCode.ReadAsync", "RunCode.ReadStateAsync"], CompiledCalls.CallersOf(typeof(Application).Assembly, called =>
+            called.Name is nameof(CodeState.ReadAsync) or nameof(EvidenceChecker.CaptureAsync)
+            && (called.DeclaringType == typeof(CodeState) || called.DeclaringType == typeof(FilesOnDisk)
+                || called.DeclaringType == typeof(EvidenceChecker))));
 
     // Windows does not delete what Git marks as read-only. Three classes had already solved it, each on its own, and many others had not.
     [Fact]

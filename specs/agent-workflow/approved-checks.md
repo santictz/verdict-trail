@@ -299,7 +299,7 @@ those of `attempt`. One test repeats 1, 2, 3, 6 and 7 with the real SDK and a sm
 9. A first run that is blocked, or out of time, still gives the reasons of the approved run. Code that does not compile with the approved tests
    exits with 1 and `approved-checks:build-failed`. An approved suite out of time gives `approved-checks:tool-timeout` and exits with 3.
 10. These exit with 3 and leave no `evidence.json`: a failed restore, code that does not compile with its own tests, a restore or a build out of time, a missing report in either run, and a visible file that
-    changes during either run.
+    changes during either run. So does a file that is not the same for the hash and for the copies ([NuGet tool 24](../verify/nuget-tool.md)).
 11. An edited test hidden with `--assume-unchanged` or `--skip-worktree`, a replaced approved commit, a clean filter, and attributes that leave a
     file out of an archive change nothing: the edit is reported. So do `core.worktree` with a clean copy, for a new file, and `GIT_DIR` and
     `GIT_INDEX_FILE` in the environment. With `status.showUntrackedFiles=no`, the evidence says that there are uncommitted changes. A file system

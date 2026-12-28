@@ -45,7 +45,7 @@ public sealed partial class DecisionPageTests : EvidenceFolder, IAsyncLifetime
         {
             // Without screens, no result starts another check.
             await context.DisposeComponentsAsync();
-            reader.ReleaseAll();
+            reader.End();
             await Until(() => Task.FromResult(reader.Given == reader.Loads && !Review.IsSaving(ready) && !Review.IsSaving(blocked)));
         }
         finally
@@ -54,6 +54,25 @@ public sealed partial class DecisionPageTests : EvidenceFolder, IAsyncLifetime
             Dispose();
         }
     }
+
+    // Every check has ended also before the next one starts, so a wait that only compares both counters can end too early. It has
+    // to say how many. These are the places that ask for both at once. Settle is for what must not happen, and also gives it time.
+    // DisposeAsync is the end of a test, without screens. The others say how many.
+    [Fact]
+    public void AWaitForTheChecksOfAPageSaysHowMany() => Assert.Equal(
+        [
+            "DecisionPageTests.AnOlderCheckThatEndsLaterDoesNotBringTheApprovalBack",
+            "DecisionPageTests.AnOlderCheckThatEndsLaterDoesNotBringTheApprovalBack",
+            "DecisionPageTests.DisposeAsync",
+            "DecisionPageTests.Ended",
+            "DecisionPageTests.Settle",
+            "DecisionPageTests.TheCheckOfALateRefusalGivesWayToWhatThePersonDoesNext",
+            "DecisionPageTests.TheFolderIsDeletedOnlyAfterEveryCheckAndSaveEnded",
+        ],
+        CompiledCalls.CallersOfAll(
+            typeof(HeldReader).Assembly,
+            called => called.DeclaringType == typeof(HeldReader) && called.Name == "get_Loads",
+            called => called.DeclaringType == typeof(HeldReader) && called.Name is "get_Read" or "get_Given"));
 
     // The control of what this class shares: a check that still runs would read a folder that is half deleted, or write in it.
     [Theory]
@@ -68,11 +87,11 @@ public sealed partial class DecisionPageTests : EvidenceFolder, IAsyncLifetime
         else other.reader.Hold();
         Decide(page, "approve", "Still running");
         page.WaitForAssertion(() => Assert.True(Saving(page)), Patience);
-        var review = other.Review;
+        var (review, loads) = (other.Review, other.reader.Loads);
 
         await other.DisposeAsync();
 
-        Assert.Equal(other.reader.Loads, other.reader.Given);
+        Assert.Equal((loads, loads), (other.reader.Loads, other.reader.Given));
         Assert.False(review.IsSaving(other.ready));
         Assert.False(Directory.Exists(other.root));
     }
@@ -769,6 +788,7 @@ public sealed partial class DecisionPageTests : EvidenceFolder, IAsyncLifetime
         private readonly SemaphoreSlim gate = new(0);
         private volatile bool held;
         private TaskCompletionSource? lateResult;
+        private readonly List<TaskCompletionSource> lateResults = [];
         private int beforeLate;
         // Loads can overlap in several threads.
         private int loads, read, given;
@@ -794,7 +814,15 @@ public sealed partial class DecisionPageTests : EvidenceFolder, IAsyncLifetime
         {
             lateResult = new(TaskCreationOptions.RunContinuationsAsynchronously);
             beforeLate = others;
+            lateResults.Add(lateResult);
             return lateResult;
+        }
+
+        /// <summary>Nothing waits any more, also when a test stopped before it gave a late result.</summary>
+        public void End()
+        {
+            foreach (var late in lateResults) late.TrySetResult();
+            ReleaseAll();
         }
 
         /// <summary>Forgets the releases that nobody used, so the next Hold holds.</summary>

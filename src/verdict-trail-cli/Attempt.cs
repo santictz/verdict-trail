@@ -126,7 +126,8 @@ internal sealed class Attempt
         Decision current;
         try
         {
-            current = await EvidenceChecker.CheckAsync(checkout, evidence, environment);
+            current = EvidenceChecker.Check(
+                checkout, evidence, await RunCode.ReadStateAsync(checkout, environment: environment));
         }
         catch (Exception exception) when (IsFailure(exception))
         {
