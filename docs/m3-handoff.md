@@ -28,8 +28,8 @@ On 2026-12-26 he replaced it with the [five tracks](#five-tracks).
 
 | Owner | Work |
 | --- | --- |
-| Claude Code | Ask Neon to review step 5 of the [launch](#launch), once its branch is on GitHub |
-| Santiago | Approve the push and the merge of step 5, accept how the landing looks, and approve each public step of step 6 |
+| Claude Code | Step 6 of the [launch](#launch): the contract and the checks of `noindex`, when Santiago approves it |
+| Santiago | Approve the merge of step 5, accept how the landing looks, and approve each public step of step 6 |
 
 ## Launch
 
@@ -56,12 +56,15 @@ In this order, because the README, the guide and the landing give the command of
    - **Done on 2026-12-28.** He approved `0.3.0-preview.1` from `8d75f61`, and uploaded it. It is on [nuget.org](https://www.nuget.org/packages/verdict-trail/0.3.0-preview.1).
    - The 67 files of the published package are the same as those of the approved file. nuget.org added its signature, so the SHA-256 of the whole file is another.
    - It was installed from nuget.org with the command of its readme, on macOS, in a new folder with its own caches. The walkthrough of the guide gave the same results. It was not installed from there on Windows or Linux.
-5. **After it is on nuget.org:** the badge, and the command to install it in the README, the guide and the landing. Written in the branch `docs/install-from-nuget`, on base `8d0de17`.
+5. **After it is on nuget.org:** the badge, and the command to install it in the README, the guide and the landing. PR #104, on base `8d0de17`.
    The [contract of the landing](../specs/landing/page.md) and its checks changed first.
    - One check compares the commands of the three with those of the readme of the package. It failed before the change.
    - The button that said "Run the demo" says "Try it", because that section now installs the package first and then shows the demo.
    - On macOS, with its own caches: the two commands, `dotnet tool restore` and the Bash command that reads `toolRevision` were run with the package of nuget.org. `scripts/landing-browser.js` passed in Chrome.
-     `scripts/check.sh` passed at `98221fc`: 1,952 tests, 1,943 passed and 9 skipped, and the demo 3 of 3. Only this file changed after it.
+     `scripts/check.sh` passed at `98221fc`: 1,952 tests, 1,943 passed and 9 skipped, and the demo 3 of 3. It was not run again after the fixes of the review.
+   - Neon's first round, on `8d0de17..154b73a`, passed with five low findings, all fixed at `872eb2b`. The check accepted another source after the command, the guide read the package before restoring it, the README ran
+     the local tool without `dotnet`, the contract did not name the link to the guide, and two links were grey. The check failed with the first and the third error. After the fixes, `UsageTests`, the checks of
+     the scripts and `scripts/landing-browser.js` passed, and the last section was looked at in 3440 px.
    - Not checked: the PowerShell command that reads `toolRevision`, and the whole walkthrough with the new text. The public preview does not have this change.
 6. **Open the landing** in a subdomain of Santiago's site, `verdict-trail.santiagocortez.com.ar`. He chose it on 2026-12-27. It does not exist yet. The contract and its checks
    also change first, because today they ask for `noindex` in the page and in the header. The public preview is older than `main`.
