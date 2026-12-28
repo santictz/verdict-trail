@@ -143,6 +143,8 @@ public sealed class UnreadablePathTests : IDisposable
         try
         {
             await AssertStopsAsync(command, "'sealed/code.cs'", "cannot be read");
+            // The folder is closed, so nobody knows if it is a link.
+            Assert.DoesNotContain("link", Scenario.Error);
         }
         finally
         {
@@ -178,6 +180,36 @@ public sealed class UnreadablePathTests : IDisposable
 
         Assert.Equal(Replaced, new FileInfo(Scenario.Seen(1, "valid")).LinkTarget);
         Assert.Equal(Replaced, new FileInfo(Scenario.Seen(2, "valid")).LinkTarget);
+    }
+
+    // NuGet tool 29
+    [Theory]
+    [InlineData("verify", ApprovedChecksScenario.Suite + "Reservations.Api.Tests.csproj")]
+    [InlineData("weak-tests", ApprovedChecksScenario.Suite + "Reservations.Api.Tests.csproj")]
+    [InlineData("approval", ApprovedChecksScenario.Suite + "Reservations.Api.Tests.csproj")]
+    [InlineData("weak-tests", "dotnet-tools.json")]
+    [InlineData("check", ApprovedChecksScenario.Criteria)]
+    [InlineData("check", "artifacts/runs/{run}/results.trx")]
+    public async Task ATargetInAFileThatTheToolLooksForIsNotAnInvalidOption(string command, string path)
+    {
+        await CreateAsync();
+        if (command == "check") Assert.Equal(0, await Scenario.Verify());
+        if (path.Contains("{run}")) path = path.Replace("{run}", Path.GetFileName(Path.GetDirectoryName(Scenario.EvidencePath)));
+        ForgetCalls();
+        Scenario.Delete(path);
+        await LinkAsync(path, Name);
+
+        await AssertStopsAsync(command, $"'{path}'");
+    }
+
+    // NuGet tool 29
+    [Fact]
+    public async Task ABackslashInTheNameOfTheLinkIsNotASlash()
+    {
+        await CreateAsync();
+        await LinkAsync(@"back\slash", Name);
+
+        await AssertStopsAsync("verify", @"'back\\slash'");
     }
 
     // NuGet tool 30

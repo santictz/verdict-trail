@@ -97,10 +97,44 @@ public sealed class HumanReviewTests : EvidenceFolder
         Assert.Contains("artifacts/runs/worse/evidence.json", snapshot.Unreadable.Select(run => run.Path));
     }
 
-    private void LinkToInvalidBytes(string path)
+    // NuGet tool 31
+    [Fact]
+    public async Task AFolderOfRunsBehindSuchALinkIsNamed()
     {
-        Assert.SkipWhen(OperatingSystem.IsWindows(), "The target of a link is not bytes on Windows.");
-        using var shell = System.Diagnostics.Process.Start("sh", ["-c", $"ln -s \"$(printf 'a\\377b')\" '{Path.Combine(root, path)}'"]);
+        Directory.Move(Path.Combine(root, "artifacts/runs"), Path.Combine(root, "artifacts/moved"));
+        LinkToInvalidBytes("artifacts/runs");
+
+        var error = await Assert.ThrowsAsync<ToolException>(reader.LoadAsync);
+
+        Assert.Equal("artifacts/runs", error.Subject);
+    }
+
+    // NuGet tool 31, run review 18
+    [Fact]
+    public async Task AFileInAClosedFolderAsksForPermissions()
+    {
+        Write("sealed/code.cs", "code");
+        Git("add", "sealed");
+        Shell("chmod 000 sealed");
+        try
+        {
+            var error = await Assert.ThrowsAnyAsync<Exception>(reader.LoadAsync);
+
+            Assert.Contains("Check access permissions", LoadFailure.Describe(error));
+        }
+        finally
+        {
+            Shell("chmod 700 sealed");
+        }
+    }
+
+    private void LinkToInvalidBytes(string path) => Shell($"ln -s \"$(printf 'a\\377b')\" '{path}'");
+
+    private void Shell(string script)
+    {
+        Assert.SkipWhen(OperatingSystem.IsWindows(), "Names, links and permissions are not the same on Windows.");
+        using var shell = System.Diagnostics.Process.Start(
+            new System.Diagnostics.ProcessStartInfo("sh", ["-c", script]) { WorkingDirectory = root })!;
         shell.WaitForExit();
         Assert.Equal(0, shell.ExitCode);
     }
