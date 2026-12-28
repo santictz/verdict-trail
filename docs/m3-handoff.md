@@ -111,6 +111,10 @@ Base `7752d4d`. Santiago saw on Windows that the arrow of the list of blocking r
 - **Not changed:** the notice of a lost connection is the one of Blazor, with its own font and always light.
 - **Not in** the candidate of the second preview, `7752d4d`.
 
+## Website of the package
+
+Base `7752d4d`. On nuget.org, "Project website" of `0.3.0-preview.1` opens this repository, which has its own link there, "Source repository". It is now the landing, for the next version. `0.3.0-preview.2` was packed before, and a published version cannot be changed.
+
 ## Second preview
 
 Base `48a3dde`. `0.3.0-preview.2` takes the corrections made after `8d75f61` to the users: [links in the hash](#links-in-the-hash), [names that are not UTF-8](#names-that-are-not-utf-8),
