@@ -100,30 +100,17 @@ public sealed class Repository(string root)
         var path = Printed(root, error.Path);
         return error.IsNotUtf8
             ? CodeState.NotUtf8(path, "is a symbolic link whose target is not valid UTF-8")
-            : NoAccess(path, error);
+            : ExistingFile.NoAccess(path, error);
     }
 
     // Not ToRelative, which takes a backslash for a slash also where it is a part of the name.
     private static string Printed(string root, string fullPath) =>
         PrintedPath.Of(Encoding.UTF8.GetBytes(Path.GetRelativePath(root, fullPath).Replace(Path.DirectorySeparatorChar, '/')));
 
-    // It can be any file or link: the system did not let look at it.
-    private static ToolException NoAccess(string path, Exception error) => new(
-        $"'{path}' cannot be read. Check its access permissions and that no other program uses it.", error, ToolFailure.NoAccess, path);
-
-    /// <summary>The content of a file of this repository. A command that only sees another exception would end without saying which file it is.</summary>
+    /// <summary>The content of a file of this repository.</summary>
     /// <exception cref="ToolException">It is there and cannot be read.</exception>
-    internal ReadResult<byte[]> ReadBytes(string fullPath, Func<string, ReadResult<byte[]>>? read = null)
-    {
-        try
-        {
-            return (read ?? ExistingFile.Read)(fullPath);
-        }
-        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
-        {
-            throw NoAccess(Printed(Root, fullPath), error);
-        }
-    }
+    internal ReadResult<byte[]> ReadBytes(string fullPath, Func<string, ReadResult<byte[]>>? read = null) =>
+        ExistingFile.Read(fullPath, Printed(Root, fullPath), read);
 
     public string ToRelative(string fullPath) => Path.GetRelativePath(Root, fullPath).Replace('\\', '/');
 

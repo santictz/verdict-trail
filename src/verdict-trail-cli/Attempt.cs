@@ -112,6 +112,10 @@ internal sealed class Attempt
     public static Dictionary<string, string?> CommandEnvironment() =>
         new([.. GitRunner.WithoutSettings, .. Verifier.WithoutBuildServers]);
 
+    /// <summary>As "check" reads it, so a link that it refuses is refused here too.</summary>
+    public static SourceFile ReadEvidence(Repository checkout, AttemptFile file) => checkout.Read(file.Path[$"{CheckoutName}/".Length..]);
+
+    /// <summary>For the files that this tool writes outside the checkout. It follows any link.</summary>
     public static async Task<string> HashAsync(string path)
     {
         await using var file = File.OpenRead(path);
@@ -275,7 +279,7 @@ internal sealed class Attempt
             return true;
         }
 
-        if (await HashAsync(PathOf(_record.Evidence!.Path)) != _record.Evidence.Sha256)
+        if (ReadEvidence(new Repository(Checkout), _record.Evidence!).Sha256 != _record.Evidence!.Sha256)
         {
             throw new ToolException("The evidence is not the one that the verification saved.");
         }

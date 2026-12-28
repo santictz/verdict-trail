@@ -32,8 +32,12 @@ public class RunReader(Repository repository)
                     (runs[file.Sha256], inputs[file.Sha256]) = ReadRun(file, checker);
                 }
             }
-            catch (Exception error) when (error is InvalidInputException
-                or ToolException { Failure: ToolFailure.NotUtf8 or ToolFailure.NoAccess })
+            catch (ToolException error) when (error.Failure is ToolFailure.NotUtf8 or ToolFailure.NoAccess)
+            {
+                // Its path can be of another file than the evidence, so without the end nobody knows what to correct.
+                unreadable.Add(new(path, Excerpt(error.Message, repository.Root, LoadFailure.LongestPath + MaxExcerptLength)));
+            }
+            catch (InvalidInputException error)
             {
                 unreadable.Add(new(path, Excerpt(error.Message, repository.Root)));
             }
@@ -99,11 +103,11 @@ public class RunReader(Repository repository)
         return Home.Length > 1 ? text.Replace(Home, "~", StringComparison.Ordinal) : text;
     }
 
-    public static string Excerpt(string text, string root)
+    public static string Excerpt(string text, string root, int maxLength = MaxExcerptLength)
     {
         // Core already cut long messages, perhaps in the middle of one of those paths. The root goes
         // first, because shortening the home folder would hide the start of a root inside it.
-        var cut = text.Length > MaxExcerptLength - LongestEscape;
+        var cut = text.Length > maxLength - LongestEscape;
         if (cut) text = HideCutPath(text, root, ".");
         text = HidePaths(text, root);
         if (cut) text = HideCutPath(text, Home, "~");
@@ -112,7 +116,7 @@ public class RunReader(Repository repository)
         foreach (var rune in text.EnumerateRunes())
         {
             var value = Rune.IsControl(rune) && rune.Value != '\n' ? $"\\u{rune.Value:X4}" : rune.ToString();
-            if (result.Length + value.Length > MaxExcerptLength) break;
+            if (result.Length + value.Length > maxLength) break;
             result.Append(value);
         }
         return result.ToString();

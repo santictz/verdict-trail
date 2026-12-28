@@ -74,7 +74,7 @@ The names in bold are the ones used in the record and in `attempt-stopped:<step>
    already passed, so a person looks at it.
 9. **`recheck`**. After a verified run, blocked evidence or a failed build. Not after a step that stopped, nor when a person
    is needed, because then there is no checkout. The checkout is still the candidate with no changes and the judge still
-   matches. If step 7 produced evidence, `evidence.json` has the hash that it wrote, and `check` gives the same decision and
+   matches. If step 7 produced evidence, `evidence.json` has the hash that it wrote when it is read as `check` reads it, and `check` gives the same decision and
    reasons. Any difference stops, whatever the earlier result was.
 10. Complete the record.
 

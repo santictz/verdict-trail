@@ -6,9 +6,19 @@ namespace VerdictTrail.Workspace;
 /// </summary>
 internal static class ExistingFile
 {
-    public static ReadResult<byte[]> Read(string path) => Try(path, File.ReadAllBytes);
+    /// <param name="name">What the message calls the file, safe to print. It is not the whole path, which can have private names.</param>
+    /// <param name="read">What opens the file. Tests stand in for it.</param>
+    /// <exception cref="ToolException">It is there and cannot be read.</exception>
+    public static ReadResult<byte[]> Read(string path, string name, Func<string, ReadResult<byte[]>>? read = null) =>
+        Named(path, name, read ?? (file => Try(file, File.ReadAllBytes)));
 
-    public static ReadResult<string> ReadText(string path) => Try(path, File.ReadAllText);
+    /// <inheritdoc cref="Read"/>
+    public static ReadResult<string> ReadText(string path, string name, Func<string, ReadResult<string>>? read = null) =>
+        Named(path, name, read ?? (file => Try(file, File.ReadAllText)));
+
+    /// <summary>It can be any file or link: the system did not let look at it.</summary>
+    public static ToolException NoAccess(string name, Exception error) => new(
+        $"'{name}' cannot be read. Check its access permissions and that no other program uses it.", error, ToolFailure.NoAccess, name);
 
     /// <param name="target">Its folder has to exist.</param>
     /// <returns>False when there is no source.</returns>
@@ -20,6 +30,19 @@ internal static class ExistingFile
             File.Copy(path, target);
             return target;
         }).OrDeleted() is not null;
+    }
+
+    // Without a name, a command would end with an exception that nobody handles, or with the whole path.
+    private static ReadResult<T> Named<T>(string path, string name, Func<string, ReadResult<T>> read) where T : class
+    {
+        try
+        {
+            return read(path);
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        {
+            throw NoAccess(name, error);
+        }
     }
 
     /// <param name="read">What opens the file. A test can delete the file in it, so that nothing depends on who is faster.</param>

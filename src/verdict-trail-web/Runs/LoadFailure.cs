@@ -40,6 +40,10 @@ public static class LoadFailure
     // Escapes control characters and keeps the length bounded.
     private static string Safe(string subject) => RunReader.Excerpt(subject, "");
 
-    // The byte to correct can be the last one. Linux opens paths of up to 4,096 bytes, and Workspace escapes one with 6 characters at most.
-    private static string Whole(string path) => path.Length <= 4096 * 6 ? path : Safe(path);
+    /// <summary>
+    /// The byte to correct can be the last one. Linux opens paths of up to 4,096 bytes, and Workspace escapes one with 6 characters at most.
+    /// </summary>
+    internal const int LongestPath = 4096 * 6;
+
+    private static string Whole(string path) => path.Length <= LongestPath ? path : Safe(path);
 }

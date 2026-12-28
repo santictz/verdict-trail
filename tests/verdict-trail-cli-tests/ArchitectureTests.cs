@@ -93,17 +93,12 @@ public partial class ArchitectureTests
             && called.DeclaringType!.Assembly == typeof(Repository).Assembly;
     }
 
-    // NuGet tool 29: Repository.ReadBytes names the file that cannot be read. The others read the
-    // compiled suite, and the global.json that the SDK read before to build it, which can be above the repository.
+    // Attempts 9 and NuGet tool 29: this one follows any link, so it may not read what is in the checkout. The bundle and the logs are not.
     [Fact]
-    public void AFileOfTheRepositoryIsReadInOnePlace()
-    {
-        Assert.Equal(["Repository.ReadBytes"], Readers(typeof(Repository).Assembly));
-        Assert.Equal(["ApprovedVerifier.HashOf", "TestSuite.CommandFor", "Verifier.RunAsync"], Readers(typeof(Application).Assembly));
-
-        static string[] Readers(Assembly assembly) => CompiledCalls.CallersOf(assembly, called =>
-            called.DeclaringType == typeof(ExistingFile) && called.Name is nameof(ExistingFile.Read) or nameof(ExistingFile.ReadText));
-    }
+    public void TheseHashAFileWithoutLookingForLinks() =>
+        Assert.Equal(
+            ["Attempt.DescribeAsync", "Attempt.StartAsync", "ReviewTarget.WritePacketAsync"],
+            CompiledCalls.CallersOf(typeof(Application).Assembly, called => called.Name == nameof(Attempt.HashAsync)));
 
     // NuGet tool 24: a run that reads the code on its own can tie its results to another state. CheckCommand runs no suite.
     // That RunCode stops when it has to is in CodeStateTests and ApprovedChecksTests.
@@ -188,8 +183,10 @@ public partial class ArchitectureTests
 
         // Each call counts, so a second one in the same method is found too.
         static string[] Decoders(Assembly assembly) => [.. CompiledCalls.CallersOf(assembly, called =>
-            called.Name is nameof(Encoding.GetString) or nameof(Encoding.GetChars)
-            && typeof(Encoding).IsAssignableFrom(called.DeclaringType))];
+            called.Name is nameof(Encoding.GetString) or nameof(Encoding.GetChars) or nameof(Encoding.GetDecoder)
+                && typeof(Encoding).IsAssignableFrom(called.DeclaringType)
+            || called.DeclaringType == typeof(Decoder) || called.DeclaringType == typeof(EncodingExtensions)
+            || called.DeclaringType == typeof(System.Text.Unicode.Utf8))];
 
         static string[] TextFromGit(Assembly assembly) => [.. CompiledCalls.CallersOf(assembly, called =>
             called.Name == nameof(RepositoryGit.QueryAsync) && called.DeclaringType == typeof(RepositoryGit)

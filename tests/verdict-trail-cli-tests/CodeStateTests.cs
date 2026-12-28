@@ -256,11 +256,11 @@ public sealed class CodeStateTests : IDisposable
         var path = Path.Combine(folder, "file.txt");
         File.WriteAllText(path, "content");
 
-        Assert.Equal("content"u8.ToArray(), ExistingFile.Read(path).OrDeleted());
+        Assert.Equal("content"u8.ToArray(), ExistingFile.Read(path, "file").OrDeleted());
         var gone = GoesAway(path);
         Assert.True(gone.WentAway);
         Assert.Null(gone.OrDeleted());
-        var absent = ExistingFile.Read(path);
+        var absent = ExistingFile.Read(path, "file");
         Assert.False(absent.WentAway);
         Assert.Null(absent.OrDeleted());
 
@@ -281,7 +281,7 @@ public sealed class CodeStateTests : IDisposable
         File.WriteAllText(path, "extra");
 
         var (files, wentAway, _) = CodeState.HashFiles(
-            new Repository(_root), ["tracked.txt", "extra"], file => file == path ? GoesAway(file) : ExistingFile.Read(file));
+            new Repository(_root), ["tracked.txt", "extra"], file => file == path ? GoesAway(file) : ExistingFile.Read(file, "file"));
 
         Assert.Equal("tracked.txt", Assert.Single(files).Key);
         Assert.Equal("extra", Assert.Single(wentAway));

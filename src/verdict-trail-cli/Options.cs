@@ -35,7 +35,10 @@ internal sealed class Options
     public string Required(string name) =>
         Optional(name) ?? throw new InvalidInputException($"Option '{name}' is required.");
 
-    /// <summary>A path of the repository. A link in it that cannot be read is a mistake in the option, and not of the repository.</summary>
+    /// <summary>
+    /// A path of the repository. A target that is not valid UTF-8 is a mistake in the option, and not of the repository. A place
+    /// that the person may not look in is neither, so it stops as any other file that cannot be read, with its path.
+    /// </summary>
     public string RequiredIn(Repository repository, string name)
     {
         var path = Required(name);
@@ -44,7 +47,7 @@ internal sealed class Options
             repository.Resolve(path);
             return path;
         }
-        catch (ToolException exception) when (exception.Failure is ToolFailure.NotUtf8 or ToolFailure.NoAccess)
+        catch (ToolException exception) when (exception.Failure == ToolFailure.NotUtf8)
         {
             throw new InvalidInputException($"{name}: the path cannot be read.", exception);
         }
