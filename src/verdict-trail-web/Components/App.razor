@@ -13,6 +13,17 @@
 </head>
 <body>
   <Routes @rendermode="new InteractiveServerRenderMode(prerender: false)" />
+  @* Blazor finds it by its ID and sets the class that says what to show. See "Not connected" in specs/dashboard/run-review.md. *@
+  <dialog id="components-reconnect-modal" class="lost" aria-labelledby="lost-title" data-nosnippet>
+    <h2 id="lost-title">The dashboard is not connected</h2>
+    <p class="start">Nothing on this page works without it. If you stopped it, start it again in the same repository:</p>
+    <code class="start">dotnet verdict-trail dashboard</code>
+    <p class="trying">The page connects on its own.<span class="wait"> Next attempt in <span id="components-seconds-to-next-attempt"></span> s.</span></p>
+    <p class="stopped" id="lost-stopped">The page stopped trying.</p>
+    <button type="button" class="btn stopped" aria-describedby="lost-stopped">Try again</button>
+    <p class="replaced" id="lost-replaced">The dashboard is back, but it does not know this page. Copy what you have not sent, and reload.</p>
+    <button type="button" class="btn replaced" aria-describedby="lost-replaced">Reload</button>
+  </dialog>
   <script src="@Assets["verdict-trail.js"]"></script>
   <script src="@Assets["_framework/blazor.web.js"]"></script>
 </body>

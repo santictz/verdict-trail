@@ -37,6 +37,13 @@ const stop = () => {
   else dashboard.kill("SIGTERM");
   dashboard = undefined;
 };
+const stopped = async () => {
+  stop();
+  for (let tries = 0; await fetch(home).then(() => true, () => false); tries++) {
+    assert(tries < 200, "The port is still in use.");
+    await sleep(50);
+  }
+};
 try {
   run("dotnet", ["pack", "src/verdict-trail-cli", "-c", "Release", "--artifacts-path", join(folder, "build"), "-o", join(folder, "packages")], sources);
   const readme = fs.readFileSync(join(sources, "src/verdict-trail-cli/package-readme.md"), "utf8").replaceAll("\r\n", "\n");
@@ -69,7 +76,8 @@ public class RuleTests { [NUnit.Framework.Test] public void EighteenIsAnAdult() 
   const page = await browser.newPage();
   page.setDefaultTimeout(15_000);
   const errors = [];
-  page.on("pageerror", error => errors.push(error.message));
+  const crashes = [];
+  page.on("pageerror", error => { errors.push(error.message); crashes.push(error.message); });
   page.on("console", message => { if (message.type() === "error") errors.push(message.text()); });
 
   const start = async () => {
@@ -108,10 +116,10 @@ public class RuleTests { [NUnit.Framework.Test] public void EighteenIsAnAdult() 
 
   assert.deepEqual(errors, []);
 
-  // With the page still open, which keeps a connection. Node cannot send Ctrl+C on Windows, so there only the list and the review are checked.
+  // With the page still open, which keeps a connection. Node cannot send Ctrl+C on Windows, so its end is not checked there.
   if (windows) {
-    stop();
-    console.log("Passed. The end with Ctrl+C is not checked on Windows.");
+    await stopped();
+    console.log("The end with Ctrl+C is not checked on Windows.");
   } else {
     const before = Date.now();
     const exit = new Promise(done => dashboard.once("exit", (code, signal) => done(code ?? signal)));
@@ -120,8 +128,71 @@ public class RuleTests { [NUnit.Framework.Test] public void EighteenIsAnAdult() 
     await assert.rejects(fetch(home), "The port is still in use.");
     const took = Date.now() - before;
     assert(took < 5_000, `It took ${took} ms to end with the page open.`);
-    console.log(`Passed. It ended in ${took} ms with the page open.`);
+    console.log(`It ended in ${took} ms with the page open.`);
   }
+
+  // specs/dashboard/run-review.md, "Not connected". The page is still open.
+  const notice = page.getByRole("dialog", { name: "The dashboard is not connected" });
+  await notice.waitFor();
+  await notice.getByText("dotnet verdict-trail dashboard", { exact: true }).waitFor();
+  await notice.getByText("The page connects on its own.").waitFor();
+  // Blazor tries ten times without a wait first.
+  await notice.getByText(/Next attempt in \d+ s\./).waitFor({ timeout: 90_000 });
+  const look = () => page.evaluate(() => {
+    const [notice, shell] = [document.querySelector("dialog"), document.querySelector(".shell")].map(el => getComputedStyle(el));
+    return ["fontFamily", "color", "backgroundColor"].filter(name => notice[name] !== shell[name]);
+  });
+  assert.deepEqual(await look(), [], "The notice does not look like the page.");
+  await page.evaluate(() => document.querySelector(".shell").classList.add("dark"));
+  assert.deepEqual(await look(), [], "The notice does not follow the dark theme.");
+  for (let press = 0; press < 3; press++) await page.keyboard.press("Escape");
+  await sleep(300);
+  assert(await notice.isVisible(), "Esc took the notice away.");
+  await start();
+  await notice.waitFor({ state: "hidden", timeout: 60_000 });
+  // The dark class of above is not of this visit, and the button needs the dashboard.
+  await page.locator(".shell:not(.dark)").waitFor();
+  await page.locator(".btn.theme").click();
+  await page.locator(".shell.dark").waitFor();
+
+  write("tests/Rule.cs", rule("<="));
+  // Blazor stopped trying, with a reason that was not sent.
+  const reason = page.locator("#decision-reason");
+  let asked = 0;
+  page.on("dialog", async dialog => { asked++; await dialog.dismiss(); });
+  await page.goto(home);
+  await row.first().click();
+  await reason.click();
+  await reason.pressSequentially("Not sent");
+  await page.locator('[data-unsent]').waitFor({ state: "attached" });
+  await stopped();
+  await notice.waitFor();
+  await page.evaluate(() => {
+    // Its own way there takes minutes.
+    Blazor.defaultReconnectionHandler._currentReconnectionProcess.dispose();
+    // An answer that takes a while. The browser takes the focus from a button that is disabled then.
+    const { reconnect } = Blazor;
+    Blazor.reconnect = async () => { await new Promise(done => setTimeout(done, 300)); return reconnect(); };
+    const notice = document.querySelector("dialog");
+    notice.className = "lost components-reconnect-failed";
+    notice.dispatchEvent(new CustomEvent("components-reconnect-state-changed", { detail: { state: "failed" } }));
+  });
+  const focused = () => page.evaluate(() => document.activeElement.textContent.trim());
+  assert.equal(await focused(), "Try again");
+  await page.keyboard.press("Enter");
+  await sleep(3_000);
+  assert.equal(await focused(), "Try again", "Trying lost the focus.");
+  await start();
+  await page.keyboard.press("Enter");
+  await notice.getByRole("button", { name: "Reload" }).waitFor();
+  assert.equal(await focused(), "Reload");
+  await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
+  await sleep(500);
+  assert.equal(asked, 1, "The page asked again on its own.");
+  await reason.click();
+  assert.equal(await reason.evaluate(field => { field.select(); return getSelection().toString() || field.value.slice(field.selectionStart, field.selectionEnd); }), "Not sent");
+  assert.deepEqual(crashes, []);
+  console.log("Passed. The page said that it was not connected, and came back on its own.");
 } finally {
   stop();
   await browser?.close();

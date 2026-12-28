@@ -92,10 +92,22 @@ behaves as none.
 | Imported | `evaluate` output | Its origin and `evidence-not-bound-to-code` |
 | Stale | A file edited after the run | `evidence-stale`, with the recorded decision still visible |
 | Unreadable | Evidence with schema version 1 | Path and problem, without hiding the other runs |
+| Not connected | The dashboard stopped with the page open | A notice over the page, in its type and theme, with the command that starts the dashboard and what the page does to connect again |
 | Unavailable text | The criteria changed after the run | The criterion ID and why its text is missing |
 
 Every status has text and an icon. Color only reinforces it: Passed is blue, Failed is red, Unverified is amber and Blocked is black, or white in the
 dark theme. The color of Blocked does not change with its causes.
+
+**Not connected.** Without the dashboard nothing on the page works, so the notice covers it and takes the focus. Blazor decides when to try and when to stop,
+and the notice only says it:
+
+| Blazor | The notice says | Button |
+| --- | --- | --- |
+| Tries on its own, for about six minutes | That the page connects on its own, and the seconds to the next attempt when there is a wait | |
+| Stopped trying | That it stopped | Try again, which gets the focus and keeps it. Coming back to the tab tries too |
+| The dashboard is back and does not know this visit, also after Try again | The page reloads. If the person keeps it because of an unsent reason, that the text can be copied before reloading. The notice stays below and lets the page be read, selected and copied. The page does not ask again on its own | Reload, which gets the focus |
+
+Esc does not take the notice away. When it connects again the notice goes away and the focus returns to where it was.
 
 ## Functional rules
 
@@ -143,7 +155,7 @@ dark theme. The color of Blocked does not change with its causes.
 9. An excerpt, an expected or observed value or a test name that contains the repository root or the
    home folder shows neither.
 10. `VerdictTrail.Web` references neither the CLI nor the sample, and cannot reach `ChildProcess`.
-11. bUnit covers every row in the states table.
+11. bUnit covers every row in the states table except "Not connected", which needs a browser: `scripts/installed-dashboard.mjs` covers it.
 12. Results rewritten after the run add `evidence-tampered-or-corrupt`, also when the evidence is
     imported or stale. `check` and the dashboard agree.
 13. Opening a run moves focus to its final heading. Refresh keeps focus on a control or heading.
