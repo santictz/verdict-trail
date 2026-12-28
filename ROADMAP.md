@@ -47,9 +47,9 @@ On 2026-12-25 Santiago decided that M5 also solves two limits before the launch:
 4. **Weak tests.** Find approved tests that would not notice a defect.
    [Contract](specs/verify/weak-tests.md), accepted.
 5. **`guard` and `attempt` in other repositories.** [Contract](specs/agent-workflow/portable-judge.md), implemented.
-6. **The user guide and the launch**, below. The [guide](docs/user-guide.md) is written and the package is published. The landing is not open yet.
+6. **The user guide and the launch**, below. The [guide](docs/user-guide.md) is written and the package is published. The landing is open since 2026-12-28.
 
-The [standalone product page](landing/index.html) has a public preview that search engines are asked not to list. Its launch is part of M5. See [page criteria](specs/landing/page.md).
+The [standalone product page](landing/index.html) is at [verdict-trail.santiagocortez.com.ar](https://verdict-trail.santiagocortez.com.ar/), and search engines can list it. See [page criteria](specs/landing/page.md).
 
 The [quick start](README.md#run-the-demo), [animated walkthrough](docs/verdict-trail-demo.gif), [architecture diagram](README.md#how-verification-works), [decision records](docs/decisions.md), [evidence limits](README.md#limits-of-the-evidence) and [license](LICENSE) are already available.
 
