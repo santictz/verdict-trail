@@ -64,9 +64,11 @@ guide with an NUnit suite, the dashboard without runs, and `attempt` with a judg
   - It depends on who is faster. In Chrome on macOS, with the limit lowered to 3 seconds, 7 of 12 ends reached it before the fix and none of 12 after it, which took at most 0.04 seconds.
   - A decision that was being saved while another program held the file was saved whole before the end, 2 of 2 times. One whose click came with the end was not saved, and the page did not say that it was.
   - `scripts/installed-dashboard.mjs` now asks for less than 5 seconds, but it also passed once without the fix. The test that always finds the error is `ShutdownTests`.
-- **The tests added a folder to the PATH of the user on Windows** each time that they used another home of the SDK. They no longer do, and `ArchitectureTests` looks for it in every test and script.
+- **The tests added a folder to the PATH of the user on Windows** each time that they used another home of the SDK. The two places that did it now have the setting of the SDK that avoids it, and `ArchitectureTests` looks for that setting. Nobody has looked at the PATH of Windows after this change.
 - `bash scripts/check.sh` passed on macOS at `ee99293`: 1,952 tests, 1,943 passed and 9 skipped, and the demo 3 of 3.
-- Not checked: the fix on Windows with Ctrl+C.
+- Neon's first round, on `9a1f0ad..5f382ce`, passed with four low findings. The one of this document is corrected. The others stay: the control looks for the name of the setting and not for its value, `ShutdownTests`
+  opens only the last of the two addresses that a page uses, and `447338f` leaves a test red until `580af07`, without saying so.
+- Not checked: the end with Ctrl+C on Windows after the fix, and that its PATH stays the same.
 
 ## Windows
 
