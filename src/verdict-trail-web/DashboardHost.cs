@@ -32,9 +32,20 @@ public static class DashboardHost
         var app = builder.Build();
         app.UseHostFiltering();
         SameOrigin.Use(app);
+        RefusePagesWhileItEnds(app);
         app.UseAntiforgery();
         app.MapStaticAssets();
         app.MapRazorComponents<App>().AddInteractiveServerRenderMode();
         return app;
     }
+
+    // The dashboard closes the connections of the pages first, and a page connects again at once, before the port closes.
+    // The host would wait 30 seconds for that new connection.
+    private static void RefusePagesWhileItEnds(WebApplication app) => app.Use((context, next) =>
+    {
+        if (!app.Lifetime.ApplicationStopping.IsCancellationRequested || !context.Request.Path.StartsWithSegments("/_blazor")) return next(context);
+
+        context.Response.StatusCode = StatusCodes.Status503ServiceUnavailable;
+        return Task.CompletedTask;
+    });
 }
