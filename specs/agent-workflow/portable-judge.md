@@ -72,8 +72,8 @@ Check the approval format first, then the judge, then the inputs below and final
    the approved bytes captured before checkout. Run `bash -- ./<sharedChecks>`
    from the candidate root using that candidate file, so scripts locating
    their own directory also test the candidate. No inline command or fallback.
-   On Windows, `bash` is the one that comes with the Git in use, found from `git --exec-path` and only in the place of a standard installation: `bin\bash.exe`, next to the
-   folder `mingw64`, `mingw32` or `clangarm64` that has `libexec\git-core`. The installer of Git does not add it to the PATH, and the one
+   On Windows, `bash` is the one that comes with the Git in use, found from `git --exec-path` and only in the place of a standard installation: `bin\bash.exe`, three folders above
+   `git-core`, in a folder that also has `cmd\git.exe`. The installer of Git does not add it to the PATH, and the one
    in the PATH can be that of WSL, which sees other paths. Without it, `attempt` stops with 3 before it starts.
    The script owns additional builds. A mismatch, a missing interpreter or
    timeout stops with `attempt-stopped:shared-checks`. A nonzero script exit
