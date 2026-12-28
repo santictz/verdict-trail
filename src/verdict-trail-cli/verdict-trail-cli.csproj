@@ -2,7 +2,7 @@
   <PropertyGroup>
     <OutputType>Exe</OutputType>
     <AssemblyName>verdict-trail</AssemblyName>
-    <Version>0.3.0-preview.1</Version>
+    <Version>0.3.0-preview.2</Version>
     <RootNamespace>VerdictTrail.Cli</RootNamespace>
     <RollForward>Major</RollForward>
   </PropertyGroup>
@@ -14,6 +14,15 @@
     <Authors>Santiago Cortez</Authors>
     <Copyright>Copyright 2026 Santiago Cortez</Copyright>
     <Description>Checks that each acceptance criterion of a .NET project has tests that ran and passed on the current code, before a person reviews what a coding agent did.</Description>
+    <!-- Since the version before. They start with the number of this one. -->
+    <PackageReleaseNotes>0.3.0-preview.2: Evidence from 0.3.0-preview.1 is stale with this version. Run verify again, and approve the new run.
+
+- The hash of the code tells a symbolic link from a file with the same text. Before, an approved file could be replaced by a link to other code and check still accepted the evidence.
+- A name or a link target that is not valid UTF-8 stops the command with 3 and its path, instead of being taken for another one.
+- A file that cannot be read stops the command with 3 and its name. Before, some commands ended with an unhandled error, and verify could save evidence without the hash of the compiled suite.
+- A run stops with 3 when a file goes away while it is read, or when the code changes between its two readings.
+- attempt refuses evidence behind a link that check does not accept.
+- The dashboard keeps decisions saved at the same time, and says why the code of two runs is different.</PackageReleaseNotes>
     <PackageTags>testing verification acceptance-criteria code-review ai-agents</PackageTags>
     <PackageLicenseExpression>Apache-2.0 AND MIT AND OFL-1.1</PackageLicenseExpression>
     <PackageReadmeFile>README.md</PackageReadmeFile>
