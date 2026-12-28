@@ -69,6 +69,20 @@ In this order, because the README, the guide and the landing give the command of
 6. **Open the landing** in a subdomain of Santiago's site, `verdict-trail.santiagocortez.com.ar`. He chose it on 2026-12-27. It does not exist yet. The contract and its checks
    also change first, because today they ask for `noindex` in the page and in the header. The public preview is older than `main`.
 
+## Files that go away
+
+Base `8d0de17`, PR #105. A test of the dashboard failed once in CI, and the review of its correction found a defect of the tool behind it. `0.3.0-preview.1` has it. The correction reaches users only with another version.
+
+- **The defect.** The tool asked whether a file was there and read it afterwards. If another program deleted it in between, `check` ended with an unhandled error, and the dashboard said that access permissions were the
+  problem. Now the file counts as deleted, as when it is missing a moment before. The contract is rule 2 and check 23 of the [NuGet tool](../specs/verify/nuget-tool.md#files-and-the-first-run).
+- **Measured with `check` on macOS**, while two programs wrote and deleted 80 files without pause: before, 9 of 306 runs ended with the error. After, none of 491. The others ended with 0 or 1.
+- **The test** deleted its file while the last check still read it, so the notice came back. It now waits for that check. Two other waits could end before the last check started: with that start delayed on
+  purpose, the old wait ended one check too early.
+- **Three controls**, each seen to fail with the original error. `ArchitectureTests` lists the only places of `src/` that may read a file directly, and finds a wait for the checks of a page that does not say how many.
+  A test of `DecisionPageTests` asks that every check and save ends before the folder is deleted.
+- **Not covered:** the state of the code is not read in one instant, as before. A file that changes its name during a check can be missing from that check, and the next one finds it. On Windows the test of the crossing is skipped, because
+  a file that is being read cannot be deleted there in the same way.
+
 ## End of the dashboard
 
 Base `9a1f0ad`, PR #102, merged at `8d75f61`. Santiago tried the package of `9a1f0ad` on Windows 11 on 2026-12-27, with PowerShell 5.1, Git 2.56.1 and the SDK 10.0.405. The ten checks gave what was expected: the
@@ -413,8 +427,7 @@ Checked in Chromium, on Linux: 56 scenarios of `scripts/late-decisions.mjs`, 354
 
 Closing a milestone does not mean that everything was checked.
 
-- **A test failed once on Windows in CI**, at `8d0de17`, and passed when the job ran again: `AnEditFoundAfterReturningUpdatesTheRunAndTheEarlierApproval` with `samePage: True`. It found the notice of
-  the earlier decision after the button was enabled. The test does not wait for the notice to go, which can be the cause. Nobody has confirmed it.
+- **A test failed once on Windows in CI**, at `8d0de17`, and passed when the job ran again. [Its cause was reproduced on macOS](#files-that-go-away). That Windows had exactly the same one is not confirmed.
 - **Merged without a review, with the risk accepted:** the last fix of `guard`, only for Windows, and `31ca0e5..284f59f` in the
   contract of the recorded session.
 - **The recorded session** has no correction and used no hook, and nothing prevented its reviewer from using tools or the
@@ -428,8 +441,8 @@ Closing a milestone does not mean that everything was checked.
 - **Known, not fixed:**
   - `scripts/verdict-trail-visual.js` presses the theme button and does not wait for the new colors. That is the likely cause of its
     one failure under load.
-  - `AResultThatArrivesAfterLeaving...`, a dashboard test, failed once because its folder was not empty when it deleted it. The
-    cause is not known. Writing files there during its loads did not repeat it.
+  - `AResultThatArrivesAfterLeaving...`, a dashboard test, failed once because its folder was not empty when it deleted it. Its class now waits for
+    every check and save before it deletes the folder, which is the likely cause. That failure was never repeated, so it is not confirmed.
   - The comparison does not follow late results, so its verdicts can be out of date until Refresh.
   - If a press of Refresh never reaches the server, that one and the next ones keep the focus on the button, also when a save ends,
     until the person uses something else. See [URL and focus](../specs/dashboard/run-review.md#url-and-focus).
