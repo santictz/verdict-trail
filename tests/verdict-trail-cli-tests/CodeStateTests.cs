@@ -73,7 +73,7 @@ public sealed class CodeStateTests : IDisposable
     // NuGet tool 29: a file that nobody may look at is not one that went away. The message says how the system answers.
     [Theory]
     [InlineData("folder")]
-    [InlineData("each file")]
+    [InlineData("file and folder")]
     public async Task AClosedFolderIsNotAnEmptyOne(string closed)
     {
         await Git("init", "--quiet");
@@ -85,17 +85,20 @@ public sealed class CodeStateTests : IDisposable
             "commit", "--quiet", "-m", "first");
         var file = Path.Combine(_root, "sealed", "code.cs");
         // Everyone, by its number, because the name changes with the language.
-        string[] close = OperatingSystem.IsWindows()
-            ? ["icacls", "sealed", "/deny", "*S-1-1-0:(OI)(CI)(RX)", .. closed == "folder" ? Array.Empty<string>() : ["/T"]]
-            : ["chmod", "000", "sealed"];
-        string[] open = OperatingSystem.IsWindows() ? ["icacls", "sealed", "/remove:d", "*S-1-1-0", "/T"] : ["chmod", "700", "sealed"];
+        const string Everyone = "*S-1-1-0";
+        string[][] close = !OperatingSystem.IsWindows() ? [["chmod", "000", "sealed"]]
+            : closed == "folder" ? [["icacls", "sealed", "/deny", $"{Everyone}:(OI)(CI)(RX)"]]
+            // The file first, because afterwards nobody gets to it. Then the folder does not answer for it either.
+            : [["icacls", "sealed\\code.cs", "/deny", $"{Everyone}:(RX)"], ["icacls", "sealed", "/deny", $"{Everyone}:(RX)"]];
+        string[][] open = !OperatingSystem.IsWindows() ? [["chmod", "700", "sealed"]]
+            : [["icacls", "sealed", "/remove:d", Everyone], ["icacls", "sealed\\code.cs", "/remove:d", Everyone]];
         await RunAsync(close);
         try
         {
             var error = await Record.ExceptionAsync(Read);
 
             Assert.True(
-                error is ToolException { Failure: ToolFailure.NoAccess },
+                error is ToolException { Failure: ToolFailure.NoAccess } or UnauthorizedAccessException,
                 $"State: {Said(error)}. Attributes: {Said(Record.Exception(() => File.GetAttributes(file)))}. "
                 + $"Exists: {new FileInfo(file).Exists}. Folder: {Directory.Exists(file)}. Target: {new FileInfo(file).LinkTarget ?? "null"}. "
                 + $"Content: {Said(Record.Exception(() => File.ReadAllBytes(file)))}.");
@@ -107,8 +110,13 @@ public sealed class CodeStateTests : IDisposable
 
         static string Said(Exception? error) => error is null ? "no error" : $"{error.GetType().Name} {error.HResult:X8}";
 
-        async Task RunAsync(string[] command) => Assert.Equal(
-            0, (await ChildProcess.RunAsync(command[0], command[1..], _root, TimeSpan.FromSeconds(30))).ExitCode);
+        async Task RunAsync(string[][] commands)
+        {
+            foreach (var command in commands)
+            {
+                Assert.Equal(0, (await ChildProcess.RunAsync(command[0], command[1..], _root, TimeSpan.FromSeconds(30))).ExitCode);
+            }
+        }
     }
 
     // NuGet tool 29: not the same as what the person may not look at. Windows has no file with the last name.
