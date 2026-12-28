@@ -142,6 +142,7 @@ public sealed class PackageTests(InstalledTool tool) : IDisposable
         // With the number, so the notes of one version do not stay in the next.
         Assert.StartsWith($"{Value("version")}: ", Value("releaseNotes"));
         Assert.DoesNotContain("Package Description", Value("description"));
+        Assert.Equal("https://verdict-trail.santiagocortez.com.ar/", Value("projectUrl"));
         Assert.Equal("https://github.com/santictz/verdict-trail", Element("repository").Attribute("url")!.Value);
         Assert.Matches("^[0-9a-f]{40}$", Element("repository").Attribute("commit")!.Value);
 
