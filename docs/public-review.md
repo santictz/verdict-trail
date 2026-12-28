@@ -62,4 +62,8 @@ A search finds only the forms that it looks for. Nobody else has repeated it.
 
 Not repeated: the logs of CI, the licenses of the restored packages, which did not change, and the public preview.
 
-What changes after `9a1f0ad` is reviewed again if another commit is published.
+**After `9a1f0ad`.** On 2026-12-28, Claude Code repeated the search for the 9 commits up to `8d75f61`, which is the second release candidate, and for pull request #102. It found nothing private. No package,
+license, image or test report changed, and all the commits have Santiago as their author. The new package was searched again: it has the same list of files as the first one, with other contents, and no path of the computer that built it. There were no
+releases, tags or forks, and the name was still free on nuget.org. The logs of CI, the licenses of the restored packages and the public preview were not looked at again.
+
+That commit is the one of `0.3.0-preview.1`, published on 2026-12-28. What changes after it is reviewed again before the next version.
