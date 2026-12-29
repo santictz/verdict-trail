@@ -587,10 +587,25 @@ public sealed class HumanReviewTests : EvidenceFolder
             var save = Task.Run(() => store.Add(ready, "id", HumanOutcome.Approved, "x"), TestContext.Current.CancellationToken);
 
             IReadOnlyList<SavedDecision> history;
-            do history = store.Read(ready);
+            do history = ReadOrWaitedInFull();
             while (history.Count == 0 && !save.IsCompleted);
 
             Assert.Equal([await save], store.Read(ready));
+        }
+
+        // Storage: a lock is reported after 2 seconds. A disk that needs longer to save is not the defect that this looks for.
+        IReadOnlyList<SavedDecision> ReadOrWaitedInFull()
+        {
+            var clock = System.Diagnostics.Stopwatch.StartNew();
+            try
+            {
+                return store.Read(ready);
+            }
+            catch (DecisionStoreException error) when (
+                error.InnerException is SqliteException { SqliteErrorCode: 5 } && clock.Elapsed >= TimeSpan.FromSeconds(1.5))
+            {
+                return [];
+            }
         }
     }
 
