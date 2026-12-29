@@ -300,5 +300,5 @@ Tests cite the letter, such as `Decisions 18b`.
     Tests: b to l in `DecisionPageTests` with real files and a real database. Back in a and b, and the gap in f,
     in a browser. h to l also in a browser, with `scripts/late-decisions.mjs`.
 19. The latest decision of each evidence file is read with one query. Without a database the list creates none.
-20. A history that is read while the first decision is being saved is empty or has that decision. It never reports a
-    problem.
+20. A history that is read while the first decision is being saved is empty or has that decision. It reports a problem
+    only if the save keeps the database locked for longer than the 2 seconds of [Storage](#storage).
