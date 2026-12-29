@@ -586,26 +586,28 @@ public sealed class HumanReviewTests : EvidenceFolder
             File.Delete(Database);
             var save = Task.Run(() => store.Add(ready, "id", HumanOutcome.Approved, "x"), TestContext.Current.CancellationToken);
 
-            IReadOnlyList<SavedDecision> history;
-            do history = ReadOrWaitedInFull();
-            while (history.Count == 0 && !save.IsCompleted);
-
-            Assert.Equal([await save], store.Read(ready));
-        }
-
-        // Storage: a lock is reported after 2 seconds. A disk that needs longer to save is not the defect that this looks for.
-        IReadOnlyList<SavedDecision> ReadOrWaitedInFull()
-        {
+            IReadOnlyList<SavedDecision> history = [];
             var clock = System.Diagnostics.Stopwatch.StartNew();
             try
             {
-                return store.Read(ready);
+                do
+                {
+                    clock.Restart();
+                    history = store.Read(ready);
+                }
+                while (history.Count == 0 && !save.IsCompleted);
             }
             catch (DecisionStoreException error) when (
                 error.InnerException is SqliteException { SqliteErrorCode: 5 } && clock.Elapsed >= TimeSpan.FromSeconds(1.5))
             {
-                return [];
+                // Storage: a lock is reported after 2 seconds. That is not a defect, but it would hide one, so this does not pass.
+                await save;
+                Assert.Skip("The disk needs longer to save than a read waits.");
             }
+
+            var saved = await save;
+            if (history.Count > 0) Assert.Equal([saved], history);
+            Assert.Equal([saved], store.Read(ready));
         }
     }
 
@@ -668,6 +670,39 @@ public sealed class HumanReviewTests : EvidenceFolder
         save.Join();
         Assert.Null(error);
         Assert.Equal(2, saved!.Id);
+    }
+
+    // Decisions 20 and Storage. The file is empty and locked, as while the first decision is being saved.
+    [Fact]
+    public void AReadWaitsForADatabaseThatIsLockedForAMoment()
+    {
+        File.WriteAllBytes(Database, []);
+        using var started = new ManualResetEventSlim();
+        IReadOnlyList<SavedDecision>? history = null;
+        Exception? error = null;
+        var read = new Thread(() =>
+        {
+            try
+            {
+                started.Set();
+                history = new DecisionStore(new Repository(root), TimeProvider.System).Read(ready);
+            }
+            catch (Exception exception)
+            {
+                error = exception;
+            }
+        });
+        using (var holder = Open())
+        {
+            holder.Execute("BEGIN EXCLUSIVE");
+            read.Start();
+            Assert.True(started.Wait(TimeSpan.FromSeconds(30), Xunit.TestContext.Current.CancellationToken));
+            Assert.False(read.Join(TimeSpan.FromMilliseconds(300)), $"It did not wait: {error?.Message}");
+        }
+
+        read.Join();
+        Assert.Null(error);
+        Assert.Empty(history!);
     }
 
     /// <summary>A save asks for the time right before it opens the database.</summary>
