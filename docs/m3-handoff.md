@@ -30,7 +30,6 @@ On 2026-12-26 he replaced it with the [five tracks](#five-tracks). On 2026-12-28
 | Owner | Work |
 | --- | --- |
 | Santiago | Review and publish the [letters in the middle of the tracks](#letters-in-the-middle-of-the-tracks), and look at them on his iPhone |
-| Santiago | Try the candidate of the [third preview](#third-preview) on Windows, approve its exact version and commit, and upload it |
 | Santiago | Choose what comes [after M5](../ROADMAP.md#after-m5). Nothing is planned yet |
 
 ## Launch
@@ -174,9 +173,17 @@ Base `5a4feea`. `0.3.0-preview.3` takes the changes made after `7752d4d` to the 
 - **Review:** Neon's first round, on `5a4feea..101f47a`, asked for changes with four findings, all accepted. The notes did not name `toolRevision`, as the first notes of the second preview, and were not precise about the approval. They are written
   again, and `SaysWhatItIs` now asks every version for what an update needs. It failed with the notes before. The others were about this handoff.
   The second round, on `101f47a..b830431`, passed with one low finding: the notes said to run `verify` before `approvedRevision` is written. Santiago asked to correct the order.
-- **Checks of the part:** the results of `scripts/check.sh` and of CI are in the pull request. Not tried: an update of a repository that uses `--approval`, `guard` or `attempt`.
-- **Not yet:** the candidate is the merge of this part. Then come the demo, the walkthrough of the guide with the installed package, the [review](public-review.md) of what changed after `7752d4d`, and Windows. Nothing is published without the approval of Santiago.
-- **After it is on nuget.org:** the version in the two commands of the [guide](user-guide.md) that read `toolRevision` and in the [contract of the package](../specs/verify/nuget-tool.md).
+  The third round, on `b830431..7305064`, passed with one low finding that stays open. The notes do not say that the judge has to be at the new `approvedRevision`, nor that their last step is only for those who use `verify`.
+- **Checks of the part**, PR #119, merged at `cc0c545`: `scripts/check.sh` passed on macOS at `7305064`, with 2,125 tests, 2,111 passed and 14 skipped, and the demo 3 of 3. CI passed on Linux and Windows.
+- **The candidate is `cc0c545`**, SHA-256 `8373cf55fd8ecde18bc61db91eb04b0329419c320bafe795faecca992005c27d`. On macOS, the demo gave 3 of 3 and the walkthrough of the guide what it says. An update from the published `0.3.0-preview.2` with the steps of
+  the notes worked, also with `--approval`, `guard` and `attempt`. The dashboard ended 6 of 6 times with 0, in 57 to 84 ms. The [review](public-review.md) of what changed after `7752d4d` found nothing private.
+- **On Windows 11**, the ten checks gave what was expected, with PowerShell 5.1, Git 2.56.1, the SDK 10.0.405, Chrome and Edge. Santiago opened the list with a click on its arrow in both browsers and themes. Three ends with a page open took from
+  71 to 74 ms. A script sent their Ctrl+C.
+  - **Not seen there:** the question of the browser before it leaves a page with an unsent reason, because the extension that drove Chrome answers it. The report does not describe how the list looks in Edge with the light theme.
+  - **Open:** after Approve, the panel says "Human approval pending" and "Decision saved." together for about 0.4 seconds, measured once. The panel did not change since the second preview, where it was also seen.
+- **Published on 2026-12-28.** Santiago approved `0.3.0-preview.3` from `cc0c545` and uploaded it. It is on [nuget.org](https://www.nuget.org/packages/verdict-trail/0.3.0-preview.3). Its 67 files are the ones of the approved package, and nuget.org added its signature.
+  Installed from there on macOS with an empty cache, the walkthrough gave what the guide says. It was not installed from there on Windows or Linux.
+- **After it:** the version in the two commands of the [guide](user-guide.md) that read `toolRevision` and in the [contract of the package](../specs/verify/nuget-tool.md), and the [review](public-review.md) of what became public.
 
 ## Second preview
 

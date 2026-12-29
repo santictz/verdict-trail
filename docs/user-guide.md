@@ -259,13 +259,13 @@ Both run from a clean clone that the agent does not touch, the **judge**.
    `toolRevision` is in the package that you installed, which .NET keeps in your user folder. Write the version that your `dotnet-tools.json` has:
 
    ```bash
-   grep -o 'commit="[^"]*"' ~/.nuget/packages/verdict-trail/0.3.0-preview.2/verdict-trail.nuspec
+   grep -o 'commit="[^"]*"' ~/.nuget/packages/verdict-trail/0.3.0-preview.3/verdict-trail.nuspec
    ```
 
    In PowerShell:
 
    ```powershell
-   Select-String 'commit="[^"]*"' "$HOME/.nuget/packages/verdict-trail/0.3.0-preview.2/verdict-trail.nuspec" | ForEach-Object { $_.Matches.Value }
+   Select-String 'commit="[^"]*"' "$HOME/.nuget/packages/verdict-trail/0.3.0-preview.3/verdict-trail.nuspec" | ForEach-Object { $_.Matches.Value }
    ```
 
    If that folder is not there, `dotnet nuget locals global-packages --list` says which one it is.

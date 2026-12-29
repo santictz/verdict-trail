@@ -71,3 +71,7 @@ That commit is the one of `0.3.0-preview.1`, published on 2026-12-28. What chang
 **After `8d75f61`.** On 2026-12-28, Claude Code repeated the search for the 101 commits up to `7752d4d`, which is the commit of `0.3.0-preview.2`, and for pull requests #103 to #114. It found nothing private. The package has the same list of
 files as the one before, and local paths only in the files of SQLite. The share image of the landing has no metadata. All the commits have Santiago as their author, no library changed, and there were no releases, tags or forks. The logs of CI,
 the licenses of the restored packages and the public preview were not looked at again.
+
+**After `7752d4d`.** On 2026-12-28, Claude Code repeated the search for the 20 commits up to `cc0c545`, which is the commit of `0.3.0-preview.3`, and for pull requests #115, #116, #117 and #119. It found nothing private. The package has the same list of
+files as the one before, and local paths only in the files of SQLite. All the commits have Santiago as their author, no library changed, and there were no releases, tags or forks. The logs of CI, the licenses of the restored packages and the public
+preview were not looked at again. Pull requests #118 and #120, about the landing, came after that commit and are not in this review.
