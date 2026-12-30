@@ -51,6 +51,9 @@ so use it only then.
 ## Constraints
 
 - Do not push, create remotes or publish without explicit approval from the owner.
+- Pair each new NuGet version with a [GitHub Release](specs/verify/nuget-tool.md#github-release).
+  Ask Santiago to approve both together for the exact version and commit. Attach the `.nupkg` from nuget.org
+  and verify the public tag and package as described in the release steps.
 - Synthetic data only. No employer or client material.
 - Do not invent metrics, results or claims. Report what actually ran.
 - Never add a production switch that disables validation.

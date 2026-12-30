@@ -117,6 +117,18 @@ On 2026-12-26 nobody had the names `verdict-trail` and `VerdictTrail` on nuget.o
 [2026-12-28](../../docs/m3-handoff.md#launch), and `0.3.0-preview.2` and `0.3.0-preview.3`
 [on the same day](../../docs/m3-handoff.md#third-preview).
 
+### GitHub Release
+
+For each new version, ask Santiago to approve the NuGet publication and the GitHub Release together for the same version and commit.
+
+1. Once Santiago uploads the package and it is available on nuget.org, download `verdict-trail.<version>.nupkg` from there.
+   Check that the package ID, version and repository commit in its `.nuspec` match the approved release. Stop on a mismatch.
+2. Prepare the GitHub Release with tag `v<version>` at that commit. If the tag already exists, verify its commit and stop if it differs.
+   Mark versions with a prerelease suffix as pre-releases and stable versions as regular releases.
+3. Attach the downloaded `.nupkg` unchanged before publishing the release. NuGet adds its signature, so a local build has a different SHA-256.
+4. Verify the public release, its pre-release status and the tag's commit. Download the public asset and compare its SHA-256 with
+   the download from nuget.org. Report both links once the hashes match. If a check fails, report what remains open.
+
 ## Limits
 
 - **An installed tool is not a frozen one.** An agent that can edit the manifest can change its version, or run something else with that name. As with any other
