@@ -181,6 +181,7 @@ Base `5a4feea`. `0.3.0-preview.3` takes the changes made after `7752d4d` to the 
   71 to 74 ms. A script sent their Ctrl+C.
   - **Not seen there:** the question of the browser before it leaves a page with an unsent reason, because the extension that drove Chrome answers it. The report does not describe how the list looks in Edge with the light theme.
   - **Open:** after Approve, the panel says "Human approval pending" and "Decision saved." together for about 0.4 seconds, measured once. The panel did not change since the second preview, where it was also seen.
+    [Corrected](#approval-pending-after-a-save) after this preview.
 - **Published on 2026-12-28.** Santiago approved `0.3.0-preview.3` from `cc0c545` and uploaded it. It is on [nuget.org](https://www.nuget.org/packages/verdict-trail/0.3.0-preview.3). Its 67 files are the ones of the approved package, and nuget.org added its signature.
   Installed from there on macOS with an empty cache, the walkthrough gave what the guide says. It was not installed from there on Windows or Linux.
 - **After it:** the version in the two commands of the [guide](user-guide.md) that read `toolRevision` and in the [contract of the package](../specs/verify/nuget-tool.md), and the [review](public-review.md) of what became public.
@@ -319,6 +320,29 @@ Base `3e0290a`. `FirstDecisionsAtTheSameTimeAreAllKept` failed in 5 runs of CI, 
   - **Not covered:** `FirstDecisionsAtTheSameTimeAreAllKept` saves eight in a row, and on macOS it failed with 100 ms for each write. It can stop CI on a slow disk. It was the only one of the web tests that failed with 900 ms.
     `AnotherRunStartsEmptyAndNeverShowsTheResultOfTheFirst` also loads a run during a save. It did not fail in 11 runs with 700 to 1,500 ms, but by its code it could.
 - **Merged** with PR #113 (`0d2d36f`), after Astra's second round passed. One low observation stays open: the test of a lock that ends can pass without a wait if the save stops for more than 300 ms right before it opens the database. Two other tests cover the wait.
+
+## Approval pending after a save
+
+Base `f1abce4`. The panel said "Human approval pending" next to "Decision saved." until the check that follows a save ended. The [contract](../specs/dashboard/decisions.md#on-the-run-page) already asked for that text only without decisions.
+
+- **Cause.** The panel looked only at the history, and the page reads it again after that check.
+- **Correction.** The page remembers that a decision was saved after it read the history, and says so to the panel with `Decided`. The moment when the row appears and the focus do not change.
+
+| Place | What its contract asks for | Test |
+| --- | --- | --- |
+| Panel, right after a save | Not pending | `ApprovingKeepsTheRunOnScreenAndShowsTheSavedRow` |
+| Panel, while a second decision is saved before the first row is shown | Not pending | `ApprovalIsNotPendingWhileASecondDecisionIsSavedBeforeTheFirstRowIsShown` |
+| Panel, after a decision that an earlier visit sent | Not pending, without "Decision saved." | `ApprovalIsNotPendingAfterADecisionOfAnEarlierVisitIsSaved` |
+| Panel, another ready run without decisions | Pending | The same |
+| List | Not pending. It was right, because it reads the rows when a save ends | `TheListShowsTheLatestHumanDecisionOfEachRun` |
+
+- The first three failed before the correction. The fourth failed when the page never forgot the saved decision.
+- **Checks**, on macOS at `21d09e4` with this section still uncommitted: `scripts/check.sh` passed with 2,128 tests, 2,114 passed and 14 skipped, and the demo 3 of 3. In Chromium and WebKit, with the check after the save held, the code before said
+  "pending" in 4 of 4 cases and the new one in none. That scenario was temporary and is not in the repository.
+- **`scripts/late-decisions.mjs` does not work as it is.** It waits for an exact `git status` command, and the tool now gives Git more settings. A temporary copy that accepts them passed its 56 scenarios in each browser, 708 checks with no
+  failures. The script is not corrected here.
+- **Not covered:** a decision saved in another tab. This page does not know it until it checks again.
+- **Next:** not pushed and not reviewed. Santiago decides whether it gets a pull request, and then Neon reviews it.
 
 ## End of the dashboard
 
