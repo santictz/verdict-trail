@@ -156,7 +156,7 @@ Base `7752d4d`, PR #115, merged at `1caff83`. Santiago saw on Windows that the a
 
 ## Website of the package
 
-Base `1caff83`, PR #116, merged at `329b447`. On nuget.org, "Project website" of `0.3.0-preview.1` opens this repository, which has its own link there, "Source repository". It is now the landing, for the next version. `0.3.0-preview.2` was packed before, and a published version cannot be changed.
+Base `1caff83`, PR #116, merged at `329b447`. On nuget.org, "Project website" of `0.3.0-preview.1` opens this repository, which has its own link there, "Source repository". Since `0.3.0-preview.3` it is the landing. `0.3.0-preview.2` was packed before, and a published version cannot be changed.
 
 - **Checks:** `SaysWhatItIs` failed with the old address. `scripts/check.sh` passed on macOS before the rebase on `1caff83`, with 2,125 tests, 2,111 passed and 14 skipped, and the demo 3 of 3. CI passed after it on Linux and Windows. Neon's first round, on
   `1caff83..f856b8d`, passed with four low findings about these texts, corrected with the [notice of a lost connection](#notice-of-a-lost-connection).
@@ -183,8 +183,9 @@ Base `5a4feea`. `0.3.0-preview.3` takes the changes made after `7752d4d` to the 
   - **Open:** after Approve, the panel says "Human approval pending" and "Decision saved." together for about 0.4 seconds, measured once. The panel did not change since the second preview, where it was also seen.
     [Corrected](#approval-pending-after-a-save) after this preview.
 - **Published on 2026-12-28.** Santiago approved `0.3.0-preview.3` from `cc0c545` and uploaded it. It is on [nuget.org](https://www.nuget.org/packages/verdict-trail/0.3.0-preview.3). Its 67 files are the ones of the approved package, and nuget.org added its signature.
-  Installed from there on macOS with an empty cache, the walkthrough gave what the guide says. It was not installed from there on Windows or Linux.
-- **After it:** the version in the two commands of the [guide](user-guide.md) that read `toolRevision` and in the [contract of the package](../specs/verify/nuget-tool.md), and the [review](public-review.md) of what became public.
+  Installed from there on macOS with an empty cache, `verify`, `check`, `verify --approval`, `guard` and `attempt` gave what the guide says.
+  - **Not checked from there:** `dashboard`, `weak-tests`, the PowerShell command of the guide that reads `toolRevision` with this version, and the installation on Windows or Linux.
+- **After it**, done in PR #121, merged at `cce6c85`: the version in the two commands of the [guide](user-guide.md) that read `toolRevision` and in the [contract of the package](../specs/verify/nuget-tool.md), and the [review](public-review.md) of what became public.
 
 ## Second preview
 

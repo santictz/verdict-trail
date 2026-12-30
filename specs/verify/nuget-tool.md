@@ -114,8 +114,8 @@ This slice does **not** publish anything. CI builds the package and tries it, an
 hidden, never deleted or replaced. It is a separate step that Santiago approves each time, with the exact version and commit.
 
 On 2026-12-26 nobody had the names `verdict-trail` and `VerdictTrail` on nuget.org. Santiago published the first version, `0.3.0-preview.1`, on
-[2026-12-28](../../docs/m3-handoff.md#launch), and `0.3.0-preview.2` and `0.3.0-preview.3`
-[on the same day](../../docs/m3-handoff.md#third-preview).
+[2026-12-28](../../docs/m3-handoff.md#launch), and on the same day [`0.3.0-preview.2`](../../docs/m3-handoff.md#second-preview)
+and [`0.3.0-preview.3`](../../docs/m3-handoff.md#third-preview).
 
 ## Limits
 

@@ -262,8 +262,8 @@ public enum RunAnchor { HumanDecision, Criteria }
 | --- | --- | --- |
 | `RunWorkspace` | `RenderFragment? ChildContent`, `bool Failed` | `EventCallback OnRefresh` |
 | `RunListView` | `ViewState<RunListPage> State`, `RunQuery Query`, `ListFocus? Focus`, `ViewState<IReadOnlyDictionary<string, HumanDecision>> Decisions` by evidence key | `EventCallback<RunQuery> OnQuery`, `EventCallback<string> OnOpen` with the evidence key |
-| `RunDetailView` | `ViewState<RunDetail?> State`, `RunLabel? Label`, `IReadOnlyList<RunCause> Causes`, `string? SelectedCriterion`, `RunAnchor? Anchor`, `bool KeepFocus`, `RenderFragment? Decisions` | None. Links do the navigation |
-| `DecisionPanel` | `ViewState<DecisionHistory> State`, `SubmitState Submit`, `SubmitState? Earlier`, `bool Hidden`, `bool Told`, `string Draft` | `EventCallback<DecisionRequest> OnDecide`, `EventCallback<string> OnDraft` |
+| `RunDetailView` | `ViewState<RunDetail?> State`, `RunLabel? Label`, `IReadOnlyList<RunCause> Causes`, `string? SelectedCriterion`, `RunAnchor? Anchor`, `bool KeepFocus`, `bool NotSaved`, `RenderFragment? Decisions` | None. Links do the navigation |
+| `DecisionPanel` | `ViewState<DecisionHistory> State`, `bool Decided`, `SubmitState Submit`, `SubmitState? Earlier`, `bool Hidden`, `bool Told`, `string Draft` | `EventCallback<DecisionRequest> OnDecide`, `EventCallback<string> OnDraft` |
 
 | Owner | Keeps | Does |
 | --- | --- | --- |
