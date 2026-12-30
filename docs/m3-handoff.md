@@ -309,7 +309,15 @@ Base `3e0290a`. `FirstDecisionsAtTheSameTimeAreAllKept` failed in 5 runs of CI, 
 - **Review.** Astra's first round, on `3e0290a..4ca777f`, found no defect in the correction and asked for changes in the tests and here. The test of a lock that ends depended on the threads of the pool, so it could pass without a wait or stop without a defect.
   The setting is now asked for reading too. All are corrected.
 - **Not covered:** a commit that waits for a reader.
-- **Seen again on 2026-12-28**, once, in CI on Windows at `18a175d`, which has this correction: `AHistoryReadDuringTheFirstDecisionIsNotAProblem` ended with "database is locked" while it read. The next run passed. The cause is not known, so this stays open.
+- **Seen again on 2026-12-28**, once, in CI on Windows at `18a175d`, which has this correction: `AHistoryReadDuringTheFirstDecisionIsNotAProblem` ended with "database is locked" while it read. The next run passed.
+  - **Probable cause, not confirmed on Windows.** A save keeps the database locked until the disk confirms three writes. On macOS, with each one delayed by 700 ms, the test failed 2 of 2 times with the same error in the same query. With 600 ms it passed 2 of 2.
+    On Windows it had taken 11.9 seconds when it failed, and on macOS it takes 0.3. The log does not say how long the lock lasted or what was slow.
+  - **Correction.** Criterion 20 said that this read never reports a problem, and Storage that a lock is reported after 2 seconds. Santiago chose on 2026-12-29 to limit criterion 20 to those 2 seconds. Only tests change.
+    If a read waits at least 1.5 seconds and reports the lock, the test is skipped. It does not pass, because on such a disk it cannot see a read outside a transaction. On a normal disk it still detects that, 5 of 5 times.
+  - **Review.** Neon's first round, on `cce6c85..a92f289`, asked for changes in the tests and here. Two more tests read while a decision was being saved, and now they wait until it ends. A new test reads a database that is locked for a moment.
+    The second round, on `cce6c85..cfc48e3`, passed. Two low observations stay open: the new test can pass without a wait if its thread stops for more than 300 ms before it reads, and the skipped test does not check that the save was the slow part. Other tests cover both.
+  - **Not covered:** `FirstDecisionsAtTheSameTimeAreAllKept` saves eight in a row, and on macOS it failed with 100 ms for each write. It can stop CI on a slow disk. It was the only one of the web tests that failed with 900 ms.
+    `AnotherRunStartsEmptyAndNeverShowsTheResultOfTheFirst` also loads a run during a save. It did not fail in 11 runs with 700 to 1,500 ms, but by its code it could.
 - **Merged** with PR #113 (`0d2d36f`), after Astra's second round passed. One low observation stays open: the test of a lock that ends can pass without a wait if the save stops for more than 300 ms right before it opens the database. Two other tests cover the wait.
 
 ## End of the dashboard

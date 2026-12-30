@@ -679,7 +679,7 @@ public sealed partial class DecisionPageTests : EvidenceFolder, IAsyncLifetime
         Assert.Empty(Rows(ready));
 
         reader.ReleaseAll();
-        await Until(() => Task.FromResult(Rows(ready).Any()));
+        await Until(() => Task.FromResult(!Review.IsSaving(ready)));
         Assert.Equal([(HumanOutcome.Approved, "For the first run")], Rows(ready));
         Assert.Contains("Decision saved.", page.Markup);
         Assert.Single(page.FindAll(".decision"));

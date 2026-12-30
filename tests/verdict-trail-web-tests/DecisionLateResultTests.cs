@@ -503,7 +503,7 @@ public sealed partial class DecisionPageTests
         page.WaitForAssertion(() => Assert.Contains("Unable to check run", page.Markup), Patience);
 
         reader.ReleaseAll();
-        await Until(() => Task.FromResult(Rows(ready).Any()));
+        await Until(() => Task.FromResult(!Review.IsSaving(ready)));
         page.WaitForElement(".decision", Patience);
         page.Find(".refresh").Click();
         page.WaitForElement(".meta", Patience);
