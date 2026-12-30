@@ -343,7 +343,7 @@ Base `f1abce4`. The panel said "Human approval pending" next to "Decision saved.
 - **`scripts/late-decisions.mjs` does not work as it is.** It waits for an exact `git status` command, and the tool now gives Git more settings. A temporary copy that accepts them passed its 56 scenarios in each browser, 708 checks with no
   failures. The script is not corrected here.
 - **Not covered:** a decision saved in another tab. This page does not know it until it checks again.
-- **Next:** Santiago approved the pull request. Neon reviews it, and then Santiago decides the merge.
+- **Next:** nothing here. Neon passed `f1abce4..0ea30e2` with three low findings, and Santiago approved the merge, at `7754c05`. One finding is corrected [below](#wording-after-the-third-preview). Two stay open: no test of the panel checks `Decided` directly, and the page keeps that value until it loads another run, which nobody can see.
 
 ## Wording after the third preview
 
@@ -353,9 +353,9 @@ Base `0ea30e2`, on top of the [approval pending after a save](#approval-pending-
   the parameters `Decided` and `NotSaved` in the [table of components](../specs/dashboard/run-review.md#components-and-state).
 - **M5 was still open in two places of the README.** `scripts/closed-milestones.test.mjs` did not see them, because it looked only for work left for a closed milestone. Now it also looks for one that is said to be not finished, by its name or by a link to the
   roadmap. It failed with those two sentences and with nothing else. It knows four expressions, so another way to say it can pass.
-- **Checks:** `scripts/check.sh` passed on macOS at `56d807f`, with 2,128 tests, 2,114 passed and 14 skipped, and the demo 3 of 3. After it, only this section was added.
+- **Checks:** `scripts/check.sh` passed on macOS at `56d807f`, with 2,128 tests, 2,114 passed and 14 skipped, and the demo 3 of 3. After it, only this document changed.
 - **Open:** no test compares the tables of components with the code.
-- **Next:** not pushed and not reviewed. Santiago decides whether it gets a pull request, and then Neon reviews it.
+- **Next:** Santiago approved the pull request. Neon reviews it, and then Santiago decides the merge.
 
 ## End of the dashboard
 
