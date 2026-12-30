@@ -342,7 +342,7 @@ Base `f1abce4`. The panel said "Human approval pending" next to "Decision saved.
 - **`scripts/late-decisions.mjs` does not work as it is.** It waits for an exact `git status` command, and the tool now gives Git more settings. A temporary copy that accepts them passed its 56 scenarios in each browser, 708 checks with no
   failures. The script is not corrected here.
 - **Not covered:** a decision saved in another tab. This page does not know it until it checks again.
-- **Next:** not pushed and not reviewed. Santiago decides whether it gets a pull request, and then Neon reviews it.
+- **Next:** Santiago approved the pull request. Neon reviews it, and then Santiago decides the merge.
 
 ## End of the dashboard
 
