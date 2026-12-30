@@ -46,7 +46,7 @@
           {
             <div class="summary-line">
               <span class="badge ok">@Icon(Check) Tool · Ready for review</span>
-              @if (history.Decisions.Count == 0)
+              @if (history.Decisions.Count == 0 && !Decided)
               {
                 <span class="warn">@Icon(Clock) Human approval pending</span>
               }
@@ -260,6 +260,8 @@
     }
 
     [Parameter, EditorRequired] public ViewState<DecisionHistory> State { get; set; } = default!;
+    /// <summary>A decision was saved after <see cref="State"/> was read, so its row is still missing.</summary>
+    [Parameter] public bool Decided { get; set; }
     /// <summary>The page hides the panel while it checks the run. A message waits to take the focus until it shows.</summary>
     [Parameter] public bool Hidden { get; set; }
     /// <summary>The page says itself that the decision was not saved. The message does not take the focus later.</summary>

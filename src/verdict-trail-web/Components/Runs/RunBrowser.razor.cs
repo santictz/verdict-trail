@@ -19,6 +19,9 @@ public partial class RunBrowser
     private ViewState<DecisionHistory> history = new ViewState<DecisionHistory>.Loading();
     private ViewState<IReadOnlyDictionary<string, HumanDecision>> latest = new ViewState<IReadOnlyDictionary<string, HumanDecision>>.Loading();
     private SubmitState submit = new SubmitState.Idle();
+
+    // A decision was saved for this run after its history was read, in this visit or in an earlier one.
+    private bool decided;
     private DecisionRequest? submitted;
 
     // What an earlier visit submitted and was not saved. It is not the result of this one.
@@ -133,7 +136,9 @@ public partial class RunBrowser
         }
 
         label = Labels.GetValueOrDefault(RunKey);
-        if (result.Runs.FirstOrDefault(run => run.Summary.Key == RunKey) is { } run) history = Review.Load(run.Summary);
+        if (result.Runs.FirstOrDefault(run => run.Summary.Key == RunKey) is not { } run) return;
+        history = Review.Load(run.Summary);
+        decided = false;
     }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -180,6 +185,7 @@ public partial class RunBrowser
     {
         if (result is SubmitState.NoLongerReady { Reasons: var reasons }) Correct(key, new(DecisionStatus.Blocked, reasons));
         else if (result is SubmitState.EvidenceGone) Correct(key, null);
+        else if (result is SubmitState.Saved) decided = true;
 
         // With a result of this visit, the panel moves the focus to its message.
         if (result is not (SubmitState.Failed or SubmitState.Saved))
