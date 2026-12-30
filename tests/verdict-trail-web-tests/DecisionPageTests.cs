@@ -234,9 +234,10 @@ public sealed partial class DecisionPageTests : EvidenceFolder, IAsyncLifetime
         reader.ReleaseAll();
         page.WaitForAssertion(() => Assert.Contains("Sent and left", page.Find(".decision").TextContent), Patience);
 
-        // Another run has its own history.
-        page.Render(p => p.Add(v => v.Key, blocked));
-        page.WaitForAssertion(() => Assert.NotNull(page.Find("#approval-blocked")), Patience);
+        // Another run without decisions still waits for one.
+        var other = Write($"{Folder}/evidence-other.json", File.ReadAllText(ReadyFile) + "\n").Sha256;
+        page.Render(p => p.Add(v => v.Key, other));
+        page.WaitForAssertion(() => Assert.Contains("Human approval pending", page.Markup), Patience);
         Assert.Empty(page.FindAll(".decision"));
     }
 

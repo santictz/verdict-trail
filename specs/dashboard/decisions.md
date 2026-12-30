@@ -105,7 +105,7 @@ public abstract record SubmitState
 
 | Component | Parameters | Event |
 | --- | --- | --- |
-| `DecisionPanel` | `ViewState<DecisionHistory> State`, `SubmitState Submit`, `SubmitState? Earlier`, `bool Hidden`, `bool Told`, `string Draft` | `EventCallback<DecisionRequest> OnDecide`, `EventCallback<string> OnDraft` |
+| `DecisionPanel` | `ViewState<DecisionHistory> State`, `bool Decided`, `SubmitState Submit`, `SubmitState? Earlier`, `bool Hidden`, `bool Told`, `string Draft` | `EventCallback<DecisionRequest> OnDecide`, `EventCallback<string> OnDraft` |
 
 `RunDetailView` gains a `RenderFragment? Decisions` slot, so it stays free of services. The event carries no
 key: the page uses the one it loaded. There is no HTTP endpoint for decisions.
@@ -129,6 +129,7 @@ selected criterion, lead to it. It stays at
 again never creates another panel.
 
 The panel and the [list](run-review.md#acceptance-checks) say that approval is pending, only for a ready run with no decisions.
+A saved decision counts from the moment that the page knows it, before its row is in the history. `Decided` says so to the panel.
 
 | Moment | The page |
 | --- | --- |
