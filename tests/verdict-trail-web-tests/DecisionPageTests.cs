@@ -187,6 +187,7 @@ public sealed partial class DecisionPageTests : EvidenceFolder, IAsyncLifetime
         Assert.NotNull(page.Find(".meta"));
         Assert.DoesNotContain("Checking runs", page.Markup);
         Assert.Empty(page.FindAll(".decision"));
+        Assert.DoesNotContain("Human approval pending", page.Markup);
 
         reader.ReleaseAll();
         page.WaitForAssertion(() => Assert.Contains("Checked the boundary.", page.Find(".decision").TextContent), Patience);
@@ -195,6 +196,48 @@ public sealed partial class DecisionPageTests : EvidenceFolder, IAsyncLifetime
         // Run title, saving status, criterion heading, saved row: each focused once.
         page.WaitForAssertion(() => Assert.Equal(4, context.JSInterop.VerifyInvoke(BrowserCalls.MoveFocus, 4)
             .Select(call => call.Arguments[0]).Distinct().Count()), Patience);
+    }
+
+    // On the run page: approval is pending only without decisions. The row is saved, and the check that shows it still waits.
+    [Fact]
+    public void ApprovalIsNotPendingWhileASecondDecisionIsSavedBeforeTheFirstRowIsShown()
+    {
+        var page = Open(ready);
+        reader.Hold();
+        Decide(page, "approve", "First");
+        page.WaitForAssertion(() => Assert.True(Saving(page)), Patience);
+        reader.ReleaseOne();
+        page.WaitForAssertion(() => Assert.Contains("Decision saved.", page.Markup), Patience);
+
+        Decide(page, "reject", "Second");
+        page.WaitForAssertion(() => Assert.True(Saving(page)), Patience);
+        Assert.Empty(page.FindAll(".decision"));
+        Assert.DoesNotContain("Human approval pending", page.Markup);
+
+        reader.ReleaseAll();
+        page.WaitForAssertion(() => Assert.Equal(2, page.FindAll(".decision").Count), Patience);
+    }
+
+    // The same, when the person left and came back: this visit does not show the result.
+    [Fact]
+    public async Task ApprovalIsNotPendingAfterADecisionOfAnEarlierVisitIsSaved()
+    {
+        var page = await ReturnWhileSaving(HumanOutcome.Approved, "Sent and left");
+        Assert.Contains("Human approval pending", page.Markup);
+        reader.Hold();
+        reader.ReleaseOne();
+        page.WaitForAssertion(() => Assert.False(Saving(page)), Patience);
+        Assert.Empty(page.FindAll(".decision"));
+        Assert.DoesNotContain("Decision saved.", page.Markup);
+        Assert.DoesNotContain("Human approval pending", page.Markup);
+
+        reader.ReleaseAll();
+        page.WaitForAssertion(() => Assert.Contains("Sent and left", page.Find(".decision").TextContent), Patience);
+
+        // Another run has its own history.
+        page.Render(p => p.Add(v => v.Key, blocked));
+        page.WaitForAssertion(() => Assert.NotNull(page.Find("#approval-blocked")), Patience);
+        Assert.Empty(page.FindAll(".decision"));
     }
 
     [Fact]
