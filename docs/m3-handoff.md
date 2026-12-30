@@ -345,6 +345,18 @@ Base `f1abce4`. The panel said "Human approval pending" next to "Decision saved.
 - **Not covered:** a decision saved in another tab. This page does not know it until it checks again.
 - **Next:** Santiago approved the pull request. Neon reviews it, and then Santiago decides the merge.
 
+## Wording after the third preview
+
+Base `0ea30e2`, on top of the [approval pending after a save](#approval-pending-after-a-save). It corrects the four low findings of Neon in PR #121 and one of PR #123. No behavior changes.
+
+- **Corrected:** what was run from nuget.org and what was not, the [website of the package](#website-of-the-package), the sentence of the README about the hash, the links of each version in the [contract of the package](../specs/verify/nuget-tool.md#publishing), and
+  the parameters `Decided` and `NotSaved` in the [table of components](../specs/dashboard/run-review.md#components-and-state).
+- **M5 was still open in two places of the README.** `scripts/closed-milestones.test.mjs` did not see them, because it looked only for work left for a closed milestone. Now it also looks for one that is said to be not finished, by its name or by a link to the
+  roadmap. It failed with those two sentences and with nothing else. It knows four expressions, so another way to say it can pass.
+- **Checks:** `scripts/check.sh` passed on macOS at `56d807f`, with 2,128 tests, 2,114 passed and 14 skipped, and the demo 3 of 3. After it, only this section was added.
+- **Open:** no test compares the tables of components with the code.
+- **Next:** not pushed and not reviewed. Santiago decides whether it gets a pull request, and then Neon reviews it.
+
 ## End of the dashboard
 
 Base `9a1f0ad`, PR #102, merged at `8d75f61`. Santiago tried the package of `9a1f0ad` on Windows 11 on 2026-12-27, with PowerShell 5.1, Git 2.56.1 and the SDK 10.0.405. The ten checks gave what was expected: the
