@@ -29,6 +29,12 @@ const promise = new RegExp(
   "gi",
 );
 
+// A sentence about a milestone, by its name or by a link to its part of the roadmap, that says it is not finished.
+const unfinished = new RegExp(
+  String.raw`(?:\]\([^)]*#m(\d+)-[^)]*\)|\bM(\d+(?:\.\d+)?)(?![\d.]*\d))[^.|]{0,40}?\b(?:in progress|not finished|unfinished|what is left)\b`,
+  "gi",
+);
+
 function closedMilestones(roadmap) {
   const rows = roadmap.matchAll(
     /^\| \[?(M\d+(?:\.\d+)?) · [^|]*\| ([^|]*?) \|/gm,
@@ -39,16 +45,22 @@ function closedMilestones(roadmap) {
 function promises(text, closed) {
   const plain = text
     .replace(/<[^>]*>/g, " ")
-    .replaceAll("&middot;", "·")
+    .replaceAll("&middot;", "·");
+  const open = [...plain.replace(/[*_`]/g, "").replace(/\s+/g, " ").matchAll(unfinished)]
+    // The anchor of M4.1 is #m41-.
+    .filter((found) => closed.some((name) => name.slice(1).replace(".", "") === (found[1] ?? found[2]).replace(".", "")))
+    .map((found) => found[0]);
+  const words = plain
     .replace(/\](?:\([^)]*\)|\[[^\]]*\])/g, "")
     .replace(/[[\]*_`]/g, "")
     .replace(/\s+/g, " ");
-  return [...plain.matchAll(promise)]
+  const later = [...words.matchAll(promise)]
     .filter((found) => closed.includes(found.slice(1).find(Boolean)))
     .map((found) => found[0]);
+  return [...later, ...open];
 }
 
-test("no document leaves something for a milestone that is complete", () => {
+test("no document leaves something for a milestone that is complete, or says that it is not finished", () => {
   const closed = closedMilestones(read("ROADMAP.md"));
   assert.ok(closed.includes("M4"), "The table of the roadmap was not understood");
 
@@ -87,6 +99,9 @@ test("the ways of leaving something for later are recognized", () => {
     "Defer publication to M4.",
     "M4 starts after it.",
     "Santiago decides how to start [M4](../ROADMAP.md#m4-agent-workflow).",
+    "The [agent workflow](ROADMAP.md#m4-agent-workflow) is in progress.",
+    "The [roadmap](ROADMAP.md#m4-agent-workflow) shows\n  what is left.",
+    "**M4** is still in progress.",
   ])
     assert.equal(promises(text, ["M4"]).length, 1, text);
 });
@@ -101,6 +116,8 @@ test("open milestones and plain mentions are allowed", () => {
     "The dashboard was read-only until M4.",
     "It came with M4, and `replay` ships in M4.",
     "Planned for m4.example.",
+    "The [public release](ROADMAP.md#m5-public-release) is in progress.",
+    "The [agent workflow](ROADMAP.md#m4-agent-workflow) closed. M5 is in progress.",
   ])
     assert.deepEqual(promises(text, ["M4"]), [], text);
 });
