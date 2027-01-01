@@ -243,7 +243,7 @@ The rules of [What it says](#what-it-says), and the reader of the report, are in
   before approving, and reads them.
 - **The runner of Stryker for Microsoft.Testing.Platform is in preview**, by its own warning.
 - **Stryker needs the network** the first time, to be installed and restored.
-- **Windows and a Mac were not tried.**
+- **On Windows it was tried once, by hand**, on [2026-12-27](../../docs/m3-handoff.md#windows). On macOS the [sample and the seven suites](../../docs/m3-handoff.md#weak-tests) ran with the real Stryker. CI does not run it on either system.
 
 ## Acceptance checks
 

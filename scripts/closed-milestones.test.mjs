@@ -29,6 +29,16 @@ const promise = new RegExp(
   "gi",
 );
 
+// A sentence that says that a milestone is not finished, or that a part of it is still to come.
+// No other milestone can stand between the name and the expression.
+const unfinished = new RegExp(
+  [
+    String.raw`\b(?<!\bafter )(M\d+(?:\.\d+)?)(?![\d.]*\d)(?:(?!\bM\d)[^.|]){0,60}?\b(?:in progress|not finished|unfinished|what is left|has to|have to)\b`,
+    String.raw`\b(?:(?:next|another|other|remaining) (?:slices?|parts?)|(?:the )?rest) of (?:the )?${milestone}`,
+  ].join("|"),
+  "gi",
+);
+
 function closedMilestones(roadmap) {
   const rows = roadmap.matchAll(
     /^\| \[?(M\d+(?:\.\d+)?) · [^|]*\| ([^|]*?) \|/gm,
@@ -36,19 +46,34 @@ function closedMilestones(roadmap) {
   return [...rows].filter((row) => row[2] === "Complete").map((row) => row[1]);
 }
 
+// A link to the part of the roadmap about a milestone counts as its name. The anchor of M4.1 is #m41-.
+function nameLinks(text, closed) {
+  const named = (words, digits) => {
+    const name = closed.find((one) => one.slice(1).replace(".", "") === digits) ?? `M${digits}`;
+    return words.includes(name) ? words : `${words} (${name})`;
+  };
+  return text
+    .replace(/<a\b[^>]*#m(\d+)-[^>]*>(.*?)<\/a>/gis, (_, digits, words) => named(words, digits))
+    .replace(/\[([^\]]*)\]\([^)]*#m(\d+)-[^)]*\)/gi, (_, words, digits) => named(words, digits));
+}
+
 function promises(text, closed) {
-  const plain = text
-    .replace(/<[^>]*>/g, " ")
-    .replaceAll("&middot;", "·")
-    .replace(/\](?:\([^)]*\)|\[[^\]]*\])/g, "")
-    .replace(/[[\]*_`]/g, "")
-    .replace(/\s+/g, " ");
-  return [...plain.matchAll(promise)]
+  const plain = (source) =>
+    source
+      .replace(/<[^>]*>/g, " ")
+      .replaceAll("&middot;", "·")
+      .replace(/\](?:\([^)]*\)|\[[^\]]*\])/g, "")
+      .replace(/[[\]*_`]/g, "")
+      .replace(/\s+/g, " ");
+  return [
+    ...plain(text).matchAll(promise),
+    ...plain(nameLinks(text, closed)).matchAll(unfinished),
+  ]
     .filter((found) => closed.includes(found.slice(1).find(Boolean)))
     .map((found) => found[0]);
 }
 
-test("no document leaves something for a milestone that is complete", () => {
+test("no document leaves something for a milestone that is complete, or says that it is not finished", () => {
   const closed = closedMilestones(read("ROADMAP.md"));
   assert.ok(closed.includes("M4"), "The table of the roadmap was not understood");
 
@@ -87,8 +112,26 @@ test("the ways of leaving something for later are recognized", () => {
     "Defer publication to M4.",
     "M4 starts after it.",
     "Santiago decides how to start [M4](../ROADMAP.md#m4-agent-workflow).",
+    "The [agent workflow](ROADMAP.md#m4-agent-workflow) is in progress.",
+    "The [roadmap](ROADMAP.md#m4-agent-workflow) shows\n  what is left.",
+    "**M4** is still in progress.",
+    "[M4](ROADMAP.md) is in progress.",
+    '<a href="ROADMAP.md#m4-agent-workflow">The roadmap</a> shows what is left.',
+    "M6 is planned, and M4 is in progress.",
+    "Weak tests and the guide are the next slices of\n[M4](../ROADMAP.md#m4-agent-workflow).",
+    "That is another slice of M4.",
+    "The guide and the rest of [M4](../ROADMAP.md#m4-agent-workflow): weak tests.",
+    "The slice of M4 for\n  other repositories has to widen this.",
   ])
     assert.equal(promises(text, ["M4"]).length, 1, text);
+});
+
+test("the name of a milestone with a point is recognized, also in its anchor", () => {
+  for (const text of [
+    "[M4.1](docs/m4-1-plan.md) is in progress.",
+    "The [loose ends](ROADMAP.md#m41-loose-ends) are in progress.",
+  ])
+    assert.equal(promises(text, ["M4", "M4.1"]).length, 1, text);
 });
 
 test("open milestones and plain mentions are allowed", () => {
@@ -101,6 +144,13 @@ test("open milestones and plain mentions are allowed", () => {
     "The dashboard was read-only until M4.",
     "It came with M4, and `replay` ships in M4.",
     "Planned for m4.example.",
+    "The [public release](ROADMAP.md#m5-public-release) is in progress.",
+    "The [agent workflow](ROADMAP.md#m4-agent-workflow) closed. M5 is in progress.",
+    "The [agent workflow](ROADMAP.md#m4-agent-workflow) closed, and M5 is in progress.",
+    "M4 closed, and the [public release](ROADMAP.md#m5-public-release) shows what is left.",
+    "M4.1 is in progress.",
+    "First slice of [M4](../ROADMAP.md#m4-agent-workflow).",
+    "[After M4](ROADMAP.md#after-m4) shows what is left.",
   ])
     assert.deepEqual(promises(text, ["M4"]), [], text);
 });

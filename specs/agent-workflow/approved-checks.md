@@ -255,12 +255,12 @@ And in the commands:
   compare it.
 - **Evidence is not signed**, as today. If someone removes a difference and its reason from the file, or calls an edited test a
   `new-test`, `check` cannot tell, because it does not read the approved revision again. Running `verify` again does.
-- **A weak test stays weak.** If the approved test did not cover the case, both runs pass. That is another slice of M5.
+- **A weak test stays weak.** If the approved test did not cover the case, both runs pass. [`weak-tests`](../verify/weak-tests.md) looks for tests like that.
 - **Code can still forge the report** from inside an allowed path, as in [attempts](attempts.md#limits). A person has to read the diff.
 - **What was verified is what Git shows.** The folder can have ignored files that change what the person sees when they run the code there. They
   are not in a commit, unless someone adds them later, and then the evidence is stale, in [any folder](../verify/nuget-tool.md#files-and-the-first-run).
-- **Only `.cs` and `.sql` files count as code**, as in `guard`. A new package, a Razor page or a document needs an approval. The slice of M5 for
-  other repositories has to widen this for both commands.
+- **Only `.cs` and `.sql` files count as code**, as in `guard`. A new package, a Razor page or a document needs an approval. That is the
+  same [in other repositories](portable-judge.md#commands).
 - **A suite that needs an ignored file or `.git` fails** in both copies, for example one with local settings.
 - **A repository that does not ignore its `bin` and `obj`** gets a reason for each file in them. One that does not ignore the root `artifacts/` stops with
   3 before running, and the message [asks for the lines](../verify/nuget-tool.md#files-and-the-first-run).
@@ -331,6 +331,6 @@ those of `attempt`. One test repeats 1, 2, 3, 6 and 7 with the real SDK and a sm
 
 ## Outside this slice
 
-Other test frameworks, the NuGet tool, weak tests, and `guard` and `attempt` for other repositories are the next slices of
-[M5](../../ROADMAP.md#m5-public-release). Using the approval in this repository's CI needs a place where the agent cannot write it,
-and Santiago decides it when this slice works.
+[Other test frameworks](../verify/test-frameworks.md), the [NuGet tool](../verify/nuget-tool.md), [weak tests](../verify/weak-tests.md), and
+[`guard` and `attempt` for other repositories](portable-judge.md) have their own contracts. Using the approval in this repository's CI needs a
+place where the agent cannot write it, and Santiago decides it.

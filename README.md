@@ -24,7 +24,7 @@ that can run a shell command can use it, and the final approval is always yours.
 
 **Built with** C#, .NET 10, Blazor, SQLite, Dapper, xUnit, bUnit and GitHub Actions.
 
-**Status:** a preview, published on [nuget.org](https://www.nuget.org/packages/verdict-trail). Its options can still change. The [roadmap](ROADMAP.md#m5-public-release) shows what is left.
+**Status:** a preview, published on [nuget.org](https://www.nuget.org/packages/verdict-trail). Its options can still change. The [roadmap](ROADMAP.md#after-m5) has the ideas for later.
 
 [Install it](#install-it) · [User guide](docs/user-guide.md) · [Use it with an agent](#use-it-with-a-coding-agent) · [Run the demo](#run-the-demo) · [Local review](#local-review) · [How it was built](#how-it-was-built-with-agents) · [Architecture decisions](docs/decisions.md) · [Roadmap](ROADMAP.md)
 
@@ -387,8 +387,8 @@ Until December 22, 2026, Codex was responsible for the visual design, component 
 - The [review guide](REVIEW.md) asks first whether a weakened test or a changed link would let a defect pass. Each
   review ends with a verdict on one exact commit.
 
-The Blazor dashboard milestone closed on December 23, 2026, and the [agent workflow](ROADMAP.md#m4-agent-workflow) on December 25.
-The [public release](ROADMAP.md#m5-public-release) is in progress.
+The Blazor dashboard milestone closed on December 23, 2026, the [agent workflow](ROADMAP.md#m4-agent-workflow) on December 25
+and the [public release](ROADMAP.md#m5-public-release) on December 28.
 
 ## Build and test
 
@@ -511,7 +511,7 @@ verdict-trail-tree NUL 2 LF
 <path of a link> NUL link <SHA-256 of the target path, lowercase hex> LF
 ```
 
-Until 2026-12-28 the hash had neither the first line nor the mark, also in `0.3.0-preview.1`. `0.3.0-preview.2` has both.
+Until 2026-12-28 the hash had neither the first line nor the mark, also in `0.3.0-preview.1`. `0.3.0-preview.2` was the first version with both.
 Evidence without them is now stale: run `verify` again, and approve the new run. Its `toolVersion` does not say which hash it has.
 
 It includes every file that Git does not ignore, tracked or not, wherever it is. What Git ignores is the only thing

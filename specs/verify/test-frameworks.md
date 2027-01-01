@@ -171,4 +171,4 @@ NUnit, MSTest and TUnit on Testing.Platform, and xUnit v2, NUnit and MSTest on V
 
 ## Outside this slice
 
-The NuGet tool, weak tests, and `guard` and `attempt` for other repositories are the next slices of [M5](../../ROADMAP.md#m5-public-release). The README and the landing say which frameworks work.
+The [NuGet tool](nuget-tool.md), [weak tests](weak-tests.md), and [`guard` and `attempt` for other repositories](../agent-workflow/portable-judge.md) have their own contracts. The README and the landing say which frameworks work.

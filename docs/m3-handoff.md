@@ -156,7 +156,7 @@ Base `7752d4d`, PR #115, merged at `1caff83`. Santiago saw on Windows that the a
 
 ## Website of the package
 
-Base `1caff83`, PR #116, merged at `329b447`. On nuget.org, "Project website" of `0.3.0-preview.1` opens this repository, which has its own link there, "Source repository". It is now the landing, for the next version. `0.3.0-preview.2` was packed before, and a published version cannot be changed.
+Base `1caff83`, PR #116, merged at `329b447`. On nuget.org, "Project website" of `0.3.0-preview.1` opens this repository, which has its own link there, "Source repository". Since `0.3.0-preview.3` it is the landing. `0.3.0-preview.2` was packed before, and a published version cannot be changed.
 
 - **Checks:** `SaysWhatItIs` failed with the old address. `scripts/check.sh` passed on macOS before the rebase on `1caff83`, with 2,125 tests, 2,111 passed and 14 skipped, and the demo 3 of 3. CI passed after it on Linux and Windows. Neon's first round, on
   `1caff83..f856b8d`, passed with four low findings about these texts, corrected with the [notice of a lost connection](#notice-of-a-lost-connection).
@@ -183,8 +183,9 @@ Base `5a4feea`. `0.3.0-preview.3` takes the changes made after `7752d4d` to the 
   - **Open:** after Approve, the panel says "Human approval pending" and "Decision saved." together for about 0.4 seconds, measured once. The panel did not change since the second preview, where it was also seen.
     [Corrected](#approval-pending-after-a-save) after this preview.
 - **Published on 2026-12-28.** Santiago approved `0.3.0-preview.3` from `cc0c545` and uploaded it. It is on [nuget.org](https://www.nuget.org/packages/verdict-trail/0.3.0-preview.3). Its 67 files are the ones of the approved package, and nuget.org added its signature.
-  Installed from there on macOS with an empty cache, the walkthrough gave what the guide says. It was not installed from there on Windows or Linux.
-- **After it:** the version in the two commands of the [guide](user-guide.md) that read `toolRevision` and in the [contract of the package](../specs/verify/nuget-tool.md), and the [review](public-review.md) of what became public.
+  Installed from there on macOS with an empty cache, `verify`, `check`, `verify --approval`, `guard` and `attempt` gave what the guide says.
+  - **Not checked from there:** `dashboard`, `weak-tests`, the PowerShell command of the guide that reads `toolRevision` with this version, and the installation on Windows or Linux.
+- **After it**, done in PR #121, merged at `cce6c85`: the version in the two commands of the [guide](user-guide.md) that read `toolRevision` and in the [contract of the package](../specs/verify/nuget-tool.md), and the [review](public-review.md) of what became public.
 
 ## Second preview
 
@@ -342,7 +343,29 @@ Base `f1abce4`. The panel said "Human approval pending" next to "Decision saved.
 - **`scripts/late-decisions.mjs` does not work as it is.** It waits for an exact `git status` command, and the tool now gives Git more settings. A temporary copy that accepts them passed its 56 scenarios in each browser, 708 checks with no
   failures. The script is not corrected here.
 - **Not covered:** a decision saved in another tab. This page does not know it until it checks again.
-- **Next:** Santiago approved the pull request. Neon reviews it, and then Santiago decides the merge.
+- **Next:** nothing here. Neon passed `f1abce4..0ea30e2` with three low findings, and Santiago approved the merge, at `7754c05`. One finding is corrected [below](#wording-after-the-third-preview). Two stay open: no test of the panel checks `Decided` directly, and the page keeps that value until it loads another run, which nobody can see.
+
+## Wording after the third preview
+
+Base `0ea30e2`, on top of the [approval pending after a save](#approval-pending-after-a-save). It corrects the four low findings of Neon in PR #121 and one of PR #123. No behavior changes.
+
+- **Corrected:** what was run from nuget.org and what was not, the [website of the package](#website-of-the-package), the sentence of the README about the hash, the links of each version in the [contract of the package](../specs/verify/nuget-tool.md#publishing), and
+  the parameters `Decided` and `NotSaved` in the [table of components](../specs/dashboard/run-review.md#components-and-state).
+- **M5 was still open in two places of the README.** `scripts/closed-milestones.test.mjs` did not see them, because it looked only for work left for a closed milestone. Now it also looks for one that is said to be not finished, by its name or by a link to the
+  roadmap. It failed with those two sentences and with nothing else.
+- **Checks:** `scripts/check.sh` passed on macOS at `56d807f`, with 2,128 tests, 2,114 passed and 14 skipped, and the demo 3 of 3. After it, only documents, contracts and that control changed, so it was not repeated on macOS. CI runs it.
+- **Review.** Neon's first round, on `0ea30e2..39fa3b4`, passed with four low findings, all accepted:
+  - Four contracts still spoke of finished parts of M5 as the next ones, or said that [weak tests](../specs/verify/weak-tests.md#limits) had not been tried on two systems. They are corrected in `d03303a`.
+  - The control did not see a closed milestone linked without its anchor, a link of the landing, or one named after an open milestone. It also took one milestone for another. Now it reads links as names and does not go past another milestone. It also looks for parts of a closed milestone that are still to come.
+  - At `11a2641` it failed with the five sentences about M5 in three contracts, and with nothing else. The sixth, about the two systems, names no milestone, so no control covers it.
+  - This document did not name the tests of documents. `scripts/closed-milestones.test.mjs` and `scripts/links.test.mjs` passed on macOS, 7 of 7, with this text.
+- **Limit of the control.** It knows a list of expressions, so another way to say it can pass. When one expression follows two milestones, it only sees the nearest one.
+- **Open:** no test compares the tables of components with the code.
+- **Second round.** It passed on `39fa3b4..5b0b971` with three low findings. All are right and none is corrected:
+  - A link whose text does not name the milestone is not seen after an expression such as the next slice, and one after the word "After" is reported by mistake.
+  - A word such as `m3-handoff` between the milestone and the expression hides it.
+  - The [end of the contract of weak tests](../specs/verify/weak-tests.md#outside-this-slice) says that the README, the landing and the readme of the package still have to change. They already did.
+- **Next:** Santiago decides the merge, and whether those three are corrected.
 
 ## End of the dashboard
 
