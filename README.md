@@ -392,6 +392,17 @@ and the [public release](ROADMAP.md#m5-public-release) on December 28.
 
 ## Build and test
 
+For feedback while editing Core, restore once from the repository root, then run just its test project.
+Repeat the second command after each edit. It builds the changed code before running the tests.
+
+```bash
+dotnet restore
+dotnet test --project tests/verdict-trail-core-tests --no-restore
+```
+
+Restore again if dependencies change. This leaves out the CLI, Workspace integration, dashboard and
+reservations suite. A passing Core run does not establish that the change is ready for review.
+
 Run the main CI checks from the repository root with Bash and the SDK in `global.json`:
 
 ```bash
@@ -400,9 +411,9 @@ bash scripts/check.sh
 
 The script restores and builds the solution, runs the tests and verifies the linked criteria.
 After a successful build, verification runs even if tests fail. Either failure blocks the demo
-and returns a nonzero status. For a quick test-only run, use `dotnet test`.
+and returns a nonzero status. Use `dotnet test` for the whole solution without the verification and demo steps.
 
-The tests also build the CLI and the dashboard as one [.NET tool](specs/verify/nuget-tool.md), install it from a folder in a new repository and use it there,
+The full suite also builds the CLI and the dashboard as one [.NET tool](specs/verify/nuget-tool.md), installs it from a folder in a new repository and uses it there,
 so port 5188 has to be free.
 
 CI also starts the dashboard and runs `bash scripts/check-dashboard.sh`. Locally, start it first
