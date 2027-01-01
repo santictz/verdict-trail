@@ -352,10 +352,16 @@ Base `0ea30e2`, on top of the [approval pending after a save](#approval-pending-
 - **Corrected:** what was run from nuget.org and what was not, the [website of the package](#website-of-the-package), the sentence of the README about the hash, the links of each version in the [contract of the package](../specs/verify/nuget-tool.md#publishing), and
   the parameters `Decided` and `NotSaved` in the [table of components](../specs/dashboard/run-review.md#components-and-state).
 - **M5 was still open in two places of the README.** `scripts/closed-milestones.test.mjs` did not see them, because it looked only for work left for a closed milestone. Now it also looks for one that is said to be not finished, by its name or by a link to the
-  roadmap. It failed with those two sentences and with nothing else. It knows four expressions, so another way to say it can pass.
-- **Checks:** `scripts/check.sh` passed on macOS at `56d807f`, with 2,128 tests, 2,114 passed and 14 skipped, and the demo 3 of 3. After it, only this document changed.
+  roadmap. It failed with those two sentences and with nothing else.
+- **Checks:** `scripts/check.sh` passed on macOS at `56d807f`, with 2,128 tests, 2,114 passed and 14 skipped, and the demo 3 of 3. After it, only documents, contracts and that control changed, so it was not repeated on macOS. CI runs it.
+- **Review.** Neon's first round, on `0ea30e2..39fa3b4`, passed with four low findings, all accepted:
+  - Four contracts still spoke of finished parts of M5 as the next ones, or said that [weak tests](../specs/verify/weak-tests.md#limits) had not been tried on two systems. They are corrected in `d03303a`.
+  - The control did not see a closed milestone linked without its anchor, a link of the landing, or one named after an open milestone. It also took one milestone for another. Now it reads links as names and does not go past another milestone. It also looks for parts of a closed milestone that are still to come.
+  - At `11a2641` it failed with the five sentences about M5 in three contracts, and with nothing else. The sixth, about the two systems, names no milestone, so no control covers it.
+  - This document did not name the tests of documents. `scripts/closed-milestones.test.mjs` and `scripts/links.test.mjs` passed on macOS, 7 of 7, with this text.
+- **Limit of the control.** It knows a list of expressions, so another way to say it can pass. When one expression follows two milestones, it only sees the nearest one.
 - **Open:** no test compares the tables of components with the code.
-- **Next:** Santiago approved the pull request. Neon reviews it, and then Santiago decides the merge.
+- **Next:** Neon's second round, and then Santiago decides the merge.
 
 ## End of the dashboard
 
