@@ -1,0 +1,48 @@
+{
+  "schemaVersion": 1,
+  "specVersion": "1.0",
+  "criteria": [
+    {
+      "id": "VT-01",
+      "title": "Missing links leave a criterion unverified",
+      "given": "a passing result for A",
+      "when": "the criterion has no linked test",
+      "then": "the criterion is Unverified and has no test results"
+    },
+    {
+      "id": "VT-02",
+      "title": "Skipped tests leave a criterion unverified",
+      "given": "a criterion linked to A and B",
+      "when": "A passes and B is skipped",
+      "then": "the criterion is Unverified"
+    },
+    {
+      "id": "VT-03",
+      "title": "A failure takes precedence over a conflicting pass",
+      "given": "a criterion linked to A",
+      "when": "A has both a passing and a failing result",
+      "then": "the criterion is Failed"
+    },
+    {
+      "id": "VT-04",
+      "title": "Empty discovery blocks review",
+      "given": "a passed criterion",
+      "when": "the test count is zero",
+      "then": "review is blocked with no-tests-discovered"
+    },
+    {
+      "id": "VT-05",
+      "title": "Imported evidence blocks review",
+      "given": "a passed criterion",
+      "when": "the run uses imported evidence",
+      "then": "review is blocked with evidence-not-bound-to-code"
+    },
+    {
+      "id": "VT-06",
+      "title": "Process failure blocks review",
+      "given": "a passed criterion",
+      "when": "the test process exits with code 2",
+      "then": "review is blocked with test-process-exit-code:2"
+    }
+  ]
+}

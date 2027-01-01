@@ -1,0 +1,43 @@
+{
+  "schemaVersion": 1,
+  "specVersion": "1.0",
+  "suite": "tests/verdict-trail-core-tests/verdict-trail-core-tests.csproj",
+  "links": [
+    {
+      "criterionId": "VT-01",
+      "tests": [
+        "VerdictTrail.Core.Tests.CriterionEvaluatorTests.IsUnverifiedWithoutLinkedTests"
+      ]
+    },
+    {
+      "criterionId": "VT-02",
+      "tests": [
+        "VerdictTrail.Core.Tests.CriterionEvaluatorTests.IsUnverifiedWhenALinkedTestWasSkipped"
+      ]
+    },
+    {
+      "criterionId": "VT-03",
+      "tests": [
+        "VerdictTrail.Core.Tests.CriterionEvaluatorTests.FailsWhenResultsForTheSameTestDisagree"
+      ]
+    },
+    {
+      "criterionId": "VT-04",
+      "tests": [
+        "VerdictTrail.Core.Tests.DecisionPolicyTests.IsBlockedWhenNoTestsWereDiscovered"
+      ]
+    },
+    {
+      "criterionId": "VT-05",
+      "tests": [
+        "VerdictTrail.Core.Tests.DecisionPolicyTests.IsBlockedWhenEvidenceWasImported"
+      ]
+    },
+    {
+      "criterionId": "VT-06",
+      "tests": [
+        "VerdictTrail.Core.Tests.DecisionPolicyTests.IsBlockedByANonZeroExitCodeEvenWhenEveryCriterionPassed"
+      ]
+    }
+  ]
+}
