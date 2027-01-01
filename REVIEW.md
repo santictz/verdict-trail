@@ -18,18 +18,23 @@ gaps. The independent reviewer supplies findings only and does not edit or appro
 
 ## Verdict
 
-Check [ownership](AGENTS.md#ownership) before requesting reviews. For critical changes collect two independent
-answers on the same head, each with its own findings and final lines. Keep the answers separate until both
-are complete. Santiago checks eligibility, the two SHAs and outstanding findings before merge. A missing
-answer keeps the review pending. A blocking finding from either reviewer stops the merge even if the other
-reviewer passed the change.
+Check [ownership](AGENTS.md#ownership) before requesting reviews. For a single review, publish the whole
+answer in one PR comment. For a critical change, follow this process instead.
 
-The automated status reads the last owner verdict. It cannot establish independence, count reviewers or
-detect an earlier conflicting answer. Never use that status alone to clear a critical change. Withhold
-publication of a passing result while any answer is missing or a blocking finding is open. Escalate
-conflicting answers to Santiago.
+1. Collect two independent reports for the same full SHA in separate sessions. Each reviewer returns
+   findings and a verdict privately. Neither publishes an individual comment.
+2. Santiago checks eligibility, completeness and that both reports match the current PR head. If either
+   is missing, invalid or stale, keep the round pending and obtain the missing review before posting.
+3. Santiago alone publishes one comment for the round. Identify both reviewers, the range and the round.
+   Include both complete reports as quoted text, retaining their original verdicts. Record any redactions
+   of local paths. After both reports, Santiago writes a single consolidated result. Two passes with no
+   open blocker give `PASS`. A `FAIL` from either reviewer gives `FAIL`, including when they disagree.
+   A correction on a new head requires current reviews.
 
-Publish the whole review as a comment on the pull request. End it with these two lines and nothing after them:
+The automated status reads the last owner verdict. It cannot verify the number, eligibility or independence
+of reviewers. A green status alone cannot clear a critical change.
+
+End the comment with these two unquoted lines and nothing after them, substituting the result and SHA:
 
 ```text
 VERDICT: PASS

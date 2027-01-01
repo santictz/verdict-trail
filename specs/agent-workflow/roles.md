@@ -8,7 +8,7 @@ dashboard and CI do not read them, and nothing in `src/` refers to them.
 
 | File | For | Used by |
 | --- | --- | --- |
-| [`request-review`](../../.claude/skills/request-review/SKILL.md) | One round of review of an exact range, from the diff to the published answer | The session that wrote the change |
+| [`request-review`](../../.claude/skills/request-review/SKILL.md) | One round of review of an exact range, from the diff to the answer or private handoff to Santiago | The session that wrote the change |
 | [`judge-change`](../../.claude/skills/judge-change/SKILL.md) | One candidate, from its bundle to the recorded review | A session that did not write the change |
 | [`implementer`](../../.claude/agents/implementer.md) | One narrow task inside the allowed paths, from the approved commit to a bundle | A separate session, in another container |
 
@@ -16,7 +16,7 @@ dashboard and CI do not read them, and nothing in `src/` refers to them.
 
 - Client examples confer no permissions. Follow [ownership](../../AGENTS.md#ownership) for reviewer independence,
   approval before delegation and the limits of each session. For critical changes prepare separate review inputs
-  for the same commit without disclosing the other reviewer's answer.
+  for the same commit without disclosing the other reviewer's answer. Santiago publishes both reports together.
 
 - **They are instructions, not protections.** An agent with a terminal can ignore them. `guard`, `attempt`, a person and the required
   checks of `main` stop a wrong change.

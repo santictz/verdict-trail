@@ -10,7 +10,8 @@ last commit of each pull request. As a required check of `main`, only `success` 
 ## What counts as a verdict
 
 - **A comment of the pull request, written by the owner of the repository.** The repository is public, so anyone can
-  comment. The agents publish the reviews with the owner's account.
+  comment. For critical changes Santiago publishes both reports in one comment with a consolidated result
+  under [the review procedure](../../REVIEW.md#verdict). The check reads the final lines without counting reports.
 - **Its last two lines are the verdict**, as in REVIEW.md. `VEREDICTO` is also accepted, and so is the footer that Claude
   Code adds to its comments. Earlier lines can quote other verdicts.
 - **The last verdict decides.** Comments that do not mention a verdict do not count.

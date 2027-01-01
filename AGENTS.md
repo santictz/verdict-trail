@@ -31,6 +31,7 @@ For agent reviews exclude the implementing, coordinating and visual auditing fam
 Use a different family from the planner for plan critique. Reserve a second review family distinct
 from the first and uninvolved in the task. Keep each review isolated from the other answer.
 When in doubt treat the change as critical. A missing required review stays pending.
+For critical PRs Santiago alone publishes both reports together with [one consolidated result](REVIEW.md#verdict).
 
 ## Blazor components
 

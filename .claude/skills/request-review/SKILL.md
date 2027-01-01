@@ -1,6 +1,6 @@
 ---
 name: request-review
-description: Ask the authorized independent reviewers for one round of review of an exact commit range of VerdictTrail and publish the whole answer. Use when a pull request needs a review, or another round after its findings were fixed.
+description: Ask the authorized independent reviewers for one round of review of an exact commit range of VerdictTrail and deliver their reports to Santiago. Use when a pull request needs a review, or another round after its findings were fixed.
 argument-hint: "[pull request number]"
 ---
 
@@ -31,11 +31,11 @@ Pull request: $ARGUMENTS. The rules are in [REVIEW.md](../../../REVIEW.md#verdic
    Use the authorized client's read-only mode. If isolation or permissions cannot be verified, stop.
 6. **Check the answer.** It is complete, ends in the form of REVIEW.md and names `HEAD`. If not, ask once more. Never complete it or
    write its verdict yourself.
-7. **Check the round** against [REVIEW.md](../../../REVIEW.md#verdict). For critical changes give Santiago both
-   complete answers for the same SHA. Do not publish a partial pass or overwrite a blocking answer with a pass.
-   Stop on disagreement and report the open findings to Santiago. For a single review, publish the whole answer as a comment, only in a pull request that Santiago allowed to open. Before the text say who
-   reviewed, which range and which round. Remove local paths and say that you did. If the text moved between computers, compare
-   its SHA-256.
+7. **Check the round** against [REVIEW.md](../../../REVIEW.md#verdict). Verify SHA-256 if an answer moved between
+   computers. Remove local paths and disclose that edit. Identify the reviewer, range and round.
+   - Critical change: return both complete reports privately to Santiago. Flag disagreement or missing inputs.
+     Never post either report or write the consolidated result. Santiago publishes both together in one comment.
+   - Single review: publish the complete answer only on an authorized PR.
 8. **Work on the findings**, with the [method](../../../AGENTS.md#method) of corrections. Reproduce each one before fixing it, and say
    which ones you do not accept and why. Update the Review section of the pull request.
 
