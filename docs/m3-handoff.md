@@ -361,7 +361,11 @@ Base `0ea30e2`, on top of the [approval pending after a save](#approval-pending-
   - This document did not name the tests of documents. `scripts/closed-milestones.test.mjs` and `scripts/links.test.mjs` passed on macOS, 7 of 7, with this text.
 - **Limit of the control.** It knows a list of expressions, so another way to say it can pass. When one expression follows two milestones, it only sees the nearest one.
 - **Open:** no test compares the tables of components with the code.
-- **Next:** Neon's second round, and then Santiago decides the merge.
+- **Second round.** It passed on `39fa3b4..5b0b971` with three low findings. All are right and none is corrected:
+  - A link whose text does not name the milestone is not seen after an expression such as the next slice, and one after the word "After" is reported by mistake.
+  - A word such as `m3-handoff` between the milestone and the expression hides it.
+  - The [end of the contract of weak tests](../specs/verify/weak-tests.md#outside-this-slice) says that the README, the landing and the readme of the package still have to change. They already did.
+- **Next:** Santiago decides the merge, and whether those three are corrected.
 
 ## End of the dashboard
 
