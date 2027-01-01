@@ -14,6 +14,10 @@ dashboard and CI do not read them, and nothing in `src/` refers to them.
 
 ## Rules
 
+- Client examples confer no permissions. Follow [ownership](../../AGENTS.md#ownership) for reviewer independence,
+  approval before delegation and the limits of each session. For critical changes prepare separate review inputs
+  for the same commit without disclosing the other reviewer's answer.
+
 - **They are instructions, not protections.** An agent with a terminal can ignore them. `guard`, `attempt`, a person and the required
   checks of `main` stop a wrong change.
 - **They add no rule of their own.** Each step points to the contract that has it: [REVIEW.md](../../REVIEW.md#verdict),

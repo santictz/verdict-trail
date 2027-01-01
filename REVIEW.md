@@ -18,6 +18,17 @@ gaps. The independent reviewer supplies findings only and does not edit or appro
 
 ## Verdict
 
+Check [ownership](AGENTS.md#ownership) before requesting reviews. For critical changes collect two independent
+answers on the same head, each with its own findings and final lines. Keep the answers separate until both
+are complete. Santiago checks eligibility, the two SHAs and outstanding findings before merge. A missing
+answer keeps the review pending. A blocking finding from either reviewer stops the merge even if the other
+reviewer passed the change.
+
+The automated status reads the last owner verdict. It cannot establish independence, count reviewers or
+detect an earlier conflicting answer. Never use that status alone to clear a critical change. Withhold
+publication of a passing result while any answer is missing or a blocking finding is open. Escalate
+conflicting answers to Santiago.
+
 Publish the whole review as a comment on the pull request. End it with these two lines and nothing after them:
 
 ```text
@@ -38,5 +49,5 @@ defect was found in that commit. It is not an approval: Santiago decides the mer
 - If only documentation changed after a `PASS`, the pull request says so. No new round is needed. Documentation is
   `README.md`, `ROADMAP.md` and the `.md` files in `docs/`.
 
-The status [`review-verdict`](specs/agent-workflow/review-verdict.md) checks these rules on the last commit. To accept a
+The status [`review-verdict`](specs/agent-workflow/review-verdict.md) checks the recorded verdict against the last commit. To accept a
 risk, Santiago writes a comment that ends in the same form, with `RISK-ACCEPTED`. No agent writes it for him.
