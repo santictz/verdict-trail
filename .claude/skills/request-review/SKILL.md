@@ -1,6 +1,6 @@
 ---
 name: request-review
-description: Ask Neon or Astra for one round of review of an exact commit range of VerdictTrail and publish the whole answer. Use when a pull request needs a review, or another round after its findings were fixed.
+description: Ask the authorized independent reviewers for one round of review of an exact commit range of VerdictTrail and deliver their reports to Santiago. Use when a pull request needs a review, or another round after its findings were fixed.
 argument-hint: "[pull request number]"
 ---
 
@@ -8,8 +8,9 @@ argument-hint: "[pull request number]"
 
 Pull request: $ARGUMENTS. The rules are in [REVIEW.md](../../../REVIEW.md#verdict). This is the order that avoids mistakes.
 
-1. **Choose the reviewer** by [ownership](../../../AGENTS.md#ownership): Astra for critical changes, Neon for the rest. If Santiago named
-   one, use that one.
+1. **Check authorization** against [ownership](../../../AGENTS.md#ownership). Get Santiago's approval before delegation,
+   external transmission or paid service use. Reserve both eligible reviewers for critical changes. Stop if a required
+   reviewer or permission is missing. Use separate clean sessions with the same head and original inputs.
 2. **Check that a round is due.**
    - Only documentation after a `PASS` needs none. Say so in the pull request and stop.
    - After two rounds, stop. Write `Not reviewed: X..Y` and the open findings in the pull request, and ask Santiago with the
@@ -19,8 +20,7 @@ Pull request: $ARGUMENTS. The rules are in [REVIEW.md](../../../REVIEW.md#verdic
    `main`, and the next one at the SHA of the last verdict, or at the merge base again when REVIEW.md says so.
 4. **Prepare a new clone** at `HEAD`, not the working checkout. In its root, write from Git, without selecting or summarizing:
    `change.diff` (`git diff X Y`), `history.txt` (`git log --format='%h %ad %s' --stat X..Y`, without emails) and `files.txt`
-   (`git ls-files`). For another round add every earlier answer: `round1.md`, `round2.md`
-   and so on.
+   (`git ls-files`). For another round provide only that reviewer's own earlier findings.
 5. **Ask.** The reviewer only reads. Give it no permission to write or run, and change none of its settings. The prompt has:
    - What the change is for, its contract, and what is out of scope. Do not suggest the result.
    - The two files to read first: `REVIEW.md` and `AGENTS.md`.
@@ -28,15 +28,14 @@ Pull request: $ARGUMENTS. The rules are in [REVIEW.md](../../../REVIEW.md#verdic
    - The table of the places of an error, if the pull request has one, as information and not as the scope.
    - The two last lines, with the full SHA.
 
-   Neon runs on Santiago's Mac:
-   `agy --model gemini-4-neon-high --effort high --mode plan --sandbox --print-timeout 30m -p "<prompt>" > answer.md`. In that mode a
-   command ends the session with an empty answer, so start with: "You have no terminal in this session. Never call a command or
-   shell tool. Use only your tools to read, list and search files."
+   Use the authorized client's read-only mode. If isolation or permissions cannot be verified, stop.
 6. **Check the answer.** It is complete, ends in the form of REVIEW.md and names `HEAD`. If not, ask once more. Never complete it or
    write its verdict yourself.
-7. **Publish the whole answer** as a comment, only in a pull request that Santiago allowed to open. Before the text say who
-   reviewed, which range and which round. Remove local paths and say that you did. If the text moved between computers, compare
-   its SHA-256.
+7. **Check the round** against [REVIEW.md](../../../REVIEW.md#verdict). Verify SHA-256 if an answer moved between
+   computers. Remove local paths and disclose that edit. Identify the reviewer, range and round.
+   - Critical change: return both complete reports privately to Santiago. Flag disagreement or missing inputs.
+     Never post either report or write the consolidated result. Santiago publishes both together in one comment.
+   - Single review: publish the complete answer only on an authorized PR.
 8. **Work on the findings**, with the [method](../../../AGENTS.md#method) of corrections. Reproduce each one before fixing it, and say
    which ones you do not accept and why. Update the Review section of the pull request.
 

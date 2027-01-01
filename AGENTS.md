@@ -12,15 +12,26 @@ Use **VerdictTrail** in prose and PascalCase in C# namespaces and types. Use `ve
 | Owner | Responsibility |
 | --- | --- |
 | Santiago | Product scope, architecture decisions, visual acceptance, final PR review and merge |
-| Claude Code, with Opus 5.6 | All implementation, technical and visual. Planning, specifications, architecture, code, markup, styles, tests, CI and documentation |
-| Astra (GPT Astra, in Codex) | Critical code reviews. Critique of the plan before a large architectural change is implemented |
-| Neon (Gemini Neon, high effort) | All other reviews |
+| Planner | Propose requirements, counterexamples, evidence and scope for Santiago to approve |
+| Implementer | Deliver the agreed change, tests, documentation and handoff within the approved paths |
+| Independent reviewer | Review each PR against its exact head in a clean session. Report findings without editing or approving |
+| Plan critic | Challenge large architectural plans before implementation, independently of the planner |
+| Second reviewer | Independently review critical changes in a separate session without seeing the first verdict |
 
-These are work assignments for separate sessions. Claude Code requests a review from Astra or Neon whenever
-a change needs one, without asking Santiago first.
-Reviewers follow [REVIEW.md](REVIEW.md): they report findings and do not edit or approve. Avoid duplicate reviews.
-When a task needs a generated image, use Nano Banana through the Gemini API, without asking first. It is a paid API,
-so use it only then.
+Choose tools outside this repository. Switching tools preserves the same permissions, checks and review obligations.
+Client-specific examples and optional integrations grant no authority to delegate, transmit data or spend money.
+Obtain Santiago's approval before delegation, external data transmission or paid services, including image APIs.
+If a client limits execution, the implementer proposes tests and commands. The authorized operator runs them,
+records the results and makes the required commits in order. Read-only assignments never grant execution rights.
+
+Follow [REVIEW.md](REVIEW.md). Reviewers report findings and do not edit or approve. Exclude anyone who
+implemented, coordinated or integrated the change. For security, authentication, permissions, persistent
+data, migrations, architecture, evidence or controls, reserve a second reviewer at planning time.
+For agent reviews exclude the implementing, coordinating and visual auditing families from both reviews.
+Use a different family from the planner for plan critique. Reserve a second review family distinct
+from the first and uninvolved in the task. Keep each review isolated from the other answer.
+When in doubt treat the change as critical. A missing required review stays pending.
+For critical PRs Santiago alone publishes both reports together with [one consolidated result](REVIEW.md#verdict).
 
 ## Blazor components
 
@@ -73,7 +84,7 @@ so use it only then.
   what its contract asks for and the test that covers it.
 - A correction stops when it began only in tests and reaches `src/`, or when it has to change what a contract asks for. This includes the
   corrections of a review and the control for a repeated error. Tell Santiago what grew and propose a plan. He decides whether the
-  contract changes and whether the work gets a pull request of its own. After his yes, Astra reviews the plan before the code is written.
+  contract changes and whether the work gets a pull request of its own. After his yes, the independent plan critic reviews the plan before the code is written.
 - A new "all", "any", "always" or "only" in a specification or in the handoff has its cases and their tests before its review. If one is
   missing, add it or say that it is not covered. Only Santiago makes an accepted requirement narrower.
 - Atomic commits with conventional messages, such as `feat(core): ...`.

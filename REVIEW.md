@@ -18,7 +18,23 @@ gaps. The independent reviewer supplies findings only and does not edit or appro
 
 ## Verdict
 
-Publish the whole review as a comment on the pull request. End it with these two lines and nothing after them:
+Check [ownership](AGENTS.md#ownership) before requesting reviews. For a single review, publish the whole
+answer in one PR comment. For a critical change, follow this process instead.
+
+1. Collect two independent reports for the same full SHA in separate sessions. Each reviewer returns
+   findings and a verdict privately. Neither publishes an individual comment.
+2. Santiago checks eligibility, completeness and that both reports match the current PR head. If either
+   is missing, invalid or stale, keep the round pending and obtain the missing review before posting.
+3. Santiago alone publishes one comment for the round. Identify both reviewers, the range and the round.
+   Include both complete reports as quoted text, retaining their original verdicts. Record any redactions
+   of local paths. After both reports, Santiago writes a single consolidated result. Two passes with no
+   open blocker give `PASS`. A `FAIL` from either reviewer gives `FAIL`, including when they disagree.
+   A correction on a new head requires current reviews.
+
+The automated status reads the last owner verdict. It cannot verify the number, eligibility or independence
+of reviewers. A green status alone cannot clear a critical change.
+
+End the comment with these two unquoted lines and nothing after them, substituting the result and SHA:
 
 ```text
 VERDICT: PASS
@@ -38,5 +54,5 @@ defect was found in that commit. It is not an approval: Santiago decides the mer
 - If only documentation changed after a `PASS`, the pull request says so. No new round is needed. Documentation is
   `README.md`, `ROADMAP.md` and the `.md` files in `docs/`.
 
-The status [`review-verdict`](specs/agent-workflow/review-verdict.md) checks these rules on the last commit. To accept a
+The status [`review-verdict`](specs/agent-workflow/review-verdict.md) checks the recorded verdict against the last commit. To accept a
 risk, Santiago writes a comment that ends in the same form, with `RISK-ACCEPTED`. No agent writes it for him.
